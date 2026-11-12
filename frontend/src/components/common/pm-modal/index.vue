@@ -17,12 +17,16 @@
           v-if="showCancel"
           variant="ghost"
           block
+          :disabled="cancelDisabled"
           @click="handleCancel"
         >
           {{ cancelText }}
         </pm-button>
         <pm-button
           block
+          :variant="danger ? 'danger' : 'primary'"
+          :loading="loading"
+          :disabled="confirmDisabled"
           @click="handleConfirm"
         >
           {{ confirmText }}
@@ -58,6 +62,22 @@ const props = defineProps({
     type: Boolean,
     default: true,
   },
+  danger: {
+    type: Boolean,
+    default: false,
+  },
+  loading: {
+    type: Boolean,
+    default: false,
+  },
+  confirmDisabled: {
+    type: Boolean,
+    default: false,
+  },
+  cancelDisabled: {
+    type: Boolean,
+    default: false,
+  },
   closeOnMask: {
     type: Boolean,
     default: false,
@@ -89,24 +109,24 @@ function handleConfirm() {
   &__title {
     display: block;
     color: var(--pm-color-text);
-    font-size: 34rpx;
+    font-size: var(--pm-font-size-title);
     font-weight: 650;
     text-align: center;
   }
 
   &__content {
     display: block;
-    margin-top: 24rpx;
+    margin-top: var(--pm-space-5);
     color: var(--pm-color-text-secondary);
-    font-size: 27rpx;
-    line-height: 1.7;
+    font-size: var(--pm-font-size-body);
+    line-height: var(--pm-line-height-body);
     text-align: center;
   }
 
   &__actions {
     display: flex;
-    gap: 20rpx;
-    margin-top: 40rpx;
+    gap: var(--pm-space-3);
+    margin-top: var(--pm-space-6);
   }
 }
 </style>

@@ -7,7 +7,8 @@
     "dev": "uni -p mp-weixin --mode development",
     "dev:mp-weixin": "uni -p mp-weixin --mode development",
     "build": "uni build -p mp-weixin --mode production",
-    "build:mp-weixin": "uni build -p mp-weixin --mode production"
+    "build:mp-weixin": "uni build -p mp-weixin --mode production",
+    "check:components": "node scripts/check-components.mjs"
   },
   "dependencies": {
     "@dcloudio/uni-app": "3.0.0-alpha-4020120240618002",
@@ -23,6 +24,7 @@
     "@dcloudio/uni-cli-shared": "3.0.0-alpha-4020120240618002",
     "@dcloudio/uni-stacktracey": "3.0.0-alpha-4020120240618002",
     "@dcloudio/vite-plugin-uni": "3.0.0-alpha-4020120240618002",
+    "@vue/compiler-sfc": "3.4.31",
     "@vue/runtime-core": "3.4.31",
     "sass": "1.77.6",
     "vite": "5.2.8"

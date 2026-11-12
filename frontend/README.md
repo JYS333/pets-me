@@ -29,6 +29,7 @@ pnpm dev
 生产构建：
 
 ```bash
+pnpm check:components
 pnpm build
 ```
 

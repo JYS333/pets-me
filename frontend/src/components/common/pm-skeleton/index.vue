@@ -41,9 +41,9 @@ const skeletonStyle = computed(() => ({
 .pm-skeleton {
   background: linear-gradient(
     100deg,
-    #f2ebe3 25%,
-    #faf5ef 37%,
-    #f2ebe3 63%
+    var(--pm-color-skeleton-base) 25%,
+    var(--pm-color-skeleton-highlight) 37%,
+    var(--pm-color-skeleton-base) 63%
   );
   background-size: 400% 100%;
 

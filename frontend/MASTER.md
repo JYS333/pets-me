@@ -1,6 +1,6 @@
 # MASTER.md — Pets Me 前端结构与复用资产
 
-> 版本：1.0
+> 版本：1.1
 >
 > 更新日期：2026-11-12
 
@@ -24,6 +24,8 @@ frontend/
 ├── .env.production
 ├── package.json
 ├── pnpm-lock.yaml
+├── scripts/
+│   └── check-components.mjs    # 全量 Vue SFC 静态检查
 ├── vite.config.js
 └── src/
     ├── components/
@@ -123,14 +125,21 @@ frontend/
 
 | 类型 | 路径 | 用途 | 使用方式 |
 | --- | --- | --- | --- |
-| 按钮 | `src/components/common/pm-button/index.vue` | 统一按钮、加载态与重复提交保护 | `<pm-button variant size block loading disabled @click>` |
-| 空态 | `src/components/common/pm-empty/index.vue` | 统一空态结构与默认图形 | 传 `title`、`description`，使用默认插槽放动作 |
-| 图片 | `src/components/common/pm-image/index.vue` | 懒加载、比例容器、骨架和失败占位 | 传 `src`、`width`、`height`、`radius`、`mode`、`imageLabel` |
+| 操作面板 | `src/components/common/pm-action-sheet/index.vue` | 底部操作选项和危险动作入口 | `v-model` 控制，传 `title`、`actions`，监听 `select` |
+| 头像 | `src/components/common/pm-avatar/index.vue` | 用户/宠物头像、加载和文字兜底 | 传 `src`、`name`、`size`、`shape` |
+| 按钮 | `src/components/common/pm-button/index.vue` | 统一按钮、加载态与重复提交保护 | 传 `variant`、`size`、`loading`、`iconOnly`，危险操作用 `variant="danger"` |
+| 空态 | `src/components/common/pm-empty/index.vue` | 统一空态、品牌爪印和动作入口 | 传 `title`、`description`、`compact`，使用默认插槽放动作 |
+| 图片 | `src/components/common/pm-image/index.vue` | 懒加载、比例容器、骨架、失败和重试 | 传 `src`、`width`、`height`、`radius`、`mode`、`retryable` |
+| 输入 | `src/components/common/pm-input/index.vue` | 单行/多行输入、标签、错误和清除 | `v-model` 控制，传 `label`、`error`、`textarea`、`clearable` |
 | Loading | `src/components/common/pm-loading/index.vue` | 页面级或内联加载指示 | 传 `visible`、`text`、`fullscreen`、`size` |
-| Modal | `src/components/common/pm-modal/index.vue` | 确认类双按钮弹窗 | `v-model` 控制，监听 `confirm`、`cancel` |
+| 加载更多 | `src/components/common/pm-load-more/index.vue` | 信息流分页的加载、失败和到底状态 | 传 `status`，监听 `retry` |
+| Modal | `src/components/common/pm-modal/index.vue` | 确认类双按钮弹窗和异步提交 | `v-model` 控制，传 `danger`、`loading`，监听 `confirm`、`cancel` |
 | Navbar | `src/components/common/pm-navbar/index.vue` | 自定义导航栏和状态栏适配 | 传 `title`，按需关闭 `show-back`，使用命名插槽 |
-| Popup | `src/components/common/pm-popup/index.vue` | 底部或居中浮层容器 | `v-model` 控制，传 `mode`、`closeable`、`maxHeight` |
+| Popup | `src/components/common/pm-popup/index.vue` | 底部或居中浮层容器 | `v-model` 控制，传 `title`、`mode`、`closeable`、`maxHeight` |
+| 搜索 | `src/components/common/pm-search-bar/index.vue` | 统一搜索输入、清除和键盘搜索 | `v-model` 控制，监听 `search`、`clear` |
 | Skeleton | `src/components/common/pm-skeleton/index.vue` | 内容占位和异步加载骨架 | 传 `width`、`height`、`radius`、`animated` |
+| Tabs | `src/components/common/pm-tabs/index.vue` | 横向分类、筛选和计数 | `v-model` 控制，传 `items`，监听 `change` |
+| 标签 | `src/components/common/pm-tag/index.vue` | 状态、分类和轻量元信息 | 传 `label`、`tone`、`variant`、`size`、`dot` |
 
 复用约束：
 
@@ -138,6 +147,12 @@ frontend/
 - 修改公共组件 props 或事件前搜索全部调用方。
 - 无业务语义的交互基础能力进入 `components/common/`。
 - 帖子卡片、宠物资料卡、评论项等社区语义组件进入 `components/business/`。
+
+暂不提前创建：
+
+- `pm-image-uploader`：需要发布流程、文件限制和上传接口契约。
+- 帖子卡片、评论输入、宠物资料卡：属于业务组件，需要产品和接口文档。
+- 视频播放器和媒体查看器：需要内容规格、封面策略和审核要求。
 
 ## 七、状态边界
 

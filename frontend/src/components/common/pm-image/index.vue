@@ -1,7 +1,7 @@
 <template>
   <view class="pm-image" :style="wrapperStyle">
     <pm-skeleton
-      v-if="loading"
+      v-if="loading && showSkeleton"
       width="100%"
       height="100%"
       :radius="radius"
@@ -9,6 +9,7 @@
 
     <image
       v-if="src && !failed"
+      :key="renderKey"
       class="pm-image__media"
       :src="src"
       :mode="mode"
@@ -23,6 +24,15 @@
       <slot name="error">
         <view class="pm-image__error-mark" />
         <text class="pm-image__error-text">{{ errorText }}</text>
+        <view
+          v-if="retryable"
+          class="pm-image__retry"
+          aria-role="button"
+          aria-label="重新加载图片"
+          @tap.stop="retry"
+        >
+          重新加载
+        </view>
       </slot>
     </view>
   </view>
@@ -60,6 +70,14 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  showSkeleton: {
+    type: Boolean,
+    default: true,
+  },
+  retryable: {
+    type: Boolean,
+    default: false,
+  },
   errorText: {
     type: String,
     default: '图片加载失败',
@@ -73,6 +91,7 @@ const props = defineProps({
 const emit = defineEmits(['load', 'error'])
 const loading = ref(true)
 const failed = ref(false)
+const renderKey = ref(0)
 
 const toSize = value => (typeof value === 'number' ? `${value}rpx` : value)
 
@@ -94,6 +113,13 @@ function handleError(error) {
   emit('error', error)
 }
 
+function retry() {
+  if (!props.src) return
+  failed.value = false
+  loading.value = true
+  renderKey.value += 1
+}
+
 watch(
   () => props.src,
   src => {
@@ -108,7 +134,7 @@ watch(
 .pm-image {
   position: relative;
   overflow: hidden;
-  background: #f4ede6;
+  background: var(--pm-color-surface-muted);
 
   &__media {
     width: 100%;
@@ -124,7 +150,7 @@ watch(
     flex-direction: column;
     gap: 10rpx;
     color: var(--pm-color-text-muted);
-    background: #f5eee7;
+    background: var(--pm-color-surface-muted);
   }
 
   &__error-mark {
@@ -136,6 +162,20 @@ watch(
 
   &__error-text {
     font-size: 22rpx;
+  }
+
+  &__retry {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 136rpx;
+    min-height: var(--pm-control-height);
+    padding: 0 var(--pm-space-4);
+    color: var(--pm-color-primary);
+    font-size: 22rpx;
+    font-weight: 600;
+    background: var(--pm-color-primary-soft);
+    border-radius: var(--pm-radius-pill);
   }
 }
 </style>

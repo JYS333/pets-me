@@ -54,3 +54,10 @@
 .pm-animate-slide-up {
   animation: pm-slide-up 300ms ease-out both;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .pm-animate-fade-in,
+  .pm-animate-slide-up {
+    animation: none;
+  }
+}

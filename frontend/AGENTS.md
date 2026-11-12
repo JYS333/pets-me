@@ -1,6 +1,6 @@
 # AGENTS.md — Pets Me 前端开发入口
 
-> 版本：1.0
+> 版本：1.1
 >
 > 适用范围：`frontend/` 及其全部子目录
 >
@@ -134,7 +134,7 @@
 6. 安全区、自定义导航和底部操作没有被遮挡。
 7. 公共资产变更已检查调用方并更新文档。
 8. 未修改 `backend/`，未引入密钥或无授权外部依赖。
-9. `pnpm build` 通过；JavaScript/JSON 等可用静态检查通过。
+9. `pnpm check:components` 和 `pnpm build` 通过；JavaScript/JSON 等可用静态检查通过。
 10. 涉及真实交互或视觉时，已在微信开发者工具中验证，不能只凭构建通过宣称 UI 完成。
 11. 未验证项、风险和环境限制已明确列出。
 
@@ -144,6 +144,7 @@
 cd frontend
 pnpm install
 pnpm dev
+pnpm check:components
 pnpm build
 ```
 

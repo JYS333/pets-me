@@ -2,7 +2,7 @@ page {
   min-height: 100%;
   color: var(--pm-color-text);
   background: var(--pm-color-background);
-  font-family: 'PingFang SC', 'Helvetica Neue', sans-serif;
+  font-family: var(--pm-font-family);
   font-size: 28rpx;
   line-height: 1.5;
 }

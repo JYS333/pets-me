@@ -4,6 +4,8 @@
     class="pm-popup"
     :style="{ zIndex }"
     aria-role="dialog"
+    aria-modal="true"
+    :aria-label="ariaLabel || title || '弹窗'"
   >
     <view
       class="pm-popup__mask"
@@ -16,6 +18,7 @@
       :style="panelStyle"
       @touchmove.stop
     >
+      <view v-if="mode === 'bottom'" class="pm-popup__handle" aria-hidden="true" />
       <view
         v-if="closeable"
         class="pm-popup__close"
@@ -24,6 +27,9 @@
         @tap="close"
       >
         ×
+      </view>
+      <view v-if="title" class="pm-popup__heading">
+        <text class="pm-popup__title">{{ title }}</text>
       </view>
       <slot />
     </view>
@@ -41,6 +47,14 @@ const props = defineProps({
   mode: {
     type: String,
     default: 'bottom',
+  },
+  title: {
+    type: String,
+    default: '',
+  },
+  ariaLabel: {
+    type: String,
+    default: '',
   },
   closeable: {
     type: Boolean,
@@ -96,14 +110,15 @@ function handleMaskTap() {
     position: absolute;
     overflow: auto;
     background: var(--pm-color-surface);
+    box-shadow: var(--pm-shadow-float);
 
     &--bottom {
       right: 0;
       bottom: 0;
       left: 0;
       width: 100%;
-      padding: 44rpx 32rpx 32rpx;
-      border-radius: 36rpx 36rpx 0 0;
+      padding: 44rpx var(--pm-space-6) var(--pm-space-6);
+      border-radius: var(--pm-radius-sheet);
       animation: pm-slide-up 220ms ease-out both;
     }
 
@@ -111,8 +126,8 @@ function handleMaskTap() {
       top: 50%;
       left: 50%;
       width: 620rpx;
-      padding: 48rpx 36rpx 36rpx;
-      border-radius: 32rpx;
+      padding: var(--pm-space-7) 36rpx 36rpx;
+      border-radius: var(--pm-radius-card);
       transform: translate(-50%, -50%);
       animation: pm-popup-center-in 220ms ease-out both;
     }
@@ -120,6 +135,17 @@ function handleMaskTap() {
     &--safe-bottom {
       padding-bottom: calc(32rpx + env(safe-area-inset-bottom));
     }
+  }
+
+  &__handle {
+    position: absolute;
+    top: 14rpx;
+    left: 50%;
+    width: 68rpx;
+    height: 8rpx;
+    background: var(--pm-color-border);
+    border-radius: var(--pm-radius-pill);
+    transform: translateX(-50%);
   }
 
   &__close {
@@ -134,6 +160,19 @@ function handleMaskTap() {
     color: var(--pm-color-text-secondary);
     font-size: 38rpx;
     line-height: 1;
+    background: var(--pm-color-surface-muted);
+    border-radius: 50%;
+  }
+
+  &__heading {
+    padding: 0 88rpx 12rpx 0;
+  }
+
+  &__title {
+    color: var(--pm-color-text);
+    font-size: var(--pm-font-size-title);
+    font-weight: 650;
+    line-height: var(--pm-line-height-tight);
   }
 }
 </style>

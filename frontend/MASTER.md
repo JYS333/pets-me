@@ -1,6 +1,6 @@
 # MASTER.md — Pets Me 前端结构与复用资产
 
-> 版本：1.1
+> 版本：1.2
 >
 > 更新日期：2026-11-12
 
@@ -19,9 +19,8 @@ frontend/
 ├── MASTER.md
 ├── SKILLS.md
 ├── DESIGN.md
+├── PROJECT_STATUS.md
 ├── .env
-├── .env.development
-├── .env.production
 ├── package.json
 ├── pnpm-lock.yaml
 ├── scripts/
@@ -233,13 +232,15 @@ request({
 | --- | --- |
 | `VITE_APP_ID` | 微信小程序 AppID |
 | `VITE_APP_NAME` | 应用名称 |
-| `VITE_API_BASE_URL` | 后端 API 根地址，待后端契约确定 |
+| `VITE_API_BASE_URL` | 后端 API 根地址；当前为空，域名确定后再配置 |
 | `VITE_REQUEST_TIMEOUT` | 请求超时，单位毫秒 |
 
 约定：
 
 - 业务代码只从 `@/config` 读取配置。
-- 新增配置时同步更新 `.env*`、`vite.config.js`、`shims-uni.d.ts` 和 `src/config/index.js`。
+- 当前不建立本地 API 环境文件；本地开发默认使用 Mock。
+- 测试和生产域名就绪后，只增加测试、生产对应配置，不增加预发环境。
+- 新增配置时同步更新 `.env`、`vite.config.js`、`shims-uni.d.ts` 和 `src/config/index.js`。
 - AppID 同时存在于 `.env` 与 `src/manifest.json`，更换 AppID 时必须同步修改两处。
 - `.env.local` 和 `.env.*.local` 不提交。
 - 任何密钥不得放入 `VITE_*` 变量，`VITE_*` 会进入客户端构建产物。

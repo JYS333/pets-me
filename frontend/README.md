@@ -13,9 +13,10 @@
 开发前按顺序阅读：
 
 1. [AGENTS.md](./AGENTS.md)：范围、工作流和交付门禁。
-2. [MASTER.md](./MASTER.md)：目录、路由、状态、接口和复用资产。
-3. [DESIGN.md](./DESIGN.md)：视觉令牌、页面骨架和组件规范。
-4. [SKILLS.md](./SKILLS.md)：分析、设计和质量能力的选择规则。
+2. [PROJECT_STATUS.md](./PROJECT_STATUS.md)：当前阶段、计划、完成项、未开发项和依赖。
+3. [MASTER.md](./MASTER.md)：目录、路由、状态、接口和复用资产。
+4. [DESIGN.md](./DESIGN.md)：视觉令牌、页面骨架和组件规范。
+5. [SKILLS.md](./SKILLS.md)：分析、设计和质量能力的选择规则。
 
 ## 启动
 
@@ -61,5 +62,5 @@ src/
 
 ## 环境变量
 
-环境配置位于 `.env`、`.env.development` 和 `.env.production`。API 地址通过
-`VITE_API_BASE_URL` 配置；接口归属确定前保持为空。
+当前公共配置位于 `.env`。本地开发默认使用 Mock，不配置本地 API 地址。测试和生产
+域名确定后，再通过对应配置接入 `VITE_API_BASE_URL`。

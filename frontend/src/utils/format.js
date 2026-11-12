@@ -1,0 +1,25 @@
+import dayjs from 'dayjs'
+
+export function formatDate(value, template = 'YYYY.MM.DD HH:mm') {
+  return value ? dayjs(value).format(template) : ''
+}
+
+/**
+ * 将大数字压缩为适合社区卡片展示的短格式。
+ */
+export function formatCompactNumber(value) {
+  const number = Number(value)
+  if (!Number.isFinite(number) || number <= 0) return '0'
+  if (number < 1000) return String(Math.floor(number))
+  if (number < 10000) return `${(number / 1000).toFixed(1).replace('.0', '')}k`
+  if (number < 1000000) return `${(number / 10000).toFixed(1).replace('.0', '')}w`
+  return '1m+'
+}
+
+export function isBlank(value) {
+  if (value === null || value === undefined) return true
+  if (typeof value === 'string') return value.trim() === ''
+  if (Array.isArray(value)) return value.length === 0
+  if (typeof value === 'object') return Object.keys(value).length === 0
+  return false
+}

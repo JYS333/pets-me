@@ -1,0 +1,36 @@
+.pm-page {
+  min-height: 100vh;
+  background: var(--pm-color-background);
+}
+
+.pm-container {
+  width: 100%;
+  padding-right: 32rpx;
+  padding-left: 32rpx;
+}
+
+.pm-flex {
+  display: flex;
+}
+
+.pm-flex-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pm-flex-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.pm-safe-bottom {
+  padding-bottom: calc(24rpx + env(safe-area-inset-bottom));
+}
+
+.pm-text-ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -1,9 +1,55 @@
 # Pets Me 小程序前端
 
-该目录用于实现宠物社区微信小程序前端。
+宠物社区微信小程序前端。技术栈为 Vue 3、UniApp、Vite 和 Pinia，参考
+`mcenter-miniprogram` 的工程分层后重新组织，不继承其业务代码。
 
 - 临时 AppID：`wx1913441095e6ca44`
-- 前端参考框架：Vue 3 + UniApp + Vite + Pinia
-- 当前状态：等待按项目文档初始化架构
+- 目标平台：微信小程序
+- 公共组件前缀：`pm-`
+- 当前状态：技术基建已初始化，尚未接入社区业务
 
-前端仅维护本目录，不包含服务端实现。
+## 启动
+
+```bash
+pnpm install
+pnpm dev
+```
+
+微信开发者工具导入 `dist/dev/mp-weixin`。
+
+生产构建：
+
+```bash
+pnpm build
+```
+
+## 目录说明
+
+```text
+src/
+├─ components/common   # pm- 全局公共组件，由 easycom 自动注册
+├─ composables         # 组合式函数
+├─ config              # 编译期环境配置
+├─ constants           # 跨模块常量
+├─ extend              # uni 原生能力与路由扩展
+├─ pages               # 主包页面
+├─ packages            # 后续业务分包
+├─ service             # 领域 API
+├─ static              # 本地静态资源
+├─ store               # Pinia 模块
+├─ style               # 主题变量与全局样式
+└─ utils               # 无业务依赖的通用方法
+```
+
+## 约定
+
+- 公共组件统一使用 `pm-` 前缀，并按 `components/common/pm-name/index.vue` 组织。
+- 页面私有组件放在页面目录的 `components/` 下，不作为全局组件。
+- 视觉值优先使用 `src/style/theme.scss` 中的 CSS 变量。
+- 业务接口放在 `src/service/`，不得在页面中直接调用 `uni.request`。
+- 单个文件尽量不超过 300 行，复杂页面拆分为页面组件和 SCSS 文件。
+
+## 环境变量
+
+环境配置位于 `.env`、`.env.development` 和 `.env.production`。API 地址通过
+`VITE_API_BASE_URL` 配置；接口归属确定前保持为空。

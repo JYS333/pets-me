@@ -1,0 +1,141 @@
+<template>
+  <button
+    class="pm-button"
+    :class="buttonClasses"
+    :disabled="disabled || loading"
+    :open-type="openType"
+    hover-class="pm-button--pressed"
+    @tap="handleTap"
+  >
+    <pm-loading
+      v-if="loading"
+      class="pm-button__loading"
+      :size="28"
+      :text="''"
+    />
+    <slot>{{ label }}</slot>
+  </button>
+</template>
+
+<script setup>
+import { computed } from 'vue'
+
+const props = defineProps({
+  label: {
+    type: String,
+    default: '',
+  },
+  variant: {
+    type: String,
+    default: 'primary',
+  },
+  size: {
+    type: String,
+    default: 'medium',
+  },
+  block: {
+    type: Boolean,
+    default: false,
+  },
+  round: {
+    type: Boolean,
+    default: true,
+  },
+  loading: {
+    type: Boolean,
+    default: false,
+  },
+  disabled: {
+    type: Boolean,
+    default: false,
+  },
+  openType: {
+    type: String,
+    default: '',
+  },
+})
+
+const emit = defineEmits(['click'])
+
+const buttonClasses = computed(() => [
+  `pm-button--${props.variant}`,
+  `pm-button--${props.size}`,
+  {
+    'pm-button--block': props.block,
+    'pm-button--round': props.round,
+    'pm-button--disabled': props.disabled || props.loading,
+  },
+])
+
+function handleTap(event) {
+  if (props.disabled || props.loading) return
+  emit('click', event)
+}
+</script>
+
+<style lang="scss" scoped>
+.pm-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10rpx;
+  height: 84rpx;
+  padding: 0 36rpx;
+  color: #fff;
+  font-size: 28rpx;
+  font-weight: 600;
+  background: var(--pm-color-primary);
+  transition:
+    opacity 160ms ease,
+    transform 160ms ease;
+
+  &--round {
+    border-radius: var(--pm-radius-pill);
+  }
+
+  &--block {
+    width: 100%;
+  }
+
+  &--small {
+    height: 64rpx;
+    padding: 0 26rpx;
+    font-size: 24rpx;
+  }
+
+  &--large {
+    height: 96rpx;
+    font-size: 30rpx;
+  }
+
+  &--secondary {
+    color: #fff;
+    background: var(--pm-color-secondary);
+  }
+
+  &--outline {
+    color: var(--pm-color-primary);
+    background: transparent;
+    border: 2rpx solid var(--pm-color-primary);
+  }
+
+  &--ghost {
+    color: var(--pm-color-text);
+    background: rgba(255, 255, 255, 0.68);
+  }
+
+  &--pressed {
+    opacity: 0.76;
+    transform: scale(0.98);
+  }
+
+  &--disabled {
+    opacity: 0.48;
+  }
+
+  &__loading {
+    width: 28rpx;
+    height: 28rpx;
+  }
+}
+</style>

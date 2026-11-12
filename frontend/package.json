@@ -1,0 +1,31 @@
+{
+  "name": "pets-me-miniprogram",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Pets Me 宠物社区微信小程序前端",
+  "scripts": {
+    "dev": "uni -p mp-weixin --mode development",
+    "dev:mp-weixin": "uni -p mp-weixin --mode development",
+    "build": "uni build -p mp-weixin --mode production",
+    "build:mp-weixin": "uni build -p mp-weixin --mode production"
+  },
+  "dependencies": {
+    "@dcloudio/uni-app": "3.0.0-alpha-4020120240618002",
+    "@dcloudio/uni-components": "3.0.0-alpha-4020120240618002",
+    "@dcloudio/uni-mp-weixin": "3.0.0-alpha-4020120240618002",
+    "dayjs": "1.11.11",
+    "pinia": "2.0.32",
+    "pinia-plugin-persistedstate": "3.2.1",
+    "vue": "3.4.31"
+  },
+  "devDependencies": {
+    "@dcloudio/types": "3.4.8",
+    "@dcloudio/uni-cli-shared": "3.0.0-alpha-4020120240618002",
+    "@dcloudio/uni-stacktracey": "3.0.0-alpha-4020120240618002",
+    "@dcloudio/vite-plugin-uni": "3.0.0-alpha-4020120240618002",
+    "@vue/runtime-core": "3.4.31",
+    "sass": "1.77.6",
+    "vite": "5.2.8"
+  },
+  "packageManager": "pnpm@11.6.0"
+}

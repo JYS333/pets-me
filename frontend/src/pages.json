@@ -1,0 +1,23 @@
+{
+  "pages": [
+    {
+      "path": "pages/home/index",
+      "style": {
+        "navigationStyle": "custom"
+      }
+    }
+  ],
+  "globalStyle": {
+    "navigationStyle": "custom",
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "Pets Me",
+    "navigationBarBackgroundColor": "#fffaf4",
+    "backgroundColor": "#fbf7f2"
+  },
+  "easycom": {
+    "autoscan": true,
+    "custom": {
+      "^pm-(.*)": "@/components/common/pm-$1/index.vue"
+    }
+  }
+}

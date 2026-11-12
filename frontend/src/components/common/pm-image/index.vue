@@ -14,6 +14,7 @@
       :mode="mode"
       :lazy-load="lazyLoad"
       :show-menu-by-longpress="showMenuByLongpress"
+      :aria-label="imageLabel"
       @load="handleLoad"
       @error="handleError"
     />
@@ -62,6 +63,10 @@ const props = defineProps({
   errorText: {
     type: String,
     default: '图片加载失败',
+  },
+  imageLabel: {
+    type: String,
+    default: '',
   },
 })
 

@@ -76,8 +76,6 @@ export function request(options = {}) {
         }
 
         if (statusCode === 401) {
-          storage.remove(STORAGE_KEYS.TOKEN)
-          storage.remove(STORAGE_KEYS.USER_PROFILE)
           uni.$emit(APP_EVENTS.AUTH_EXPIRED)
         }
 

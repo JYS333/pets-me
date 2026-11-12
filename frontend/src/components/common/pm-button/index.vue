@@ -79,7 +79,7 @@ function handleTap(event) {
   align-items: center;
   justify-content: center;
   gap: 10rpx;
-  height: 84rpx;
+  height: 88rpx;
   padding: 0 36rpx;
   color: #fff;
   font-size: 28rpx;
@@ -98,8 +98,8 @@ function handleTap(event) {
   }
 
   &--small {
-    height: 64rpx;
-    padding: 0 26rpx;
+    height: 88rpx;
+    padding: 0 24rpx;
     font-size: 24rpx;
   }
 

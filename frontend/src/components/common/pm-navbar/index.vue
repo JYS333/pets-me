@@ -14,6 +14,8 @@
             <view
               v-if="showBack"
               class="pm-navbar__back"
+              aria-role="button"
+              aria-label="返回"
               @tap="handleBack"
             >
               ‹
@@ -107,8 +109,8 @@ function handleBack() {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 60rpx;
-    height: 60rpx;
+    width: 88rpx;
+    height: 88rpx;
     padding-bottom: 6rpx;
     color: var(--pm-color-text);
     font-size: 54rpx;

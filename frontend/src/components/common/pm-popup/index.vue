@@ -3,17 +3,24 @@
     v-if="modelValue"
     class="pm-popup"
     :style="{ zIndex }"
-    @touchmove.stop.prevent
+    aria-role="dialog"
   >
-    <view class="pm-popup__mask" @tap="handleMaskTap" />
+    <view
+      class="pm-popup__mask"
+      @touchmove.stop.prevent
+      @tap="handleMaskTap"
+    />
     <view
       class="pm-popup__panel"
       :class="[`pm-popup__panel--${mode}`, { 'pm-popup__panel--safe-bottom': safeArea }]"
       :style="panelStyle"
+      @touchmove.stop
     >
       <view
         v-if="closeable"
         class="pm-popup__close"
+        aria-role="button"
+        aria-label="关闭"
         @tap="close"
       >
         ×
@@ -117,13 +124,13 @@ function handleMaskTap() {
 
   &__close {
     position: absolute;
-    top: 18rpx;
-    right: 26rpx;
+    top: 4rpx;
+    right: 4rpx;
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 52rpx;
-    height: 52rpx;
+    width: 88rpx;
+    height: 88rpx;
     color: var(--pm-color-text-secondary);
     font-size: 38rpx;
     line-height: 1;

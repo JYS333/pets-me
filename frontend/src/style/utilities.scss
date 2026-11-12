@@ -5,8 +5,8 @@
 
 .pm-container {
   width: 100%;
-  padding-right: 32rpx;
-  padding-left: 32rpx;
+  padding-right: var(--pm-page-gutter);
+  padding-left: var(--pm-page-gutter);
 }
 
 .pm-flex {

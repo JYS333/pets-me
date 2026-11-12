@@ -1,6 +1,9 @@
 <script>
 import { DEFAULT_HOME_PAGE } from '@/constants'
 import { useAppStore } from '@/store'
+import { installAuthEvents } from '@/extend/auth'
+
+installAuthEvents()
 
 export default {
   onLaunch(options) {

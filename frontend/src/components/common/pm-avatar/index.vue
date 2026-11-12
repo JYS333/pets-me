@@ -8,7 +8,7 @@
     :style="avatarStyle"
   >
     <pm-image
-      :src="src"
+      :src="resolvedSrc"
       width="100%"
       height="100%"
       :radius="0"
@@ -33,6 +33,10 @@ const props = defineProps({
   src: {
     type: String,
     default: '',
+  },
+  fallbackSrc: {
+    type: String,
+    default: '/static/images/default-avatar.png',
   },
   name: {
     type: String,
@@ -61,6 +65,7 @@ const props = defineProps({
 })
 
 const initial = computed(() => props.name.trim().slice(0, 1) || '宠')
+const resolvedSrc = computed(() => props.src || props.fallbackSrc)
 const avatarStyle = computed(() => ({
   width: `${props.size}rpx`,
   height: `${props.size}rpx`,

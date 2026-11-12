@@ -116,9 +116,8 @@ function handleBack() {
     font-size: 50rpx;
     font-weight: 300;
     background: var(--pm-color-surface);
-    border: 2rpx solid var(--pm-color-border);
     border-radius: 50%;
-    box-shadow: 0 8rpx 22rpx rgba(80, 57, 38, 0.06);
+    box-shadow: 0 6rpx 16rpx rgba(80, 57, 38, 0.06);
   }
 
   &__title-wrap {
@@ -126,10 +125,8 @@ function handleBack() {
     left: 50%;
     max-width: 380rpx;
     padding: 10rpx var(--pm-space-5);
-    background: rgba(255, 253, 249, 0.82);
-    border: 2rpx solid rgba(238, 229, 220, 0.8);
+    background: var(--pm-color-surface);
     border-radius: var(--pm-radius-pill);
-    box-shadow: 0 8rpx 22rpx rgba(80, 57, 38, 0.05);
     transform: translateX(-50%);
   }
 

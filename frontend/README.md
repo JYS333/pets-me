@@ -6,7 +6,7 @@
 - 临时 AppID：`wx1913441095e6ca44`
 - 目标平台：微信小程序
 - 公共组件前缀：`pm-`
-- 当前状态：技术基建已初始化，尚未接入社区业务
+- 当前状态：初版业务闭环已完成，使用本地 Mock 数据
 
 ## AI 开发文档
 
@@ -27,11 +27,17 @@ pnpm dev
 
 微信开发者工具导入 `dist/dev/mp-weixin`。
 
+H5 仅用于浏览器视觉审查：
+
+```bash
+pnpm dev:h5
+```
+
 生产构建：
 
 ```bash
-pnpm check:components
-pnpm build
+pnpm check:foundation
+pnpm build:h5
 ```
 
 ## 目录说明
@@ -42,6 +48,7 @@ src/
 ├─ composables         # 组合式函数
 ├─ config              # 编译期环境配置
 ├─ constants           # 跨模块常量
+├─ custom-tab-bar      # 微信原生自定义 TabBar
 ├─ extend              # uni 原生能力与路由扩展
 ├─ pages               # 主包页面
 ├─ packages            # 后续业务分包

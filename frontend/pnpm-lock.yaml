@@ -14,6 +14,9 @@ importers:
       '@dcloudio/uni-components':
         specifier: 3.0.0-alpha-4020120240618002
         version: 3.0.0-alpha-4020120240618002(postcss@8.5.32)(rollup@4.68.2)(vue@3.4.31)
+      '@dcloudio/uni-h5':
+        specifier: 3.0.0-alpha-4020120240618002
+        version: 3.0.0-alpha-4020120240618002(postcss@8.5.32)(rollup@4.68.2)(vue@3.4.31)
       '@dcloudio/uni-mp-weixin':
         specifier: 3.0.0-alpha-4020120240618002
         version: 3.0.0-alpha-4020120240618002(postcss@8.5.32)(rollup@4.68.2)(vue@3.4.31)
@@ -46,6 +49,9 @@ importers:
         specifier: 3.4.31
         version: 3.4.31
       '@vue/runtime-core':
+        specifier: 3.4.31
+        version: 3.4.31
+      '@vue/runtime-dom':
         specifier: 3.4.31
         version: 3.4.31
       sass:

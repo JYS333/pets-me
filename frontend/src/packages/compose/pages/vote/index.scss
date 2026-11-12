@@ -1,0 +1,103 @@
+.compose-vote {
+  height: 100vh;
+  overflow: hidden;
+
+  &__content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pm-space-6);
+    padding-top: var(--pm-space-5);
+    padding-bottom: var(--pm-space-8);
+  }
+
+  &__section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: var(--pm-space-3);
+    color: var(--pm-color-text);
+    font-size: 26rpx;
+    font-weight: 650;
+
+    text:last-child {
+      color: var(--pm-color-text-muted);
+      font-size: 21rpx;
+      font-weight: 500;
+    }
+  }
+
+  &__options {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pm-space-3);
+    margin-bottom: var(--pm-space-3);
+  }
+
+  &__option {
+    position: relative;
+  }
+
+  &__remove {
+    position: absolute;
+    top: 0;
+    right: calc(var(--pm-space-4) * -1);
+    display: flex;
+    width: 64rpx;
+    height: 64rpx;
+    align-items: center;
+    justify-content: center;
+    color: var(--pm-color-text-muted);
+    font-size: 32rpx;
+  }
+
+  &__duration {
+    display: flex;
+    gap: var(--pm-space-2);
+  }
+
+  &__duration-item {
+    display: flex;
+    min-height: var(--pm-control-height);
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    color: var(--pm-color-text-secondary);
+    font-size: 23rpx;
+    background: var(--pm-color-surface);
+    border-radius: var(--pm-radius-md);
+
+    &--active {
+      color: var(--pm-color-primary-strong);
+      background: var(--pm-color-primary-soft);
+    }
+  }
+
+  &__select {
+    display: flex;
+    min-height: var(--pm-control-height);
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 var(--pm-space-5);
+    color: var(--pm-color-text);
+    font-size: var(--pm-font-size-body);
+    background: var(--pm-color-surface);
+    border-radius: var(--pm-radius-md);
+
+    text:last-child {
+      color: var(--pm-color-text-muted);
+      font-size: 22rpx;
+    }
+  }
+
+  &__bottom {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 20;
+    padding: var(--pm-space-3) var(--pm-page-gutter);
+    background: rgba(255, 253, 249, 0.95);
+    border-top: 2rpx solid var(--pm-color-border);
+    backdrop-filter: blur(16px);
+  }
+}

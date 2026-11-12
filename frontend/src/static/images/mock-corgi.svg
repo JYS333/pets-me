@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1200" viewBox="0 0 900 1200">
+  <rect width="900" height="1200" fill="#F3D8C7"/>
+  <circle cx="730" cy="210" r="150" fill="#E86F4A" opacity=".18"/>
+  <rect y="930" width="900" height="270" fill="#D9C1AF"/>
+  <ellipse cx="455" cy="955" rx="330" ry="135" fill="#F7EDE2"/>
+  <ellipse cx="455" cy="720" rx="235" ry="280" fill="#E2A05F"/>
+  <ellipse cx="455" cy="800" rx="110" ry="185" fill="#FFF7EA"/>
+  <circle cx="455" cy="445" r="220" fill="#E8A968"/>
+  <path d="M285 345 240 130l185 130z" fill="#C97B3F"/>
+  <path d="M625 345 660 130 475 260z" fill="#C97B3F"/>
+  <path d="M300 320 278 190l105 92z" fill="#F4C7A5"/>
+  <path d="M610 320 622 190l-100 92z" fill="#F4C7A5"/>
+  <ellipse cx="455" cy="490" rx="122" ry="92" fill="#FFF7EA"/>
+  <circle cx="378" cy="410" r="21" fill="#2E2925"/>
+  <circle cx="532" cy="410" r="21" fill="#2E2925"/>
+  <path d="M418 495q37-34 74 0-37 42-74 0z" fill="#2E2925"/>
+  <path d="M455 520v42M455 562q-35 30-70 2M455 562q35 30 70 2" stroke="#2E2925" stroke-width="9" fill="none" stroke-linecap="round"/>
+  <circle cx="335" cy="770" r="36" fill="#FFF7EA"/>
+  <circle cx="585" cy="770" r="36" fill="#FFF7EA"/>
+</svg>

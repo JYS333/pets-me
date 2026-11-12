@@ -12,6 +12,8 @@ export function installAuthEvents() {
   authEventsInstalled = true
 
   uni.$on(APP_EVENTS.AUTH_EXPIRED, () => {
-    useUserStore().clearSession()
+    const userStore = useUserStore()
+    userStore.clearSession()
+    userStore.openLogin()
   })
 }

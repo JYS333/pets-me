@@ -3,6 +3,11 @@
   background: var(--pm-color-background);
 }
 
+.pm-tab-page {
+  min-height: 100vh;
+  padding-bottom: calc(148rpx + env(safe-area-inset-bottom));
+}
+
 .pm-container {
   width: 100%;
   padding-right: var(--pm-page-gutter);
@@ -33,4 +38,17 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.pm-font-gothic {
+  font-family: 'Century Gothic', 'PingFang SC', sans-serif;
+}
+
+.pm-font-gothic-bold {
+  font-family: 'Century Gothic Bold', 'Century Gothic', 'PingFang SC', sans-serif;
+  font-weight: 700;
+}
+
+.pm-font-lingxin {
+  font-family: 'HYLingXinJ', 'PingFang SC', sans-serif;
 }

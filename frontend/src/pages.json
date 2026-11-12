@@ -1,10 +1,144 @@
 {
   "pages": [
     {
-      "path": "pages/home/index",
+      "path": "pages/community/index",
       "style": {
         "navigationStyle": "custom"
       }
+    },
+    {
+      "path": "pages/mine/index",
+      "style": {
+        "navigationStyle": "custom"
+      }
+    }
+  ],
+  "subPackages": [
+    {
+      "root": "packages/community",
+      "pages": [
+        {
+          "path": "pages/search/index",
+          "style": {
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "pages/post-detail/index",
+          "style": {
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "pages/vote-detail/index",
+          "style": {
+            "navigationStyle": "custom"
+          }
+        }
+      ]
+    },
+    {
+      "root": "packages/compose",
+      "pages": [
+        {
+          "path": "pages/post/index",
+          "style": {
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "pages/vote/index",
+          "style": {
+            "navigationStyle": "custom"
+          }
+        }
+      ]
+    },
+    {
+      "root": "packages/pet",
+      "pages": [
+        {
+          "path": "pages/detail/index",
+          "style": {
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "pages/edit/index",
+          "style": {
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "pages/care/index",
+          "style": {
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "pages/timeline/index",
+          "style": {
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "pages/milestones/index",
+          "style": {
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "pages/card/index",
+          "style": {
+            "navigationStyle": "custom"
+          }
+        }
+      ]
+    },
+    {
+      "root": "packages/profile",
+      "pages": [
+        {
+          "path": "pages/posts/index",
+          "style": {
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "pages/votes/index",
+          "style": {
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "pages/settings/index",
+          "style": {
+            "navigationStyle": "custom"
+          }
+        }
+      ]
+    },
+    {
+      "root": "packages/message",
+      "pages": [
+        {
+          "path": "pages/index/index",
+          "style": {
+            "navigationStyle": "custom"
+          }
+        }
+      ]
+    },
+    {
+      "root": "packages/editor",
+      "pages": [
+        {
+          "path": "pages/editor/index",
+          "style": {
+            "navigationStyle": "custom"
+          }
+        }
+      ]
     }
   ],
   "globalStyle": {
@@ -13,6 +147,22 @@
     "navigationBarTitleText": "Pets Me",
     "navigationBarBackgroundColor": "#fffaf4",
     "backgroundColor": "#fbf7f2"
+  },
+  "tabBar": {
+    "custom": true,
+    "color": "#8f857d",
+    "selectedColor": "#cf5837",
+    "backgroundColor": "#fffdf9",
+    "list": [
+      {
+        "pagePath": "pages/community/index",
+        "text": "社区"
+      },
+      {
+        "pagePath": "pages/mine/index",
+        "text": "我的"
+      }
+    ]
   },
   "easycom": {
     "autoscan": true,

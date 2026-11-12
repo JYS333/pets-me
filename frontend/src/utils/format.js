@@ -23,3 +23,18 @@ export function isBlank(value) {
   if (typeof value === 'object') return Object.keys(value).length === 0
   return false
 }
+
+export function calculateAgeText(birthday) {
+  if (!birthday) return ''
+  const birthDate = dayjs(birthday)
+  if (!birthDate.isValid()) return ''
+
+  const months = Math.max(0, dayjs().diff(birthDate, 'month'))
+  if (months < 12) return `${months} 个月`
+
+  const years = Math.floor(months / 12)
+  const remainingMonths = months % 12
+  return remainingMonths
+    ? `${years} 岁 ${remainingMonths} 个月`
+    : `${years} 岁`
+}

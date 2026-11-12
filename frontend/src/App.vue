@@ -1,13 +1,16 @@
 <script>
 import { DEFAULT_HOME_PAGE } from '@/constants'
-import { useAppStore } from '@/store'
+import { useAppStore, useUserStore } from '@/store'
 import { installAuthEvents } from '@/extend/auth'
+import { loadProjectFonts } from '@/utils/font'
 
 installAuthEvents()
 
 export default {
   onLaunch(options) {
     useAppStore().setLaunchOptions(options)
+    useUserStore().bootstrapSession()
+    setTimeout(loadProjectFonts, 300)
   },
   onShow(options) {
     useAppStore().setLaunchOptions(options)

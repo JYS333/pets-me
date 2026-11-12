@@ -47,6 +47,18 @@ class StorageService {
       .filter(key => key.startsWith(prefix))
       .forEach(key => uni.removeStorageSync(key))
   }
+
+  clearExcept(keys = []) {
+    const prefix = `${this.namespace}:`
+    const protectedKeys = new Set(keys.map(key => this._getKey(key)))
+    const { keys: storageKeys = [] } = uni.getStorageInfoSync()
+
+    storageKeys
+      .filter(
+        key => key.startsWith(prefix) && !protectedKeys.has(key),
+      )
+      .forEach(key => uni.removeStorageSync(key))
+  }
 }
 
 export default new StorageService()

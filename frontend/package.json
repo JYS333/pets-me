@@ -6,13 +6,21 @@
   "scripts": {
     "dev": "uni -p mp-weixin --mode development",
     "dev:mp-weixin": "uni -p mp-weixin --mode development",
+    "dev:h5": "uni -p h5 --mode development",
     "build": "uni build -p mp-weixin --mode production",
     "build:mp-weixin": "uni build -p mp-weixin --mode production",
-    "check:components": "node scripts/check-components.mjs"
+    "build:h5": "uni build -p h5 --mode production",
+    "check:components": "node scripts/check-components.mjs",
+    "check:mocks": "node scripts/check-mocks.mjs",
+    "check:layout": "node scripts/check-layout.mjs",
+    "check:routes": "node scripts/check-routes.mjs",
+    "check:files": "node scripts/check-files.mjs",
+    "check:foundation": "pnpm check:components && pnpm check:mocks && pnpm check:layout && pnpm check:routes && pnpm check:files && pnpm build"
   },
   "dependencies": {
     "@dcloudio/uni-app": "3.0.0-alpha-4020120240618002",
     "@dcloudio/uni-components": "3.0.0-alpha-4020120240618002",
+    "@dcloudio/uni-h5": "3.0.0-alpha-4020120240618002",
     "@dcloudio/uni-mp-weixin": "3.0.0-alpha-4020120240618002",
     "dayjs": "1.11.11",
     "pinia": "2.0.32",
@@ -26,6 +34,7 @@
     "@dcloudio/vite-plugin-uni": "3.0.0-alpha-4020120240618002",
     "@vue/compiler-sfc": "3.4.31",
     "@vue/runtime-core": "3.4.31",
+    "@vue/runtime-dom": "3.4.31",
     "sass": "1.77.6",
     "vite": "5.2.8"
   },

@@ -1,0 +1,60 @@
+import { isMockEnabled } from '@/mock/config'
+import {
+  mockCreateVote,
+  mockFetchMyVotes,
+  mockFetchVoteDetail,
+  mockFetchVoteReasons,
+  mockSubmitVote,
+} from '@/mock/modules/vote'
+import request from '@/utils/request'
+
+export function fetchVoteDetail(voteId) {
+  if (isMockEnabled('vote.detail')) return mockFetchVoteDetail(voteId)
+
+  return request({
+    url: `/community/votes/${voteId}`,
+    method: 'GET',
+  })
+}
+
+export function submitVote(payload) {
+  if (isMockEnabled('vote.submit')) return mockSubmitVote(payload)
+
+  return request({
+    url: `/community/votes/${payload.voteId}/participate`,
+    method: 'POST',
+    data: {
+      optionId: payload.optionId,
+      reason: payload.reason,
+    },
+  })
+}
+
+export function fetchVoteReasons(params) {
+  if (isMockEnabled('vote.reasons')) return mockFetchVoteReasons(params)
+
+  return request({
+    url: `/community/votes/${params.voteId}/reasons`,
+    method: 'GET',
+    data: params,
+  })
+}
+
+export function fetchMyVotes() {
+  if (isMockEnabled('vote.my-votes')) return mockFetchMyVotes()
+
+  return request({
+    url: '/community/votes/mine',
+    method: 'GET',
+  })
+}
+
+export function createVote(payload) {
+  if (isMockEnabled('vote.create-vote')) return mockCreateVote(payload)
+
+  return request({
+    url: '/community/votes',
+    method: 'POST',
+    data: payload,
+  })
+}

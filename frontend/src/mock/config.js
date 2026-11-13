@@ -6,6 +6,7 @@ export const MOCK_METHODS = Object.freeze({
   'auth.login': true,
   'auth.verify': true,
   'auth.profile': true,
+  'profile.public': true,
   'media.upload': true,
   'community.feed': true,
   'community.detail': true,
@@ -27,8 +28,6 @@ export const MOCK_METHODS = Object.freeze({
   'pet.milestones': true,
   'message.list': true,
   'message.read': true,
-  'editor.manifest': true,
-  'editor.save': true,
 })
 
 export function isMockEnabled(methodName) {

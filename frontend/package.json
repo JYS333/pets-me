@@ -15,7 +15,8 @@
     "check:layout": "node scripts/check-layout.mjs",
     "check:routes": "node scripts/check-routes.mjs",
     "check:files": "node scripts/check-files.mjs",
-    "check:foundation": "pnpm check:components && pnpm check:mocks && pnpm check:layout && pnpm check:routes && pnpm check:files && pnpm build"
+    "check:icons": "node scripts/check-icons.mjs",
+    "check:foundation": "pnpm check:components && pnpm check:icons && pnpm check:mocks && pnpm check:layout && pnpm check:routes && pnpm check:files && pnpm build"
   },
   "dependencies": {
     "@dcloudio/uni-app": "3.0.0-alpha-4020120240618002",

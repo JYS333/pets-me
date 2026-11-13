@@ -22,12 +22,17 @@ export function useNavbar() {
   const navigationHeight = capsule?.height
     ? (capsule.top - statusBarHeight) * 2 + capsule.height
     : 44
+  const rightInset =
+    capsule?.left && windowInfo.windowWidth
+      ? Math.max(12, windowInfo.windowWidth - capsule.left + 8)
+      : 12
 
   const totalHeight = statusBarHeight + navigationHeight
 
   return {
     statusBarHeight,
     navigationHeight,
+    rightInset,
     totalHeight,
     safeAreaBottom: computed(() => {
       const safeArea = windowInfo.safeArea

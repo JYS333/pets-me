@@ -91,21 +91,23 @@ function cancel() {
   padding-top: var(--pm-space-2);
 
   &__list {
-    overflow: hidden;
-    background: var(--pm-color-background);
-    border-radius: var(--pm-radius-card);
+    display: flex;
+    flex-direction: column;
+    gap: var(--pm-space-1);
   }
 
   &__item {
     display: flex;
     align-items: center;
     min-height: 104rpx;
-    padding: var(--pm-space-4) var(--pm-space-5);
+    padding: var(--pm-space-3) var(--pm-space-4);
     color: var(--pm-color-text);
+    background: var(--pm-color-surface-muted);
+    border-radius: var(--pm-radius-md);
     text-align: center;
 
     & + & {
-      border-top: 2rpx solid var(--pm-color-border);
+      border-top: 0;
     }
 
     &--danger {
@@ -127,7 +129,7 @@ function cancel() {
 
   &__label {
     font-size: var(--pm-font-size-body);
-    font-weight: 600;
+    font-weight: 650;
     line-height: 1.35;
   }
 
@@ -138,7 +140,7 @@ function cancel() {
   }
 
   &__cancel {
-    margin-top: var(--pm-space-3);
+    margin-top: var(--pm-space-4);
   }
 }
 </style>

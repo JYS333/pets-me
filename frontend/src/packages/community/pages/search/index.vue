@@ -51,12 +51,14 @@
                 v-if="item.cardType === 'vote'"
                 :item="item"
                 @open="openDetail"
+                @author="openAuthor"
               />
               <feed-post-card
                 v-else
                 :item="item"
                 @open="openDetail"
                 @like="handleLike"
+                @author="openAuthor"
               />
             </template>
             <template #footer>
@@ -191,6 +193,13 @@ function openDetail(item) {
   uni.$router.navigateTo({ url: `${path}?${queryString}` })
 }
 
+function openAuthor(item) {
+  if (!item.author?.id) return
+  uni.$router.navigateTo({
+    url: `/packages/profile/pages/user/index?userId=${item.author.id}`,
+  })
+}
+
 async function handleLike({ item, liked }) {
   if (!(await requireAuthentication())) return
 
@@ -242,9 +251,6 @@ async function handleLike({ item, liked }) {
 
   &__state {
     min-height: 520rpx;
-    background: rgba(255, 253, 249, 0.7);
-    border: 2rpx solid rgba(238, 229, 220, 0.82);
-    border-radius: var(--pm-radius-card);
   }
 }
 </style>

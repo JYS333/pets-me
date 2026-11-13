@@ -1,39 +1,4 @@
-<view class="tabbar-root {{entering ? 'tabbar-root--entering' : ''}}">
-  <view
-    wx:if="{{publishOpen}}"
-    class="publish-mask"
-    catchtouchmove="stop"
-    catchtap="closePublish"
-  />
-
-  <view wx:if="{{publishOpen}}" class="publish-panel" catchtouchmove="stop">
-    <view class="publish-panel__heading">发布新内容</view>
-    <view class="publish-panel__options">
-      <view
-        class="publish-option"
-        data-type="image"
-        bindtap="choosePublish"
-      >
-        <view class="publish-option__mark publish-option__mark--image">图</view>
-        <view class="publish-option__copy">
-          <text class="publish-option__title">发晒图</text>
-          <text class="publish-option__description">分享宠物的日常照片</text>
-        </view>
-      </view>
-      <view
-        class="publish-option"
-        data-type="vote"
-        bindtap="choosePublish"
-      >
-        <view class="publish-option__mark publish-option__mark--vote">投</view>
-        <view class="publish-option__copy">
-          <text class="publish-option__title">发起投票</text>
-          <text class="publish-option__description">让大家帮忙拿个主意</text>
-        </view>
-      </view>
-    </view>
-  </view>
-
+<view class="tabbar-root">
   <view class="tabbar">
     <view class="tabbar__items">
       <view
@@ -59,18 +24,6 @@
           </view>
         </view>
         <text class="tab-item__label">{{item.text}}</text>
-      </view>
-    </view>
-
-    <view
-      class="publish-button {{publishOpen ? 'publish-button--open' : ''}}"
-      aria-role="button"
-      aria-label="发布内容"
-      bindtap="togglePublish"
-    >
-      <view class="publish-button__sign">
-        <view class="publish-button__bar" />
-        <view class="publish-button__bar publish-button__bar--vertical" />
       </view>
     </view>
   </view>

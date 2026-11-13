@@ -93,33 +93,39 @@ function select(item) {
 
   &__track {
     display: inline-flex;
-    gap: var(--pm-space-2);
+    gap: 44rpx;
     min-width: 100%;
-    padding: 6rpx;
-    background: var(--pm-color-surface-muted);
-    border-radius: var(--pm-radius-pill);
   }
 
   &__item {
+    position: relative;
     display: inline-flex;
     flex: 0 0 auto;
     align-items: center;
     justify-content: center;
     gap: 8rpx;
     min-height: var(--pm-control-height);
-    padding: 0 var(--pm-space-5);
-    color: var(--pm-color-text-secondary);
-    font-size: 25rpx;
-    font-weight: 550;
-    border-radius: var(--pm-radius-pill);
+    padding: 0;
+    color: var(--pm-color-text-muted);
+    font-size: 28rpx;
+    font-weight: 500;
     transition:
-      color var(--pm-duration-fast) ease,
-      background var(--pm-duration-fast) ease;
+      color var(--pm-duration-fast) ease;
 
     &--active {
-      color: var(--pm-color-primary-strong);
-      background: var(--pm-color-surface);
-      box-shadow: 0 8rpx 20rpx rgba(80, 57, 38, 0.07);
+      color: var(--pm-color-text);
+      font-weight: 650;
+
+      &::after {
+        content: '';
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        height: 6rpx;
+        background: var(--pm-color-primary);
+        border-radius: var(--pm-radius-pill);
+      }
     }
 
     &--disabled {

@@ -1,8 +1,8 @@
 # MASTER.md — Pets Me 前端结构与复用资产
 
-> 版本：1.6
+> 版本：1.8
 >
-> 更新日期：2026-11-12
+> 更新日期：2026-11-13
 
 ## 一、执行协议
 
@@ -71,7 +71,7 @@ frontend/
 
 | 名称 | 路径 | 可见性 | 说明 |
 | --- | --- | --- | --- |
-| `community` | `/pages/community/index` | Tab | 混排 Feed、搜索入口、分类和排序 |
+| `community` | `/pages/community/index` | Tab | 帖子/投票双内容流、搜索、筛选和悬浮发布 |
 | `mine` | `/pages/mine/index` | Tab | 用户资料、宠物卡片和个人入口 |
 
 分包路由：
@@ -83,7 +83,8 @@ frontend/
 | 社区 | `/packages/community/pages/vote-detail/index` | 投票、结果和理由 |
 | 发布 | `/packages/compose/pages/post/index` | 发布晒图帖 |
 | 发布 | `/packages/compose/pages/vote/index` | 发起投票 |
-| 宠物 | `/packages/pet/pages/detail/index` | 宠物二级主页 |
+| 宠物 | `/packages/pet/pages/detail/index` | 个宠空间 |
+| 宠物 | `/packages/pet/pages/wall/index` | 照片墙管理与公开浏览 |
 | 宠物 | `/packages/pet/pages/edit/index` | 添加或编辑宠物档案 |
 | 宠物 | `/packages/pet/pages/care/index` | 疫苗与驱虫记录 |
 | 宠物 | `/packages/pet/pages/timeline/index` | 时间轴 |
@@ -91,16 +92,15 @@ frontend/
 | 宠物 | `/packages/pet/pages/card/index` | Canvas 分享名片 |
 | 个人 | `/packages/profile/pages/posts/index` | 我的帖子 |
 | 个人 | `/packages/profile/pages/votes/index` | 我的投票 |
+| 个人 | `/packages/profile/pages/user/index` | 个人公开主页 |
 | 个人 | `/packages/profile/pages/settings/index` | 设置、清缓存和退出登录 |
 | 消息 | `/packages/message/pages/index/index` | 互动、服务和系统消息 |
-| 形象 | `/packages/editor/pages/editor/index` | Mock 分层形象编辑器 |
-
 路由规则：
 
 - 所有页面必须在 `src/pages.json` 注册。
 - 当前使用自定义导航栏，全局 `navigationStyle` 为 `custom`。
 - TabBar 使用 `custom: true`，实际视觉和交互由 `src/custom-tab-bar/` 自研实现。
-- 当前只有“社区”和“我的”两个 Tab；中央发布键是操作入口，不占用 Tab 位。
+- 当前只有“社区”和“我的”两个 Tab；社区页右下角提供悬浮发布入口，不占用 Tab 位。
 - Tab 页面根节点使用 `pm-tab-page`，为固定 TabBar 和安全区预留空间。
 - 后续新增页面时同时更新本表、`src/pages.json` 和相关导航入口。
 - 未知页面统一回到 `DEFAULT_HOME_PAGE`。
@@ -160,11 +160,13 @@ frontend/
 | 空态 | `src/components/common/pm-empty/index.vue` | 统一空态、品牌爪印和动作入口 | 传 `title`、`description`、`compact`，使用默认插槽放动作 |
 | 筛选面板 | `src/components/common/pm-filter-sheet/index.vue` | 统一收纳分类、排序和扩展条件 | 用 `v-model` 控制显示，传 `groups`、`value`，监听 `confirm` |
 | 图片 | `src/components/common/pm-image/index.vue` | 懒加载、比例容器、骨架、失败和重试 | 传 `src`、`width`、`height`、`radius`、`mode`、`retryable` |
-| 输入 | `src/components/common/pm-input/index.vue` | 单行/多行输入、标签、错误和清除 | `v-model` 控制，传 `label`、`error`、`textarea`、`clearable` |
+| 输入 | `src/components/common/pm-input/index.vue` | 单行/多行输入、标签、错误和清除 | `v-model` 控制，传 `label`、`error`、`textarea`、`clearable`、`variant`；发布长文用 `plain` |
+| 图标 | `src/components/common/pm-icon/index.vue` | 单色 SVG 图标渲染、统一染色和方向复用 | 传 `name`、`size`、`color`、`rotate`；图标文件放 `src/static/icons/<name>.svg` |
+| Footer | `src/components/common/pm-footer/index.vue` | 页面固定操作区与等高占位 | 默认插槽放操作；页面不得覆写尺寸、定位和安全区 |
 | Loading | `src/components/common/pm-loading/index.vue` | 页面级或内联加载指示 | 传 `visible`、`text`、`fullscreen`、`size` |
 | 加载更多 | `src/components/common/pm-load-more/index.vue` | 信息流分页的加载、失败和到底状态 | 传 `status`，监听 `retry` |
 | Modal | `src/components/common/pm-modal/index.vue` | 确认类双按钮弹窗和异步提交 | `v-model` 控制，传 `danger`、`loading`，监听 `confirm`、`cancel` |
-| Navbar | `src/components/common/pm-navbar/index.vue` | 自定义导航栏和状态栏适配 | 传 `title`，按需关闭 `show-back`，使用命名插槽 |
+| Navbar | `src/components/common/pm-navbar/index.vue` | 自定义导航栏、状态栏与胶囊避让 | 传 `title`、`align`（默认 `start`），按需关闭 `show-back`；传 `intercept-back` 后监听 `back` 接管返回 |
 | Popup | `src/components/common/pm-popup/index.vue` | 底部或居中浮层容器 | `v-model` 控制，传 `title`、`mode`、`closeable`、`maxHeight` |
 | 搜索 | `src/components/common/pm-search-bar/index.vue` | 统一搜索输入、清除和键盘搜索 | `v-model` 控制，监听 `search`、`clear` |
 | Skeleton | `src/components/common/pm-skeleton/index.vue` | 内容占位和异步加载骨架 | 传 `width`、`height`、`radius`、`animated` |
@@ -176,8 +178,9 @@ frontend/
 | 晒图卡 | `src/components/business/feed-post-card/index.vue` | Feed 双列晒图卡与点赞 | 传 `item`，监听 `open`、`like` |
 | 投票卡 | `src/components/business/feed-vote-card/index.vue` | Feed 通栏投票概览 | 传 `item`，监听 `open` |
 | 图片选择 | `src/components/business/image-picker/index.vue` | 选图、压缩、预览和删除 | `v-model` 控制，传 `max`、`disabled` |
-| 混排虚拟列表 | `src/components/business/virtual-feed/index.vue` | 双列/通栏混排虚拟渲染 | 传 `items`、`height`，监听 `load-more`、`refresh` |
-| 自定义 TabBar | `src/custom-tab-bar/` | 双 Tab、中央发布键和发布菜单 | 由 `pages.json` 的 custom TabBar 自动加载 |
+| 宠物照片墙 | `src/components/business/pet-photo-wall/index.vue` | 个宠空间和照片墙页的错落照片布局 | 传 `photos`、`managing`、`coverId`，监听 `preview`、`manage` |
+| 虚拟列表 | `src/components/business/virtual-feed/index.vue` | 双列、通栏或混合虚拟渲染 | 传 `items`、`height`、`layoutMode`，监听 `load-more`、`refresh`、`scroll` |
+| 自定义 TabBar | `src/custom-tab-bar/` | 双入口底栏与选中态同步 | 由 `pages.json` 的 custom TabBar 自动加载；不承载发布按钮 |
 | Tab 选中同步 | `src/composables/useTabbar.js` | Tab 页面显示时同步 TabBar 选中态 | Tab 页面调用 `useTabbar()` |
 | 分享参数 | `src/utils/share.js` | 解析 query/scene、生成站内分享路径 | `parseQueryString`、`parseScene`、`createSharePath` |
 
@@ -185,7 +188,15 @@ frontend/
 
 | 组件 | 状态 | 职责 | 约束 |
 | --- | --- | --- | --- |
-| `pm-footer` | 待实现，UI 重构优先项 | 页面固定操作 Footer | 属于 `components/common/`；负责固定定位、占位、内容布局和全局样式类；页面只通过默认插槽放操作 |
+| `pm-footer` | 已实现 | 页面固定操作 Footer | 属于 `components/common/`；负责固定定位、占位、内容布局和全局样式类；页面只通过默认插槽放操作 |
+
+`pm-icon` 契约：
+
+- SVG 文件按 `src/static/icons/<name>.svg` 命名，组件通过文件名自动加载，不维护第二份注册表。
+- 组件负责将 SVG 转为 CSS mask，使用 `background-color` 染色；仅支持单色结构和透明背景。
+- 数字 `size` 按 `rpx` 解释，默认 `40`；`color` 默认继承 `currentColor`；`rotate` 支持角度数字或 CSS 角度字符串。
+- 图标只提供装饰语义时不传 `aria-label`；独立表达信息时传入可读标签。
+- 图标样式和可访问性要求由 `DESIGN.md` 唯一约束。
 
 `pm-footer` 契约：
 
@@ -215,7 +226,7 @@ frontend/
 - 评论输入：一期明确不做评论区。
 - 举报面板：一期暂缓。
 - 视频播放器和媒体查看器：一期明确不做视频。
-- 正式分层形象和动画播放器：等待美术 manifest 与帧资产。
+- 个宠空间照片墙与照片管理：已实现，复用 `pet-photo-wall`。
 
 ## 七、状态边界
 
@@ -300,12 +311,12 @@ request({
 | 模块 | 职责 |
 | --- | --- |
 | `src/service/auth.js` | 登录、会话校验和当前用户 |
-| `src/service/community.js` | Feed、帖子、点赞、隐藏投票和发布 |
+| `src/service/community.js` | Feed（帖子/投票内容类型）、帖子、点赞、隐藏投票和发布 |
 | `src/service/vote.js` | 投票详情、提交、理由和我的投票 |
 | `src/service/pet.js` | 宠物、健康记录、时间轴和大事年表 |
+| `src/service/profile.js` | 个人公开主页及用户公开内容 |
 | `src/service/media.js` | 图片上传 |
 | `src/service/message.js` | 消息列表与已读 |
-| `src/service/editor.js` | 形象 manifest 与保存 |
 
 ## 十、Mock 层
 
@@ -314,6 +325,8 @@ request({
 | `src/mock/config.js` | 方法级 Mock 开关 |
 | `src/mock/helpers.js` | 延迟、场景和错误模拟 |
 | `src/mock/modules/` | 按领域组织的 Mock 数据 |
+
+宠物 Mock 进一步拆分为 `pet.js`、`petProfiles.js` 和 `petActivity.js`；公开主页数据位于 `profile.js`。
 
 约束：
 
@@ -378,7 +391,8 @@ request({
 | `src/utils/subscribe.js` | 订阅消息授权封装 |
 | `src/config/subscriptions.js` | 订阅消息模板 ID 登记 |
 | `src/static/images/default-avatar.png` | 默认用户头像 |
-| `src/static/images/mock-*.png` | 初版 Mock 宠物内容图 |
+| `src/static/images/mock-*.jpg` | 个宠空间和社区 Mock 宠物照片 |
+| `src/static/icons/` | 单色 SVG 公共图标；文件和用法见目录内 `README.md` |
 
 ## 十三、资产变更清单
 

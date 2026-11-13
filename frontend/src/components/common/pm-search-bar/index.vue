@@ -13,10 +13,11 @@
     @clear="handleClear"
   >
     <template #prefix>
-      <view class="pm-search-bar__icon" aria-hidden="true">
-        <view class="pm-search-bar__lens" />
-        <view class="pm-search-bar__handle" />
-      </view>
+      <pm-icon
+        class="pm-search-bar__icon"
+        name="search"
+        :size="30"
+      />
     </template>
   </pm-input>
 </template>
@@ -63,28 +64,7 @@ function handleClear() {
 <style lang="scss" scoped>
 .pm-search-bar {
   &__icon {
-    position: relative;
-    width: 30rpx;
-    height: 30rpx;
     color: var(--pm-color-text-muted);
-  }
-
-  &__lens {
-    width: 20rpx;
-    height: 20rpx;
-    border: 3rpx solid currentColor;
-    border-radius: 50%;
-  }
-
-  &__handle {
-    position: absolute;
-    right: 1rpx;
-    bottom: 2rpx;
-    width: 13rpx;
-    height: 3rpx;
-    background: currentColor;
-    border-radius: var(--pm-radius-pill);
-    transform: rotate(45deg);
   }
 }
 </style>

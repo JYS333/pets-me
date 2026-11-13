@@ -34,12 +34,12 @@
       </view>
 
       <view class="pm-filter-sheet__actions">
-        <pm-button variant="ghost" @click="reset">
-          重置
-        </pm-button>
-        <pm-button block @click="confirm">
-          查看结果
-        </pm-button>
+        <view class="pm-filter-sheet__reset">
+          <pm-button variant="ghost" block @click="reset">重置</pm-button>
+        </view>
+        <view class="pm-filter-sheet__confirm">
+          <pm-button block @click="confirm">查看结果</pm-button>
+        </view>
       </view>
     </view>
   </pm-popup>
@@ -115,7 +115,7 @@ watch(
   &__group {
     display: flex;
     flex-direction: column;
-    gap: var(--pm-space-3);
+    gap: var(--pm-space-2);
   }
 
   &__title {
@@ -127,31 +127,32 @@ watch(
   &__options {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--pm-space-2);
+    gap: var(--pm-space-1);
   }
 
   &__option {
     display: flex;
-    min-height: var(--pm-control-height);
+    min-height: 88rpx;
     align-items: center;
     justify-content: center;
-    padding: 0 var(--pm-space-5);
+    padding: 0 var(--pm-space-3);
     color: var(--pm-color-text-secondary);
-    font-size: 24rpx;
+    font-size: var(--pm-font-size-caption);
     background: var(--pm-color-surface-muted);
-    border-radius: var(--pm-radius-pill);
+    border-radius: var(--pm-radius-sm);
 
     &--active {
-      color: var(--pm-color-primary-strong);
-      background: var(--pm-color-primary-soft);
+      color: var(--pm-color-secondary-strong);
+      background: var(--pm-color-secondary-soft);
       font-weight: 650;
     }
   }
 
   &__actions {
-    display: flex;
-    gap: var(--pm-space-3);
-    margin-top: var(--pm-space-3);
+    display: grid;
+    grid-template-columns: 160rpx minmax(0, 1fr);
+    gap: var(--pm-space-2);
+    margin-top: var(--pm-space-2);
   }
 }
 </style>

@@ -26,7 +26,7 @@
         aria-label="关闭"
         @tap="close"
       >
-        ×
+        <pm-icon name="close" :size="30" />
       </view>
       <view v-if="title" class="pm-popup__heading">
         <text class="pm-popup__title">{{ title }}</text>
@@ -37,7 +37,18 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, watch } from 'vue'
+
+let openPopupCount = 0
+
+function syncTabBarVisibility(visible) {
+  openPopupCount = Math.max(0, openPopupCount + (visible ? 1 : -1))
+  if (openPopupCount > 0) {
+    uni.hideTabBar?.({ animation: false })
+  } else {
+    uni.showTabBar?.({ animation: false })
+  }
+}
 
 const props = defineProps({
   modelValue: {
@@ -92,6 +103,19 @@ function close() {
 function handleMaskTap() {
   if (props.closeOnMask) close()
 }
+
+watch(
+  () => props.modelValue,
+  (visible, previous) => {
+    if (visible && !previous) syncTabBarVisibility(true)
+    if (!visible && previous) syncTabBarVisibility(false)
+  },
+  { immediate: true },
+)
+
+onBeforeUnmount(() => {
+  if (props.modelValue) syncTabBarVisibility(false)
+})
 </script>
 
 <style lang="scss" scoped>
@@ -103,7 +127,7 @@ function handleMaskTap() {
     position: absolute;
     inset: 0;
     background: var(--pm-mask);
-    animation: pm-fade-in 180ms ease-out both;
+    animation: pm-fade-in var(--pm-duration-base) ease-out both;
   }
 
   &__panel {
@@ -117,9 +141,9 @@ function handleMaskTap() {
       bottom: 0;
       left: 0;
       width: 100%;
-      padding: 44rpx var(--pm-space-6) var(--pm-space-6);
+      padding: 44rpx var(--pm-space-5) calc(var(--pm-space-6) + env(safe-area-inset-bottom));
       border-radius: var(--pm-radius-sheet);
-      animation: pm-slide-up 220ms ease-out both;
+      animation: pm-slide-up var(--pm-duration-slow) ease-out both;
     }
 
     &--center {
@@ -129,12 +153,9 @@ function handleMaskTap() {
       padding: var(--pm-space-7) 36rpx 36rpx;
       border-radius: var(--pm-radius-card);
       transform: translate(-50%, -50%);
-      animation: pm-popup-center-in 220ms ease-out both;
+      animation: pm-popup-center-in var(--pm-duration-base) ease-out both;
     }
 
-    &--safe-bottom {
-      padding-bottom: calc(32rpx + env(safe-area-inset-bottom));
-    }
   }
 
   &__handle {
@@ -143,7 +164,7 @@ function handleMaskTap() {
     left: 50%;
     width: 68rpx;
     height: 8rpx;
-    background: var(--pm-color-border);
+    background: var(--pm-color-text-muted);
     border-radius: var(--pm-radius-pill);
     transform: translateX(-50%);
   }
@@ -155,17 +176,15 @@ function handleMaskTap() {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 88rpx;
-    height: 88rpx;
+    width: 96rpx;
+    height: 96rpx;
     color: var(--pm-color-text-secondary);
-    font-size: 38rpx;
-    line-height: 1;
-    background: var(--pm-color-surface-muted);
+    background: transparent;
     border-radius: 50%;
   }
 
   &__heading {
-    padding: 0 88rpx 12rpx 0;
+    padding: 0 96rpx 8rpx 0;
   }
 
   &__title {

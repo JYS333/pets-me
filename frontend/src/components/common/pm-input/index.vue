@@ -5,6 +5,7 @@
       'pm-field--focused': isFocused,
       'pm-field--error': Boolean(error),
       'pm-field--disabled': disabled,
+      'pm-field--plain': variant === 'plain',
     }"
   >
     <view v-if="label" class="pm-field__label-row">
@@ -60,7 +61,7 @@
         aria-label="清空输入"
         @tap="clear"
       >
-        ×
+        <pm-icon name="close-fill" :size="32" />
       </view>
 
       <view v-if="$slots.suffix" class="pm-field__suffix">
@@ -90,6 +91,10 @@ const props = defineProps({
   placeholder: {
     type: String,
     default: '',
+  },
+  variant: {
+    type: String,
+    default: 'filled',
   },
   type: {
     type: String,
@@ -181,108 +186,5 @@ function clear() {
 </script>
 
 <style lang="scss" scoped>
-.pm-field {
-  width: 100%;
-
-  &__label-row {
-    display: flex;
-    align-items: center;
-    gap: var(--pm-space-2);
-    margin-bottom: var(--pm-space-3);
-    padding-left: 4rpx;
-  }
-
-  &__label {
-    color: var(--pm-color-text);
-    font-size: 26rpx;
-    font-weight: 600;
-  }
-
-  &__required {
-    color: var(--pm-color-primary);
-    font-size: 20rpx;
-  }
-
-  &__control {
-    display: flex;
-    align-items: center;
-    min-height: var(--pm-control-height);
-    padding: 0 var(--pm-space-5);
-    background: var(--pm-color-surface);
-    border: 2rpx solid transparent;
-    border-radius: var(--pm-radius-md);
-    transition:
-      border-color var(--pm-duration-fast) ease,
-      background var(--pm-duration-fast) ease;
-  }
-
-  &__input {
-    flex: 1;
-    min-width: 0;
-    min-height: 48rpx;
-    color: var(--pm-color-text);
-    font-size: var(--pm-font-size-body);
-    line-height: 1.5;
-  }
-
-  &__textarea {
-    min-height: 176rpx;
-    padding: var(--pm-space-5) 0;
-  }
-
-  &__prefix,
-  &__suffix {
-    display: flex;
-    flex: 0 0 auto;
-    align-items: center;
-    justify-content: center;
-  }
-
-  &__prefix {
-    margin-right: var(--pm-space-3);
-  }
-
-  &__suffix {
-    margin-left: var(--pm-space-3);
-  }
-
-  &__clear {
-    display: flex;
-    flex: 0 0 auto;
-    align-items: center;
-    justify-content: center;
-    width: var(--pm-control-height);
-    height: var(--pm-control-height);
-    margin-right: calc(var(--pm-space-5) * -1);
-    color: var(--pm-color-text-muted);
-    font-size: 36rpx;
-    line-height: 1;
-  }
-
-  &__message {
-    display: block;
-    margin-top: var(--pm-space-2);
-    padding-left: 4rpx;
-    color: var(--pm-color-text-muted);
-    font-size: var(--pm-font-size-caption);
-    line-height: 1.55;
-
-    &--error {
-      color: var(--pm-color-danger);
-    }
-  }
-
-  &--focused &__control {
-    border-color: var(--pm-color-focus);
-    background: var(--pm-color-surface);
-  }
-
-  &--error &__control {
-    background: var(--pm-color-danger-soft);
-  }
-
-  &--disabled {
-    opacity: 0.56;
-  }
-}
+@import './index.scss';
 </style>

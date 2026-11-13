@@ -2,6 +2,7 @@ import {
   computed,
   onBeforeUnmount,
   ref,
+  watch,
 } from 'vue'
 import { onLoad, onShow } from '@dcloudio/uni-app'
 import { requireAuthentication } from '@/composables/useAuthGuard'
@@ -16,6 +17,7 @@ import {
   fetchVoteReasons,
   submitVote,
 } from '@/service/vote'
+import { formatDate } from '@/utils/format'
 import { createSharePath } from '@/utils/share'
 
 export function useVoteDetail() {
@@ -27,6 +29,7 @@ export function useVoteDetail() {
   const reasonError = ref('')
   const isLoading = ref(true)
   const isSubmitting = ref(false)
+  const submitError = ref('')
   const errorMessage = ref('')
   const isMoreVisible = ref(false)
   const currentTime = ref(Date.now())
@@ -76,6 +79,10 @@ export function useVoteDetail() {
     return hours > 0 ? `${hours} 小时 ${minutes} 分后截止` : `${minutes} 分钟后截止`
   })
 
+  const createdAtText = computed(
+    () => formatDate(vote.value?.createdAt, 'MM月DD日'),
+  )
+
   const reasonLoadStatus = computed(() => {
     if (isReasonsLoading.value) return 'loading'
     if (reasonsError.value) return 'error'
@@ -92,10 +99,16 @@ export function useVoteDetail() {
     imageUrl: '',
   }))
 
+  watch(reason, value => {
+    if (reasonError.value && value.trim()) reasonError.value = ''
+    if (submitError.value) submitError.value = ''
+  })
+
   async function loadVote() {
     if (!voteId.value) return
     isLoading.value = true
     errorMessage.value = ''
+    submitError.value = ''
 
     try {
       vote.value = await fetchVoteDetail(voteId.value)
@@ -112,6 +125,7 @@ export function useVoteDetail() {
     if (showResults.value) return
     selectedOptionId.value = option.id
     reasonError.value = ''
+    submitError.value = ''
   }
 
   function getOptionPercent(option) {
@@ -135,6 +149,7 @@ export function useVoteDetail() {
 
     isSubmitting.value = true
     reasonError.value = ''
+    submitError.value = ''
 
     try {
       vote.value = await submitVote({
@@ -146,7 +161,8 @@ export function useVoteDetail() {
       uni.$emit(APP_EVENTS.FEED_CHANGED)
       await loadReasons({ reset: true })
     } catch (error) {
-      uni.$showToast(error?.message || '投票失败')
+      submitError.value =
+        error?.message || '提交未成功，你的选择与理由仍在。请再试一次。'
     } finally {
       isSubmitting.value = false
     }
@@ -197,6 +213,14 @@ export function useVoteDetail() {
     }
   }
 
+  function openAuthorProfile() {
+    const authorId = vote.value?.author?.id
+    if (!authorId) return
+    uni.$router.navigateTo({
+      url: `/packages/profile/pages/user/index?userId=${authorId}`,
+    })
+  }
+
   onLoad(options => {
     voteId.value = options.voteId || ''
     loadVote()
@@ -223,6 +247,7 @@ export function useVoteDetail() {
     selectedOptionId,
     reason,
     reasonError,
+    submitError,
     isLoading,
     isSubmitting,
     errorMessage,
@@ -232,6 +257,7 @@ export function useVoteDetail() {
     showResults,
     reasonCount,
     deadlineText,
+    createdAtText,
     reasonLoadStatus,
     loadVote,
     selectOption,
@@ -239,5 +265,6 @@ export function useVoteDetail() {
     submit,
     loadMoreReasons,
     handleMoreAction,
+    openAuthorProfile,
   }
 }

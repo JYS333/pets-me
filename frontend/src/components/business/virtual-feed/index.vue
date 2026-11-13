@@ -71,6 +71,10 @@ const props = defineProps({
     type: Number,
     default: 180,
   },
+  layoutMode: {
+    type: String,
+    default: 'mixed',
+  },
   overscan: {
     type: Number,
     default: 600,
@@ -85,7 +89,7 @@ const props = defineProps({
   },
 })
 
-const emit = defineEmits(['load-more', 'refresh'])
+const emit = defineEmits(['load-more', 'refresh', 'scroll'])
 const instance = getCurrentInstance()
 const viewWidth = ref(0)
 const viewWidthPx = ref(0)
@@ -100,7 +104,7 @@ const viewportStyle = computed(() =>
 )
 
 const layout = computed(() =>
-  buildMixedFeedLayout(props.items, {
+  buildMixedFeedLayout(getLayoutItems(), {
     viewWidth: viewWidth.value,
     columnGap: props.columnGap,
     rowGap: props.rowGap,
@@ -131,9 +135,6 @@ function getWindowWidth() {
 }
 
 function pxToRpx(value) {
-  const unit = uni.upx2px(1)
-  if (unit) return Number(value) / unit
-
   const windowWidth = getWindowWidth()
   return windowWidth ? (Number(value) * 750) / windowWidth : Number(value)
 }
@@ -144,6 +145,16 @@ function getItemStyle(entry) {
     height: `${entry.height * layoutScale.value}px`,
     transform: `translate3d(${entry.x * layoutScale.value}px, ${entry.y * layoutScale.value}px, 0)`,
   }
+}
+
+function getLayoutItems() {
+  if (props.layoutMode === 'grid') {
+    return props.items.map(item => ({ ...item, span: 1 }))
+  }
+  if (props.layoutMode === 'list') {
+    return props.items.map(item => ({ ...item, span: 2 }))
+  }
+  return props.items
 }
 
 async function initViewport() {
@@ -163,6 +174,7 @@ function handleScroll(event) {
   clearTimeout(scrollTimer)
   scrollTimer = setTimeout(() => {
     scrollTop.value = pxToRpx(event.detail.scrollTop)
+    emit('scroll', event)
   }, 16)
 }
 

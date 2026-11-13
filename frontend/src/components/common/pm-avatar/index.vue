@@ -94,8 +94,7 @@ const fallbackStyle = computed(() => ({
   }
 
   &--bordered {
-    border: 4rpx solid var(--pm-color-surface);
-    box-shadow: 0 0 0 2rpx var(--pm-color-border);
+    box-shadow: 0 0 0 4rpx var(--pm-color-surface);
   }
 
   &__fallback {

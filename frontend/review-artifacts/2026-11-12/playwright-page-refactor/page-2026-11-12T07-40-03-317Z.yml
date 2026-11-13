@@ -1,0 +1,15 @@
+- generic [ref=e3]:
+  - generic [ref=e8]:
+    - generic [ref=e11]:
+      - generic [ref=e12]: 社区
+      - generic "搜索社区" [ref=e15] [cursor=pointer]
+    - generic [ref=e20]:
+      - generic [ref=e25]:
+        - generic [ref=e26]: 全部
+        - generic [ref=e27]: 猫猫
+        - generic [ref=e28]: 狗狗
+        - generic [ref=e29]: 其他
+      - generic "打开筛选" [ref=e30]: 推荐
+  - generic [ref=e41]:
+    - generic [ref=e43]: 社区
+    - generic [ref=e46]: 我的

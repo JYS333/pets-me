@@ -22,7 +22,7 @@
 
     <view v-if="failed" class="pm-image__error">
       <slot name="error">
-        <view class="pm-image__error-mark" />
+        <pm-icon name="image" :size="42" />
         <text class="pm-image__error-text">{{ errorText }}</text>
         <view
           v-if="retryable"
@@ -64,7 +64,7 @@ const props = defineProps({
   },
   lazyLoad: {
     type: Boolean,
-    default: true,
+    default: false,
   },
   showMenuByLongpress: {
     type: Boolean,
@@ -153,13 +153,6 @@ watch(
     background: var(--pm-color-surface-muted);
   }
 
-  &__error-mark {
-    width: 48rpx;
-    height: 38rpx;
-    border: 3rpx solid currentColor;
-    border-radius: 8rpx;
-  }
-
   &__error-text {
     font-size: 22rpx;
   }
@@ -171,11 +164,11 @@ watch(
     min-width: 136rpx;
     min-height: var(--pm-control-height);
     padding: 0 var(--pm-space-4);
-    color: var(--pm-color-primary);
-    font-size: 22rpx;
+    color: var(--pm-color-primary-strong);
+    font-size: var(--pm-font-size-caption);
     font-weight: 600;
     background: var(--pm-color-primary-soft);
-    border-radius: var(--pm-radius-pill);
+    border-radius: var(--pm-radius-button);
   }
 }
 </style>

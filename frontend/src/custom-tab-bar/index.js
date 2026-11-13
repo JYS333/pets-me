@@ -1,5 +1,3 @@
-import manager from './manager'
-
 const tabList = [
   {
     pagePath: 'pages/community/index',
@@ -15,15 +13,6 @@ Component({
   data: {
     selected: 0,
     list: tabList,
-    publishOpen: false,
-    entering: false,
-  },
-
-  attached() {
-    if (manager.launched) return
-    manager.launched = true
-    this.setData({ entering: true })
-    setTimeout(() => this.setData({ entering: false }), 520)
   },
 
   pageLifetimes: {
@@ -52,34 +41,11 @@ Component({
 
       if (!path || currentPage?.route === path) return
 
-      manager.clicked = true
       if (wx.vibrateShort) {
         wx.vibrateShort({ type: 'light' })
       }
       wx.switchTab({ url: `/${path}` })
     },
 
-    togglePublish() {
-      this.setData({
-        publishOpen: !this.data.publishOpen,
-      })
-    },
-
-    closePublish() {
-      this.setData({ publishOpen: false })
-    },
-
-    choosePublish(event) {
-      const type = event.currentTarget.dataset.type
-      this.setData({ publishOpen: false })
-      wx.navigateTo({
-        url:
-          type === 'vote'
-            ? '/packages/compose/pages/vote/index'
-            : '/packages/compose/pages/post/index',
-      })
-    },
-
-    stop() {},
   },
 })

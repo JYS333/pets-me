@@ -10,7 +10,28 @@ Mock 按领域放在 `modules/`，由 `config.js` 中的方法级开关控制。
 | `auth.login` | `modules/auth.js` | Mock |
 | `auth.verify` | `modules/auth.js` | Mock |
 | `auth.profile` | `modules/auth.js` | Mock |
+| `profile.public` | `modules/profile.js` | Mock |
 | `media.upload` | `modules/media.js` | Mock |
+| `community.feed` | `modules/community.js` | Mock |
+| `community.detail` | `modules/community.js` | Mock |
+| `community.like` | `modules/community.js` | Mock |
+| `community.dismiss-vote` | `modules/community.js` | Mock |
+| `community.my-posts` | `modules/community.js` | Mock |
+| `community.create-post` | `modules/community.js` | Mock |
+| `vote.detail` | `modules/vote.js` | Mock |
+| `vote.submit` | `modules/vote.js` | Mock |
+| `vote.reasons` | `modules/vote.js` | Mock |
+| `vote.my-votes` | `modules/vote.js` | Mock |
+| `vote.create-vote` | `modules/vote.js` | Mock |
+| `pet.list` | `modules/pet.js` | Mock |
+| `pet.detail` | `modules/pet.js` | Mock |
+| `pet.save` | `modules/pet.js` | Mock |
+| `pet.care` | `modules/pet.js` | Mock |
+| `pet.care-save` | `modules/pet.js` | Mock |
+| `pet.timeline` | `modules/pet.js` | Mock |
+| `pet.milestones` | `modules/pet.js` | Mock |
+| `message.list` | `modules/message.js` | Mock |
+| `message.read` | `modules/message.js` | Mock |
 
 开发场景：
 

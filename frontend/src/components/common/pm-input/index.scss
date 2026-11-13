@@ -1,0 +1,128 @@
+.pm-field {
+  width: 100%;
+
+  &__label-row {
+    display: flex;
+    align-items: center;
+    gap: var(--pm-space-2);
+    margin-bottom: var(--pm-space-3);
+    padding-left: 4rpx;
+  }
+
+  &__label {
+    color: var(--pm-color-text);
+    font-size: 24rpx;
+    font-weight: 650;
+  }
+
+  &__required {
+    color: var(--pm-color-primary);
+    font-size: 20rpx;
+  }
+
+  &__control {
+    display: flex;
+    align-items: center;
+    min-height: var(--pm-control-height);
+    padding: 0 var(--pm-space-4);
+    background: var(--pm-color-surface-muted);
+    border-radius: var(--pm-radius-md);
+    transition:
+      background-color var(--pm-duration-fast) ease,
+      box-shadow var(--pm-duration-fast) ease;
+  }
+
+  &__input {
+    flex: 1;
+    min-width: 0;
+    min-height: 48rpx;
+    color: var(--pm-color-text);
+    font-size: var(--pm-font-size-body);
+    line-height: 1.5;
+  }
+
+  &__textarea {
+    min-height: 220rpx;
+    padding: var(--pm-space-4) 0;
+  }
+
+  &__prefix,
+  &__suffix {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+  }
+
+  &__prefix {
+    margin-right: var(--pm-space-3);
+  }
+
+  &__suffix {
+    margin-left: var(--pm-space-3);
+  }
+
+  &__clear {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: var(--pm-control-height);
+    height: var(--pm-control-height);
+    margin-right: calc(var(--pm-space-5) * -1);
+    color: var(--pm-color-text-muted);
+  }
+
+  &__message {
+    display: block;
+    margin-top: var(--pm-space-2);
+    padding-left: 4rpx;
+    color: var(--pm-color-text-muted);
+    font-size: var(--pm-font-size-caption);
+    line-height: 1.55;
+
+    &--error {
+      color: var(--pm-color-danger);
+    }
+  }
+
+  &--focused &__control {
+    box-shadow: 0 0 0 4rpx var(--pm-color-focus);
+    background: var(--pm-color-surface);
+  }
+
+  &--error &__control {
+    box-shadow: 0 0 0 2rpx var(--pm-color-danger);
+    background: var(--pm-color-danger-soft);
+  }
+
+  &--disabled {
+    opacity: 0.56;
+  }
+
+  &--plain &__label-row,
+  &--plain &__message {
+    padding-left: 0;
+  }
+
+  &--plain &__control {
+    min-height: 0;
+    padding: 0;
+    background: transparent;
+    border-radius: 0;
+  }
+
+  &--plain &__textarea {
+    min-height: 280rpx;
+    padding: 0;
+    font-size: 38rpx;
+    font-weight: 650;
+    line-height: 1.55;
+  }
+
+  &--plain.pm-field--focused &__control,
+  &--plain.pm-field--error &__control {
+    background: transparent;
+    box-shadow: none;
+  }
+}

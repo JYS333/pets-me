@@ -19,7 +19,11 @@
           </view>
 
           <view v-else-if="errorMessage" class="search-page__state">
-            <pm-empty title="搜索失败" :description="errorMessage">
+            <pm-empty
+              title="搜索失败"
+              :description="errorMessage"
+              :show-icon="false"
+            >
               <pm-button @click="loadResults({ reset: true })">
                 重新搜索
               </pm-button>
@@ -30,6 +34,7 @@
             <pm-empty
               title="找找感兴趣的宠物日常"
               description="输入昵称、内容关键词或话题后开始搜索。"
+              :show-icon="false"
             />
           </view>
 
@@ -37,6 +42,7 @@
             <pm-empty
               title="没有找到相关内容"
               description="换一个关键词再试试。"
+              :show-icon="false"
             />
           </view>
 
@@ -44,23 +50,11 @@
             v-else
             :items="results"
             height="100%"
+            @open="openDetail"
+            @like="handleLike"
+            @author="openAuthor"
             @load-more="loadMore"
           >
-            <template #item="{ item }">
-              <feed-vote-card
-                v-if="item.cardType === 'vote'"
-                :item="item"
-                @open="openDetail"
-                @author="openAuthor"
-              />
-              <feed-post-card
-                v-else
-                :item="item"
-                @open="openDetail"
-                @like="handleLike"
-                @author="openAuthor"
-              />
-            </template>
             <template #footer>
               <pm-load-more :status="loadStatus" @retry="loadMore" />
             </template>
@@ -74,8 +68,6 @@
 <script setup>
 import { computed, onBeforeUnmount, ref } from 'vue'
 import AppShell from '@/components/business/app-shell/index.vue'
-import FeedPostCard from '@/components/business/feed-post-card/index.vue'
-import FeedVoteCard from '@/components/business/feed-vote-card/index.vue'
 import VirtualFeed from '@/components/business/virtual-feed/index.vue'
 import { requireAuthentication } from '@/composables/useAuthGuard'
 import { useNavbar } from '@/composables/useNavbar'
@@ -97,7 +89,7 @@ const loadMoreError = ref('')
 let requestSequence = 0
 
 const viewportHeight = computed(
-  () => `calc(100vh - ${totalHeight}px)`,
+  () => `calc(100vh - ${totalHeight}rpx)`,
 )
 
 const loadStatus = computed(() => {
@@ -252,5 +244,6 @@ async function handleLike({ item, liked }) {
   &__state {
     min-height: 520rpx;
   }
+
 }
 </style>

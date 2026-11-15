@@ -27,8 +27,11 @@
           v-else
           class="card-page__content pm-container pm-animate-fade-in"
         >
-          <text class="pm-eyebrow">HELLO, THIS IS ME</text>
-          <text class="card-page__title">把可爱，郑重介绍给世界</text>
+          <pm-page-heading
+            embedded
+            eyebrow="HELLO, THIS IS ME"
+            title="把可爱，郑重介绍给世界"
+          />
 
           <view class="share-card-preview">
             <view class="share-card-preview__image">
@@ -117,7 +120,7 @@ const ageLabel = computed(
 )
 
 const contentHeight = computed(
-  () => `calc(100vh - ${totalHeight}px)`,
+  () => `calc(100vh - ${totalHeight}rpx)`,
 )
 
 async function loadCard() {

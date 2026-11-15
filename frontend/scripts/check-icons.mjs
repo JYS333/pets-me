@@ -62,6 +62,16 @@ for (const filePath of walk(sourceDirectory)) {
       )
     }
   }
+
+  for (const match of source.matchAll(/\/static\/icons\/([a-z0-9-]+\.svg)/g)) {
+    const iconName = match[1].replace(/\.svg$/, '')
+    referencedIconNames.add(iconName)
+    if (!iconNames.has(iconName)) {
+      errors.push(
+        `${relative(projectRoot, filePath)} 引用了不存在的图标 ${match[1]}`,
+      )
+    }
+  }
 }
 
 if (iconFiles.length === 0) {

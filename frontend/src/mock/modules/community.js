@@ -7,7 +7,6 @@ import {
 } from '../helpers.js'
 
 import {
-  defaultAvatar,
   feedItems,
   imagePosts,
   images,
@@ -57,7 +56,6 @@ export async function mockFetchFeed(params = {}) {
   list = filterByQuery(list, query)
   list = list.filter(item => {
     if (item.hiddenByMe) return false
-    if (item.cardType === 'vote' && item.vote?.hasVoted) return false
     return true
   })
 
@@ -128,21 +126,34 @@ export async function mockFetchMyPosts() {
 export async function mockCreatePost(payload) {
   await waitForMock()
   throwIfMockError('Mock 发布失败')
-  const image = payload.images?.[0] || images[0]
+  const uploadedImages = payload.images || []
+  const postImages = uploadedImages.length
+    ? uploadedImages.map(image => ({
+        url: image.url || image.tempFilePath,
+        width: image.width || 0,
+        height: image.height || 0,
+      }))
+    : [{
+        url: images[0].coverUrl,
+        width: images[0].imageWidth,
+        height: images[0].imageHeight,
+      }]
+  const image = postImages[0]
   const post = {
     id: `post-${Date.now()}`,
     cardType: 'image',
     span: 1,
     content: payload.content?.trim() || '分享了一张新的宠物照片',
-    coverUrl: image.url || image.tempFilePath || images[0].coverUrl,
-    imageWidth: image.width || image.imageWidth || 900,
-    imageHeight: image.height || image.imageHeight || 1200,
+    coverUrl: image.url,
+    imageWidth: image.width || 900,
+    imageHeight: image.height || 1200,
+    images: postImages,
     species: payload.petSpecies || 'other',
     petId: payload.petId || '',
     author: {
       id: 'mock-user-001',
       nickname: 'pets-me新用户',
-      avatarUrl: defaultAvatar,
+      avatarUrl: '',
     },
     likeCount: 0,
     isLiked: false,

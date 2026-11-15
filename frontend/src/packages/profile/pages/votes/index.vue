@@ -10,8 +10,11 @@
         :style="{ height: contentHeight }"
       >
         <view class="profile-votes__content pm-container pm-animate-fade-in">
-          <text class="pm-eyebrow">MY QUESTIONS</text>
-          <text class="profile-votes__title">和大家一起找答案</text>
+          <pm-page-heading
+            embedded
+            eyebrow="MY QUESTIONS"
+            title="和大家一起找答案"
+          />
           <text class="profile-votes__subtitle">
             我发起的提问，与认真做过的选择。
           </text>
@@ -97,7 +100,7 @@ const votes = ref([])
 const errorMessage = ref('')
 
 const contentHeight = computed(
-  () => `calc(100vh - ${totalHeight}px)`,
+  () => `calc(100vh - ${totalHeight}rpx)`,
 )
 
 async function requestAccess() {
@@ -166,14 +169,6 @@ onShow(() => {
   &__content {
     padding-top: var(--pm-space-5);
     padding-bottom: var(--pm-space-8);
-  }
-
-  &__title {
-    display: block;
-    margin-top: var(--pm-space-3);
-    color: var(--pm-color-text);
-    font-size: 46rpx;
-    font-weight: 720;
   }
 
   &__subtitle {

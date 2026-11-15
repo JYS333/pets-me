@@ -80,7 +80,7 @@ const emit = defineEmits([
     justify-content: space-between;
     margin-bottom: var(--pm-space-3);
     color: var(--pm-color-text);
-    font-size: 28rpx;
+    font-size: var(--pm-font-size-heading);
     font-weight: 680;
 
     text:last-child {

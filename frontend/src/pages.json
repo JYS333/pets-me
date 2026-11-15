@@ -24,6 +24,12 @@
           }
         },
         {
+          "path": "pages/ranking/index",
+          "style": {
+            "navigationStyle": "custom"
+          }
+        },
+        {
           "path": "pages/post-detail/index",
           "style": {
             "navigationStyle": "custom"
@@ -152,7 +158,7 @@
   "tabBar": {
     "custom": true,
     "color": "#8f857d",
-    "selectedColor": "#cf5837",
+    "selectedColor": "#52664e",
     "backgroundColor": "#fffdf9",
     "list": [
       {

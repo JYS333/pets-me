@@ -1,7 +1,27 @@
 <template>
   <app-shell>
     <view class="post-detail pm-page">
-      <pm-navbar title="动态" />
+      <pm-navbar>
+        <template #title>
+          <view
+            v-if="post"
+            class="post-detail__nav-author"
+            aria-role="button"
+            :aria-label="`查看${post.author?.nickname}的个人主页`"
+            @tap.stop="openAuthorProfile"
+          >
+            <pm-avatar
+              :src="post.author?.avatarUrl"
+              :name="post.author?.nickname"
+              :size="52"
+              :show-skeleton="false"
+            />
+            <text class="post-detail__nav-author-name">
+              {{ post.author?.nickname }}
+            </text>
+          </view>
+        </template>
+      </pm-navbar>
 
       <scroll-view
         class="post-detail__scroll"
@@ -24,50 +44,45 @@
         <template v-else-if="post">
           <view
             class="post-detail__hero"
-            role="button"
-            aria-label="预览动态图片"
-            @tap="previewImage"
           >
-            <pm-image
-              :src="post.coverUrl"
-              width="100%"
-              height="100%"
-              :radius="0"
-              mode="aspectFill"
-              :image-label="post.content"
-              :retryable="true"
-            />
+            <swiper
+              class="post-detail__swiper"
+              :current="currentImageIndex"
+              aria-label="动态图片，可左右滑动"
+              @change="handleImageChange"
+            >
+              <swiper-item
+                v-for="(image, index) in postImages"
+                :key="image.url"
+              >
+                <view
+                  class="post-detail__slide"
+                  aria-role="button"
+                  :aria-label="`预览动态图片 ${index + 1}`"
+                  @tap="previewImage(index)"
+                >
+                  <pm-image
+                    :src="image.url"
+                    width="100%"
+                    height="100%"
+                    :radius="0"
+                    mode="aspectFill"
+                    :image-label="`${post.content}，第 ${index + 1} 张`"
+                    :retryable="true"
+                  />
+                </view>
+              </swiper-item>
+            </swiper>
+            <view
+              v-if="postImages.length > 1"
+              class="post-detail__image-count"
+              :aria-label="`第 ${currentImageIndex + 1} 张，共 ${postImages.length} 张`"
+            >
+              {{ currentImageIndex + 1 }}/{{ postImages.length }}
+            </view>
           </view>
 
           <view class="post-detail__content">
-            <view
-              class="post-detail__author"
-              aria-role="button"
-              :aria-label="`查看${post.author?.nickname}的个人主页`"
-              @tap="openAuthorProfile"
-            >
-              <pm-avatar
-                :src="post.author?.avatarUrl"
-                :name="post.author?.nickname"
-                :size="68"
-              />
-              <view class="post-detail__author-copy">
-                <text class="post-detail__author-name">
-                  {{ post.author?.nickname }}
-                </text>
-                <text class="post-detail__time">
-                  {{ formatDate(post.createdAt, 'MM月DD日 HH:mm') }}
-                </text>
-              </view>
-              <pm-tag :label="speciesLabel" tone="sage" />
-              <pm-icon
-                name="arrow-left"
-                :size="22"
-                :rotate="180"
-                color="var(--pm-color-text-muted)"
-              />
-            </view>
-
             <text class="post-detail__title">{{ post.content }}</text>
             <text v-if="post.body" class="post-detail__body">{{ post.body }}</text>
 
@@ -112,7 +127,9 @@
               />
             </view>
 
-            <text class="post-detail__note">生活没有什么大事，陪伴就是。</text>
+            <text class="post-detail__time">
+              {{ formatDate(post.createdAt, 'MM月DD日 HH:mm') }}
+            </text>
 
             <view v-if="likeError" class="post-detail__notice">
               <pm-icon name="alert-circle" :size="30" />
@@ -124,9 +141,8 @@
             <view class="post-detail__like-action">
               <pm-button
                 block
-                variant="secondary"
                 :loading="isLikePending"
-                :style="{ color: post.isLiked ? 'var(--pm-color-primary-strong)' : '' }"
+                :style="likeButtonStyle"
                 @click="handleLike"
               >
                 <pm-icon name="thumbs-up" :size="30" />
@@ -165,6 +181,7 @@ import {
   formatDate,
 } from '@/utils/format'
 import { createSharePath } from '@/utils/share'
+import { usePostImageGallery } from './usePostImageGallery'
 
 const post = ref(null)
 const postId = ref('')
@@ -174,17 +191,23 @@ const errorMessage = ref('')
 const likeError = ref('')
 const { totalHeight } = useNavbar()
 const contentHeight = computed(
-  () => `calc(100vh - ${totalHeight}px)`,
+  () => `calc(100vh - ${totalHeight}rpx)`,
 )
+const {
+  currentImageIndex,
+  postImages,
+  resetImageIndex,
+  handleImageChange,
+  previewImage,
+} = usePostImageGallery(post)
 
-const speciesLabel = computed(
-  () =>
-    ({
-      cat: '猫猫',
-      dog: '狗狗',
-      other: '其他',
-    })[post.value?.species] || '其他',
-)
+const likeButtonStyle = computed(() => ({
+  opacity: 1,
+  '--pm-button-color': 'var(--pm-color-primary-strong)',
+  '--pm-button-background': post.value?.isLiked
+    ? 'var(--pm-color-primary-selected)'
+    : 'var(--pm-color-primary-soft)',
+}))
 
 usePageShare(() => ({
   title: post.value?.content || 'Pets Me 宠物动态',
@@ -192,7 +215,7 @@ usePageShare(() => ({
     '/packages/community/pages/post-detail/index',
     { postId: postId.value },
   ),
-  imageUrl: post.value?.coverUrl || '',
+  imageUrl: postImages.value[0]?.url || '',
 }))
 
 async function loadPost() {
@@ -201,19 +224,12 @@ async function loadPost() {
   errorMessage.value = ''
   try {
     post.value = await fetchPostDetail(postId.value)
+    resetImageIndex()
   } catch (error) {
     errorMessage.value = error?.message || '请稍后重试'
   } finally {
     isLoading.value = false
   }
-}
-
-function previewImage() {
-  if (!post.value?.coverUrl) return
-  uni.previewImage({
-    current: post.value.coverUrl,
-    urls: [post.value.coverUrl],
-  })
 }
 
 async function handleLike() {

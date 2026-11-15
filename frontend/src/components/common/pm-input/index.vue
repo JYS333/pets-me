@@ -13,7 +13,7 @@
       <text v-if="required" class="pm-field__required">必填</text>
     </view>
 
-    <view class="pm-field__control">
+    <view class="pm-field__control" :style="controlStyle">
       <view v-if="$slots.prefix" class="pm-field__prefix">
         <slot name="prefix" />
       </view>
@@ -148,6 +148,10 @@ const props = defineProps({
     type: String,
     default: '',
   },
+  controlRadius: {
+    type: String,
+    default: '',
+  },
 })
 
 const emit = defineEmits([
@@ -160,6 +164,9 @@ const emit = defineEmits([
 
 const isFocused = ref(false)
 const currentValue = computed(() => String(props.modelValue ?? ''))
+const controlStyle = computed(() => (
+  props.controlRadius ? { borderRadius: props.controlRadius } : {}
+))
 
 function handleInput(event) {
   emit('update:modelValue', event.detail.value)

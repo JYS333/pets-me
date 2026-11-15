@@ -15,7 +15,7 @@
     <view :id="topAnchorId" />
     <view
       class="virtual-feed__space"
-      :style="{ height: `${layout.totalHeight * layoutScale}px` }"
+      :style="{ height: `${layout.totalHeight}rpx` }"
     >
       <view
         v-for="entry in visibleItems"
@@ -23,12 +23,29 @@
         class="virtual-feed__item"
         :style="getItemStyle(entry)"
       >
-        <slot
-          name="item"
-          :item="entry.item"
-          :index="entry.index"
-          :span="entry.span"
-        />
+        <view
+          class="virtual-feed__content"
+          :class="{ 'virtual-feed__content--divided': divided }"
+        >
+          <feed-post-card
+            v-if="entry.item.cardType !== 'vote'"
+            class="virtual-feed__card"
+            :item="entry.item"
+            @open="emit('open', $event)"
+            @like="emit('like', $event)"
+            @author="emit('author', $event)"
+          />
+          <feed-vote-card
+            v-else
+            class="virtual-feed__card"
+            :item="entry.item"
+            :is-voting="votingItemId === entry.item.id"
+            @open="emit('open', $event)"
+            @author="emit('author', $event)"
+            @menu="emit('menu', $event)"
+            @vote="emit('vote', $event)"
+          />
+        </view>
       </view>
     </view>
     <slot name="footer" />
@@ -44,6 +61,9 @@ import {
   onMounted,
   ref,
 } from 'vue'
+import FeedPostCard from '@/components/business/feed-post-card/index.vue'
+import FeedVoteCard from '@/components/business/feed-vote-card/index.vue'
+import { pxToRpx } from '@/utils/viewport'
 import { buildMixedFeedLayout } from './layout.js'
 
 const props = defineProps({
@@ -87,12 +107,28 @@ const props = defineProps({
     type: Boolean,
     default: true,
   },
+  votingItemId: {
+    type: String,
+    default: '',
+  },
+  divided: {
+    type: Boolean,
+    default: false,
+  },
 })
 
-const emit = defineEmits(['load-more', 'refresh', 'scroll'])
+const emit = defineEmits([
+  'load-more',
+  'refresh',
+  'scroll',
+  'open',
+  'like',
+  'author',
+  'menu',
+  'vote',
+])
 const instance = getCurrentInstance()
 const viewWidth = ref(0)
-const viewWidthPx = ref(0)
 const viewHeight = ref(0)
 const scrollTop = ref(0)
 const scrollIntoView = ref('')
@@ -111,10 +147,6 @@ const layout = computed(() =>
     singleContentHeight: props.singleContentHeight,
   }),
 )
-const layoutScale = computed(() =>
-  viewWidth.value ? viewWidthPx.value / viewWidth.value : 1,
-)
-
 const visibleItems = computed(() => {
   if (!viewHeight.value) return layout.value.items
 
@@ -129,21 +161,11 @@ const visibleItems = computed(() => {
   )
 })
 
-function getWindowWidth() {
-  if (uni.getWindowInfo) return uni.getWindowInfo().windowWidth
-  return uni.getSystemInfoSync().windowWidth
-}
-
-function pxToRpx(value) {
-  const windowWidth = getWindowWidth()
-  return windowWidth ? (Number(value) * 750) / windowWidth : Number(value)
-}
-
 function getItemStyle(entry) {
   return {
-    width: `${entry.width * layoutScale.value}px`,
-    height: `${entry.height * layoutScale.value}px`,
-    transform: `translate3d(${entry.x * layoutScale.value}px, ${entry.y * layoutScale.value}px, 0)`,
+    width: `${entry.width}rpx`,
+    height: `${entry.height}rpx`,
+    transform: `translate3d(${entry.x}rpx, ${entry.y}rpx, 0)`,
   }
 }
 
@@ -165,7 +187,6 @@ async function initViewport() {
   )
 
   if (!rect) return
-  viewWidthPx.value = rect.width
   viewWidth.value = pxToRpx(rect.width)
   viewHeight.value = pxToRpx(rect.height)
 }
@@ -215,6 +236,27 @@ defineExpose({
     top: 0;
     left: 0;
     will-change: transform;
+  }
+
+  &__content {
+    position: relative;
+    width: 100%;
+    height: 100%;
+
+    &--divided::after {
+      content: '';
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      border-bottom: 2rpx dashed var(--pm-color-border);
+    }
+  }
+
+  &__card {
+    display: block;
+    width: 100%;
+    height: 100%;
   }
 }
 </style>

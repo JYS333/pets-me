@@ -51,7 +51,7 @@ const spinnerSize = computed(() => `${props.size}rpx`)
     align-items: center;
     justify-content: center;
     background: rgba(251, 247, 242, 0.9);
-    backdrop-filter: blur(8px);
+    backdrop-filter: blur(16rpx);
   }
 
   &--inline {

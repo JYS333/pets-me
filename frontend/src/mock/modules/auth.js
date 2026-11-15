@@ -9,7 +9,7 @@ import {
 const mockUser = Object.freeze({
   id: 'mock-user-001',
   nickname: 'pets-me新用户',
-  avatarUrl: '/static/images/default-avatar.png',
+  avatarUrl: '',
   bio: '',
   stats: {
     postCount: 0,

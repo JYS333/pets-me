@@ -1,18 +1,17 @@
 <template>
   <app-shell>
-    <view class="mine pm-page pm-tab-page">
-      <pm-navbar title="我的" :show-back="false" />
-
+    <view class="mine pm-page">
       <scroll-view
         class="mine__scroll"
         scroll-y
         :show-scrollbar="false"
         :style="{ height: contentHeight }"
       >
-        <view class="mine__content pm-container pm-animate-fade-in">
+        <view
+          class="mine__content pm-container pm-animate-fade-in"
+          :style="{ paddingTop: contentTopInset }"
+        >
           <view class="mine__intro">
-            <text class="pm-eyebrow">YOUR LITTLE WORLD</text>
-
             <view class="mine__profile">
               <pm-avatar
                 v-if="isLoggedIn"
@@ -36,19 +35,30 @@
 
               <view class="mine__identity">
                 <text class="mine__name">{{ displayName }}</text>
-                <text class="mine__description">
-                  {{ profileDescription }}
-                </text>
               </view>
 
-              <pm-button
+              <view
                 v-if="!isLoggedIn && authStatus !== 'unknown'"
-                size="small"
-                variant="secondary"
-                @click="openLogin"
+                class="mine__login-link pm-inline-text pm-inline-text--sm"
+                aria-role="button"
+                aria-label="登录"
+                hover-class="mine__login-link--pressed"
+                @tap="openLogin"
               >
-                登录
-              </pm-button>
+                <text>登录</text>
+                <pm-icon name="arrow-left" :size="24" :rotate="180" />
+              </view>
+              <view
+                v-else-if="isLoggedIn"
+                class="mine__profile-link pm-inline-text pm-inline-text--sm"
+                aria-role="button"
+                aria-label="查看我的公开主页"
+                hover-class="mine__profile-link--pressed"
+                @tap="openPublicProfile"
+              >
+                <text>主页</text>
+                <pm-icon name="arrow-left" :size="24" :rotate="180" />
+              </view>
             </view>
 
             <view class="mine__stats" aria-label="我的内容统计">
@@ -61,23 +71,11 @@
                 <text class="mine__stat-label">{{ stat.label }}</text>
               </view>
             </view>
-
-            <view
-              v-if="isLoggedIn"
-              class="mine__public-link"
-              aria-role="button"
-              aria-label="查看我的公开主页"
-              hover-class="mine__public-link--pressed"
-              @tap="openPublicProfile"
-            >
-              <text>查看我的公开主页</text>
-              <pm-icon name="arrow-left" :size="24" :rotate="180" />
-            </view>
           </view>
 
           <view class="mine__section">
             <view class="mine__section-heading">
-              <text class="mine__section-title">我的小伙伴</text>
+              <text class="mine__section-title">我的小宠</text>
               <text v-if="isLoggedIn" class="mine__section-meta">
                 {{ pets.length }} / 3
               </text>
@@ -93,19 +91,26 @@
             <view
               v-else-if="!isLoggedIn"
               class="mine__login-prompt"
+              aria-role="button"
+              aria-label="登录后添加宠物"
+              hover-class="mine__login-prompt--pressed"
+              @tap="openLogin"
             >
               <view class="mine__login-mark" aria-hidden="true">
                 <pm-icon name="paw" :size="34" />
               </view>
               <view class="mine__login-copy">
-                <text class="mine__login-title">把它们的小故事放在这里</text>
+                <text class="mine__login-title">把小伙伴放到这里</text>
                 <text class="mine__login-description">
-                  登录后添加宠物，开始属于你们的成长记录。
+                  登录后即可添加和记录
                 </text>
               </view>
-              <pm-button size="small" @click="openLogin">
-                去登录
-              </pm-button>
+              <pm-icon
+                name="arrow-left"
+                :size="24"
+                :rotate="180"
+                color="var(--pm-color-text-muted)"
+              />
             </view>
 
             <view
@@ -146,7 +151,7 @@
                       :src="pet.avatarUrl"
                       width="100%"
                       height="100%"
-                      :radius="22"
+                      :radius="24"
                       :image-label="pet.name"
                     />
                   </view>
@@ -160,20 +165,16 @@
                         :rotate="180"
                       />
                     </view>
-                    <text class="pet-card__meta">{{ petMeta(pet) }}</text>
                     <view
-                      class="pet-card__reminder"
-                      :class="`pet-card__reminder--${pet.reminder?.status || 'normal'}`"
+                      class="pet-card__meta pm-inline-text pm-inline-text--sm"
                     >
+                      <text>{{ petAge(pet) }}</text>
                       <pm-icon
-                        :name="pet.reminder?.status === 'expired'
-                          ? 'alert-circle'
-                          : 'calendar'"
+                        :name="petGenderIcon(pet.gender)"
                         :size="24"
+                        :color="petGenderColor(pet.gender)"
+                        :aria-label="petGenderLabel(pet.gender)"
                       />
-                      <text>
-                        {{ pet.reminder?.label || '从今天起，慢慢记录' }}
-                      </text>
                     </view>
                   </view>
                 </view>
@@ -207,7 +208,6 @@
           <view class="mine__section mine__section--menu">
             <view class="mine__section-heading">
               <text class="mine__section-title">内容与设置</text>
-              <text class="mine__section-meta">常用入口</text>
             </view>
 
             <view class="mine__menu">
@@ -260,14 +260,17 @@ const {
   petLoadError,
   hasLoadedPets,
   contentHeight,
+  contentTopInset,
   displayName,
-  profileDescription,
   stats,
   canAddPet,
   accountEntries,
   loadPets,
   openLogin,
-  petMeta,
+  petAge,
+  petGenderIcon,
+  petGenderColor,
+  petGenderLabel,
   openPet,
   openCreatePet,
   openEntry,

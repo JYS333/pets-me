@@ -21,28 +21,59 @@
           {{ item.author?.nickname }}
         </text>
       </view>
-      <pm-tag label="单选 · 必填理由" tone="sage" />
+      <view
+        class="feed-vote-card__more"
+        aria-role="button"
+        aria-label="更多操作"
+        @tap.stop="emit('menu', item)"
+      >
+        <pm-icon
+          name="more"
+          :size="30"
+          color="var(--pm-color-text-muted)"
+        />
+      </view>
     </view>
 
     <text class="feed-vote-card__question">{{ item.vote.question }}</text>
 
-    <view class="feed-vote-card__options">
-      <view
-        v-for="option in previewOptions"
-        :key="option.id"
-        class="feed-vote-card__option"
-      >
-        <view class="feed-vote-card__option-radio" />
-        <text class="feed-vote-card__option-text">{{ option.text }}</text>
+    <view class="feed-vote-card__options-layout">
+      <vote-image-deck
+        v-if="item.vote.images?.length"
+        :images="item.vote.images"
+        :height="optionLayoutHeight"
+      />
+      <view class="feed-vote-card__options">
+        <view
+          v-for="option in previewOptions"
+          :key="option.id"
+          class="feed-vote-card__option"
+          :class="{
+            'feed-vote-card__option--selected': selectedOptionId === option.id,
+            'feed-vote-card__option--loading': isVoting,
+          }"
+          aria-role="radio"
+          :aria-checked="selectedOptionId === option.id"
+          :aria-disabled="isVoting"
+          @tap.stop="toggleOption(option)"
+        >
+          <pm-icon
+            v-if="selectedOptionId === option.id"
+            name="checked-fill"
+            :size="30"
+            color="var(--pm-color-secondary-strong)"
+          />
+          <view v-else class="feed-vote-card__option-radio" />
+          <text class="feed-vote-card__option-text">{{ option.text }}</text>
+        </view>
       </view>
     </view>
 
     <view class="feed-vote-card__footer">
       <text>{{ formatCompactNumber(item.vote.totalVotes) }} 人参与</text>
-      <view class="feed-vote-card__deadline">
-        <text>{{ deadlineText }}</text>
-        <pm-icon name="arrow-left" :size="22" :rotate="180" />
-      </view>
+      <text class="feed-vote-card__deadline">
+        {{ isVoting ? '处理中' : deadlineText }}
+      </text>
     </view>
   </view>
 </template>
@@ -50,18 +81,30 @@
 <script setup>
 import { computed } from 'vue'
 import { formatCompactNumber } from '@/utils/format'
+import VoteImageDeck from '@/components/business/vote-image-deck/index.vue'
 
 const props = defineProps({
   item: {
     type: Object,
     required: true,
   },
+  isVoting: {
+    type: Boolean,
+    default: false,
+  },
 })
 
-const emit = defineEmits(['open', 'author'])
+const emit = defineEmits(['open', 'author', 'menu', 'vote'])
+const selectedOptionId = computed(
+  () => props.item.vote.selectedOptionId || '',
+)
 
 const previewOptions = computed(() =>
-  (props.item.vote.options || []).slice(0, 3),
+  (props.item.vote.options || []).slice(0, 4),
+)
+const optionLayoutHeight = computed(
+  () => previewOptions.value.length * 88 +
+    Math.max(0, previewOptions.value.length - 1) * 8,
 )
 
 const deadlineText = computed(() => {
@@ -76,6 +119,21 @@ const deadlineText = computed(() => {
 function itemTimestamp(value) {
   const timestamp = new Date(value).getTime()
   return Number.isFinite(timestamp) ? timestamp : 0
+}
+
+function toggleOption(option) {
+  if (props.isVoting) return
+  const isCurrentVote = props.item.vote.hasVoted &&
+    selectedOptionId.value === option.id
+  if (props.item.vote.hasVoted && !isCurrentVote) {
+    return
+  }
+
+  emit('vote', {
+    item: props.item,
+    optionId: option.id,
+    cancel: isCurrentVote,
+  })
 }
 </script>
 
@@ -111,7 +169,7 @@ function itemTimestamp(value) {
   }
 
   &__question {
-    margin-top: 22rpx;
+    margin-top: 12rpx;
     color: var(--pm-color-text);
     font-size: 38rpx;
     font-weight: 650;
@@ -119,22 +177,48 @@ function itemTimestamp(value) {
     letter-spacing: -1rpx;
   }
 
+  &__more {
+    display: flex;
+    width: 56rpx;
+    height: 56rpx;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+  }
+
+  &__options-layout {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--pm-space-2);
+    margin-top: 24rpx;
+  }
+
   &__options {
     display: flex;
+    min-width: 0;
+    flex: 1;
     flex-direction: column;
-    gap: 12rpx;
-    margin-top: 24rpx;
+    gap: 8rpx;
   }
 
   &__option {
     display: flex;
-    min-height: 78rpx;
+    min-height: 88rpx;
     align-items: center;
     gap: 16rpx;
     padding: 0 20rpx;
     color: var(--pm-color-secondary-strong);
     background: var(--pm-color-secondary-soft);
-    border-radius: 20rpx;
+    border-radius: var(--pm-radius-pill);
+
+    &--selected {
+      color: var(--pm-color-secondary-strong);
+      background: var(--pm-color-secondary-selected);
+    }
+
+    &--loading {
+      opacity: 0.64;
+    }
   }
 
   &__option-radio {
@@ -163,9 +247,7 @@ function itemTimestamp(value) {
   }
 
   &__deadline {
-    display: flex;
-    align-items: center;
-    gap: 6rpx;
+    display: block;
   }
 }
 </style>

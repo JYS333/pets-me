@@ -1,10 +1,6 @@
-export const speciesActions = [
-  { label: '猫猫', value: 'cat' },
-  { label: '狗狗', value: 'dog' },
-  { label: '兔兔', value: 'rabbit' },
-  { label: '鸟类', value: 'bird' },
-  { label: '其他', value: 'other' },
-]
+import { PET_SPECIES_OPTIONS } from '@/constants/pet'
+
+export const speciesActions = PET_SPECIES_OPTIONS
 
 export const genderActions = [
   { label: '男孩', value: 'male' },

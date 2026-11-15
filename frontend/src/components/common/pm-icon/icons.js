@@ -32,7 +32,7 @@ function getIconName(filePath) {
 }
 
 /**
- * 去掉 XML 声明、DOCTYPE 和设计工具生成的无用属性，降低小程序包体积。
+ * 去掉 XML 声明、DOCTYPE 和设计工具生成的无用属性，降低小程序包体积并稳定 mask。
  * @param {unknown} source SVG 原始文本
  * @returns {string} 可稳定编码的 SVG 文本
  */

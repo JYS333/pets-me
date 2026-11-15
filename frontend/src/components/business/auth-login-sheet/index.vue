@@ -2,19 +2,22 @@
   <pm-popup
     :model-value="modelValue"
     mode="bottom"
-    :closeable="false"
-    :close-on-mask="true"
     :safe-area="true"
     aria-label="登录 Pets Me"
     @update:model-value="handleVisibilityChange"
   >
     <view class="login-sheet">
-      <view class="login-sheet__mark" aria-hidden="true">P</view>
-      <text class="login-sheet__title">登录 Pets Me</text>
+      <text class="login-sheet__title pm-font-lingxin">登录 Pets Me</text>
       <text class="login-sheet__description">
         登录后可以发布内容、参与投票，并记录宠物成长。
       </text>
 
+      <text v-if="error" class="login-sheet__error">{{ error }}</text>
+      <text class="login-sheet__agreement">
+        登录即表示同意用户协议和隐私政策
+      </text>
+    </view>
+    <template #footer>
       <view class="login-sheet__actions">
         <pm-button
           block
@@ -33,12 +36,7 @@
           暂不登录
         </pm-button>
       </view>
-
-      <text v-if="error" class="login-sheet__error">{{ error }}</text>
-      <text class="login-sheet__agreement">
-        登录即表示同意用户协议和隐私政策
-      </text>
-    </view>
+    </template>
   </pm-popup>
 </template>
 
@@ -84,26 +82,11 @@ function close() {
   padding: var(--pm-space-3) 0 var(--pm-space-2);
   text-align: center;
 
-  &__mark {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 104rpx;
-    height: 88rpx;
-    color: var(--pm-color-primary-strong);
-    font-size: 42rpx;
-    font-weight: 750;
-    background: var(--pm-color-primary-soft);
-    border-radius: 30rpx 30rpx 30rpx 10rpx;
-    transform: rotate(-4deg);
-  }
-
   &__title {
-    margin-top: var(--pm-space-5);
     color: var(--pm-color-text);
-    font-size: 38rpx;
+    font-size: 40rpx;
     font-weight: 700;
-    line-height: var(--pm-line-height-tight);
+    line-height: 1.3;
   }
 
   &__description {
@@ -119,7 +102,6 @@ function close() {
     width: 100%;
     flex-direction: column;
     gap: var(--pm-space-3);
-    margin-top: var(--pm-space-6);
   }
 
   &__agreement {

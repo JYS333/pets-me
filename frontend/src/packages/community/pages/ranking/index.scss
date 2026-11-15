@@ -1,0 +1,332 @@
+.pet-ranking {
+  height: 100vh;
+  overflow: hidden;
+
+  &__content {
+    padding-top: var(--pm-space-3);
+    padding-bottom: var(--pm-space-7);
+  }
+
+  &__toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: var(--pm-space-3);
+    margin: 0 calc(var(--pm-page-gutter) * -1);
+    padding: 0 var(--pm-page-gutter);
+    background: var(--pm-color-background);
+  }
+
+  &__tabs {
+    min-width: 0;
+    flex: 1;
+  }
+
+  &__filter {
+    display: flex;
+    min-height: 88rpx;
+    align-items: center;
+    gap: var(--pm-space-1);
+    color: var(--pm-color-text-muted);
+    font-size: 24rpx;
+
+    &--active {
+      color: var(--pm-color-primary-strong);
+    }
+  }
+
+  &__loading,
+  &__state {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pm-space-4);
+    margin-top: var(--pm-space-5);
+  }
+
+  &__edition {
+    display: flex;
+    min-height: 72rpx;
+    align-items: center;
+    gap: var(--pm-space-2);
+    color: var(--pm-color-text-muted);
+    font-size: 22rpx;
+  }
+
+  &__species {
+    display: flex;
+    align-items: center;
+    gap: 6rpx;
+    color: var(--pm-color-secondary-strong);
+  }
+
+  &__date {
+    flex: 1;
+  }
+
+  &__settled {
+    color: var(--pm-color-primary-strong);
+  }
+
+  &__month-runners {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--pm-space-3);
+    margin: var(--pm-space-4) 0;
+  }
+
+  &__list {
+    margin-top: var(--pm-space-3);
+  }
+
+  &__end {
+    display: block;
+    padding: var(--pm-space-6) var(--pm-space-5) 0;
+    color: var(--pm-color-text-muted);
+    font-size: 21rpx;
+    line-height: 1.8;
+    text-align: center;
+    white-space: pre-line;
+  }
+}
+
+.rank-feature {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pm-space-4);
+  margin-top: var(--pm-space-2);
+  padding: var(--pm-space-3);
+  background: var(--pm-color-primary-soft);
+  border-radius: var(--pm-radius-card);
+
+  &__photo {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+  }
+
+  &__plate {
+    position: absolute;
+    top: var(--pm-space-3);
+    left: var(--pm-space-3);
+    padding: 8rpx 16rpx;
+    color: var(--pm-color-primary-strong);
+    font-family: Georgia, serif;
+    font-size: 24rpx;
+    background: var(--pm-color-surface);
+    border-radius: var(--pm-radius-tag);
+  }
+
+  &__copy {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--pm-space-2);
+  }
+
+  &__name {
+    color: var(--pm-color-text);
+    font-family: Georgia, "Songti SC", serif;
+    font-size: 44rpx;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  &__breed {
+    flex: 1;
+    padding-bottom: 5rpx;
+    color: var(--pm-color-text-muted);
+    font-size: 22rpx;
+  }
+
+  &__score {
+    display: flex;
+    align-items: flex-end;
+    flex-direction: column;
+    color: var(--pm-color-primary-strong);
+
+    text:first-child {
+      font-family: Georgia, serif;
+      font-size: 42rpx;
+      line-height: 1;
+    }
+
+    text:last-child {
+      margin-top: 6rpx;
+      font-size: 20rpx;
+    }
+  }
+
+  &--month {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    align-items: stretch;
+    gap: var(--pm-space-4);
+    background: var(--pm-color-secondary-soft);
+
+    .rank-feature__photo {
+      height: 430rpx;
+      aspect-ratio: auto;
+    }
+
+    .rank-feature__copy {
+      align-items: flex-start;
+      justify-content: center;
+      flex-direction: column;
+    }
+
+    .rank-feature__number {
+      color: var(--pm-color-secondary-strong);
+      font-family: Georgia, serif;
+      font-size: 92rpx;
+      line-height: 1;
+    }
+
+    .rank-feature__score {
+      align-items: flex-start;
+      color: var(--pm-color-secondary-strong);
+    }
+  }
+}
+
+.rank-runner-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--pm-space-2);
+  padding: var(--pm-space-3);
+  background: var(--pm-color-surface);
+  border-radius: var(--pm-radius-lg);
+
+  > .pm-image {
+    height: 210rpx;
+  }
+
+  &__rank {
+    color: var(--pm-color-primary-strong);
+    font-family: Georgia, serif;
+    font-size: 30rpx;
+  }
+
+  &__name,
+  &__score {
+    display: block;
+  }
+
+  &__name {
+    font-size: 25rpx;
+    font-weight: 650;
+  }
+
+  &__score {
+    margin-top: 4rpx;
+    color: var(--pm-color-text-muted);
+    font-size: 21rpx;
+  }
+}
+
+.rank-row {
+  display: flex;
+  min-height: 126rpx;
+  align-items: center;
+  gap: var(--pm-space-3);
+  border-bottom: 2rpx solid var(--pm-color-border);
+
+  &__number {
+    width: 46rpx;
+    color: var(--pm-color-text-muted);
+    font-family: Georgia, serif;
+    font-size: 30rpx;
+    text-align: center;
+  }
+
+  &__avatar {
+    width: 84rpx;
+    height: 84rpx;
+    overflow: hidden;
+    flex: 0 0 auto;
+  }
+
+  &__copy {
+    min-width: 0;
+    flex: 1;
+  }
+
+  &__copy .rank-row__name,
+  &__copy text,
+  &__score .rank-row__score-value,
+  &__score text {
+    display: block;
+  }
+
+  &__name {
+    font-size: 27rpx;
+    font-weight: 650;
+  }
+
+  &__copy text,
+  &__score text {
+    margin-top: 4rpx;
+    color: var(--pm-color-text-muted);
+    font-size: 21rpx;
+  }
+
+  &__score {
+    text-align: right;
+  }
+
+  &__score-value {
+    font-family: Georgia, serif;
+    font-size: 34rpx;
+    font-weight: 500;
+  }
+}
+
+.my-pet-dock {
+  width: 100%;
+  height: 96rpx;
+
+  &__item {
+    display: flex;
+    height: 96rpx;
+    align-items: center;
+    gap: var(--pm-space-2);
+  }
+
+  &__rank {
+    width: 48rpx;
+    color: var(--pm-color-primary-strong);
+    font-family: Georgia, serif;
+    font-size: 34rpx;
+    text-align: center;
+  }
+
+  &__avatar {
+    width: 72rpx;
+    height: 72rpx;
+    overflow: hidden;
+    flex: 0 0 auto;
+  }
+
+  &__copy {
+    min-width: 0;
+    flex: 1;
+  }
+
+  &__copy .my-pet-dock__name,
+  &__copy text {
+    display: block;
+  }
+
+  &__name {
+    font-size: 26rpx;
+    font-weight: 650;
+  }
+
+  &__copy text {
+    margin-top: 2rpx;
+    color: var(--pm-color-text-muted);
+    font-size: 20rpx;
+  }
+}

@@ -3,8 +3,6 @@
     :model-value="modelValue"
     mode="bottom"
     title="筛选"
-    :closeable="true"
-    :close-on-mask="true"
     :safe-area="true"
     aria-label="筛选"
     @update:model-value="handleVisibilityChange"
@@ -26,6 +24,8 @@
             }"
             aria-role="radio"
             :aria-checked="draft[group.key] === option.value"
+            hover-class="pm-filter-sheet__option--pressed"
+            hover-stay-time="80"
             @tap="selectOption(group.key, option.value)"
           >
             {{ option.label }}
@@ -33,6 +33,8 @@
         </view>
       </view>
 
+    </view>
+    <template #footer>
       <view class="pm-filter-sheet__actions">
         <view class="pm-filter-sheet__reset">
           <pm-button variant="ghost" block @click="reset">重置</pm-button>
@@ -41,7 +43,7 @@
           <pm-button block @click="confirm">查看结果</pm-button>
         </view>
       </view>
-    </view>
+    </template>
   </pm-popup>
 </template>
 
@@ -120,31 +122,40 @@ watch(
 
   &__title {
     color: var(--pm-color-text);
-    font-size: var(--pm-font-size-body);
+    font-size: var(--pm-font-size-heading);
     font-weight: 650;
   }
 
   &__options {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--pm-space-1);
+    gap: var(--pm-space-2);
   }
 
   &__option {
     display: flex;
+    min-width: 136rpx;
     min-height: 88rpx;
     align-items: center;
     justify-content: center;
-    padding: 0 var(--pm-space-3);
+    padding: 0 var(--pm-space-4);
     color: var(--pm-color-text-secondary);
-    font-size: var(--pm-font-size-caption);
+    font-size: var(--pm-font-size-body);
     background: var(--pm-color-surface-muted);
-    border-radius: var(--pm-radius-sm);
+    border-radius: var(--pm-radius-pill);
+    transition:
+      color var(--pm-duration-fast) ease,
+      background-color var(--pm-duration-fast) ease,
+      opacity var(--pm-duration-fast) ease;
 
     &--active {
       color: var(--pm-color-secondary-strong);
       background: var(--pm-color-secondary-soft);
       font-weight: 650;
+    }
+
+    &--pressed {
+      opacity: 0.72;
     }
   }
 

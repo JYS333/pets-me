@@ -40,6 +40,54 @@
   white-space: nowrap;
 }
 
+.pm-text-xs {
+  font-size: 20rpx;
+  line-height: 28rpx;
+}
+
+.pm-text-sm {
+  font-size: var(--pm-font-size-caption);
+  line-height: 32rpx;
+}
+
+.pm-text-md {
+  font-size: var(--pm-font-size-body);
+  line-height: 40rpx;
+}
+
+.pm-text-lg {
+  font-size: var(--pm-font-size-title);
+  line-height: 44rpx;
+}
+
+.pm-inline-text {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pm-space-1);
+  line-height: 1;
+  vertical-align: middle;
+
+  &--xs {
+    font-size: 20rpx;
+    line-height: 28rpx;
+  }
+
+  &--sm {
+    font-size: var(--pm-font-size-caption);
+    line-height: 32rpx;
+  }
+
+  &--md {
+    font-size: var(--pm-font-size-body);
+    line-height: 40rpx;
+  }
+
+  &--lg {
+    font-size: var(--pm-font-size-title);
+    line-height: 44rpx;
+  }
+}
+
 .pm-font-gothic {
   font-family: 'Century Gothic', 'PingFang SC', sans-serif;
 }

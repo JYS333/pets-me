@@ -1,5 +1,5 @@
 <template>
-  <view :style="{ height: `${totalHeight}px` }">
+  <view :style="{ height: `${totalHeight}rpx` }">
     <view
       class="pm-navbar"
       :class="{
@@ -7,13 +7,13 @@
         'pm-navbar--start': align === 'start',
       }"
       :style="{
-        paddingTop: `${statusBarHeight}px`,
+        paddingTop: `${statusBarHeight}rpx`,
       }"
     >
       <view
         class="pm-navbar__content"
         :class="`pm-navbar__content--${align}`"
-        :style="{ height: `${navigationHeight}px` }"
+        :style="{ height: `${navigationHeight}rpx` }"
       >
         <view
           class="pm-navbar__side"
@@ -32,14 +32,21 @@
             </view>
           </slot>
         </view>
-        <view class="pm-navbar__title-wrap">
+        <view
+          class="pm-navbar__title-wrap"
+          :class="{ 'pm-navbar__title-wrap--back': showBack }"
+          :aria-role="showBack ? 'button' : undefined"
+          :aria-label="showBack ? '返回' : undefined"
+          :hover-class="showBack ? 'pm-navbar__title-wrap--pressed' : 'none'"
+          @tap="handleTitleTap"
+        >
           <slot name="title">
-            <text class="pm-navbar__title">{{ title }}</text>
+            <text class="pm-navbar__title pm-text-md">{{ title }}</text>
           </slot>
         </view>
         <view
           class="pm-navbar__side pm-navbar__side--right"
-          :style="{ paddingRight: `${rightInset}px` }"
+          :style="{ paddingRight: `${rightInset}rpx` }"
         >
           <slot name="right" />
         </view>
@@ -102,6 +109,10 @@ function handleBack() {
 
   uni.$router.reLaunch({ url: props.fallbackUrl })
 }
+
+function handleTitleTap() {
+  if (props.showBack) handleBack()
+}
 </script>
 
 <style lang="scss" scoped>
@@ -158,9 +169,14 @@ function handleBack() {
 
   &__title-wrap {
     position: absolute;
+    top: 50%;
     left: 50%;
     max-width: 380rpx;
-    transform: translateX(-50%);
+    transform: translate(-50%, -50%);
+
+    &--pressed {
+      opacity: 0.55;
+    }
   }
 
   &__title {
@@ -169,14 +185,14 @@ function handleBack() {
     color: var(--pm-color-text);
     font-size: var(--pm-font-size-body);
     font-weight: 650;
-    line-height: 1.25;
+    line-height: 40rpx;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
   &__content--start {
     justify-content: flex-start;
-    gap: var(--pm-space-1);
+    gap: 0;
   }
 
   &__content--start &__title-wrap {
@@ -184,6 +200,10 @@ function handleBack() {
     max-width: 420rpx;
     flex: 1;
     transform: none;
+  }
+
+  &__content--start &__title-wrap--back {
+    margin-left: -30rpx;
   }
 }
 </style>

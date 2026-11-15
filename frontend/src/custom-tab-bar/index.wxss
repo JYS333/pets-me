@@ -1,133 +1,264 @@
+/* 底部导航以独立胶囊悬浮，不遮挡胶囊之外的内容。 */
 .tabbar-root {
   position: fixed;
-  right: 0;
-  bottom: 0;
-  left: 0;
+  bottom: calc(8rpx + env(safe-area-inset-bottom));
+  left: 50%;
+  width: 568rpx;
+  height: 104rpx;
   z-index: 200;
+  transform: translate(-50%, 0);
+  transition:
+    opacity 220ms ease,
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .tabbar {
-  height: calc(156rpx + env(safe-area-inset-bottom));
-  padding: 8rpx 48rpx calc(28rpx + env(safe-area-inset-bottom));
-  background: #fffdf8;
-  box-shadow: 0 -8rpx 32rpx rgba(48, 46, 40, 0.04);
-}
-
-.tabbar__items {
   display: flex;
   align-items: center;
-  justify-content: space-around;
+  box-sizing: border-box;
   width: 100%;
-  height: 120rpx;
+  height: 100%;
+  padding: 8rpx;
+  overflow: hidden;
+  background: #fffdf8;
+  border-radius: 999rpx;
+  box-shadow: 0 16rpx 48rpx rgba(48, 46, 40, 0.16);
+  transition:
+    opacity 180ms ease,
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tabbar--morphed {
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.94) translateY(12rpx);
+}
+
+.tabbar__nav {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  height: 100%;
 }
 
 .tab-item {
-  position: relative;
   display: flex;
+  flex: 1;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  flex: 1;
-  gap: 18rpx;
-  min-height: 112rpx;
+  box-sizing: border-box;
+  min-width: 0;
+  height: 88rpx;
   color: #716e63;
-  font-size: 26rpx;
+  font-size: 24rpx;
   font-weight: 500;
-  transition: color 160ms ease;
+  border-radius: 44rpx;
+  transition:
+    color 160ms ease,
+    background-color 160ms ease,
+    transform 160ms ease;
 }
 
 .tab-item__mark {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 44rpx;
-  height: 44rpx;
+  width: 36rpx;
+  height: 36rpx;
+}
+
+.tab-item:not(.tab-item--active) .tab-item__icon {
+  opacity: 0.55;
+}
+
+.tab-item__icon {
+  display: block;
+  width: 34rpx;
+  height: 34rpx;
 }
 
 .tab-item__label {
-  font-size: 26rpx;
+  margin-top: 4rpx;
+  font-size: 24rpx;
   font-weight: inherit;
-  line-height: 1;
+  line-height: 1.2;
 }
 
 .tab-item--active {
   color: #52664e;
   font-weight: 650;
+  background: #e8ede3;
 }
 
-.tab-item--active::after {
-  content: '';
-  position: absolute;
-  bottom: 4rpx;
-  left: 50%;
-  width: 64rpx;
-  height: 4rpx;
+.tab-item--pressed {
+  background: #efeee8;
+  transform: scale(0.97);
+}
+
+.tabbar__create {
+  display: flex;
+  width: 88rpx;
+  height: 88rpx;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  margin-left: 8rpx;
+  color: #ffffff;
+  background: #bd4d37;
+  border-radius: 50%;
+  box-shadow: 0 8rpx 24rpx rgba(189, 77, 55, 0.24);
+  transition: transform 160ms ease;
+}
+
+.tabbar__create--vote {
   background: #52664e;
-  border-radius: 999rpx;
-  transform: translateX(-50%);
+  box-shadow: 0 8rpx 24rpx rgba(82, 102, 78, 0.24);
 }
 
-.paw-icon {
+.tabbar__create--pressed {
+  transform: scale(0.94);
+}
+
+.tabbar__create-plus {
   position: relative;
-  width: 32rpx;
+  width: 30rpx;
   height: 30rpx;
 }
 
-.paw-icon__toe {
+.tabbar__create-plus::before,
+.tabbar__create-plus::after {
+  content: '';
   position: absolute;
-  width: 10rpx;
-  height: 12rpx;
+  top: 50%;
+  left: 50%;
   background: currentColor;
-  border-radius: 50%;
+  border-radius: 999rpx;
+  transform: translate(-50%, -50%);
 }
 
-.paw-icon__toe--1 {
-  top: 0;
-  left: 2rpx;
-  transform: rotate(-16deg);
+.tabbar__create-plus::before {
+  width: 30rpx;
+  height: 4rpx;
 }
 
-.paw-icon__toe--2 {
-  top: -2rpx;
-  left: 12rpx;
+.tabbar__create-plus::after {
+  width: 4rpx;
+  height: 30rpx;
 }
 
-.paw-icon__toe--3 {
-  top: 0;
-  right: 2rpx;
-  transform: rotate(16deg);
-}
-
-.paw-icon__pad {
+.compose-actions {
   position: absolute;
-  bottom: 0;
-  left: 5rpx;
-  width: 22rpx;
-  height: 16rpx;
-  background: currentColor;
-  border-radius: 45% 45% 50% 50%;
+  right: 0;
+  bottom: 8rpx;
+  left: 0;
+  display: flex;
+  height: 88rpx;
+  align-items: center;
+  gap: 16rpx;
+  padding-right: 8rpx;
+  box-sizing: border-box;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(18rpx) scale(0.96);
+  transition:
+    opacity 180ms ease,
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.profile-icon {
+.compose-actions--active {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+  animation: compose-actions-in 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.compose-actions__submit,
+.compose-actions__close {
+  display: flex;
+  height: 88rpx;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  background: #bd4d37;
+  border-radius: 999rpx;
+  box-shadow: 0 8rpx 24rpx rgba(189, 77, 55, 0.24);
+}
+
+.compose-actions__submit {
+  min-width: 0;
+  flex: 1;
+  font-size: 28rpx;
+  font-weight: 650;
+}
+
+.compose-actions__submit--pressed,
+.compose-actions__close--pressed {
+  opacity: 0.9;
+  transform: scale(0.98);
+}
+
+.compose-actions__submit--loading {
+  opacity: 0.6;
+}
+
+.compose-actions__submit--vote {
+  background: #52664e;
+  box-shadow: 0 8rpx 24rpx rgba(82, 102, 78, 0.24);
+}
+
+.compose-actions__close {
+  width: 88rpx;
+  flex: 0 0 auto;
+}
+
+.compose-actions__close-mark {
   position: relative;
-  width: 32rpx;
-  height: 32rpx;
+  width: 30rpx;
+  height: 30rpx;
+  animation: compose-close-morph 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.profile-icon__head {
+.compose-actions__close-mark::before,
+.compose-actions__close-mark::after {
+  content: '';
   position: absolute;
-  top: 1rpx;
-  left: 10rpx;
-  width: 13rpx;
-  height: 13rpx;
+  top: 50%;
+  left: 50%;
   background: currentColor;
-  border-radius: 50%;
+  border-radius: 999rpx;
+  transform: translate(-50%, -50%);
 }
 
-.profile-icon__body {
-  position: absolute;
-  bottom: 0;
-  left: 3rpx;
-  width: 26rpx;
-  height: 15rpx;
-  background: currentColor;
-  border-radius: 15rpx 15rpx 8rpx 8rpx;
+.compose-actions__close-mark::before {
+  width: 30rpx;
+  height: 4rpx;
+}
+
+.compose-actions__close-mark::after {
+  width: 4rpx;
+  height: 30rpx;
+}
+
+@keyframes compose-close-morph {
+  from {
+    opacity: 0;
+    transform: rotate(0deg) scale(0.8);
+  }
+
+  to {
+    opacity: 1;
+    transform: rotate(45deg) scale(1);
+  }
+}
+
+@keyframes compose-actions-in {
+  from {
+    opacity: 0;
+    transform: translateY(18rpx) scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }

@@ -56,7 +56,7 @@ export function usePetEdit() {
 
   const isEdit = computed(() => Boolean(petId.value))
   const contentHeight = computed(
-    () => `calc(100vh - ${totalHeight}px)`,
+    () => `calc(100vh - ${totalHeight}rpx)`,
   )
   const pageTitle = computed(() =>
     isEdit.value ? '编辑宠物档案' : '创建个宠空间',

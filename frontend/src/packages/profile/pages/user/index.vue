@@ -5,7 +5,7 @@
         <template #right>
           <pm-button
             icon-only
-            variant="ghost"
+            variant="bare"
             aria-label="分享个人主页"
             open-type="share"
           >

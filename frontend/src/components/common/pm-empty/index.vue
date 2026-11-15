@@ -1,6 +1,6 @@
 <template>
   <view class="pm-empty" :class="{ 'pm-empty--compact': compact }">
-    <view class="pm-empty__icon">
+    <view v-if="showIcon" class="pm-empty__icon">
       <slot name="icon">
         <view class="pm-empty__tag" aria-hidden="true">
           <pm-icon name="paw" :size="52" />
@@ -28,6 +28,10 @@ defineProps({
   compact: {
     type: Boolean,
     default: false,
+  },
+  showIcon: {
+    type: Boolean,
+    default: true,
   },
 })
 </script>

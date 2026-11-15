@@ -1,3 +1,5 @@
+import { MOCK_IMAGE_URLS } from '../imageAssets.js'
+
 export const careRecords = [
   {
     id: 'care-1',
@@ -25,14 +27,14 @@ export const timeline = [
     petId: 'pet-1',
     happenedAt: '2026-10-18T09:30:00+08:00',
     content: '打完疫苗还是很勇敢，回家奖励了小零食。',
-    imageUrl: '/static/images/mock-corgi-photo.jpg',
+    imageUrl: MOCK_IMAGE_URLS.petPhoto,
   },
   {
     id: 'timeline-2',
     petId: 'pet-1',
     happenedAt: '2026-09-12T17:20:00+08:00',
     content: '第一次学会把球叼回来。',
-    imageUrl: '/static/images/mock-dog-golden.jpg',
+    imageUrl: MOCK_IMAGE_URLS.petPhoto,
   },
 ]
 
@@ -53,6 +55,6 @@ export const milestones = [
     happenedAt: '2024-05-16',
     title: '一岁生日',
     description: '第一次认真准备了生日蛋糕。',
-    imageUrl: '/static/images/mock-corgi-photo.jpg',
+    imageUrl: MOCK_IMAGE_URLS.petPhoto,
   },
 ]

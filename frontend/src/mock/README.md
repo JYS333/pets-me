@@ -3,6 +3,10 @@
 Mock 按领域放在 `modules/`，由 `config.js` 中的方法级开关控制。服务层只通过
 `isMockEnabled()` 判断，不在页面中直接引用 Mock。
 
+Mock 专用照片放在 `images/`，统一由 `imageAssets.js` 通过 Vite 资源导入。
+Mock 数据不得直接拼接 `/static/images`；删除 Mock 场景时同步清理无用图片。
+当前仅保留一张通用演示图，尺寸字段只模拟展示比例，不代表源图真实尺寸。
+
 当前方法：
 
 | 方法 | 模块 | 状态 |
@@ -26,6 +30,9 @@ Mock 按领域放在 `modules/`，由 `config.js` 中的方法级开关控制。
 | `pet.list` | `modules/pet.js` | Mock |
 | `pet.detail` | `modules/pet.js` | Mock |
 | `pet.save` | `modules/pet.js` | Mock |
+| `pet.popularity` | `modules/petRanking.js` | Mock |
+| `pet.like` | `modules/petRanking.js` | Mock |
+| `pet.ranking` | `modules/petRanking.js` | Mock |
 | `pet.care` | `modules/pet.js` | Mock |
 | `pet.care-save` | `modules/pet.js` | Mock |
 | `pet.timeline` | `modules/pet.js` | Mock |

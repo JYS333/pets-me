@@ -1,33 +1,35 @@
-export const defaultAvatar = '/static/images/default-avatar.png'
+import { MOCK_IMAGE_URLS } from '../imageAssets.js'
+import { petGalleries } from './communityGalleries.js'
 
+// 同一张 Mock 图通过不同展示尺寸模拟信息流的照片比例。
 export const images = [
   {
-    coverUrl: '/static/images/mock-cat-sun.jpg',
+    coverUrl: MOCK_IMAGE_URLS.petPhoto,
     imageWidth: 418,
     imageHeight: 627,
   },
   {
-    coverUrl: '/static/images/mock-dog-golden-square.jpg',
+    coverUrl: MOCK_IMAGE_URLS.petPhoto,
     imageWidth: 418,
     imageHeight: 418,
   },
   {
-    coverUrl: '/static/images/mock-rabbit-wide.jpg',
+    coverUrl: MOCK_IMAGE_URLS.petPhoto,
     imageWidth: 418,
     imageHeight: 300,
   },
   {
-    coverUrl: '/static/images/mock-cat-window-photo.jpg',
+    coverUrl: MOCK_IMAGE_URLS.petPhoto,
     imageWidth: 418,
     imageHeight: 627,
   },
   {
-    coverUrl: '/static/images/mock-corgi-wide.jpg',
+    coverUrl: MOCK_IMAGE_URLS.petPhoto,
     imageWidth: 418,
     imageHeight: 300,
   },
   {
-    coverUrl: '/static/images/mock-parrot-square.jpg',
+    coverUrl: MOCK_IMAGE_URLS.petPhoto,
     imageWidth: 418,
     imageHeight: 418,
   },
@@ -37,48 +39,49 @@ export const authors = [
   {
     id: 'user-1',
     nickname: '豆包今天很乖',
-    avatarUrl: '/static/images/mock-cat-sun.jpg',
+    avatarUrl: MOCK_IMAGE_URLS.petPhoto,
   },
   {
     id: 'user-2',
     nickname: '橘子汽水',
-    avatarUrl: '/static/images/mock-rabbit-wide.jpg',
+    avatarUrl: MOCK_IMAGE_URLS.petPhoto,
   },
   {
     id: 'user-3',
     nickname: '遛狗员小林',
-    avatarUrl: '/static/images/mock-dog-golden-square.jpg',
+    avatarUrl: MOCK_IMAGE_URLS.petPhoto,
   },
 ]
 
 const now = Date.now()
 const minutesAgo = minutes => new Date(now - minutes * 60000).toISOString()
 const postSeed = [
-  ['corgi-wide', '今天的工作：躺好，等太阳来。', 'dog', 128, 0],
-  ['dog-golden-square', '下楼五分钟，快乐一整天。', 'dog', 86, 2],
-  ['rabbit-wide', '安静的小朋友，也有自己的小脾气。', 'other', 42, 1],
-  ['cat-window-photo', '窗边是它最喜欢的座位。', 'cat', 203, 0],
-  ['corgi-wide', '路还是那条路，每次都像第一次。', 'dog', 97, 2],
-  ['parrot-square', '早上好，今天也被它叫醒了。', 'other', 65, 1],
-  ['cat-sun', '今天的工作：躺好，等太阳来。', 'cat', 118, 0],
-  ['cat-sun', '它把每一个普通下午，都过得很认真。', 'cat', 74, 1],
+  [4, '今天的工作：躺好，等太阳来。', 'dog', 128, 0],
+  [1, '下楼五分钟，快乐一整天。', 'dog', 86, 2],
+  [2, '安静的小朋友，也有自己的小脾气。', 'other', 42, 1],
+  [3, '窗边是它最喜欢的座位。', 'cat', 203, 0],
+  [4, '路还是那条路，每次都像第一次。', 'dog', 97, 2],
+  [5, '早上好，今天也被它叫醒了。', 'other', 65, 1],
+  [0, '今天的工作：躺好，等太阳来。', 'cat', 118, 0],
+  [0, '它把每一个普通下午，都过得很认真。', 'cat', 74, 1],
 ]
 
 export const imagePosts = postSeed.map(
-  ([imageKey, content, species, likeCount, authorIndex], index) => {
-    const image = images.find(item => item.coverUrl.includes(imageKey))
+  ([imageIndex, content, species, likeCount, authorIndex], index) => {
+    const image = images[imageIndex]
+    const gallery = [image, ...petGalleries[species]].slice(0, 3)
     const linkedPets = [
       {
         id: 'pet-1',
         name: '豆包',
         breed: '柯基',
-        avatarUrl: '/static/images/mock-corgi-photo.jpg',
+        avatarUrl: MOCK_IMAGE_URLS.petPhoto,
       },
       {
         id: 'pet-2',
         name: '栗子',
         breed: '中华田园猫',
-        avatarUrl: '/static/images/mock-cat-window-photo.jpg',
+        avatarUrl: MOCK_IMAGE_URLS.petPhoto,
       },
     ]
     return {
@@ -86,6 +89,11 @@ export const imagePosts = postSeed.map(
       cardType: 'image',
       content,
       ...image,
+      images: gallery.map(item => ({
+        url: item.coverUrl,
+        width: item.imageWidth,
+        height: item.imageHeight,
+      })),
       species,
       author: authors[authorIndex],
       likeCount,
@@ -114,6 +122,11 @@ const voteSeed = [
       { id: 'option-2', text: '在家安心休息', voteCount: 11 },
     ],
     reasonCount: 6,
+    images: images.slice(0, 2).map(image => ({
+      url: image.coverUrl,
+      width: image.imageWidth,
+      height: image.imageHeight,
+    })),
     author: authors[0],
     species: 'dog',
     createdAt: minutesAgo(20),
@@ -128,6 +141,11 @@ const voteSeed = [
       { id: 'option-5', text: '两个都放', voteCount: 4 },
     ],
     reasonCount: 3,
+    images: images.slice(3, 6).map(image => ({
+      url: image.coverUrl,
+      width: image.imageWidth,
+      height: image.imageHeight,
+    })),
     author: authors[1],
     species: 'cat',
     createdAt: minutesAgo(52),
@@ -141,10 +159,52 @@ const voteSeed = [
       { id: 'option-7', text: '找专业店员', voteCount: 16 },
     ],
     reasonCount: 4,
+    images: images.slice(4, 6).map(image => ({
+      url: image.coverUrl,
+      width: image.imageWidth,
+      height: image.imageHeight,
+    })),
     author: authors[2],
     species: 'dog',
     createdAt: minutesAgo(84),
     endsAt: new Date(now + 72 * 3600000).toISOString(),
+  },
+  {
+    id: 'vote-4',
+    question: '下一次短途旅行，最想带它去哪里？',
+    options: [
+      { id: 'option-8', text: '近郊草地', voteCount: 12 },
+      { id: 'option-9', text: '宠物友好的民宿', voteCount: 9 },
+      { id: 'option-10', text: '城市公园', voteCount: 4 },
+      { id: 'option-11', text: '就在家附近散步', voteCount: 7 },
+    ],
+    reasonCount: 2,
+    images: [
+      {
+        url: MOCK_IMAGE_URLS.petPhoto,
+        width: 418,
+        height: 418,
+      },
+    ],
+    author: authors[0],
+    species: 'other',
+    createdAt: minutesAgo(96),
+    endsAt: new Date(now + 72 * 3600000).toISOString(),
+  },
+  {
+    id: 'vote-5',
+    question: '下雨天遛狗，你会怎么安排？',
+    options: [
+      { id: 'option-12', text: '穿雨衣照常出门', voteCount: 8 },
+      { id: 'option-13', text: '在家玩嗅闻游戏', voteCount: 13 },
+      { id: 'option-14', text: '看雨势再决定', voteCount: 6 },
+    ],
+    reasonCount: 2,
+    images: [],
+    author: authors[1],
+    species: 'dog',
+    createdAt: minutesAgo(132),
+    endsAt: new Date(now + 24 * 3600000).toISOString(),
   },
 ]
 
@@ -172,8 +232,10 @@ export const feedItems = [
   imagePosts[1],
   votePosts[0],
   imagePosts[2],
+  votePosts[3],
   imagePosts[3],
   votePosts[1],
+  votePosts[4],
   imagePosts[4],
   imagePosts[5],
   imagePosts[6],

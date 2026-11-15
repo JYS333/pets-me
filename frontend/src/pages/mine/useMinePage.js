@@ -13,25 +13,25 @@ import { calculateAgeText, formatCompactNumber } from '@/utils/format'
 const ACCOUNT_ENTRIES = [
   {
     label: '我的帖子',
-    description: '每一张照片，都是日常',
+    description: '日常照片与记录',
     icon: 'posts',
     path: '/packages/profile/pages/posts/index',
   },
   {
     label: '我的投票',
-    description: '发起的问题与参与的选择',
+    description: '发起和参与的问题',
     icon: 'vote',
     path: '/packages/profile/pages/votes/index',
   },
   {
     label: '消息',
-    description: '互动和照顾提醒，都在这里',
+    description: '互动与照顾提醒',
     icon: 'bell',
     path: '/packages/message/pages/index/index',
   },
   {
     label: '设置',
-    description: '账号、缓存与登录状态',
+    description: '账号与应用设置',
     icon: 'menu',
     path: '/packages/profile/pages/settings/index',
   },
@@ -50,28 +50,16 @@ export function useMinePage() {
   const petLoadError = ref('')
   const hasLoadedPets = ref(false)
 
-  const contentHeight = computed(
-    () =>
-      `calc(100vh - ${totalHeight}px - var(--pm-tabbar-height) - env(safe-area-inset-bottom))`,
-  )
+  const contentHeight = computed(() => '100vh')
+  const contentTopInset = computed(() => `${totalHeight - 16}rpx`)
 
   const displayName = computed(() => {
     if (isLoggedIn.value) {
-      return profile.value?.nickname || 'pets-me新用户'
+      return profile.value?.nickname || '新用户'
     }
     return authStatus.value === 'unknown'
       ? '正在认识你'
       : '你好，宠物主人'
-  })
-
-  const profileDescription = computed(() => {
-    if (authStatus.value === 'unknown') {
-      return '正在确认登录状态，请稍等一下。'
-    }
-    if (isLoggedIn.value) {
-      return '和它们一起，把日子过得柔软一点。'
-    }
-    return '登录后添加宠物，开始属于你们的成长记录。'
   })
 
   const stats = computed(() => {
@@ -122,32 +110,26 @@ export function useMinePage() {
     userStore.openLogin()
   }
 
-  function genderLabel(gender) {
+  function petGenderLabel(gender) {
     if (gender === 'male') return '男孩'
     if (gender === 'female') return '女孩'
     return '未知'
   }
 
-  function speciesLabel(species) {
-    return (
-      {
-        cat: '猫猫',
-        dog: '狗狗',
-        rabbit: '兔兔',
-        bird: '鸟类',
-        other: '其他',
-      }[species] || '其他'
-    )
+  function petGenderIcon(gender) {
+    if (gender === 'male') return 'pets-male'
+    if (gender === 'female') return 'pets-female'
+    return 'paw'
   }
 
-  function petMeta(pet) {
-    return [
-      speciesLabel(pet.species),
-      calculateAgeText(pet.birthday),
-      genderLabel(pet.gender),
-    ]
-      .filter(Boolean)
-      .join(' · ')
+  function petGenderColor(gender) {
+    if (gender === 'male') return 'var(--pm-color-male)'
+    if (gender === 'female') return 'var(--pm-color-female)'
+    return 'var(--pm-color-text-muted)'
+  }
+
+  function petAge(pet) {
+    return calculateAgeText(pet.birthday)
   }
 
   function openPet(pet) {
@@ -195,14 +177,17 @@ export function useMinePage() {
     petLoadError,
     hasLoadedPets,
     contentHeight,
+    contentTopInset,
     displayName,
-    profileDescription,
     stats,
     canAddPet,
     accountEntries: ACCOUNT_ENTRIES,
     loadPets,
     openLogin,
-    petMeta,
+    petAge,
+    petGenderIcon,
+    petGenderColor,
+    petGenderLabel,
     openPet,
     openCreatePet,
     openEntry,

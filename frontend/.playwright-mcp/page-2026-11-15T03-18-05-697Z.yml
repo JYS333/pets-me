@@ -1,0 +1,15 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e1032]:
+    - generic [ref=e1035]:
+      - generic "返回" [ref=e1037]
+      - generic "返回" [ref=e1039]: 栗子的照片墙
+    - generic [ref=e1044]:
+      - generic [ref=e1045]:
+        - generic [ref=e1049]: 这里由主人维护
+        - generic [ref=e1050]: 只有宠物主人可以调整照片墙布局。
+        - generic [ref=e1051]: 返回个宠空间
+      - generic [ref=e1054]: 保存照片墙
+  - generic:
+    - generic:
+      - generic:
+        - paragraph: 已经喜欢它了

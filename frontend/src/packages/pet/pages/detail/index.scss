@@ -81,11 +81,113 @@
     line-height: 1.8;
   }
 
-  &__mbti-note {
-    display: block;
-    margin-top: var(--pm-space-2);
+  &__companionship {
+    display: flex;
+    align-items: baseline;
+    gap: var(--pm-space-1);
+    margin-top: var(--pm-space-4);
     color: var(--pm-color-text-muted);
-    font-size: 20rpx;
+    font-size: 23rpx;
+
+  }
+
+  &__companion-days {
+    color: var(--pm-color-secondary-strong);
+    font-family: Georgia, serif;
+    font-size: 40rpx;
+    font-weight: 500;
+    line-height: 1;
+  }
+
+  &__stats-loading,
+  &__stats-error,
+  &__likes-stats,
+  &__rank-entry {
+    margin-top: var(--pm-space-4);
+  }
+
+  &__stats-error {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--pm-space-3);
+    padding: var(--pm-space-4);
+    color: var(--pm-color-danger);
+    font-size: var(--pm-font-size-caption);
+    background: var(--pm-color-danger-soft);
+    border-radius: var(--pm-radius-md);
+  }
+
+  &__likes-stats {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--pm-space-4);
+    padding: var(--pm-space-5);
+    background: var(--pm-color-secondary-soft);
+    border-radius: var(--pm-radius-lg);
+
+    > view {
+      display: flex;
+      flex-direction: column;
+      gap: 4rpx;
+    }
+
+    view text {
+      color: var(--pm-color-text-muted);
+      font-size: 22rpx;
+    }
+
+    .pet-detail__stats-value {
+      color: var(--pm-color-text);
+      font-family: Georgia, serif;
+      font-size: 52rpx;
+      font-weight: 500;
+      line-height: 1;
+    }
+  }
+
+  &__likes-updated {
+    grid-column: 1 / -1;
+    color: var(--pm-color-text-muted);
+    font-size: 21rpx;
+  }
+
+  &__rank-entry {
+    display: flex;
+    min-height: 96rpx;
+    align-items: center;
+    gap: var(--pm-space-2);
+    padding: 0 var(--pm-space-2);
+    color: var(--pm-color-secondary-strong);
+    font-size: 23rpx;
+
+    &:active {
+      opacity: 0.58;
+    }
+  }
+
+  &__rank-copy {
+    min-width: 0;
+    flex: 1;
+
+  }
+
+  &__rank-position {
+    margin-left: 6rpx;
+    font-weight: 650;
+  }
+
+  &__rank-score {
+    color: var(--pm-color-primary-strong);
+  }
+
+  &__like-button text {
+    font-size: 28rpx;
+  }
+
+  &__footer-action {
+    width: 100%;
   }
 
   &__reminder {
@@ -136,7 +238,7 @@
 
   &__section-title {
     color: var(--pm-color-text);
-    font-size: 32rpx;
+    font-size: var(--pm-font-size-heading);
     font-weight: 700;
   }
 

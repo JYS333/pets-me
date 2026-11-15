@@ -1,6 +1,9 @@
 <view class="tabbar-root">
-  <view class="tabbar">
-    <view class="tabbar__items">
+  <view
+    class="tabbar {{isComposeOpen ? 'tabbar--morphed' : ''}}"
+    aria-hidden="{{isComposeOpen}}"
+  >
+    <view class="tabbar__nav" aria-role="tablist" aria-label="主导航">
       <view
         wx:for="{{list}}"
         wx:key="pagePath"
@@ -9,22 +12,55 @@
         aria-role="tab"
         aria-label="{{item.text}}"
         aria-selected="{{selected == index}}"
+        hover-class="tab-item--pressed"
+        hover-stay-time="80"
         bindtap="switchTab"
       >
         <view class="tab-item__mark">
-          <view wx:if="{{index == 0}}" class="paw-icon">
-            <view class="paw-icon__toe paw-icon__toe--1" />
-            <view class="paw-icon__toe paw-icon__toe--2" />
-            <view class="paw-icon__toe paw-icon__toe--3" />
-            <view class="paw-icon__pad" />
-          </view>
-          <view wx:else class="profile-icon">
-            <view class="profile-icon__head" />
-            <view class="profile-icon__body" />
-          </view>
+          <image
+            class="tab-item__icon"
+            src="{{selected == index ? item.activeIcon : item.icon}}"
+            mode="aspectFit"
+          />
         </view>
         <text class="tab-item__label">{{item.text}}</text>
       </view>
+    </view>
+    <view
+      class="tabbar__create {{contentMode == 'vote' ? 'tabbar__create--vote' : ''}}"
+      aria-role="button"
+      aria-label="发布动态或投票"
+      hover-class="tabbar__create--pressed"
+      hover-stay-time="80"
+      bindtap="openComposePanel"
+    >
+      <view class="tabbar__create-plus" aria-hidden="true" />
+    </view>
+  </view>
+
+  <view
+    wx:if="{{isComposeOpen}}"
+    class="compose-actions compose-actions--active"
+  >
+    <view
+      class="compose-actions__submit {{composeMode == 'vote' ? 'compose-actions__submit--vote' : ''}} {{composeSubmitting ? 'compose-actions__submit--loading' : ''}}"
+      aria-role="button"
+      aria-label="{{composeActionText}}"
+      hover-class="compose-actions__submit--pressed"
+      hover-stay-time="80"
+      bindtap="submitComposePanel"
+    >
+      {{composeActionText}}
+    </view>
+    <view
+      class="compose-actions__close"
+      aria-role="button"
+      aria-label="关闭发布"
+      hover-class="compose-actions__close--pressed"
+      hover-stay-time="80"
+      bindtap="requestCloseComposePanel"
+    >
+      <view class="compose-actions__close-mark" aria-hidden="true" />
     </view>
   </view>
 </view>

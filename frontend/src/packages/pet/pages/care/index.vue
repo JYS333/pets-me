@@ -10,14 +10,15 @@
         :style="{ height: contentHeight }"
       >
         <view class="care-page__content pm-container pm-animate-fade-in">
-          <text class="pm-eyebrow">A LITTLE CARE, EVERY DAY</text>
+          <pm-page-heading
+            embedded
+            eyebrow="A LITTLE CARE, EVERY DAY"
+            title="照顾好每个明天"
+          />
           <view class="care-page__heading">
-            <view>
-              <text class="care-page__title">照顾好每个明天</text>
-              <text class="care-page__subtitle">
-                {{ pet?.name || '它' }}的疫苗与驱虫记录
-              </text>
-            </view>
+            <text class="care-page__subtitle">
+              {{ pet?.name || '它' }}的疫苗与驱虫记录
+            </text>
             <pm-button
               size="small"
               variant="ghost"
@@ -199,7 +200,7 @@ const form = reactive({
 })
 
 const contentHeight = computed(
-  () => `calc(100vh - ${totalHeight}px)`,
+  () => `calc(100vh - ${totalHeight}rpx)`,
 )
 
 const typeLabel = computed(

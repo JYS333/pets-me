@@ -43,6 +43,10 @@ const props = defineProps({
     type: Boolean,
     default: true,
   },
+  pill: {
+    type: Boolean,
+    default: false,
+  },
   iconOnly: {
     type: Boolean,
     default: false,
@@ -77,6 +81,7 @@ const buttonClasses = computed(() => [
   {
     'pm-button--block': props.block,
     'pm-button--round': props.round,
+    'pm-button--pill': props.pill,
     'pm-button--icon-only': props.iconOnly,
     'pm-button--disabled': props.disabled || props.loading,
   },
@@ -96,11 +101,12 @@ function handleTap(event) {
   gap: var(--pm-space-2);
   height: var(--pm-control-height);
   padding: 0 40rpx;
-  color: #fff;
+  color: var(--pm-button-color, #fff);
   font-size: 28rpx;
   font-weight: 650;
-  background: var(--pm-color-primary);
-  box-shadow: none;
+  line-height: 1;
+  background: var(--pm-button-background, var(--pm-color-primary));
+  box-shadow: var(--pm-button-shadow, none);
   transition:
     opacity var(--pm-duration-fast) ease,
     transform var(--pm-duration-fast) ease,
@@ -108,6 +114,10 @@ function handleTap(event) {
 
   &--round {
     border-radius: var(--pm-radius-button);
+  }
+
+  &--pill {
+    border-radius: var(--pm-radius-pill);
   }
 
   &--block {
@@ -118,6 +128,11 @@ function handleTap(event) {
     height: var(--pm-control-height);
     padding: 0 24rpx;
     font-size: var(--pm-font-size-caption);
+  }
+
+  &--compact {
+    height: 88rpx;
+    padding: 0 32rpx;
   }
 
   &--large {
@@ -140,6 +155,12 @@ function handleTap(event) {
   &--ghost {
     color: var(--pm-color-text);
     background: var(--pm-color-surface-muted);
+    box-shadow: none;
+  }
+
+  &--bare {
+    color: var(--pm-color-text);
+    background: transparent;
     box-shadow: none;
   }
 

@@ -10,15 +10,15 @@ import { useNavbar } from '@/composables/useNavbar'
 import { usePageShare } from '@/composables/usePageShare'
 import { APP_EVENTS } from '@/constants'
 import {
-  dismissVote,
-} from '@/service/community'
-import {
   fetchVoteDetail,
   fetchVoteReasons,
   submitVote,
 } from '@/service/vote'
 import { formatDate } from '@/utils/format'
+import { getImageInfo } from '@/utils/media'
 import { createSharePath } from '@/utils/share'
+
+const NAVBAR_CONTENT_OFFSET = 48
 
 export function useVoteDetail() {
   const voteId = ref('')
@@ -26,12 +26,10 @@ export function useVoteDetail() {
   const reasons = ref([])
   const selectedOptionId = ref('')
   const reason = ref('')
-  const reasonError = ref('')
   const isLoading = ref(true)
   const isSubmitting = ref(false)
   const submitError = ref('')
   const errorMessage = ref('')
-  const isMoreVisible = ref(false)
   const currentTime = ref(Date.now())
   const reasonPage = ref(1)
   const reasonHasMore = ref(true)
@@ -41,16 +39,8 @@ export function useVoteDetail() {
   const { totalHeight } = useNavbar()
 
   const contentHeight = computed(
-    () => `calc(100vh - ${totalHeight}px)`,
+    () => `calc(100vh - ${Math.max(0, totalHeight - NAVBAR_CONTENT_OFFSET)}rpx)`,
   )
-
-  const moreActions = [
-    {
-      label: '不感兴趣',
-      value: 'dismiss',
-      description: '从推荐流中移除这个投票',
-    },
-  ]
 
   const isExpired = computed(
     () =>
@@ -64,6 +54,11 @@ export function useVoteDetail() {
 
   const reasonCount = computed(
     () => vote.value?.vote?.reasonCount || reasons.value.length,
+  )
+  const voteImages = computed(() =>
+    (vote.value?.vote?.images || [])
+      .map(normalizeVoteImage)
+      .filter(image => image.url),
   )
 
   const deadlineText = computed(() => {
@@ -80,7 +75,7 @@ export function useVoteDetail() {
   })
 
   const createdAtText = computed(
-    () => formatDate(vote.value?.createdAt, 'MM月DD日'),
+    () => `${formatDate(vote.value?.createdAt, 'MM月DD日')}发布`,
   )
 
   const reasonLoadStatus = computed(() => {
@@ -100,7 +95,6 @@ export function useVoteDetail() {
   }))
 
   watch(reason, value => {
-    if (reasonError.value && value.trim()) reasonError.value = ''
     if (submitError.value) submitError.value = ''
   })
 
@@ -124,7 +118,6 @@ export function useVoteDetail() {
   function selectOption(option) {
     if (showResults.value) return
     selectedOptionId.value = option.id
-    reasonError.value = ''
     submitError.value = ''
   }
 
@@ -134,6 +127,27 @@ export function useVoteDetail() {
     return Math.round(((option.voteCount || 0) / total) * 100)
   }
 
+  async function previewVoteImage(index) {
+    const sourceUrls = voteImages.value.map(image => image.url)
+    if (!sourceUrls.length) return
+
+    const urls = await Promise.all(sourceUrls.map(resolvePreviewUrl))
+    const current = urls[index] || urls[0]
+
+    try {
+      await new Promise((resolve, reject) => {
+        uni.previewImage({
+          current,
+          urls,
+          success: resolve,
+          fail: reject,
+        })
+      })
+    } catch {
+      uni.$showToast('图片预览失败，请稍后重试')
+    }
+  }
+
   async function submit() {
     if (isSubmitting.value) return
 
@@ -141,14 +155,9 @@ export function useVoteDetail() {
       uni.$showToast('请选择一个选项')
       return
     }
-    if (!reason.value.trim()) {
-      reasonError.value = '请填写投票理由'
-      return
-    }
     if (!(await requireAuthentication())) return
 
     isSubmitting.value = true
-    reasonError.value = ''
     submitError.value = ''
 
     try {
@@ -200,19 +209,6 @@ export function useVoteDetail() {
     loadReasons()
   }
 
-  async function handleMoreAction(action) {
-    if (action.value !== 'dismiss') return
-
-    try {
-      await dismissVote(voteId.value)
-      uni.$emit(APP_EVENTS.FEED_CHANGED)
-      uni.$showToast('将减少此类推荐')
-      setTimeout(() => uni.$router.navigateBack(), 300)
-    } catch (error) {
-      uni.$showToast(error?.message || '操作失败')
-    }
-  }
-
   function openAuthorProfile() {
     const authorId = vote.value?.author?.id
     if (!authorId) return
@@ -246,25 +242,43 @@ export function useVoteDetail() {
     reasons,
     selectedOptionId,
     reason,
-    reasonError,
     submitError,
     isLoading,
     isSubmitting,
     errorMessage,
-    isMoreVisible,
-    moreActions,
     isExpired,
     showResults,
     reasonCount,
+    voteImages,
     deadlineText,
     createdAtText,
     reasonLoadStatus,
     loadVote,
     selectOption,
     getOptionPercent,
+    previewVoteImage,
     submit,
     loadMoreReasons,
-    handleMoreAction,
     openAuthorProfile,
+  }
+}
+
+function normalizeVoteImage(image) {
+  if (typeof image === 'string') return { url: image }
+  return {
+    url: image?.url || image?.tempFilePath || '',
+    width: image?.width || 0,
+    height: image?.height || 0,
+  }
+}
+
+async function resolvePreviewUrl(url) {
+  if (/^(https?:|wxfile:|file:)/.test(url)) return url
+
+  try {
+    const imageInfo = await getImageInfo(url)
+    return imageInfo.path || url
+  } catch {
+    return url
   }
 }

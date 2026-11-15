@@ -1,11 +1,24 @@
 import { computed, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { onLoad, onShow } from '@dcloudio/uni-app'
+import {
+  createDefaultWall,
+  getPetWallLayout,
+} from '@/components/business/pet-photo-wall/layouts'
+import { requireAuthentication } from '@/composables/useAuthGuard'
 import { useNavbar } from '@/composables/useNavbar'
 import { usePageShare } from '@/composables/usePageShare'
+import { getPetSpeciesLabel } from '@/constants/pet'
+import {
+  fetchPetDetail,
+  fetchPetPopularity,
+  togglePetLike,
+} from '@/service/pet'
 import { useUserStore } from '@/store'
-import { fetchPetDetail } from '@/service/pet'
-import { calculateAgeText } from '@/utils/format'
+import {
+  calculateAgeText,
+  calculateCompanionDays,
+} from '@/utils/format'
 import { createSharePath } from '@/utils/share'
 
 export function usePetDetail() {
@@ -13,11 +26,15 @@ export function usePetDetail() {
   const { totalHeight } = useNavbar()
   const petId = ref('')
   const pet = ref(null)
+  const popularity = ref(null)
   const isLoading = ref(true)
+  const isPopularityLoading = ref(true)
+  const isLikeSubmitting = ref(false)
   const errorMessage = ref('')
+  const popularityError = ref('')
 
   const contentHeight = computed(
-    () => `calc(100vh - ${totalHeight}px)`,
+    () => `calc(100vh - ${totalHeight}rpx)`,
   )
   const isOwner = computed(
     () =>
@@ -29,16 +46,7 @@ export function usePetDetail() {
       pet.value?.owner?.nickname ||
       (isOwner.value ? '我' : '宠物主人'),
   )
-  const speciesLabel = computed(
-    () =>
-      ({
-        cat: '猫猫',
-        dog: '狗狗',
-        rabbit: '兔兔',
-        bird: '鸟类',
-        other: '其他',
-      })[pet.value?.species] || '其他',
-  )
+  const speciesLabel = computed(() => getPetSpeciesLabel(pet.value?.species))
   const genderLabel = computed(
     () =>
       ({
@@ -49,24 +57,16 @@ export function usePetDetail() {
   const ageText = computed(
     () => calculateAgeText(pet.value?.birthday) || '年龄待补充',
   )
-  const wallPhotos = computed(() => {
-    if (pet.value?.photos?.length) return pet.value.photos
-    if (!pet.value?.avatarUrl) return []
-    return [
-      {
-        id: 'cover-photo',
-        url: pet.value.avatarUrl,
-        width: 900,
-        height: 1200,
-      },
-    ]
-  })
-  const coverPhotoId = computed(
-    () =>
-      wallPhotos.value.find(
-        photo => photo.url === pet.value?.avatarUrl,
-      )?.id || wallPhotos.value[0]?.id || '',
+  const companionDays = computed(
+    () => calculateCompanionDays(pet.value?.homeDate),
   )
+  const wall = computed(
+    () => pet.value?.wall || createDefaultWall(pet.value?.photos || []),
+  )
+  const wallLayout = computed(() => getPetWallLayout(wall.value.layoutId))
+  const weeklyRank = computed(() => popularity.value?.weeklyRank)
+  const hasWeeklyRank = computed(() => Boolean(weeklyRank.value?.isRanked))
+  const isLiked = computed(() => Boolean(popularity.value?.like?.isLiked))
   const entries = computed(() => [
     {
       label: '完整档案',
@@ -103,12 +103,26 @@ export function usePetDetail() {
     imageUrl: pet.value?.avatarUrl || '',
   }))
 
+  async function loadPopularity() {
+    isPopularityLoading.value = true
+    popularityError.value = ''
+    try {
+      popularity.value = await fetchPetPopularity(petId.value)
+    } catch {
+      popularity.value = null
+      popularityError.value = '获赞统计暂时没有加载出来。'
+    } finally {
+      isPopularityLoading.value = false
+    }
+  }
+
   async function loadPet() {
     if (!petId.value) return
     isLoading.value = true
     errorMessage.value = ''
     try {
       pet.value = await fetchPetDetail(petId.value)
+      await loadPopularity()
     } catch {
       errorMessage.value = '个宠空间暂时没有加载出来。'
     } finally {
@@ -116,10 +130,35 @@ export function usePetDetail() {
     }
   }
 
-  function previewPhoto({ photo }) {
+  async function handleLike() {
+    if (isLikeSubmitting.value || !popularity.value?.like) return
+    if (!(await requireAuthentication())) return
+
+    const previous = popularity.value.like.isLiked
+    popularity.value.like.isLiked = !previous
+    isLikeSubmitting.value = true
+    try {
+      const result = await togglePetLike(petId.value, !previous)
+      popularity.value.like.isLiked = Boolean(result.isLiked)
+      uni.$showToast(result.isLiked ? '已经喜欢它了' : '已取消点赞')
+    } catch (error) {
+      popularity.value.like.isLiked = previous
+      uni.$showToast(error?.message || '点赞失败，请稍后重试')
+    } finally {
+      isLikeSubmitting.value = false
+    }
+  }
+
+  function previewPhoto({ photo, index }) {
+    const photos = pet.value?.photos || []
+    const currentPhoto =
+      photo ||
+      photos.find(item => item.id === wall.value.singlePhotoId) ||
+      photos[index]
+    if (!currentPhoto?.url) return
     uni.previewImage({
-      current: photo.url,
-      urls: wallPhotos.value.map(item => item.url),
+      current: currentPhoto.url,
+      urls: photos.map(item => item.url),
     })
   }
 
@@ -132,8 +171,17 @@ export function usePetDetail() {
   }
 
   function openWall() {
+    if (!isOwner.value) return
     uni.$router.navigateTo({
       url: `/packages/pet/pages/wall/index?petId=${petId.value}`,
+    })
+  }
+
+  function openRanking() {
+    if (!hasWeeklyRank.value) return
+    const species = encodeURIComponent(weeklyRank.value.species)
+    uni.$router.navigateTo({
+      url: `/packages/community/pages/ranking/index?period=week&species=${species}`,
     })
   }
 
@@ -162,21 +210,32 @@ export function usePetDetail() {
 
   return {
     pet,
+    popularity,
     isLoading,
+    isPopularityLoading,
+    isLikeSubmitting,
     errorMessage,
+    popularityError,
     contentHeight,
     isOwner,
     ownerName,
     speciesLabel,
     genderLabel,
     ageText,
-    wallPhotos,
-    coverPhotoId,
+    companionDays,
+    wall,
+    wallLayout,
+    weeklyRank,
+    hasWeeklyRank,
+    isLiked,
     entries,
     loadPet,
+    loadPopularity,
+    handleLike,
     previewPhoto,
     openOwnerProfile,
     openWall,
+    openRanking,
     openEntry,
     openShareCard,
   }

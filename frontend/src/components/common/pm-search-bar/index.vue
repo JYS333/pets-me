@@ -5,6 +5,7 @@
     :placeholder="placeholder"
     :disabled="disabled"
     :maxlength="maxlength"
+    control-radius="var(--pm-radius-pill)"
     confirm-type="search"
     :clearable="true"
     :aria-label="ariaLabel || placeholder"

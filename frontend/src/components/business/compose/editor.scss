@@ -1,0 +1,168 @@
+/* 发帖与投票编辑器共享的内容节奏和反馈样式。 */
+.compose-editor {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+
+  &__scroll {
+    width: 100%;
+    overflow: hidden;
+  }
+
+  &__content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pm-space-6);
+    padding-top: var(--pm-space-4);
+    padding-bottom: var(--pm-space-5);
+  }
+
+  &__tabbar-spacer {
+    height: calc(136rpx + env(safe-area-inset-bottom));
+  }
+
+  &__section {
+    display: flex;
+    flex-direction: column;
+  }
+
+  &__section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--pm-space-3);
+    margin-bottom: var(--pm-space-3);
+    color: var(--pm-color-text);
+    font-size: var(--pm-font-size-heading);
+    font-weight: 680;
+
+  }
+
+  &__meta {
+    color: var(--pm-color-text-muted);
+    font-size: var(--pm-font-size-caption);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  &__heading-title {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--pm-space-2);
+  }
+
+  &__required {
+    color: var(--pm-color-primary);
+    font-size: 20rpx;
+    font-weight: 650;
+    letter-spacing: 1rpx;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  &__helper {
+    display: block;
+    margin-top: var(--pm-space-3);
+    color: var(--pm-color-text-muted);
+    font-size: var(--pm-font-size-caption);
+    line-height: 1.65;
+  }
+
+  &__divider {
+    width: 100%;
+    height: 2rpx;
+    background: var(--pm-color-border);
+  }
+
+  &__pet-error {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--pm-space-2);
+    padding: var(--pm-space-4);
+    font-size: var(--pm-font-size-caption);
+    line-height: 1.65;
+    border-radius: var(--pm-radius-md);
+    margin-top: var(--pm-space-3);
+    color: var(--pm-color-warning);
+    background: var(--pm-color-warning-soft);
+  }
+
+}
+
+.compose-editor--vote {
+  --pm-button-background: var(--pm-color-secondary);
+  --pm-button-shadow: 0 8rpx 24rpx rgba(82, 102, 78, 0.16);
+
+  .compose-editor__required {
+    color: var(--pm-color-secondary-strong);
+  }
+}
+
+.compose-footer {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: var(--pm-space-1);
+
+  &__submit {
+    min-width: 0;
+    flex: 1;
+  }
+
+  &__close {
+    display: flex;
+    width: 88rpx;
+    height: 88rpx;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    color: #fff;
+    background: var(--pm-color-primary);
+    border-radius: var(--pm-radius-pill);
+    box-shadow: var(--pm-shadow-button);
+
+    &--pressed {
+      opacity: 0.55;
+    }
+  }
+
+  &__close-mark {
+    position: relative;
+    width: 30rpx;
+    height: 30rpx;
+    animation: compose-close-in var(--pm-duration-base) var(--pm-easing-out) both;
+
+    &::before,
+    &::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      background: currentColor;
+      border-radius: var(--pm-radius-pill);
+      transform: translate(-50%, -50%);
+    }
+
+    &::before {
+      width: 30rpx;
+      height: 4rpx;
+    }
+
+    &::after {
+      width: 4rpx;
+      height: 30rpx;
+    }
+  }
+}
+
+@keyframes compose-close-in {
+  from {
+    opacity: 0;
+    transform: rotate(0deg) scale(0.8);
+  }
+
+  to {
+    opacity: 1;
+    transform: rotate(45deg) scale(1);
+  }
+}

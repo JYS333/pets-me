@@ -1,5 +1,6 @@
 import { isMockEnabled } from '@/mock/config'
 import {
+  mockCancelVote,
   mockCreateVote,
   mockFetchMyVotes,
   mockFetchVoteDetail,
@@ -30,6 +31,12 @@ export function submitVote(payload) {
   })
 }
 
+export function cancelVote(payload) {
+  if (isMockEnabled('vote.submit')) return mockCancelVote(payload)
+
+  throw new Error('取消投票接口待接入')
+}
+
 export function fetchVoteReasons(params) {
   if (isMockEnabled('vote.reasons')) return mockFetchVoteReasons(params)
 
@@ -55,6 +62,9 @@ export function createVote(payload) {
   return request({
     url: '/community/votes',
     method: 'POST',
-    data: payload,
+    data: {
+      ...payload,
+      images: payload.images || [],
+    },
   })
 }

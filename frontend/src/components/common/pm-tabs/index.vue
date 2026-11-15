@@ -16,6 +16,7 @@
         :class="{
           'pm-tabs__item--active': item.value === modelValue,
           'pm-tabs__item--disabled': item.disabled,
+          'pm-tabs__item--tone-secondary': item.tone === 'secondary',
         }"
         aria-role="tab"
         :aria-selected="item.value === modelValue"
@@ -64,6 +65,7 @@ const normalizedItems = computed(() =>
       value: item.value ?? item.label,
       count: item.count ?? null,
       disabled: Boolean(item.disabled),
+      tone: item.tone === 'secondary' ? 'secondary' : 'primary',
     }
   }),
 )
@@ -119,12 +121,20 @@ function select(item) {
       &::after {
         content: '';
         position: absolute;
-        right: 0;
-        bottom: 0;
-        left: 0;
+        bottom: 12rpx;
+        left: 50%;
+        width: 48rpx;
         height: 6rpx;
+        margin-left: -24rpx;
         background: var(--pm-color-primary);
         border-radius: var(--pm-radius-pill);
+        animation: pm-tab-indicator-in 180ms var(--pm-easing-out) both;
+      }
+    }
+
+    &--active.pm-tabs__item--tone-secondary {
+      &::after {
+        background: var(--pm-color-secondary);
       }
     }
 
@@ -141,6 +151,24 @@ function select(item) {
     color: var(--pm-color-text-muted);
     font-size: 20rpx;
     line-height: 1;
+  }
+}
+
+@keyframes pm-tab-indicator-in {
+  from {
+    opacity: 0;
+    transform: translateX(32rpx) scaleX(0.42);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0) scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pm-tabs__item--active::after {
+    animation: none;
   }
 }
 </style>

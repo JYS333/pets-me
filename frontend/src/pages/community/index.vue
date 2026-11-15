@@ -8,7 +8,15 @@
         <template #right>
           <pm-button
             icon-only
-            variant="ghost"
+            variant="bare"
+            aria-label="查看宠物人气榜"
+            @click="openRanking"
+          >
+            <pm-icon name="vote" :size="32" />
+          </pm-button>
+          <pm-button
+            icon-only
+            variant="bare"
             aria-label="搜索社区"
             @click="openSearch"
           >
@@ -21,41 +29,30 @@
         class="community__intro"
         :class="{ 'community__intro--compact': isHeaderCompact }"
       >
-        <text class="pm-eyebrow">THE LITTLE THINGS, TOGETHER</text>
-        <view class="community__headline">
-          <text>小生活，</text>
-          <text class="community__headline-accent pm-font-lingxin">大陪伴。</text>
-        </view>
-        <text class="community__description">
-          来看看，它们今天又把日子过成了什么样。
-        </text>
+        <pm-page-heading
+          embedded
+          eyebrow="THE LITTLE THINGS, TOGETHER"
+          title="小世界，"
+          accent="大陪伴。"
+        />
       </view>
 
       <view class="community__toolbar">
-        <view class="community__tabs" role="tablist" aria-label="社区内容">
-          <view
-            v-for="tab in communityTabs"
-            :key="tab.value"
-            class="community__tab"
-            :class="{
-              'community__tab--active': activeContentType === tab.value,
-            }"
-            role="tab"
-            :aria-selected="activeContentType === tab.value"
-            @tap="selectContentType(tab.value)"
-          >
-            {{ tab.label }}
-          </view>
-        </view>
+        <pm-tabs
+          class="community__tabs"
+          :model-value="activeContentType"
+          :items="communityTabs"
+          @change="selectContentType($event.value)"
+        />
 
         <view
-          class="community__filter"
+          class="community__filter pm-inline-text pm-inline-text--sm"
           :class="{ 'community__filter--active': filterCount }"
           role="button"
           aria-label="打开筛选"
           @tap="isFilterVisible = true"
         >
-          <pm-icon name="filter" :size="28" />
+          <pm-icon name="filter" :size="32" />
           <text>筛选</text>
           <text v-if="filterCount" class="community__filter-count">
             {{ filterCount }}
@@ -113,24 +110,23 @@
               :items="postStream.items"
               height="100%"
               layout-mode="grid"
+              divided
               :refreshing="postStream.isRefreshing"
+              @open="openDetail"
+              @like="handleLike"
+              @author="openAuthor"
               @load-more="loadMore"
               @refresh="refreshActiveStream"
               @scroll="handleFeedScroll('post', $event)"
             >
-              <template #item="{ item }">
-                <feed-post-card
-                  :item="item"
-                  @open="openDetail"
-                  @like="handleLike"
-                  @author="openAuthor"
-                />
-              </template>
               <template #footer>
-                <pm-load-more
-                  :status="postLoadStatus"
-                  @retry="loadMore"
-                />
+                <view class="community__feed-footer">
+                  <pm-load-more
+                    :status="postLoadStatus"
+                    @retry="loadMore"
+                  />
+                  <view class="community__feed-safe-area" aria-hidden="true" />
+                </view>
               </template>
             </virtual-feed>
           </view>
@@ -167,36 +163,28 @@
               :items="voteLayoutItems"
               height="100%"
               layout-mode="list"
+              :voting-item-id="votingItemId"
               :refreshing="voteStream.isRefreshing"
+              @open="openDetail"
+              @author="openAuthor"
+              @vote="handleInlineVote"
+              @menu="openVoteMenu"
               @load-more="loadMore"
               @refresh="refreshActiveStream"
               @scroll="handleFeedScroll('vote', $event)"
             >
-              <template #item="{ item }">
-                <feed-vote-card
-                  :item="item"
-                  @open="openDetail"
-                  @author="openAuthor"
-                />
-              </template>
               <template #footer>
-                <pm-load-more
-                  :status="voteLoadStatus"
-                  @retry="loadMore"
-                />
+                <view class="community__feed-footer">
+                  <pm-load-more
+                    :status="voteLoadStatus"
+                    @retry="loadMore"
+                  />
+                  <view class="community__feed-safe-area" aria-hidden="true" />
+                </view>
               </template>
             </virtual-feed>
           </view>
         </view>
-      </view>
-
-      <view
-        class="community__publish"
-        role="button"
-        aria-label="发布动态或投票"
-        @tap="isPublishMenuVisible = true"
-      >
-        <text class="community__publish-sign">+</text>
       </view>
 
       <pm-filter-sheet
@@ -207,26 +195,24 @@
       />
 
       <pm-action-sheet
-        v-model="isPublishMenuVisible"
-        title="发布新内容"
-        :actions="publishActions"
-        @select="handlePublishAction"
+        v-model="isVoteMenuVisible"
+        title="更多操作"
+        :actions="voteMenuActions"
+        @select="handleVoteMenuAction"
       />
+
     </view>
   </app-shell>
 </template>
 
 <script setup>
 import AppShell from '@/components/business/app-shell/index.vue'
-import FeedPostCard from '@/components/business/feed-post-card/index.vue'
-import FeedVoteCard from '@/components/business/feed-vote-card/index.vue'
 import VirtualFeed from '@/components/business/virtual-feed/index.vue'
 import { useCommunityFeed } from './useCommunityFeed'
 
 const {
   communityTabs,
   filterGroups,
-  publishActions,
   postViewport,
   voteViewport,
   postStream,
@@ -240,8 +226,10 @@ const {
   postLoadStatus,
   voteLoadStatus,
   isFilterVisible,
-  isPublishMenuVisible,
+  isVoteMenuVisible,
+  voteMenuActions,
   isHeaderCompact,
+  votingItemId,
   selectContentType,
   handleFeedScroll,
   handleTouchStart,
@@ -251,10 +239,13 @@ const {
   loadMore,
   refreshActiveStream,
   openSearch,
+  openRanking,
   openDetail,
   openAuthor,
+  openVoteMenu,
+  handleVoteMenuAction,
   handleLike,
-  handlePublishAction,
+  handleInlineVote,
 } = useCommunityFeed()
 </script>
 

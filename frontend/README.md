@@ -10,13 +10,17 @@
 
 ## AI 开发文档
 
-开发前按顺序阅读：
+所有任务先读 `AGENTS.md`，其余文档按任务范围读取相关章节，不要求整份读完：
 
 1. [AGENTS.md](./AGENTS.md)：范围、工作流和交付门禁。
-2. [PROJECT_STATUS.md](./PROJECT_STATUS.md)：当前阶段、计划、完成项、未开发项和依赖。
+2. [PROJECT_STATUS.md](./PROJECT_STATUS.md)：当前阶段、活动批次、未开发项和依赖。
 3. [MASTER.md](./MASTER.md)：目录、路由、状态、接口和复用资产。
 4. [DESIGN.md](./DESIGN.md)：视觉令牌、页面骨架和组件规范。
 5. [SKILLS.md](./SKILLS.md)：分析、设计和质量能力的选择规则。
+
+截图、日志等 Review 临时证据默认放在系统临时目录，不纳入仓库；原型的本地 HTML 文件不作为源码上下文整文件加载。
+
+完整历史状态和首轮验收记录位于 [docs/archive/PROJECT_STATUS_2026-11-13.md](./docs/archive/PROJECT_STATUS_2026-11-13.md)，常规开发不读取。
 
 ## 启动
 
@@ -27,17 +31,23 @@ pnpm dev
 
 微信开发者工具导入 `dist/dev/mp-weixin`。
 
-H5 仅用于浏览器视觉审查：
+如果终端持续显示编译完成但模拟器没有更新，先执行以下命令重建开发者工具的文件监听：
+
+```bash
+/Applications/wechatwebdevtools.app/Contents/MacOS/cli reset-fileutils \
+  --project "$PWD/dist/dev/mp-weixin"
+```
+
+代码审查和 review 触发规则见 `AGENTS.md` 6.6。需要实际渲染时启动 H5：
 
 ```bash
 pnpm dev:h5
 ```
 
-生产构建：
+小程序构建与静态检查：
 
 ```bash
 pnpm check:foundation
-pnpm build:h5
 ```
 
 ## 目录说明

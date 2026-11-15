@@ -5,6 +5,7 @@ import { useNavbar } from '@/composables/useNavbar'
 import { usePageShare } from '@/composables/usePageShare'
 import { useUserStore } from '@/store'
 import { fetchPublicProfile } from '@/service/profile'
+import { getPetSpeciesLabel } from '@/constants/pet'
 import {
   formatCompactNumber,
   formatDate,
@@ -21,7 +22,7 @@ export function usePublicProfilePage() {
   const activeContentType = ref('posts')
 
   const contentHeight = computed(
-    () => `calc(100vh - ${totalHeight}px)`,
+    () => `calc(100vh - ${totalHeight}rpx)`,
   )
   const navbarTitle = computed(() =>
     person.value?.nickname ? `${person.value.nickname}的主页` : '个人主页',
@@ -34,11 +35,13 @@ export function usePublicProfilePage() {
       label: '帖子',
       value: 'posts',
       count: person.value?.posts.length || 0,
+      tone: 'primary',
     },
     {
       label: '投票',
       value: 'votes',
       count: person.value?.votes.length || 0,
+      tone: 'secondary',
     },
   ])
 
@@ -72,15 +75,7 @@ export function usePublicProfilePage() {
   }
 
   function speciesLabel(species) {
-    return (
-      {
-        cat: '猫猫',
-        dog: '狗狗',
-        rabbit: '兔兔',
-        bird: '鸟类',
-        other: '其他',
-      }[species] || '其他'
-    )
+    return getPetSpeciesLabel(species)
   }
 
   function openPet(pet) {

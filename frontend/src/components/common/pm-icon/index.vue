@@ -68,9 +68,9 @@ const iconStyle = computed(() => {
 
 <style lang="scss" scoped>
 .pm-icon {
-  display: inline-block;
+  display: block;
   flex: 0 0 auto;
-  vertical-align: middle;
+  line-height: 0;
 
   &--missing {
     background: transparent;

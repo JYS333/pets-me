@@ -11,7 +11,7 @@
     "build:mp-weixin": "uni build -p mp-weixin --mode production",
     "build:h5": "uni build -p h5 --mode production",
     "check:components": "node scripts/check-components.mjs",
-    "check:mocks": "node scripts/check-mocks.mjs",
+    "check:mocks": "node --import ./scripts/register-asset-loader.mjs scripts/check-mocks.mjs",
     "check:layout": "node scripts/check-layout.mjs",
     "check:routes": "node scripts/check-routes.mjs",
     "check:files": "node scripts/check-files.mjs",

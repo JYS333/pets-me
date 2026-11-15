@@ -5,7 +5,7 @@
         <template #right>
           <pm-button
             icon-only
-            variant="ghost"
+            variant="bare"
             aria-label="分享个宠空间"
             open-type="share"
           >
@@ -77,6 +77,10 @@
             </view>
           </view>
 
+          <text v-if="pet.intro" class="pet-detail__intro">
+            {{ pet.intro }}
+          </text>
+
           <view class="pet-detail__tags">
             <pm-tag
               v-for="tag in pet.personality || []"
@@ -93,12 +97,61 @@
             />
           </view>
 
-          <text v-if="pet.intro" class="pet-detail__intro">
-            {{ pet.intro }}
-          </text>
-          <text v-if="pet.mbti" class="pet-detail__mbti-note">
-            MBTI 由主人填写，仅作趣味标签。
-          </text>
+          <view v-if="companionDays" class="pet-detail__companionship">
+            <text>{{ isOwner ? '我们' : `和${ownerName}` }}一起生活的第</text>
+            <text class="pet-detail__companion-days">{{ companionDays }}</text>
+            <text>天</text>
+          </view>
+
+          <view v-if="isPopularityLoading" class="pet-detail__stats-loading">
+            <pm-skeleton width="100%" height="160" :radius="32" />
+          </view>
+
+          <view v-else-if="popularityError" class="pet-detail__stats-error">
+            <text>{{ popularityError }}</text>
+            <pm-button size="small" variant="secondary" @click="loadPopularity">
+              重新加载
+            </pm-button>
+          </view>
+
+          <template v-else-if="popularity">
+            <view class="pet-detail__likes-stats" aria-label="获赞统计">
+              <view>
+                <text class="pet-detail__stats-value">
+                  {{ popularity.like.weeklyCount }}
+                </text>
+                <text>本周统计</text>
+              </view>
+              <view>
+                <text class="pet-detail__stats-value">
+                  {{ popularity.like.totalCount }}
+                </text>
+                <text>累计获赞</text>
+              </view>
+              <text class="pet-detail__likes-updated">
+                每周更新一次 · 更新于
+                {{ formatDate(popularity.like.updatedAt, 'YYYY.MM.DD') }}
+              </text>
+            </view>
+
+            <view
+              v-if="hasWeeklyRank"
+              class="pet-detail__rank-entry"
+              aria-role="button"
+              :aria-label="`查看上周${speciesLabel}人气榜`"
+              @tap="openRanking"
+            >
+              <pm-icon name="vote" :size="30" />
+              <text class="pet-detail__rank-copy">
+                上周{{ speciesLabel }}人气榜
+                <text class="pet-detail__rank-position">
+                  第 {{ weeklyRank.rank }} 位
+                </text>
+              </text>
+              <text class="pet-detail__rank-score">{{ weeklyRank.likeCount }} 赞</text>
+              <pm-icon name="arrow-left" :size="22" :rotate="180" />
+            </view>
+          </template>
 
           <view
             v-if="isOwner && pet.reminder?.nextCareDate"
@@ -120,8 +173,8 @@
           <view class="pet-detail__wall-heading">
             <view>
               <text class="pet-detail__section-title">它的小世界</text>
-              <text v-if="wallPhotos.length" class="pet-detail__section-meta">
-                {{ wallPhotos.length }} 张照片
+              <text v-if="pet.photos?.length" class="pet-detail__section-meta">
+                {{ wallLayout.count }} 格
               </text>
             </view>
             <pm-button
@@ -130,14 +183,15 @@
               variant="ghost"
               @click="openWall"
             >
-              整理照片
+              布置照片墙
             </pm-button>
           </view>
 
           <pet-photo-wall
-            v-if="wallPhotos.length"
-            :photos="wallPhotos"
-            :cover-id="coverPhotoId"
+            v-if="pet.photos?.length"
+            :photos="pet.photos"
+            :wall="wall"
+            :cover-id="pet.photos.find(photo => photo.url === pet.avatarUrl)?.id || ''"
             :image-label="pet.name"
             @preview="previewPhoto"
           />
@@ -150,7 +204,7 @@
               : '主人还没有公开照片。'"
           >
             <pm-button v-if="isOwner" size="small" @click="openWall">
-              添加照片
+              开始布置
             </pm-button>
           </pm-empty>
 
@@ -200,6 +254,25 @@
             </pm-button>
           </view>
         </view>
+        <pm-footer v-if="pet && !isLoading && !errorMessage">
+          <view class="pet-detail__footer-action">
+            <pm-button
+              class="pet-detail__like-button"
+              :style="isLiked
+                ? {
+                  '--pm-button-background': 'var(--pm-color-primary-selected)', '--pm-button-color': 'var(--pm-color-primary-strong)',
+                }
+                : undefined"
+              block
+              :loading="isLikeSubmitting"
+              :aria-label="isLiked ? '取消点赞' : '点赞'"
+              @click="handleLike"
+            >
+              <pm-icon name="unlike" :size="34" />
+              <text>{{ isLiked ? '已喜欢' : '喜欢它' }}</text>
+            </pm-button>
+          </view>
+        </pm-footer>
       </scroll-view>
     </view>
   </app-shell>
@@ -208,27 +281,16 @@
 <script setup>
 import AppShell from '@/components/business/app-shell/index.vue'
 import PetPhotoWall from '@/components/business/pet-photo-wall/index.vue'
+import { formatDate } from '@/utils/format'
 import { usePetDetail } from './usePetDetail'
 
 const {
-  pet,
-  isLoading,
-  errorMessage,
-  contentHeight,
-  isOwner,
-  ownerName,
-  speciesLabel,
-  genderLabel,
-  ageText,
-  wallPhotos,
-  coverPhotoId,
-  entries,
-  loadPet,
-  previewPhoto,
-  openOwnerProfile,
-  openWall,
-  openEntry,
-  openShareCard,
+  pet, popularity, isLoading, isPopularityLoading, isLikeSubmitting,
+  errorMessage, popularityError, contentHeight, isOwner, ownerName,
+  speciesLabel, genderLabel, ageText, companionDays, wall, wallLayout,
+  weeklyRank, hasWeeklyRank, isLiked, entries, loadPet, loadPopularity,
+  handleLike, previewPhoto, openOwnerProfile, openWall, openRanking,
+  openEntry, openShareCard,
 } = usePetDetail()
 </script>
 

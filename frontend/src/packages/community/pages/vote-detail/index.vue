@@ -1,16 +1,25 @@
 <template>
   <app-shell>
     <view class="vote-detail pm-page">
-      <pm-navbar title="投票">
-        <template #right>
-          <pm-button
-            icon-only
-            variant="ghost"
-            aria-label="更多操作"
-            @click="isMoreVisible = true"
+      <pm-navbar>
+        <template #title>
+          <view
+            v-if="vote"
+            class="vote-detail__nav-author"
+            aria-role="button"
+            :aria-label="`查看${vote.author?.nickname}的个人主页`"
+            @tap.stop="openAuthorProfile"
           >
-            <pm-icon name="more" :size="32" />
-          </pm-button>
+            <pm-avatar
+              :src="vote.author?.avatarUrl"
+              :name="vote.author?.nickname"
+              :size="52"
+              :show-skeleton="false"
+            />
+            <text class="vote-detail__nav-author-name">
+              {{ vote.author?.nickname }}
+            </text>
+          </view>
         </template>
       </pm-navbar>
 
@@ -37,52 +46,45 @@
         <template v-else-if="vote">
           <view class="vote-detail__content pm-container pm-animate-fade-in">
             <view class="vote-detail__intro">
-              <view class="vote-detail__eyebrow-row">
-                <text class="pm-eyebrow">A SMALL QUESTION</text>
-                <pm-tag
-                  :label="showResults ? '查看结果' : '等你回答'"
-                  :tone="showResults ? 'sage' : 'primary'"
-                  size="small"
-                  dot
-                />
-              </view>
-
               <text class="vote-detail__question">{{ vote.vote.question }}</text>
 
-              <view
-                class="vote-detail__author"
-                aria-role="button"
-                :aria-label="`查看${vote.author?.nickname}的个人主页`"
-                @tap="openAuthorProfile"
-              >
-                <pm-avatar
-                  :src="vote.author?.avatarUrl"
-                  :name="vote.author?.nickname"
-                  :size="60"
-                />
-                <view class="vote-detail__author-copy">
-                  <text class="vote-detail__author-name">
-                    {{ vote.author?.nickname }}
-                  </text>
-                  <text class="vote-detail__author-time">
-                    {{ createdAtText }}
-                  </text>
-                </view>
-                <pm-tag :label="`${vote.vote.totalVotes} 人参与`" variant="outline" />
-                <pm-icon
-                  name="arrow-left"
-                  :size="22"
-                  :rotate="180"
-                  color="var(--pm-color-text-muted)"
-                />
-              </view>
-
               <view class="vote-detail__meta">
-                <text>{{ deadlineText }}</text>
-                <text aria-hidden="true">·</text>
-                <text>单选</text>
-                <text aria-hidden="true">·</text>
-                <text>理由必填</text>
+                <view class="vote-detail__meta-left">
+                  <text>{{ createdAtText }}</text>
+                  <text>{{ deadlineText }} · 单选</text>
+                </view>
+                <text class="vote-detail__participation">
+                  {{ vote.vote.totalVotes }} 人参与
+                </text>
+              </view>
+            </view>
+
+            <view
+              v-if="voteImages.length"
+              class="vote-detail__images"
+              :class="{
+                'vote-detail__images--single': voteImages.length === 1,
+                'vote-detail__images--double': voteImages.length === 2,
+                'vote-detail__images--triple': voteImages.length >= 3,
+              }"
+            >
+              <view
+                v-for="(image, index) in voteImages"
+                :key="image.url"
+                class="vote-detail__image-item"
+                aria-role="button"
+                :aria-label="`预览投票图片 ${index + 1}`"
+                @tap="previewVoteImage(index)"
+              >
+                <pm-image
+                  :src="image.url"
+                  width="100%"
+                  height="100%"
+                  :radius="20"
+                  mode="aspectFill"
+                  :image-label="`投票图片 ${index + 1}`"
+                  :retryable="true"
+                />
               </view>
             </view>
 
@@ -122,7 +124,7 @@
                     :name="selectedOptionId === option.id ? 'checked-fill' : 'unchecked'"
                     :size="34"
                     :color="selectedOptionId === option.id
-                      ? 'var(--pm-color-primary)'
+                      ? 'var(--pm-color-secondary-strong)'
                       : 'var(--pm-color-text-muted)'"
                   />
                 </view>
@@ -144,8 +146,6 @@
                 placeholder="你的经验，可能正好帮到另一个主人。"
                 textarea
                 :maxlength="200"
-                :required="true"
-                :error="reasonError"
                 :hint="`${reason.length}/200`"
               />
 
@@ -235,28 +235,24 @@
           </view>
 
           <pm-footer>
-            <pm-button
-              block
-              :loading="isSubmitting"
-              :disabled="showResults"
-              @click="submit"
-            >
-              {{ isExpired
-                ? '投票已截止'
-                : showResults
-                  ? '已投票 · 谢谢你的认真回答'
-                  : '提交投票' }}
-            </pm-button>
+            <view class="vote-detail__submit-wrap">
+              <pm-button
+                block
+                :loading="isSubmitting"
+                :disabled="showResults"
+                @click="submit"
+              >
+                {{ isExpired
+                  ? '投票已截止'
+                  : showResults
+                    ? '已投票 · 谢谢你的认真回答'
+                    : '提交投票' }}
+              </pm-button>
+            </view>
           </pm-footer>
         </template>
       </scroll-view>
 
-      <pm-action-sheet
-        v-model="isMoreVisible"
-        title="更多操作"
-        :actions="moreActions"
-        @select="handleMoreAction"
-      />
     </view>
   </app-shell>
 </template>
@@ -271,25 +267,23 @@ const {
   reasons,
   selectedOptionId,
   reason,
-  reasonError,
   submitError,
   isLoading,
   isSubmitting,
   errorMessage,
-  isMoreVisible,
-  moreActions,
   isExpired,
   showResults,
   reasonCount,
+  voteImages,
   deadlineText,
   createdAtText,
   reasonLoadStatus,
   loadVote,
   selectOption,
   getOptionPercent,
+  previewVoteImage,
   submit,
   loadMoreReasons,
-  handleMoreAction,
   openAuthorProfile,
 } = useVoteDetail()
 </script>

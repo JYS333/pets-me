@@ -5,3 +5,4 @@ dist/
 .env.local
 .env.*.local
 project.private.config.json
+review-artifacts/

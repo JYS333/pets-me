@@ -1,7 +1,11 @@
 <template>
   <app-shell>
     <view class="pet-wall-page pm-page">
-      <pm-navbar :title="pageTitle" />
+      <pm-navbar
+        :title="pageTitle"
+        :intercept-back="true"
+        @back="handleBack"
+      />
 
       <scroll-view
         class="pet-wall-page__scroll"
@@ -14,134 +18,216 @@
           <pm-skeleton width="70%" height="32" :radius="12" />
         </view>
 
-        <view
+        <pm-empty
           v-else-if="errorMessage"
           class="pet-wall-page__state pm-container"
+          title="照片墙加载失败"
+          :description="errorMessage"
         >
-          <pm-empty title="照片墙加载失败" :description="errorMessage">
-            <pm-button @click="loadWall">重新加载</pm-button>
-          </pm-empty>
-        </view>
+          <pm-button @click="loadWall">重新加载</pm-button>
+        </pm-empty>
+
+        <pm-empty
+          v-else-if="permissionDenied"
+          class="pet-wall-page__state pm-container"
+          title="这里由主人维护"
+          description="只有宠物主人可以调整照片墙布局。"
+        >
+          <pm-button @click="handleBack">返回个宠空间</pm-button>
+        </pm-empty>
 
         <view
-          v-else-if="pet"
+          v-else-if="pet && isOwner"
           class="pet-wall-page__content pm-container pm-animate-fade-in"
         >
-          <text class="pm-eyebrow">LITTLE PIECES OF LIFE</text>
-          <text class="pet-wall-page__title">{{ pet.name }}的照片墙</text>
-          <text class="pet-wall-page__description">
-            {{ photos.length }} 张照片 · 大小错落地放在一起
+          <pm-page-heading
+            embedded
+            eyebrow="PIECES OF A LITTLE WORLD"
+            title="把小日子，"
+            accent="摆成喜欢的样子。"
+          />
+          <text class="pet-wall-page__lead">
+            先选照片数量和构图；单图模式会将一张照片按宫格切割展示。
           </text>
 
-          <view class="pet-wall-page__toolbar">
-            <text>
-              {{ isOwner ? '公开照片，可随时整理' : '主人公开的生活片段' }}
-            </text>
-            <pm-button
-              v-if="isOwner"
-              size="small"
-              variant="ghost"
-              @click="toggleManage"
-            >
-              {{ isManaging ? '完成' : '整理' }}
-            </pm-button>
-          </view>
-
-          <view v-if="isAdding" class="pet-wall-page__upload">
-            <view class="pet-wall-page__upload-heading">
-              <text>选择要加入照片墙的照片</text>
-              <text>最多 9 张</text>
-            </view>
-            <image-picker
-              v-model="pendingImages"
-              :max="9"
-              :disabled="isUploading"
+          <view class="pet-wall-page__mode">
+            <pm-tabs
+              :model-value="draft.mode"
+              :items="modeTabs"
+              @change="setMode($event.value)"
             />
           </view>
 
-          <view
-            v-if="actionError"
-            class="pet-wall-page__notice"
-            role="alert"
-          >
+          <view class="pet-wall-page__section-heading">
+            <text>{{ draft.mode === 'single' ? '选择宫格数量' : '选择照片数量' }}</text>
+            <text>{{ draft.mode === 'single' ? '只需 1 张原图' : '每个窗口一张照片' }}</text>
+          </view>
+          <view class="pet-wall-page__counts">
+            <view
+              v-for="option in countOptions"
+              :key="option.value"
+              class="pet-wall-page__count"
+              :class="{
+                'pet-wall-page__count--active': wallLayout.count === option.value,
+              }"
+              aria-role="button"
+              :aria-label="option.label"
+              @tap="setCount(option.value)"
+            >
+              {{ option.label }}
+            </view>
+          </view>
+
+          <view class="pet-wall-page__preview">
+            <pet-photo-wall
+              :photos="allPhotos"
+              :wall="previewWall"
+              editing
+              :image-label="pet.name"
+              @preview="previewPhoto"
+            />
+          </view>
+          <view class="pet-wall-page__preview-caption">
+            <text>
+              {{ draft.mode === 'single'
+                ? '一张照片按各宫格坐标切割展示'
+                : '每个宫格展示一张照片' }}
+            </text>
+            <text>
+              {{ wallLayout.ratio[0] }}:{{ wallLayout.ratio[1] }}
+              · {{ wallLayout.count }} 格
+            </text>
+          </view>
+
+          <scroll-view class="pet-wall-page__layouts" scroll-x :show-scrollbar="false">
+            <view class="pet-wall-page__layout-track">
+              <view
+                v-for="layout in layoutOptions"
+                :key="layout.id"
+                class="pet-wall-page__layout"
+                :class="{
+                  'pet-wall-page__layout--active': layout.id === draft.layoutId,
+                }"
+                aria-role="button"
+                :aria-label="`选择布局${layout.name}`"
+                @tap="setLayout(layout.id)"
+              >
+                <view
+                  class="pet-wall-page__layout-thumb"
+                  :style="layoutThumbStyle(layout)"
+                >
+                  <pet-photo-wall
+                    :wall="{ ...previewWall, layoutId: layout.id }"
+                    schematic
+                    :image-label="layout.name"
+                  />
+                </view>
+                <text>{{ layout.name }}</text>
+              </view>
+            </view>
+          </scroll-view>
+
+          <view class="pet-wall-page__tools">
+            <pm-button variant="secondary" @click="openPhotoPicker">
+              <pm-icon name="image" :size="30" />
+              {{ draft.mode === 'single' ? '选择切割照片' : '挑选照片' }}
+            </pm-button>
+          </view>
+
+          <view class="pet-wall-page__section-heading pet-wall-page__section-heading--gap">
+            <text>宫格间隙</text>
+            <text>固定使用最细间隙</text>
+          </view>
+          <view class="pet-wall-page__gaps">
+            <view class="pet-wall-page__gap pet-wall-page__gap--active">细</view>
+          </view>
+
+          <view v-if="actionError" class="pet-wall-page__notice" role="alert">
             <pm-icon name="alert-circle" :size="30" />
             <text>{{ actionError }}</text>
           </view>
 
-          <pet-photo-wall
-            v-if="photos.length"
-            class="pet-wall-page__wall"
-            :photos="photos"
-            :managing="isOwner && isManaging"
-            :cover-id="coverPhotoId"
-            :image-label="pet.name"
-            @preview="previewPhoto"
-            @manage="openPhotoActions"
-          />
-
-          <pm-empty
-            v-else
-            title="照片墙还没有开始"
-            :description="isOwner
-              ? '慢慢收集，只属于它的小碎片。'
-              : '主人还没有上传公开照片。'"
-          >
-            <pm-button v-if="isOwner" @click="startAdding">
-              添加第一张照片
-            </pm-button>
-          </pm-empty>
-
           <text class="pet-wall-page__note">
-            {{ isOwner
-              ? '照片墙内容会公开展示。上传照片不会自动发布社区动态；设为封面也不会移除原图。'
-              : '这里展示主人公开的生活片段。' }}
+            照片墙会公开展示。保存布置不会自动发布社区动态，也不会同步朋友圈。
           </text>
         </view>
 
-        <pm-footer v-if="pet && isOwner">
-          <template v-if="isAdding">
+        <pm-footer v-if="pet && isOwner && !isLoading && !errorMessage">
+          <view class="pet-wall-page__footer-action">
             <pm-button
-              class="pet-wall-page__cancel"
-              variant="ghost"
               block
-              :disabled="isUploading"
-              @click="cancelAdding"
+              :loading="isSaving"
+              @click="saveWall"
             >
-              取消
+              {{ isSaving ? '正在保存' : '保存照片墙' }}
             </pm-button>
-            <view class="pet-wall-page__submit">
-              <pm-button
-                block
-                :loading="isUploading"
-                :disabled="!pendingImages.length"
-                @click="uploadPhotos"
-              >
-                {{ isUploading ? '正在上传' : '上传照片' }}
-              </pm-button>
-            </view>
-          </template>
-          <pm-button v-else block @click="startAdding">
-            添加照片
-          </pm-button>
+          </view>
         </pm-footer>
       </scroll-view>
 
-      <pm-action-sheet
-        v-model="isPhotoMenuVisible"
-        title="整理这张照片"
-        :actions="photoActions"
-        @select="handlePhotoAction"
-      />
+      <pm-popup
+        v-model="isPhotoPickerVisible"
+        mode="bottom"
+        :title="draft.mode === 'single' ? '选择一张切割原图' : '挑选照片'"
+        :max-height="'88vh'"
+      >
+        <text class="pet-wall-page__picker-hint">
+          {{ draft.mode === 'single'
+            ? '这张照片会被切割到当前模板的每个宫格中。'
+            : `请选择 ${pickerLimit} 张照片，分别放进每个宫格。` }}
+        </text>
+        <view class="pet-wall-page__photo-grid">
+          <view
+            v-for="photo in allPhotos"
+            :key="photo.id"
+            class="pet-wall-page__photo"
+            :class="{
+              'pet-wall-page__photo--active': getPickerPosition(photo.id),
+            }"
+            aria-role="button"
+            :aria-label="getPickerPosition(photo.id)
+              ? `已选择第 ${getPickerPosition(photo.id)} 张`
+              : '选择这张照片'"
+            @tap="togglePickerPhoto(photo.id)"
+          >
+            <pm-image
+              :src="photo.url"
+              width="100%"
+              height="100%"
+              :radius="20"
+              mode="aspectFill"
+              :image-label="`可选宠物照片`"
+            />
+            <text v-if="getPickerPosition(photo.id)">
+              {{ getPickerPosition(photo.id) }}
+            </text>
+          </view>
+        </view>
+        <view class="pet-wall-page__picker-upload">
+          <text>继续添加原图</text>
+          <image-picker v-model="pendingImages" :max="9" :disabled="isSaving" />
+        </view>
+        <template #footer>
+          <text class="pet-wall-page__picker-count">
+            已选择 {{ pickerSelection.length }} / {{ pickerLimit }} 张
+          </text>
+          <pm-button
+            block
+            :disabled="pickerSelection.length !== pickerLimit"
+            @click="confirmPickerSelection"
+          >
+            放进照片墙
+          </pm-button>
+        </template>
+      </pm-popup>
 
       <pm-modal
-        v-model="isDeleteVisible"
-        title="从照片墙移除？"
-        content="照片会从公开照片墙移除，设备里的原图不会受到影响。"
-        confirm-text="移除"
-        cancel-text="取消"
-        danger
-        :loading="isSaving"
-        @confirm="removeSelectedPhoto"
+        v-model="isLeaveModalVisible"
+        title="这次布置还没保存"
+        content="当前照片、布局和模式可以继续编辑；离开后会恢复上一次保存的照片墙。"
+        confirm-text="离开"
+        cancel-text="继续编辑"
+        @confirm="confirmLeave"
       />
     </view>
   </app-shell>
@@ -153,33 +239,23 @@ import ImagePicker from '@/components/business/image-picker/index.vue'
 import PetPhotoWall from '@/components/business/pet-photo-wall/index.vue'
 import { usePetWall } from './usePetWall'
 
+const modeTabs = [
+  { label: '多图宫格', value: 'multi', tone: 'primary' },
+  { label: '单图切割', value: 'single', tone: 'secondary' },
+]
+
+function layoutThumbStyle(layout) {
+  const [width, height] = layout.ratio
+  return { width: `${Math.min(100, (width / height) * 100)}%` }
+}
+
 const {
-  pet,
-  isLoading,
-  errorMessage,
-  actionError,
-  isManaging,
-  isPhotoMenuVisible,
-  isDeleteVisible,
-  isAdding,
-  isUploading,
-  isSaving,
-  pendingImages,
-  contentHeight,
-  pageTitle,
-  isOwner,
-  photos,
-  coverPhotoId,
-  photoActions,
-  loadWall,
-  toggleManage,
-  startAdding,
-  cancelAdding,
-  previewPhoto,
-  openPhotoActions,
-  handlePhotoAction,
-  removeSelectedPhoto,
-  uploadPhotos,
+  pet, draft, isLoading, errorMessage, permissionDenied, isSaving,
+  isLeaveModalVisible, isPhotoPickerVisible, actionError, contentHeight,
+  pageTitle, isOwner, pendingImages, allPhotos, wallLayout, layoutOptions,
+  countOptions, pickerSelection, pickerLimit, previewWall, loadWall, setCount,
+  setLayout, setMode, openPhotoPicker, togglePickerPhoto, getPickerPosition,
+  confirmPickerSelection, previewPhoto, saveWall, handleBack, confirmLeave,
 } = usePetWall()
 </script>
 

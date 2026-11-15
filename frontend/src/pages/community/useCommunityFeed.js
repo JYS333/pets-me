@@ -6,8 +6,12 @@ import {
   reactive,
   ref,
 } from 'vue'
+import { onShow } from '@dcloudio/uni-app'
 import { requireAuthentication } from '@/composables/useAuthGuard'
-import { useTabbar } from '@/composables/useTabbar'
+import {
+  setTabBarContentMode,
+  useTabbar,
+} from '@/composables/useTabbar'
 import { APP_EVENTS } from '@/constants'
 import { togglePostLike } from '@/service/community'
 import {
@@ -15,10 +19,11 @@ import {
   getCommunityStreamStatus,
   loadCommunityStream,
 } from './communityFeedStream'
+import { useCommunityVoteMenu } from './useCommunityVoteMenu'
 
 export const communityTabs = [
-  { label: '帖子', value: 'post' },
-  { label: '投票', value: 'vote' },
+  { label: '帖子', value: 'post', tone: 'primary' },
+  { label: '投票', value: 'vote', tone: 'secondary' },
 ]
 
 export const filterGroups = [
@@ -43,23 +48,9 @@ export const filterGroups = [
   },
 ]
 
-const publishActions = [
-  {
-    label: '发晒图',
-    value: 'post',
-    description: '分享宠物的日常照片',
-  },
-  {
-    label: '发起投票',
-    value: 'vote',
-    description: '让大家帮忙拿个主意',
-  },
-]
-
 export function useCommunityFeed() {
   const activeContentType = ref('post')
   const isFilterVisible = ref(false)
-  const isPublishMenuVisible = ref(false)
   const isHeaderCompact = ref(false)
   const postViewport = ref(null)
   const voteViewport = ref(null)
@@ -82,10 +73,11 @@ export function useCommunityFeed() {
   const voteLoadStatus = computed(() => getCommunityStreamStatus(voteStream))
   const voteLayoutItems = computed(() =>
     voteStream.items.map(item => {
-      const optionCount = Math.min(item.vote?.options?.length || 2, 3)
+      const optionCount = Math.min(item.vote?.options?.length || 2, 4)
+      const optionHeight = optionCount * 88 + Math.max(0, optionCount - 1) * 8
       return {
         ...item,
-        layoutHeight: 470 + Math.max(0, optionCount - 2) * 80,
+        layoutHeight: 260 + optionHeight,
       }
     }),
   )
@@ -99,6 +91,14 @@ export function useCommunityFeed() {
   )
 
   useTabbar()
+  const {
+    isVoteMenuVisible,
+    votingItemId,
+    voteMenuActions,
+    openVoteMenu,
+    handleVoteMenuAction,
+    handleInlineVote,
+  } = useCommunityVoteMenu()
 
   function getViewport(type) {
     return type === 'post' ? postViewport.value : voteViewport.value
@@ -119,6 +119,7 @@ export function useCommunityFeed() {
   async function selectContentType(type) {
     if (type === activeContentType.value) return
     activeContentType.value = type
+    setTabBarContentMode(type)
     isHeaderCompact.value = Boolean(
       (type === 'post' ? postStream : voteStream).scrollTop > 64,
     )
@@ -183,6 +184,12 @@ export function useCommunityFeed() {
     })
   }
 
+  function openRanking() {
+    uni.$router.navigateTo({
+      url: '/packages/community/pages/ranking/index',
+    })
+  }
+
   function openDetail(item) {
     const path =
       item.cardType === 'vote'
@@ -221,23 +228,19 @@ export function useCommunityFeed() {
     }
   }
 
-  async function handlePublishAction(action) {
-    if (!(await requireAuthentication())) return
-    const path =
-      action.value === 'vote'
-        ? '/packages/compose/pages/vote/index'
-        : '/packages/compose/pages/post/index'
-    uni.$router.navigateTo({ url: path })
-  }
-
   function handleFeedChanged() {
     if (postStream.hasLoaded) loadStream('post', { reset: true })
     if (voteStream.hasLoaded) loadStream('vote', { reset: true })
   }
 
   onMounted(() => {
+    setTabBarContentMode(activeContentType.value)
     loadStream('post', { reset: true })
     uni.$on(APP_EVENTS.FEED_CHANGED, handleFeedChanged)
+  })
+
+  onShow(() => {
+    setTabBarContentMode(activeContentType.value)
   })
 
   onBeforeUnmount(() => {
@@ -247,7 +250,6 @@ export function useCommunityFeed() {
   return {
     communityTabs,
     filterGroups,
-    publishActions,
     postViewport,
     voteViewport,
     postStream,
@@ -262,8 +264,10 @@ export function useCommunityFeed() {
     postLoadStatus,
     voteLoadStatus,
     isFilterVisible,
-    isPublishMenuVisible,
+    isVoteMenuVisible,
+    voteMenuActions,
     isHeaderCompact,
+    votingItemId,
     selectContentType,
     handleFeedScroll,
     handleTouchStart,
@@ -273,9 +277,12 @@ export function useCommunityFeed() {
     loadMore,
     refreshActiveStream,
     openSearch,
+    openRanking,
     openDetail,
     openAuthor,
+    openVoteMenu,
+    handleVoteMenuAction,
     handleLike,
-    handlePublishAction,
+    handleInlineVote,
   }
 }

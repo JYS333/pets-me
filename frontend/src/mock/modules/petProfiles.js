@@ -1,7 +1,10 @@
+import { MOCK_IMAGE_URLS } from '../imageAssets.js'
+
+// 当前 Mock 仅使用一张图片，尺寸字段用于模拟不同照片展示比例。
 export const currentOwner = {
   id: 'mock-user-001',
   nickname: 'pets-me新用户',
-  avatarUrl: '/static/images/default-avatar.png',
+  avatarUrl: '',
 }
 
 export const pets = [
@@ -19,35 +22,35 @@ export const pets = [
     mbti: 'INFP',
     ownerId: currentOwner.id,
     owner: currentOwner,
-    avatarUrl: '/static/images/mock-corgi-photo.jpg',
+    avatarUrl: MOCK_IMAGE_URLS.petPhoto,
     photos: [
       {
         id: 'pet-1-photo-1',
-        url: '/static/images/mock-corgi-photo.jpg',
+        url: MOCK_IMAGE_URLS.petPhoto,
         width: 418,
         height: 627,
       },
       {
         id: 'pet-1-photo-2',
-        url: '/static/images/mock-corgi-wide.jpg',
+        url: MOCK_IMAGE_URLS.petPhoto,
         width: 418,
         height: 300,
       },
       {
         id: 'pet-1-photo-3',
-        url: '/static/images/mock-dog-golden-square.jpg',
+        url: MOCK_IMAGE_URLS.petPhoto,
         width: 418,
         height: 418,
       },
       {
         id: 'pet-1-photo-4',
-        url: '/static/images/mock-dog-golden.jpg',
+        url: MOCK_IMAGE_URLS.petPhoto,
         width: 418,
         height: 627,
       },
       {
         id: 'pet-1-photo-5',
-        url: '/static/images/mock-cat-window-photo.jpg',
+        url: MOCK_IMAGE_URLS.petPhoto,
         width: 418,
         height: 627,
       },
@@ -72,29 +75,29 @@ export const pets = [
     mbti: 'ISFP',
     ownerId: currentOwner.id,
     owner: currentOwner,
-    avatarUrl: '/static/images/mock-cat-window-photo.jpg',
+    avatarUrl: MOCK_IMAGE_URLS.petPhoto,
     photos: [
       {
         id: 'pet-2-photo-1',
-        url: '/static/images/mock-cat-window-photo.jpg',
+        url: MOCK_IMAGE_URLS.petPhoto,
         width: 418,
         height: 627,
       },
       {
         id: 'pet-2-photo-2',
-        url: '/static/images/mock-cat-sun.jpg',
+        url: MOCK_IMAGE_URLS.petPhoto,
         width: 418,
         height: 627,
       },
       {
         id: 'pet-2-photo-3',
-        url: '/static/images/mock-cat-window.png',
+        url: MOCK_IMAGE_URLS.petPhoto,
         width: 418,
         height: 418,
       },
       {
         id: 'pet-2-photo-4',
-        url: '/static/images/mock-cat-plant.png',
+        url: MOCK_IMAGE_URLS.petPhoto,
         width: 418,
         height: 418,
       },
@@ -121,25 +124,25 @@ export const pets = [
     owner: {
       id: 'user-1',
       nickname: '豆包今天很乖',
-      avatarUrl: '/static/images/mock-cat-sun.jpg',
+      avatarUrl: MOCK_IMAGE_URLS.petPhoto,
     },
-    avatarUrl: '/static/images/mock-dog-golden-square.jpg',
+    avatarUrl: MOCK_IMAGE_URLS.petPhoto,
     photos: [
       {
         id: 'pet-3-photo-1',
-        url: '/static/images/mock-dog-golden-square.jpg',
+        url: MOCK_IMAGE_URLS.petPhoto,
         width: 418,
         height: 418,
       },
       {
         id: 'pet-3-photo-2',
-        url: '/static/images/mock-dog-golden.jpg',
+        url: MOCK_IMAGE_URLS.petPhoto,
         width: 418,
         height: 627,
       },
       {
         id: 'pet-3-photo-3',
-        url: '/static/images/mock-dog-park.png',
+        url: MOCK_IMAGE_URLS.petPhoto,
         width: 418,
         height: 418,
       },
@@ -166,19 +169,19 @@ export const pets = [
     owner: {
       id: 'user-2',
       nickname: '橘子汽水',
-      avatarUrl: '/static/images/mock-rabbit-wide.jpg',
+      avatarUrl: MOCK_IMAGE_URLS.petPhoto,
     },
-    avatarUrl: '/static/images/mock-cat-window-photo.jpg',
+    avatarUrl: MOCK_IMAGE_URLS.petPhoto,
     photos: [
       {
         id: 'pet-4-photo-1',
-        url: '/static/images/mock-cat-window-photo.jpg',
+        url: MOCK_IMAGE_URLS.petPhoto,
         width: 418,
         height: 627,
       },
       {
         id: 'pet-4-photo-2',
-        url: '/static/images/mock-cat-sun.jpg',
+        url: MOCK_IMAGE_URLS.petPhoto,
         width: 418,
         height: 627,
       },
@@ -205,19 +208,19 @@ export const pets = [
     owner: {
       id: 'user-3',
       nickname: '遛狗员小林',
-      avatarUrl: '/static/images/mock-dog-golden-square.jpg',
+      avatarUrl: MOCK_IMAGE_URLS.petPhoto,
     },
-    avatarUrl: '/static/images/mock-parrot-square.jpg',
+    avatarUrl: MOCK_IMAGE_URLS.petPhoto,
     photos: [
       {
         id: 'pet-5-photo-1',
-        url: '/static/images/mock-parrot-square.jpg',
+        url: MOCK_IMAGE_URLS.petPhoto,
         width: 418,
         height: 418,
       },
       {
         id: 'pet-5-photo-2',
-        url: '/static/images/mock-parrot.jpg',
+        url: MOCK_IMAGE_URLS.petPhoto,
         width: 418,
         height: 627,
       },

@@ -32,7 +32,7 @@ export function useMessagesPage() {
   const actionError = ref('')
 
   const contentHeight = computed(
-    () => `calc(100vh - ${totalHeight}px)`,
+    () => `calc(100vh - ${totalHeight}rpx)`,
   )
   const filteredMessages = computed(() =>
     activeType.value === 'all'

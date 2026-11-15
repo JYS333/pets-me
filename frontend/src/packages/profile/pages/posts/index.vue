@@ -10,8 +10,11 @@
         :style="{ height: contentHeight }"
       >
         <view class="profile-posts__content pm-container pm-animate-fade-in">
-          <text class="pm-eyebrow">MY LITTLE MOMENTS</text>
-          <text class="profile-posts__title">我记录的小日常</text>
+          <pm-page-heading
+            embedded
+            eyebrow="MY LITTLE MOMENTS"
+            title="我记录的小日常"
+          />
           <text class="profile-posts__subtitle">
             照片留得住，日子就不会悄悄溜走。
           </text>
@@ -110,7 +113,7 @@ const posts = ref([])
 const errorMessage = ref('')
 
 const contentHeight = computed(
-  () => `calc(100vh - ${totalHeight}px)`,
+  () => `calc(100vh - ${totalHeight}rpx)`,
 )
 
 const statusLabels = {
@@ -188,14 +191,6 @@ onShow(() => {
   &__content {
     padding-top: var(--pm-space-5);
     padding-bottom: var(--pm-space-8);
-  }
-
-  &__title {
-    display: block;
-    margin-top: var(--pm-space-3);
-    color: var(--pm-color-text);
-    font-size: 46rpx;
-    font-weight: 720;
   }
 
   &__subtitle {

@@ -2,9 +2,11 @@ page {
   --pm-color-primary: #bd4d37;
   --pm-color-primary-strong: #9f3e2d;
   --pm-color-primary-soft: #f4e2d9;
+  --pm-color-primary-selected: #ebc8bc;
   --pm-color-secondary: #52664e;
   --pm-color-secondary-strong: #43563f;
   --pm-color-secondary-soft: #e8ede3;
+  --pm-color-secondary-selected: #dbe5d4;
   --pm-color-text: #302e28;
   --pm-color-text-secondary: #5f5b52;
   --pm-color-text-muted: #716e63;
@@ -20,6 +22,8 @@ page {
   --pm-color-success: #52664e;
   --pm-color-warning: #865d22;
   --pm-color-warning-soft: #f3ebd8;
+  --pm-color-male: #4f7fae;
+  --pm-color-female: #b45d79;
   --pm-color-focus: rgba(82, 102, 78, 0.28);
   --pm-mask: rgba(34, 40, 31, 0.38);
   --pm-page-gutter: 32rpx;
@@ -37,7 +41,7 @@ page {
   --pm-radius-md: 24rpx;
   --pm-radius-lg: 32rpx;
   --pm-radius-card: 48rpx;
-  --pm-radius-button: 28rpx;
+  --pm-radius-button: 999rpx;
   --pm-radius-sheet: 52rpx 52rpx 0 0;
   --pm-radius-pill: 999rpx;
   --pm-control-height: 96rpx;
@@ -45,7 +49,7 @@ page {
   --pm-font-size-caption: 24rpx;
   --pm-font-size-body: 28rpx;
   --pm-font-size-title: 32rpx;
-  --pm-font-size-heading: 44rpx;
+  --pm-font-size-heading: 34rpx;
   --pm-font-size-hero: 54rpx;
   --pm-font-size-name: 68rpx;
   --pm-font-size-display: 72rpx;
@@ -57,11 +61,11 @@ page {
   --pm-duration-slow: 240ms;
   --pm-easing-out: cubic-bezier(0.22, 1, 0.36, 1);
   --pm-z-navbar: 100;
-  --pm-z-popup: 900;
-  --pm-z-modal: 950;
-  --pm-z-loading: 999;
+  --pm-z-popup: 999999;
+  --pm-z-modal: 1000000;
+  --pm-z-loading: 1000001;
   --pm-shadow-card: 0 16rpx 56rpx rgba(48, 46, 40, 0.04);
   --pm-shadow-float: 0 24rpx 64rpx rgba(48, 46, 40, 0.1);
   --pm-shadow-button: 0 8rpx 24rpx rgba(189, 77, 55, 0.12);
-  --pm-tabbar-height: 156rpx;
+  --pm-tabbar-height: 120rpx;
 }

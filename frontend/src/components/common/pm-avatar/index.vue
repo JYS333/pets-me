@@ -8,26 +8,41 @@
     :style="avatarStyle"
   >
     <pm-image
+      v-if="resolvedSrc"
+      class="pm-avatar__image"
       :src="resolvedSrc"
       width="100%"
       height="100%"
       :radius="0"
       mode="aspectFill"
       :show-skeleton="showSkeleton"
-      :image-label="imageLabel || name || '用户头像'"
+      :image-label="avatarLabel"
       :retryable="false"
     >
       <template #error>
-        <text class="pm-avatar__fallback" :style="fallbackStyle">
-          {{ initial }}
-        </text>
+        <view class="pm-avatar__fallback">
+          <pm-icon
+            name="paw"
+            :size="pawSize"
+            :aria-label="avatarLabel"
+          />
+        </view>
       </template>
     </pm-image>
+    <view v-else class="pm-avatar__fallback">
+      <pm-icon
+        name="paw"
+        :size="pawSize"
+        :aria-label="avatarLabel"
+      />
+    </view>
   </view>
 </template>
 
 <script setup>
 import { computed } from 'vue'
+
+const LEGACY_DEFAULT_AVATAR_URL = '/static/images/default-avatar.png'
 
 const props = defineProps({
   src: {
@@ -36,7 +51,7 @@ const props = defineProps({
   },
   fallbackSrc: {
     type: String,
-    default: '/static/images/default-avatar.png',
+    default: '',
   },
   name: {
     type: String,
@@ -64,14 +79,21 @@ const props = defineProps({
   },
 })
 
-const initial = computed(() => props.name.trim().slice(0, 1) || '宠')
-const resolvedSrc = computed(() => props.src || props.fallbackSrc)
+const resolvedSrc = computed(() => {
+  const src = props.src || props.fallbackSrc
+  return src === LEGACY_DEFAULT_AVATAR_URL ? '' : src
+})
+const avatarLabel = computed(
+  () =>
+    props.imageLabel ||
+    (props.name ? `${props.name}的头像` : '默认头像'),
+)
+const pawSize = computed(() =>
+  Math.max(24, Math.round(props.size * 0.46)),
+)
 const avatarStyle = computed(() => ({
   width: `${props.size}rpx`,
   height: `${props.size}rpx`,
-}))
-const fallbackStyle = computed(() => ({
-  fontSize: `${Math.max(20, Math.round(props.size * 0.36))}rpx`,
 }))
 </script>
 
@@ -98,9 +120,18 @@ const fallbackStyle = computed(() => ({
   }
 
   &__fallback {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    align-items: center;
+    justify-content: center;
     color: inherit;
-    font-size: 32rpx;
-    font-weight: 650;
+  }
+
+  &__image {
+    display: block;
+    width: 100%;
+    height: 100%;
   }
 }
 </style>

@@ -10,6 +10,10 @@ import {
   pets,
   timeline,
 } from './petData.js'
+import {
+  createWall,
+  getMockRankingPet,
+} from './petRanking.js'
 
 let petSequence = 5
 
@@ -27,9 +31,12 @@ export async function mockFetchPets() {
 export async function mockFetchPetDetail(petId) {
   await waitForMock()
   throwIfMockError('Mock 宠物资料加载失败')
-  const pet = pets.find(item => item.id === petId)
+  const pet = pets.find(item => item.id === petId) || getMockRankingPet(petId)
   if (!pet) throw new MockError('宠物不存在', { code: 'PET_NOT_FOUND' })
-  return clone(pet)
+  return {
+    ...clone(pet),
+    wall: clone(pet.wall || createWall(pet)),
+  }
 }
 
 export async function mockSavePet(payload) {
@@ -55,7 +62,7 @@ export async function mockSavePet(payload) {
     id: `pet-${petSequence}`,
     ownerId: currentOwner.id,
     owner: currentOwner,
-    avatarUrl: '/static/images/default-avatar.png',
+    avatarUrl: '',
     photos: [],
     reminder: {
       nextCareDate: null,

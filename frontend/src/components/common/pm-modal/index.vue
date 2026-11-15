@@ -6,33 +6,43 @@
     :closeable="false"
     :close-on-mask="closeOnMask"
     :safe-area="false"
+    :title="title"
     @update:model-value="handleVisibilityChange"
   >
-    <view class="pm-modal">
-      <text v-if="title" class="pm-modal__title">{{ title }}</text>
-      <text v-if="content" class="pm-modal__content">{{ content }}</text>
-      <slot />
-      <view class="pm-modal__actions">
-        <pm-button
-          v-if="showCancel"
-          variant="ghost"
-          block
-          :disabled="cancelDisabled"
-          @click="handleCancel"
-        >
-          {{ cancelText }}
-        </pm-button>
-        <pm-button
-          block
-          :variant="danger ? 'danger' : 'primary'"
-          :loading="loading"
-          :disabled="confirmDisabled"
-          @click="handleConfirm"
-        >
-          {{ confirmText }}
-        </pm-button>
+    <text v-if="content" class="pm-modal__content">{{ content }}</text>
+    <slot />
+    <template v-if="showFooter || $slots.footer" #footer>
+      <view class="pm-modal__footer">
+        <slot name="footer">
+          <view
+            class="pm-modal__actions"
+            :class="{ 'pm-modal__actions--single': !showCancel }"
+          >
+            <view v-if="showCancel" class="pm-modal__action">
+              <pm-button
+                variant="ghost"
+                block
+                :disabled="cancelDisabled"
+                @click="handleCancel"
+              >
+                {{ cancelText }}
+              </pm-button>
+            </view>
+            <view class="pm-modal__action">
+              <pm-button
+                block
+                :variant="danger ? 'danger' : 'primary'"
+                :loading="loading"
+                :disabled="confirmDisabled"
+                @click="handleConfirm"
+              >
+                {{ confirmText }}
+              </pm-button>
+            </view>
+          </view>
+        </slot>
       </view>
-    </view>
+    </template>
   </pm-popup>
 </template>
 
@@ -62,6 +72,10 @@ const props = defineProps({
     type: Boolean,
     default: true,
   },
+  showFooter: {
+    type: Boolean,
+    default: true,
+  },
   danger: {
     type: Boolean,
     default: false,
@@ -84,7 +98,7 @@ const props = defineProps({
   },
   zIndex: {
     type: Number,
-    default: 950,
+    default: 1000000,
   },
 })
 
@@ -106,27 +120,27 @@ function handleConfirm() {
 
 <style lang="scss" scoped>
 .pm-modal {
-  &__title {
-    display: block;
-    color: var(--pm-color-text);
-    font-size: var(--pm-font-size-title);
-    font-weight: 650;
-    text-align: center;
-  }
-
   &__content {
     display: block;
-    margin-top: var(--pm-space-5);
+    margin-top: var(--pm-space-4);
     color: var(--pm-color-text-secondary);
     font-size: var(--pm-font-size-body);
     line-height: var(--pm-line-height-body);
-    text-align: center;
+    text-align: left;
   }
 
   &__actions {
-    display: flex;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--pm-space-3);
-    margin-top: var(--pm-space-6);
+
+    &--single {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  &__action {
+    min-width: 0;
   }
 }
 </style>

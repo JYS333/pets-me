@@ -10,8 +10,11 @@
         :style="{ height: contentHeight }"
       >
         <view class="milestone-page__content pm-container pm-animate-fade-in">
-          <text class="pm-eyebrow">MOMENTS THAT MATTER</text>
-          <text class="milestone-page__title">我们的大事小记</text>
+          <pm-page-heading
+            embedded
+            eyebrow="MOMENTS THAT MATTER"
+            title="我们的大事小记"
+          />
 
           <view v-if="isLoading" class="milestone-page__loading">
             <pm-skeleton width="100%" height="220" :radius="24" />
@@ -82,7 +85,7 @@ const isLoading = ref(true)
 const errorMessage = ref('')
 
 const contentHeight = computed(
-  () => `calc(100vh - ${totalHeight}px)`,
+  () => `calc(100vh - ${totalHeight}rpx)`,
 )
 
 async function loadData() {
@@ -111,14 +114,6 @@ onLoad(options => {
   &__content {
     padding-top: var(--pm-space-5);
     padding-bottom: var(--pm-space-8);
-  }
-
-  &__title {
-    display: block;
-    margin-top: var(--pm-space-3);
-    color: var(--pm-color-text);
-    font-size: 48rpx;
-    font-weight: 720;
   }
 
   &__loading,

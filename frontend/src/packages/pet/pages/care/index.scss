@@ -12,19 +12,11 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--pm-space-3);
-    margin-top: var(--pm-space-3);
-  }
-
-  &__title {
-    display: block;
-    color: var(--pm-color-text);
-    font-size: 44rpx;
-    font-weight: 720;
+    margin-top: var(--pm-space-2);
   }
 
   &__subtitle {
     display: block;
-    margin-top: var(--pm-space-1);
     color: var(--pm-color-text-muted);
     font-size: var(--pm-font-size-caption);
   }

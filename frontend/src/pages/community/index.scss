@@ -2,7 +2,6 @@
   display: flex;
   height: 100vh;
   overflow: hidden;
-  padding-bottom: calc(var(--pm-tabbar-height) + env(safe-area-inset-bottom));
   flex-direction: column;
 
   &__brand {
@@ -34,23 +33,6 @@
     }
   }
 
-  &__headline {
-    display: flex;
-    align-items: baseline;
-    margin-top: 12rpx;
-    color: var(--pm-color-text);
-    font-size: var(--pm-font-size-hero);
-    font-weight: 650;
-    line-height: var(--pm-line-height-tight);
-    letter-spacing: -2rpx;
-  }
-
-  &__headline-accent {
-    color: var(--pm-color-primary);
-    font-size: 58rpx;
-    font-weight: 500;
-  }
-
   &__description {
     display: block;
     margin-top: 10rpx;
@@ -69,37 +51,8 @@
   }
 
   &__tabs {
-    display: flex;
-    align-items: center;
-    gap: 44rpx;
-  }
-
-  &__tab {
-    position: relative;
-    display: flex;
-    min-width: 78rpx;
-    min-height: 96rpx;
-    align-items: center;
-    justify-content: center;
-    color: var(--pm-color-text-muted);
-    font-size: 28rpx;
-    font-weight: 500;
-
-    &--active {
-      color: var(--pm-color-text);
-      font-weight: 650;
-
-      &::after {
-        content: '';
-        position: absolute;
-        right: 2rpx;
-        bottom: 0;
-        left: 2rpx;
-        height: 6rpx;
-        background: var(--pm-color-primary);
-        border-radius: var(--pm-radius-pill);
-      }
-    }
+    min-width: 0;
+    flex: 1;
   }
 
   &__filter {
@@ -194,31 +147,11 @@
     height: 100%;
   }
 
-  &__publish {
-    position: fixed;
-    right: 28rpx;
-    bottom: calc(var(--pm-tabbar-height) + env(safe-area-inset-bottom) + 24rpx);
-    z-index: 20;
-    display: flex;
-    width: 108rpx;
-    height: 108rpx;
-    align-items: center;
-    justify-content: center;
-    color: #fff;
-    background: var(--pm-color-primary);
-    border-radius: 50%;
-    box-shadow: var(--pm-shadow-button);
-    transition: transform var(--pm-duration-fast) ease;
-
-    &:active {
-      transform: scale(0.96);
-    }
+  &__feed-footer {
+    width: 100%;
   }
 
-  &__publish-sign {
-    margin-top: -4rpx;
-    font-size: 54rpx;
-    font-weight: 300;
-    line-height: 1;
+  &__feed-safe-area {
+    height: calc(var(--pm-tabbar-height) + env(safe-area-inset-bottom));
   }
 }

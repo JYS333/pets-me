@@ -7,6 +7,7 @@
   >
     <view class="feed-post-card__cover">
       <pm-image
+        class="feed-post-card__cover-image"
         :src="item.coverUrl"
         width="100%"
         height="100%"
@@ -21,7 +22,7 @@
       <text class="feed-post-card__content">{{ item.content }}</text>
       <view class="feed-post-card__footer">
         <view
-          class="feed-post-card__author"
+          class="feed-post-card__author pm-inline-text pm-inline-text--sm"
           aria-role="button"
           :aria-label="`查看${item.author?.nickname}的个人主页`"
           @tap.stop="emit('author', item)"
@@ -36,7 +37,7 @@
           </text>
         </view>
         <view
-          class="feed-post-card__like"
+          class="feed-post-card__like pm-inline-text pm-inline-text--sm"
           :class="{ 'feed-post-card__like--active': item.isLiked }"
           aria-role="button"
           :aria-label="item.isLiked ? '取消点赞' : '点赞'"
@@ -87,6 +88,12 @@ function handleLike() {
     flex: 1;
     background: var(--pm-color-surface-muted);
     border-radius: 28rpx;
+  }
+
+  &__cover-image {
+    display: block;
+    width: 100%;
+    height: 100%;
   }
 
   &__body {

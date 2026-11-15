@@ -129,7 +129,7 @@ const { totalHeight } = useNavbar()
 const isLogoutVisible = ref(false)
 
 const contentHeight = computed(
-  () => `calc(100vh - ${totalHeight}px)`,
+  () => `calc(100vh - ${totalHeight}rpx)`,
 )
 const displayName = computed(
   () => profile.value?.nickname || 'pets-me新用户',

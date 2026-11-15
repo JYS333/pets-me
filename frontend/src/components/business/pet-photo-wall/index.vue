@@ -1,162 +1,188 @@
 <template>
   <view
     class="pet-photo-wall"
+    :style="wallStyle"
     aria-label="不按时间分组的宠物照片墙"
   >
     <view
-      v-for="(photo, index) in photos"
-      :key="photo.id"
+      v-for="cell in cells"
+      :key="cell.area"
       class="pet-photo-wall__tile"
-      :class="[photoTileClass(photos, index)]"
-      aria-role="button"
-      :aria-label="`${managing ? '管理' : '预览'}宠物照片 ${index + 1}`"
-      @tap="handleTap(photo, index)"
+      :class="{ 'pet-photo-wall__tile--schematic': schematic }"
+      :style="cellStyle(cell)"
+      :aria-role="schematic ? undefined : 'button'"
+      :aria-label="tileLabel(cell)"
+      @tap="handleTileTap(cell)"
     >
-      <pm-image
-        :src="photo.url"
-        width="100%"
-        height="100%"
-        :radius="0"
-        mode="aspectFill"
-        :image-label="`${imageLabel} 第 ${index + 1} 张照片`"
-        :retryable="true"
-      />
-      <view
-        v-if="managing"
-        class="pet-photo-wall__manage"
-        aria-hidden="true"
-      >
-        <pm-icon name="more" :size="30" />
-      </view>
-      <text
-        v-if="managing && coverId === photo.id"
-        class="pet-photo-wall__cover"
-      >
-        空间封面
-      </text>
+      <template v-if="!schematic">
+        <view
+          v-if="isSingleMode && singlePhoto"
+          class="pet-photo-wall__crop"
+          :style="singleCropStyle(cell)"
+        >
+          <pm-image
+            :src="singlePhoto.url || singlePhoto.tempFilePath"
+            width="100%"
+            height="100%"
+            :radius="0"
+            mode="aspectFill"
+            :image-label="`${imageLabel}照片墙切割片段`"
+            :retryable="true"
+          />
+        </view>
+        <pm-image
+          v-else-if="cellPhoto(cell)"
+          :src="cellPhoto(cell).url || cellPhoto(cell).tempFilePath"
+          width="100%"
+          height="100%"
+          :radius="0"
+          mode="aspectFill"
+          :image-label="`${imageLabel}第 ${cell.index + 1} 张照片`"
+          :retryable="true"
+        />
+        <view v-else class="pet-photo-wall__empty" aria-hidden="true">
+          <pm-icon name="image" :size="38" />
+          <text>待添加</text>
+        </view>
+
+        <text v-if="editing" class="pet-photo-wall__index">
+          {{ cell.index + 1 }}
+        </text>
+        <text
+          v-if="!editing && coverId === cellPhoto(cell)?.id"
+          class="pet-photo-wall__cover"
+        >
+          空间封面
+        </text>
+      </template>
     </view>
   </view>
 </template>
 
 <script setup>
+import { computed } from 'vue'
+import { buildLayoutCells, getPetWallLayout } from './layouts'
+
 const props = defineProps({
-  photos: {
-    type: Array,
-    default: () => [],
-  },
-  managing: {
-    type: Boolean,
-    default: false,
-  },
-  coverId: {
-    type: String,
-    default: '',
-  },
-  imageLabel: {
-    type: String,
-    default: '宠物照片',
-  },
+  photos: { type: Array, default: () => [] },
+  wall: { type: Object, default: () => ({}) },
+  editing: { type: Boolean, default: false },
+  schematic: { type: Boolean, default: false },
+  coverId: { type: String, default: '' },
+  imageLabel: { type: String, default: '宠物' },
 })
 
-const emit = defineEmits(['preview', 'manage'])
+const emit = defineEmits(['preview'])
+const layout = computed(() => getPetWallLayout(props.wall?.layoutId))
+const cells = computed(() => buildLayoutCells(layout.value))
+const isSingleMode = computed(() => props.wall?.mode === 'single')
+const photoMap = computed(
+  () => new Map(props.photos.map(photo => [photo.id, photo])),
+)
+const singlePhoto = computed(() => photoMap.value.get(props.wall?.singlePhotoId))
+const wallStyle = computed(() => ({
+  aspectRatio: `${layout.value.ratio[0]} / ${layout.value.ratio[1]}`,
+  gridTemplateColumns: `repeat(${layout.value.columns}, minmax(0, 1fr))`,
+  gridTemplateRows: `repeat(${layout.value.rowCount}, minmax(0, 1fr))`,
+  gap: '6rpx',
+}))
 
-function photoTileClass(photos, index) {
-  if (photos.length === 1) return 'pet-photo-wall__tile--solo'
-  if (photos.length === 2) {
-    return index === 0
-      ? 'pet-photo-wall__tile--big'
-      : 'pet-photo-wall__tile--tall'
-  }
-  if (photos.length === 3) {
-    return index === 0
-      ? 'pet-photo-wall__tile--big'
-      : 'pet-photo-wall__tile--small'
-  }
-  if (photos.length === 4 && index === 3) {
-    return 'pet-photo-wall__tile--wide'
-  }
-  if (index % 5 === 0) return 'pet-photo-wall__tile--big'
-  if (index % 5 === 4) return 'pet-photo-wall__tile--wide'
-  return 'pet-photo-wall__tile--small'
+function cellPhoto(cell) {
+  const photoId = props.wall?.photoIds?.[cell.index]
+  return photoId ? photoMap.value.get(photoId) || null : null
 }
 
-function handleTap(photo, index) {
-  emit(props.managing ? 'manage' : 'preview', { photo, index })
+function cellStyle(cell) {
+  return {
+    gridColumn: `${cell.column} / span ${cell.columnSpan}`,
+    gridRow: `${cell.row} / span ${cell.rowSpan}`,
+  }
+}
+
+/**
+ * 每个窗口承载整张图的一段位置；窗口裁切后只显示对应切片。
+ */
+function singleCropStyle(cell) {
+  return {
+    width: `${(layout.value.columns / cell.columnSpan) * 100}%`,
+    height: `${(layout.value.rowCount / cell.rowSpan) * 100}%`,
+    left: `${(-(cell.column - 1) / cell.columnSpan) * 100}%`,
+    top: `${(-(cell.row - 1) / cell.rowSpan) * 100}%`,
+  }
+}
+
+function tileLabel(cell) {
+  if (props.schematic) return `第 ${cell.index + 1} 个宫格`
+  return `查看第 ${cell.index + 1} 张宠物照片`
+}
+
+function handleTileTap(cell) {
+  if (props.schematic) return
+  emit('preview', {
+    index: cell.index,
+    photo: isSingleMode.value ? singlePhoto.value : cellPhoto(cell),
+  })
 }
 </script>
 
 <style lang="scss" scoped>
 .pet-photo-wall {
+  position: relative;
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  grid-auto-rows: 104rpx;
-  grid-auto-flow: dense;
-  gap: var(--pm-space-2);
+  width: 100%;
+  overflow: hidden;
 
   &__tile {
     position: relative;
-    display: block;
     min-width: 0;
+    min-height: 0;
     overflow: hidden;
     background: var(--pm-color-surface-muted);
-    border-radius: var(--pm-radius-md);
-    grid-column: span 3;
-    grid-row: span 3;
+    border-radius: var(--pm-radius-sm);
 
-    &--big {
-      grid-column: span 4;
-      grid-row: span 4;
-      border-radius: var(--pm-radius-lg);
-    }
-
-    &--small {
-      grid-column: span 2;
-      grid-row: span 2;
-      border-radius: var(--pm-radius-sm);
-    }
-
-    &--wide {
-      grid-column: span 6;
-      grid-row: span 3;
-      border-radius: var(--pm-radius-md);
-    }
-
-    &--tall {
-      grid-column: span 2;
-      grid-row: span 4;
-      border-radius: var(--pm-radius-sm);
-    }
-
-    &--solo {
-      grid-column: span 6;
-      grid-row: span 6;
-      border-radius: var(--pm-radius-lg);
+    &--schematic {
+      background: var(--pm-color-surface);
+      border-radius: var(--pm-radius-tag);
     }
   }
 
-  &__manage {
+  &__crop {
     position: absolute;
-    top: 12rpx;
-    right: 12rpx;
+    overflow: hidden;
+  }
+
+  &__empty {
     display: flex;
-    width: 60rpx;
-    height: 60rpx;
+    width: 100%;
+    height: 100%;
     align-items: center;
     justify-content: center;
-    color: var(--pm-color-text);
-    background: var(--pm-color-surface);
-    border-radius: 50%;
+    flex-direction: column;
+    gap: 8rpx;
+    color: var(--pm-color-text-muted);
+    font-size: 21rpx;
+    background: var(--pm-color-surface-muted);
   }
 
+  &__index,
   &__cover {
     position: absolute;
-    bottom: 12rpx;
-    left: 12rpx;
+    right: 10rpx;
+    bottom: 10rpx;
     padding: 4rpx 12rpx;
     color: var(--pm-color-text);
     font-size: 20rpx;
     background: var(--pm-color-surface);
     border-radius: var(--pm-radius-tag);
+  }
+
+  &__index {
+    width: 38rpx;
+    height: 38rpx;
+    padding: 0;
+    font-family: Georgia, serif;
+    line-height: 38rpx;
+    text-align: center;
   }
 }
 </style>

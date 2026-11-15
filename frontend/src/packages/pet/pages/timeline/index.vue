@@ -10,8 +10,11 @@
         :style="{ height: contentHeight }"
       >
         <view class="timeline-page__content pm-container pm-animate-fade-in">
-          <text class="pm-eyebrow">LITTLE BY LITTLE</text>
-          <text class="timeline-page__title">一起长大的日子</text>
+          <pm-page-heading
+            embedded
+            eyebrow="LITTLE BY LITTLE"
+            title="一起长大的日子"
+          />
 
           <view v-if="isLoading" class="timeline-page__loading">
             <pm-skeleton width="100%" height="420" :radius="28" />
@@ -85,7 +88,7 @@ const isLoading = ref(true)
 const errorMessage = ref('')
 
 const contentHeight = computed(
-  () => `calc(100vh - ${totalHeight}px)`,
+  () => `calc(100vh - ${totalHeight}rpx)`,
 )
 
 const groups = computed(() => {
@@ -136,14 +139,6 @@ onLoad(options => {
   &__content {
     padding-top: var(--pm-space-5);
     padding-bottom: var(--pm-space-8);
-  }
-
-  &__title {
-    display: block;
-    margin-top: var(--pm-space-3);
-    color: var(--pm-color-text);
-    font-size: 48rpx;
-    font-weight: 720;
   }
 
   &__loading,

@@ -32,7 +32,7 @@ const ACCOUNT_ENTRIES = [
   {
     label: '设置',
     description: '账号与应用设置',
-    icon: 'menu',
+    icon: 'setting',
     path: '/packages/profile/pages/settings/index',
   },
 ]
@@ -145,6 +145,12 @@ export function useMinePage() {
     })
   }
 
+  function openProfileEdit() {
+    uni.$router.navigateTo({
+      url: '/packages/profile/pages/edit/index',
+    })
+  }
+
   function openEntry(path) {
     uni.$router.navigateTo({ url: path })
   }
@@ -190,6 +196,7 @@ export function useMinePage() {
     petGenderLabel,
     openPet,
     openCreatePet,
+    openProfileEdit,
     openEntry,
     openPublicProfile,
   }

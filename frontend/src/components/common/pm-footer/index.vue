@@ -29,14 +29,16 @@ defineProps({
   z-index: 80;
   height: 188rpx;
   padding: 24rpx 32rpx 68rpx;
-  background: var(--pm-color-surface);
-  box-shadow: 0 -8rpx 32rpx rgba(48, 46, 40, 0.04);
+  background: transparent;
+  box-shadow: none;
+  pointer-events: none;
 
   &__content {
     display: flex;
     height: 96rpx;
     align-items: center;
     gap: var(--pm-space-2);
+    pointer-events: auto;
   }
 
   &__spacer {

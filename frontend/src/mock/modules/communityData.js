@@ -58,29 +58,43 @@ const minutesAgo = minutes => new Date(now - minutes * 60000).toISOString()
 const postSeed = [
   [4, '今天的工作：躺好，等太阳来。', 'dog', 128, 0],
   [1, '下楼五分钟，快乐一整天。', 'dog', 86, 2],
-  [2, '安静的小朋友，也有自己的小脾气。', 'other', 42, 1],
+  [2, '安静的小朋友，也有自己的小脾气。', 'exotic', 42, 1],
   [3, '窗边是它最喜欢的座位。', 'cat', 203, 0],
   [4, '路还是那条路，每次都像第一次。', 'dog', 97, 2],
-  [5, '早上好，今天也被它叫醒了。', 'other', 65, 1],
+  [5, '早上好，今天也被它叫醒了。', 'exotic', 65, 1],
   [0, '今天的工作：躺好，等太阳来。', 'cat', 118, 0],
   [0, '它把每一个普通下午，都过得很认真。', 'cat', 74, 1],
 ]
 
 export const imagePosts = postSeed.map(
-  ([imageIndex, content, species, likeCount, authorIndex], index) => {
+  ([imageIndex, content, categoryL1Id, likeCount, authorIndex], index) => {
     const image = images[imageIndex]
-    const gallery = [image, ...petGalleries[species]].slice(0, 3)
+    const galleryKey =
+      categoryL1Id === 'cat' || categoryL1Id === 'dog'
+        ? categoryL1Id
+        : 'other'
+    const gallery = [image, ...petGalleries[galleryKey]].slice(0, 3)
     const linkedPets = [
       {
         id: 'pet-1',
         name: '豆包',
-        breed: '柯基',
+        categoryId: 'dog-4',
+        category: {
+          id: 'dog-4',
+          name: '柯基犬',
+          firstLevel: { id: 'dog', name: '狗狗' },
+        },
         avatarUrl: MOCK_IMAGE_URLS.petPhoto,
       },
       {
         id: 'pet-2',
         name: '栗子',
-        breed: '中华田园猫',
+        categoryId: 'cat-1',
+        category: {
+          id: 'cat-1',
+          name: '狸花猫',
+          firstLevel: { id: 'cat', name: '猫咪' },
+        },
         avatarUrl: MOCK_IMAGE_URLS.petPhoto,
       },
     ]
@@ -94,7 +108,7 @@ export const imagePosts = postSeed.map(
         width: item.imageWidth,
         height: item.imageHeight,
       })),
-      species,
+      categoryL1Id,
       author: authors[authorIndex],
       likeCount,
       isLiked: false,
@@ -103,7 +117,7 @@ export const imagePosts = postSeed.map(
         '最近发现，陪它发呆也是一件很正经的事。太阳慢慢走，它慢慢睡，我也跟着慢下来。',
       ].join('\n\n'),
       tags: [
-        species === 'cat' ? '#猫猫日常' : '#宠物日常',
+        categoryL1Id === 'cat' ? '#猫猫日常' : '#宠物日常',
         '#陪伴的意义',
       ],
       linkedPet: linkedPets[index % linkedPets.length],
@@ -128,7 +142,7 @@ const voteSeed = [
       height: image.imageHeight,
     })),
     author: authors[0],
-    species: 'dog',
+    categoryL1Id: 'dog',
     createdAt: minutesAgo(20),
     endsAt: new Date(now + 24 * 3600000).toISOString(),
   },
@@ -147,7 +161,7 @@ const voteSeed = [
       height: image.imageHeight,
     })),
     author: authors[1],
-    species: 'cat',
+    categoryL1Id: 'cat',
     createdAt: minutesAgo(52),
     endsAt: new Date(now + 48 * 3600000).toISOString(),
   },
@@ -165,7 +179,7 @@ const voteSeed = [
       height: image.imageHeight,
     })),
     author: authors[2],
-    species: 'dog',
+    categoryL1Id: 'dog',
     createdAt: minutesAgo(84),
     endsAt: new Date(now + 72 * 3600000).toISOString(),
   },
@@ -187,7 +201,7 @@ const voteSeed = [
       },
     ],
     author: authors[0],
-    species: 'other',
+    categoryL1Id: 'exotic',
     createdAt: minutesAgo(96),
     endsAt: new Date(now + 72 * 3600000).toISOString(),
   },
@@ -202,7 +216,7 @@ const voteSeed = [
     reasonCount: 2,
     images: [],
     author: authors[1],
-    species: 'dog',
+    categoryL1Id: 'dog',
     createdAt: minutesAgo(132),
     endsAt: new Date(now + 24 * 3600000).toISOString(),
   },
@@ -212,7 +226,7 @@ export const votePosts = voteSeed.map(vote => ({
   id: vote.id,
   cardType: 'vote',
   span: 2,
-  species: vote.species,
+  categoryL1Id: vote.categoryL1Id,
   author: vote.author,
   createdAt: vote.createdAt,
   reviewStatus: 'published',

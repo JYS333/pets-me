@@ -48,7 +48,7 @@
               <text class="pm-eyebrow">MY LITTLE COMPANION</text>
               <text class="share-card-preview__name">{{ pet?.name }}</text>
               <text class="share-card-preview__meta">
-                {{ pet?.breed }} · {{ pet?.birthday
+                {{ pet?.category?.name || '分类待补充' }} · {{ pet?.birthday
                   ? ageLabel
                   : '年龄待补充' }}
               </text>
@@ -192,7 +192,7 @@ async function drawCard() {
   context.fillStyle = '#5F5B52'
   context.font = `400 ${Math.round(width * 0.038)}px "PingFang SC" sans-serif`
   context.fillText(
-    `${pet.value.breed} · ${calculateAgeText(pet.value.birthday)}`,
+    `${pet.value.category?.name || '分类待补充'} · ${calculateAgeText(pet.value.birthday)}`,
     width * 0.1,
     height * 0.75,
   )

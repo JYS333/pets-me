@@ -24,7 +24,7 @@
           class="pet-edit__state pm-container"
         >
           <pm-empty title="档案加载失败" :description="errorMessage">
-            <pm-button @click="loadPet">重新加载</pm-button>
+            <pm-button @click="loadPage">重新加载</pm-button>
           </pm-empty>
         </view>
 
@@ -80,24 +80,24 @@
                 <view
                   class="pet-select-row"
                   aria-role="button"
-                  aria-label="选择物种"
-                  @tap="isSpeciesVisible = true"
+                  aria-label="选择宠物一级和二级分类"
+                  @tap="isCategoryVisible = true"
                 >
                   <view class="pet-select-row__copy">
-                    <text class="pet-select-row__label">物种</text>
-                    <text class="pet-select-row__value">{{ speciesLabel }}</text>
+                    <text class="pet-select-row__label">分类</text>
+                    <text class="pet-select-row__value">{{ categoryLabel }}</text>
+                    <text
+                      v-if="selectedCategory?.firstLevel"
+                      class="pet-select-row__hint"
+                    >
+                      {{ selectedCategory.firstLevel.name }} · 点击更换
+                    </text>
                   </view>
                   <pm-icon name="arrow-left" :size="24" :rotate="180" />
                 </view>
-
-                <pm-input
-                  v-model="form.breed"
-                  label="品种"
-                  placeholder="不确定可以填写混血"
-                  :required="true"
-                  :maxlength="30"
-                  :error="breedError"
-                />
+                <text v-if="categoryError" class="pet-edit__field-error">
+                  {{ categoryError }}
+                </text>
 
                 <view
                   class="pet-select-row"
@@ -144,21 +144,9 @@
                     <text class="pet-select-row__label">绝育状态</text>
                     <text class="pet-select-row__hint">仅自己可见</text>
                   </view>
-                  <pm-switch v-model="form.neutered" />
+                  <pm-switch v-model="form.neutered" aria-label="绝育状态" />
                 </view>
 
-                <view
-                  class="pet-select-row"
-                  aria-role="button"
-                  aria-label="选择 MBTI"
-                  @tap="isMbtiVisible = true"
-                >
-                  <view class="pet-select-row__copy">
-                    <text class="pet-select-row__label">MBTI</text>
-                    <text class="pet-select-row__value">{{ mbtiLabel }}</text>
-                  </view>
-                  <pm-icon name="arrow-left" :size="24" :rotate="180" />
-                </view>
               </view>
             </view>
 
@@ -196,8 +184,8 @@
             <view class="pet-edit__section">
               <pm-input
                 v-model="form.intro"
-                label="介绍它的一句话"
-                placeholder="例如：慢热一点，黏人很多。"
+                label="宠物描述"
+                placeholder="写下它的性格、习惯或你喜欢的小瞬间。"
                 textarea
                 :maxlength="120"
                 :hint="`${form.intro.length}/120`"
@@ -226,20 +214,17 @@
       </scroll-view>
 
       <pet-edit-modals
-        :species-visible="isSpeciesVisible"
+        :category-visible="isCategoryVisible"
         :gender-visible="isGenderVisible"
-        :mbti-visible="isMbtiVisible"
         :leave-visible="isLeaveModalVisible"
-        :species-actions="speciesActions"
+        :category-tree="categoryTree"
+        :selected-category-id="form.categoryId"
         :gender-actions="genderActions"
-        :mbti-actions="mbtiActions"
-        @update:species-visible="isSpeciesVisible = $event"
+        @update:category-visible="isCategoryVisible = $event"
         @update:gender-visible="isGenderVisible = $event"
-        @update:mbti-visible="isMbtiVisible = $event"
         @update:leave-visible="isLeaveModalVisible = $event"
-        @select-species="selectSpecies"
+        @select-category="selectCategory"
         @select-gender="selectGender"
-        @select-mbti="selectMbti"
         @confirm-leave="confirmLeave"
       />
     </view>
@@ -264,27 +249,24 @@ const {
   errorMessage,
   coverError,
   nameError,
-  breedError,
+  categoryError,
   tagError,
   saveError,
   coverImages,
   initialPhotos,
-  speciesActions,
+  categoryTree,
   genderActions,
-  mbtiActions,
   personalityOptions,
-  speciesLabel,
+  categoryLabel,
+  selectedCategory,
   genderLabel,
-  mbtiLabel,
-  isSpeciesVisible,
+  isCategoryVisible,
   isGenderVisible,
-  isMbtiVisible,
   isLeaveModalVisible,
   footerMode,
-  loadPet,
-  selectSpecies,
+  loadPage,
+  selectCategory,
   selectGender,
-  selectMbti,
   togglePersonality,
   nextStep,
   previousStep,

@@ -64,7 +64,7 @@ export function useComposePost(config = {}) {
     ...pets.value.map(pet => ({
       label: pet.name,
       value: pet.id,
-      description: pet.breed,
+      description: pet.category?.name || '分类待补充',
     })),
     {
       label: '不关联宠物',
@@ -183,7 +183,8 @@ export function useComposePost(config = {}) {
         content: content.value.trim(),
         images: uploadedImages,
         petId: selectedPet.value?.id || '',
-        petSpecies: selectedPet.value?.species || 'other',
+        petCategoryL1Id:
+          selectedPet.value?.category?.firstLevel?.id || '',
       })
 
       storage.remove(DRAFT_STORAGE_KEY)

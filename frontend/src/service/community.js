@@ -1,6 +1,7 @@
 import { isMockEnabled } from '@/mock/config'
 import {
   mockCreatePost,
+  mockDeletePost,
   mockDismissVote,
   mockFetchFeed,
   mockFetchMyPosts,
@@ -37,6 +38,14 @@ export function togglePostLike(postId, isLiked) {
     url: `/community/posts/${postId}/like`,
     method: isLiked ? 'POST' : 'DELETE',
   })
+}
+
+export function deletePost(postId) {
+  if (isMockEnabled('community.delete-post')) {
+    return mockDeletePost(postId)
+  }
+
+  throw new Error('删除帖子接口待接入')
 }
 
 export function dismissVote(voteId) {

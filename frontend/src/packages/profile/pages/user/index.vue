@@ -37,7 +37,7 @@
 
         <view
           v-else-if="person"
-          class="public-profile__content pm-container pm-animate-fade-in"
+          class="public-profile__content pm-container"
         >
           <text class="pm-eyebrow">THE PERSON BEHIND THE PAWS</text>
 
@@ -49,31 +49,31 @@
               :image-label="`${person.nickname}的头像`"
             />
             <view class="public-profile__identity">
-              <text class="public-profile__name">{{ person.nickname }}</text>
-              <text class="public-profile__subtitle">
-                {{ isSelf ? '我的公开主页' : '宠物主人的生活一角' }}
-              </text>
+              <view class="public-profile__name-row">
+                <text class="public-profile__name">{{ person.nickname }}</text>
+                <pm-icon
+                  v-if="genderIcon"
+                  class="public-profile__gender"
+                  :name="genderIcon"
+                  :size="30"
+                  :color="genderColor"
+                  :aria-label="genderLabel"
+                />
+              </view>
+              <view class="public-profile__stats" aria-label="个人主页统计">
+                <view class="public-profile__stat">
+                  <text class="public-profile__stat-value">{{ postCount }}</text>
+                  <text class="public-profile__stat-label">篇帖子</text>
+                </view>
+                <view class="public-profile__stat">
+                  <text class="public-profile__stat-value">{{ partnerCount }}</text>
+                  <text class="public-profile__stat-label">个伙伴</text>
+                </view>
+              </view>
             </view>
           </view>
 
           <text class="public-profile__bio">{{ person.bio }}</text>
-
-          <view class="public-profile__stats">
-            <text><b>{{ person.posts.length }}</b> 篇公开帖子</text>
-            <text><b>{{ person.pets.length }}</b> 个小伙伴</text>
-          </view>
-
-          <view
-            v-if="isSelf"
-            class="public-profile__manage"
-            aria-role="button"
-            aria-label="管理我的内容"
-            hover-class="public-profile__manage--pressed"
-            @tap="openMyContent"
-          >
-            <text>管理我的内容</text>
-            <pm-icon name="arrow-left" :size="24" :rotate="180" />
-          </view>
 
           <view class="public-profile__section">
             <view class="public-profile__section-heading">
@@ -107,7 +107,7 @@
                   </view>
                   <text class="public-pet-card__name">{{ pet.name }}</text>
                   <text class="public-pet-card__meta">
-                    {{ speciesLabel(pet.species) }} · {{ pet.breed }}
+                    {{ pet.category?.name || '分类待补充' }}
                   </text>
                 </view>
               </view>
@@ -118,41 +118,21 @@
             </text>
           </view>
 
-          <view class="public-profile__section">
-            <pm-tabs
-              v-model="activeContentType"
-              :items="contentTabs"
-            />
+          <view class="public-profile__content-section">
+            <view class="public-profile__tabs">
+              <pm-tabs
+                v-model="activeContentType"
+                :items="contentTabs"
+              />
+            </view>
 
             <view v-if="activeContentType === 'posts'">
-              <view v-if="person.posts.length" class="profile-post-grid">
-                <view
-                  v-for="postItem in person.posts"
-                  :key="postItem.id"
-                  class="profile-post-card"
-                  aria-role="button"
-                  :aria-label="`查看文章：${postItem.content}`"
-                  @tap="openPost(postItem)"
-                >
-                  <view class="profile-post-card__image">
-                    <pm-image
-                      :src="postItem.coverUrl"
-                      width="100%"
-                      height="100%"
-                      :radius="24"
-                      mode="aspectFill"
-                      :image-label="postItem.content"
-                    />
-                  </view>
-                  <text class="profile-post-card__content">
-                    {{ postItem.content }}
-                  </text>
-                  <text class="profile-post-card__meta">
-                    {{ formatDate(postItem.createdAt, 'MM月DD日') }}
-                    · {{ formatCompactNumber(postItem.likeCount) }} 喜欢
-                  </text>
-                </view>
-              </view>
+              <profile-post-grid
+                v-if="person.posts.length"
+                :items="person.posts"
+                @open="openPost"
+                @longpress="handlePostLongPress"
+              />
               <pm-empty
                 v-else
                 compact
@@ -162,23 +142,12 @@
             </view>
 
             <view v-else class="profile-vote-list">
-              <view
-                v-for="voteItem in person.votes"
-                :key="voteItem.id"
-                class="profile-vote-row"
-                aria-role="button"
-                :aria-label="`查看投票：${voteItem.vote.question}`"
-                @tap="openVote(voteItem)"
-              >
-                <text class="profile-vote-row__question">
-                  {{ voteItem.vote.question }}
-                </text>
-                <view class="profile-vote-row__meta">
-                  <text>{{ voteItem.vote.totalVotes }} 人参与</text>
-                  <text>{{ voteItem.vote.options.length }} 个选项</text>
-                  <pm-icon name="arrow-left" :size="22" :rotate="180" />
-                </view>
-              </view>
+              <profile-vote-list
+                v-if="person.votes.length"
+                :items="person.votes"
+                @open="openVote"
+                @longpress="handleVoteLongPress"
+              />
               <pm-empty
                 v-if="!person.votes.length"
                 compact
@@ -189,12 +158,27 @@
           </view>
         </view>
       </scroll-view>
+
+      <pm-modal
+        v-model="isDeleteModalVisible"
+        :title="deleteModalTitle"
+        :content="deleteModalContent"
+        confirm-text="确认删除"
+        cancel-text="取消"
+        danger
+        :loading="isDeleting"
+        :cancel-disabled="isDeleting"
+        @confirm="confirmDelete"
+        @cancel="resetDeleteState"
+      />
     </view>
   </app-shell>
 </template>
 
 <script setup>
 import AppShell from '@/components/business/app-shell/index.vue'
+import ProfilePostGrid from '@/components/business/profile-post-grid/index.vue'
+import ProfileVoteList from '@/components/business/profile-vote-list/index.vue'
 import { usePublicProfilePage } from './usePublicProfilePage'
 
 const {
@@ -204,16 +188,24 @@ const {
   activeContentType,
   contentHeight,
   navbarTitle,
-  isSelf,
+  postCount,
+  partnerCount,
+  genderIcon,
+  genderColor,
+  genderLabel,
   contentTabs,
+  deleteModalTitle,
+  deleteModalContent,
+  isDeleteModalVisible,
+  isDeleting,
   loadProfile,
-  speciesLabel,
   openPet,
   openPost,
   openVote,
-  openMyContent,
-  formatCompactNumber,
-  formatDate,
+  handlePostLongPress,
+  handleVoteLongPress,
+  confirmDelete,
+  resetDeleteState,
 } = usePublicProfilePage()
 </script>
 

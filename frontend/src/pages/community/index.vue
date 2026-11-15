@@ -12,7 +12,7 @@
             aria-label="查看宠物人气榜"
             @click="openRanking"
           >
-            <pm-icon name="vote" :size="32" />
+            <pm-icon name="rank" :size="32" />
           </pm-button>
           <pm-button
             icon-only

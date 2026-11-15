@@ -21,7 +21,7 @@
         {{ pet?.name || '选择一只宠物' }}
       </text>
       <text class="compose-pet-link__description">
-        {{ pet ? `${pet.breed} · 点击更换` : emptyDescription }}
+        {{ pet ? `${pet.category?.name || '分类待补充'} · 点击更换` : emptyDescription }}
       </text>
     </view>
 

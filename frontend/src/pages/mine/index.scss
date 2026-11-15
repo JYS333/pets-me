@@ -20,6 +20,30 @@
     gap: var(--pm-space-3);
   }
 
+  &__avatar-entry {
+    position: relative;
+    flex: 0 0 auto;
+
+    &--pressed {
+      opacity: 0.7;
+    }
+  }
+
+  &__avatar-edit {
+    position: absolute;
+    right: 4rpx;
+    bottom: 4rpx;
+    display: flex;
+    width: 48rpx;
+    height: 48rpx;
+    align-items: center;
+    justify-content: center;
+    color: var(--pm-color-surface);
+    background: var(--pm-color-secondary);
+    border-radius: 50%;
+    box-shadow: 0 6rpx 18rpx rgba(48, 46, 40, 0.16);
+  }
+
   &__avatar-placeholder {
     display: flex;
     width: 128rpx;

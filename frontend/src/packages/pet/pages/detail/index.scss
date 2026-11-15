@@ -14,21 +14,11 @@
     padding-top: var(--pm-space-5);
   }
 
-  &__owner {
-    display: flex;
-    min-height: 64rpx;
-    align-items: center;
-    gap: var(--pm-space-2);
-    margin-top: var(--pm-space-2);
-    color: var(--pm-color-text-muted);
-    font-size: 22rpx;
-  }
-
   &__identity {
     display: flex;
     align-items: flex-start;
     gap: var(--pm-space-4);
-    margin-top: var(--pm-space-2);
+    margin-top: var(--pm-space-5);
   }
 
   &__identity-copy {
@@ -38,7 +28,15 @@
     flex-direction: column;
   }
 
+  &__name-row {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: var(--pm-space-2);
+  }
+
   &__name {
+    min-width: 0;
     color: var(--pm-color-text);
     font-size: 48rpx;
     font-weight: 750;
@@ -47,8 +45,11 @@
     overflow-wrap: anywhere;
   }
 
-  &__facts,
-  &__breed {
+  &__gender {
+    flex: 0 0 auto;
+  }
+
+  &__facts {
     color: var(--pm-color-text-muted);
     font-size: 23rpx;
     line-height: 1.7;
@@ -75,9 +76,9 @@
 
   &__intro {
     display: block;
-    margin-top: var(--pm-space-4);
+    margin-top: var(--pm-space-6);
     color: var(--pm-color-text-secondary);
-    font-size: var(--pm-font-size-caption);
+    font-size: var(--pm-font-size-body);
     line-height: 1.8;
   }
 
@@ -182,14 +183,6 @@
     color: var(--pm-color-primary-strong);
   }
 
-  &__like-button text {
-    font-size: 28rpx;
-  }
-
-  &__footer-action {
-    width: 100%;
-  }
-
   &__reminder {
     display: flex;
     align-items: flex-start;
@@ -246,14 +239,6 @@
     margin-left: var(--pm-space-2);
     color: var(--pm-color-text-muted);
     font-size: 22rpx;
-  }
-
-  &__wall-note {
-    display: block;
-    margin-top: var(--pm-space-4);
-    color: var(--pm-color-text-muted);
-    font-size: 21rpx;
-    line-height: 1.7;
   }
 
   &__tools {

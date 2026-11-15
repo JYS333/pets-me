@@ -9,16 +9,19 @@ import { useNavbar } from '@/composables/useNavbar'
 import { APP_EVENTS } from '@/constants'
 import { fetchPetDetail, savePet } from '@/service/pet'
 import {
+  fetchPetCategories,
+  findSecondLevelCategory,
+} from '@/service/petCategory'
+import {
   genderActions,
-  mbtiActions,
   personalityOptions,
-  speciesActions,
 } from './petFormOptions'
 import {
   resolveCoverImage,
   uploadImages,
 } from './petEditMedia'
 import { usePetEditNavigation } from './usePetEditNavigation'
+import { usePetCategoryField } from './usePetCategoryField'
 
 export function usePetEdit() {
   const petId = ref('')
@@ -29,12 +32,9 @@ export function usePetEdit() {
   const errorMessage = ref('')
   const coverError = ref('')
   const nameError = ref('')
-  const breedError = ref('')
   const tagError = ref('')
   const saveError = ref('')
-  const isSpeciesVisible = ref(false)
   const isGenderVisible = ref(false)
-  const isMbtiVisible = ref(false)
   const coverImages = ref([])
   const initialPhotos = ref([])
   const initialFormSnapshot = ref('')
@@ -42,16 +42,24 @@ export function usePetEdit() {
 
   const form = reactive({
     name: '',
-    species: 'dog',
-    breed: '',
+    categoryId: '',
     gender: 'male',
     birthday: '',
     homeDate: '',
     neutered: false,
     personality: [],
-    mbti: '',
     intro: '',
   })
+  const {
+    categoryTree,
+    isCategoryVisible,
+    categoryError,
+    selectedCategory,
+    categoryLabel,
+    setCategoryTree,
+    selectCategory,
+    validateCategory,
+  } = usePetCategoryField(form)
   initialFormSnapshot.value = currentFormSnapshot()
 
   const isEdit = computed(() => Boolean(petId.value))
@@ -61,17 +69,11 @@ export function usePetEdit() {
   const pageTitle = computed(() =>
     isEdit.value ? '编辑宠物档案' : '创建个宠空间',
   )
-  const speciesLabel = computed(
-    () =>
-      speciesActions.find(item => item.value === form.species)?.label ||
-      '请选择',
-  )
   const genderLabel = computed(
     () =>
       genderActions.find(item => item.value === form.gender)?.label ||
       '未知',
   )
-  const mbtiLabel = computed(() => form.mbti || '暂不设置')
   const hasUnsavedChanges = computed(() => {
     const coverChanged =
       (coverImages.value[0]?.tempFilePath || '') !==
@@ -99,10 +101,6 @@ export function usePetEdit() {
     hasUnsavedChanges,
   })
 
-  function selectSpecies(action) {
-    form.species = action.value
-  }
-
   function currentFormSnapshot() {
     return JSON.stringify({
       ...form,
@@ -112,10 +110,6 @@ export function usePetEdit() {
 
   function selectGender(action) {
     form.gender = action.value
-  }
-
-  function selectMbti(action) {
-    form.mbti = action.value === 'none' ? '' : action.value
   }
 
   function togglePersonality(tag) {
@@ -139,11 +133,11 @@ export function usePetEdit() {
 
   function validateProfileStep() {
     nameError.value = form.name.trim() ? '' : '先填写它的名字。'
-    breedError.value = form.breed.trim() ? '' : '填写品种；不确定也可以写“混血”。'
+    const hasValidCategory = validateCategory()
     tagError.value = form.personality.length
       ? ''
       : '至少选择一个关于它的标签。'
-    return !nameError.value && !breedError.value && !tagError.value
+    return !nameError.value && hasValidCategory && !tagError.value
   }
 
   function nextStep() {
@@ -155,22 +149,31 @@ export function usePetEdit() {
     step.value = 0
   }
 
-  async function loadPet() {
-    if (!petId.value) return
+  async function loadPage() {
     isLoading.value = true
     errorMessage.value = ''
     try {
-      pet.value = await fetchPetDetail(petId.value)
+      const [categories, petDetail] = await Promise.all([
+        fetchPetCategories({ force: true }),
+        petId.value ? fetchPetDetail(petId.value) : Promise.resolve(null),
+      ])
+      setCategoryTree(categories)
+      if (!petDetail) return
+
+      pet.value = petDetail
       Object.assign(form, {
         name: pet.value.name || '',
-        species: pet.value.species || 'dog',
-        breed: pet.value.breed || '',
+        categoryId: findSecondLevelCategory(
+          categoryTree.value,
+          pet.value.categoryId,
+        )
+          ? pet.value.categoryId
+          : '',
         gender: pet.value.gender || 'unknown',
         birthday: pet.value.birthday || '',
         homeDate: pet.value.homeDate || '',
         neutered: Boolean(pet.value.neutered),
         personality: [...(pet.value.personality || [])],
-        mbti: pet.value.mbti || '',
         intro: pet.value.intro || '',
       })
       if (pet.value.avatarUrl) {
@@ -185,7 +188,9 @@ export function usePetEdit() {
       }
       initialFormSnapshot.value = currentFormSnapshot()
     } catch {
-      errorMessage.value = '宠物档案暂时没有加载出来。'
+      errorMessage.value = petId.value
+        ? '宠物档案或分类暂时没有加载出来。'
+        : '宠物分类暂时没有加载出来。'
     } finally {
       isLoading.value = false
     }
@@ -223,14 +228,12 @@ export function usePetEdit() {
       await savePet({
         id: petId.value || undefined,
         name: form.name.trim(),
-        species: form.species,
-        breed: form.breed.trim(),
+        categoryId: form.categoryId,
         gender: form.gender,
         birthday: form.birthday,
         homeDate: form.homeDate,
         neutered: form.neutered,
         personality: [...form.personality],
-        mbti: form.mbti,
         intro: form.intro.trim(),
         avatarUrl: cover?.url || pet.value?.avatarUrl || '',
         photos: [...photoByUrl.values()],
@@ -252,8 +255,8 @@ export function usePetEdit() {
     petId.value = options.petId || ''
     if (isEdit.value) {
       step.value = 1
-      loadPet()
     }
+    loadPage()
   })
 
   return {
@@ -268,27 +271,24 @@ export function usePetEdit() {
     errorMessage,
     coverError,
     nameError,
-    breedError,
+    categoryError,
     tagError,
     saveError,
     coverImages,
     initialPhotos,
-    speciesActions,
+    categoryTree,
     genderActions,
-    mbtiActions,
     personalityOptions,
-    speciesLabel,
+    categoryLabel,
+    selectedCategory,
     genderLabel,
-    mbtiLabel,
-    isSpeciesVisible,
+    isCategoryVisible,
     isGenderVisible,
-    isMbtiVisible,
     isLeaveModalVisible,
     footerMode,
-    loadPet,
-    selectSpecies,
+    loadPage,
+    selectCategory,
     selectGender,
-    selectMbti,
     togglePersonality,
     nextStep,
     previousStep,

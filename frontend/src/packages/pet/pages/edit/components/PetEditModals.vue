@@ -1,10 +1,10 @@
 <template>
-  <pm-action-sheet
-    :model-value="speciesVisible"
-    title="选择物种"
-    :actions="speciesActions"
-    @update:model-value="emit('update:speciesVisible', $event)"
-    @select="emit('selectSpecies', $event)"
+  <pet-category-picker
+    :model-value="categoryVisible"
+    :tree="categoryTree"
+    :selected-id="selectedCategoryId"
+    @update:model-value="emit('update:categoryVisible', $event)"
+    @select="emit('selectCategory', $event)"
   />
   <pm-action-sheet
     :model-value="genderVisible"
@@ -12,13 +12,6 @@
     :actions="genderActions"
     @update:model-value="emit('update:genderVisible', $event)"
     @select="emit('selectGender', $event)"
-  />
-  <pm-action-sheet
-    :model-value="mbtiVisible"
-    title="选择 MBTI"
-    :actions="mbtiActions"
-    @update:model-value="emit('update:mbtiVisible', $event)"
-    @select="emit('selectMbti', $event)"
   />
   <pm-modal
     :model-value="leaveVisible"
@@ -32,33 +25,32 @@
 </template>
 
 <script setup>
+import PetCategoryPicker from './PetCategoryPicker.vue'
+
 defineProps({
-  speciesVisible: Boolean,
+  categoryVisible: Boolean,
   genderVisible: Boolean,
-  mbtiVisible: Boolean,
   leaveVisible: Boolean,
-  speciesActions: {
+  categoryTree: {
     type: Array,
     default: () => [],
+  },
+  selectedCategoryId: {
+    type: String,
+    default: '',
   },
   genderActions: {
-    type: Array,
-    default: () => [],
-  },
-  mbtiActions: {
     type: Array,
     default: () => [],
   },
 })
 
 const emit = defineEmits([
-  'update:speciesVisible',
+  'update:categoryVisible',
   'update:genderVisible',
-  'update:mbtiVisible',
   'update:leaveVisible',
-  'selectSpecies',
+  'selectCategory',
   'selectGender',
-  'selectMbti',
   'confirmLeave',
 ])
 </script>

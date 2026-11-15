@@ -15,10 +15,12 @@ Mock 数据不得直接拼接 `/static/images`；删除 Mock 场景时同步清�
 | `auth.verify` | `modules/auth.js` | Mock |
 | `auth.profile` | `modules/auth.js` | Mock |
 | `profile.public` | `modules/profile.js` | Mock |
+| `profile.update` | `modules/profile.js` | Mock |
 | `media.upload` | `modules/media.js` | Mock |
 | `community.feed` | `modules/community.js` | Mock |
 | `community.detail` | `modules/community.js` | Mock |
 | `community.like` | `modules/community.js` | Mock |
+| `community.delete-post` | `modules/community.js` | Mock |
 | `community.dismiss-vote` | `modules/community.js` | Mock |
 | `community.my-posts` | `modules/community.js` | Mock |
 | `community.create-post` | `modules/community.js` | Mock |
@@ -27,9 +29,11 @@ Mock 数据不得直接拼接 `/static/images`；删除 Mock 场景时同步清�
 | `vote.reasons` | `modules/vote.js` | Mock |
 | `vote.my-votes` | `modules/vote.js` | Mock |
 | `vote.create-vote` | `modules/vote.js` | Mock |
+| `vote.delete-vote` | `modules/vote.js` | Mock |
 | `pet.list` | `modules/pet.js` | Mock |
 | `pet.detail` | `modules/pet.js` | Mock |
 | `pet.save` | `modules/pet.js` | Mock |
+| `pet.delete` | `modules/pet.js` | Mock |
 | `pet.popularity` | `modules/petRanking.js` | Mock |
 | `pet.like` | `modules/petRanking.js` | Mock |
 | `pet.ranking` | `modules/petRanking.js` | Mock |
@@ -37,6 +41,10 @@ Mock 数据不得直接拼接 `/static/images`；删除 Mock 场景时同步清�
 | `pet.care-save` | `modules/pet.js` | Mock |
 | `pet.timeline` | `modules/pet.js` | Mock |
 | `pet.milestones` | `modules/pet.js` | Mock |
+| `pet.categories` | `modules/petCategories.js` | Mock |
+| `pet.mbti-questions` | `modules/mbtiQuestions.js` | Mock |
+| `pet.mbti-result-save` | `modules/mbti.js` | Mock |
+| `pet.mbti-results` | `modules/mbti.js` | Mock |
 | `message.list` | `modules/message.js` | Mock |
 | `message.read` | `modules/message.js` | Mock |
 

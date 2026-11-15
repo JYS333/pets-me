@@ -20,7 +20,7 @@ function clone(value) {
 
 function filterByCategory(items, category) {
   return category && category !== 'all'
-    ? items.filter(item => item.species === category)
+    ? items.filter(item => item.categoryL1Id === category)
     : items
 }
 
@@ -109,12 +109,41 @@ export async function mockTogglePostLike(postId, isLiked) {
   return { isLiked: post.isLiked, likeCount: post.likeCount }
 }
 
+export async function mockDeletePost(postId) {
+  await waitForMock()
+  throwIfMockError('Mock 删除帖子失败')
+
+  const index = imagePosts.findIndex(item => item.id === postId)
+  if (index < 0) throw new MockError('帖子不存在', { code: 'POST_NOT_FOUND' })
+
+  imagePosts.splice(index, 1)
+  const feedIndex = feedItems.findIndex(item => item.id === postId)
+  if (feedIndex >= 0) feedItems.splice(feedIndex, 1)
+  return { id: postId }
+}
+
 export async function mockDismissVote(voteId) {
   await waitForMock()
   throwIfMockError('Mock 操作失败')
   const post = votePosts.find(item => item.id === voteId)
   if (post) post.hiddenByMe = true
   return { success: true }
+}
+
+export async function mockDeleteVote(voteId) {
+  await waitForMock()
+  throwIfMockError('Mock 删除投票失败')
+
+  const index = votePosts.findIndex(item => item.id === voteId)
+  if (index < 0) throw new MockError('投票不存在', { code: 'VOTE_NOT_FOUND' })
+
+  votePosts.splice(index, 1)
+  const feedIndex = feedItems.findIndex(item => item.id === voteId)
+  if (feedIndex >= 0) feedItems.splice(feedIndex, 1)
+  for (let i = voteReasons.length - 1; i >= 0; i -= 1) {
+    if (voteReasons[i].voteId === voteId) voteReasons.splice(i, 1)
+  }
+  return { id: voteId }
 }
 
 export async function mockFetchMyPosts() {
@@ -148,7 +177,7 @@ export async function mockCreatePost(payload) {
     imageWidth: image.width || 900,
     imageHeight: image.height || 1200,
     images: postImages,
-    species: payload.petSpecies || 'other',
+    categoryL1Id: payload.petCategoryL1Id || '',
     petId: payload.petId || '',
     author: {
       id: 'mock-user-001',

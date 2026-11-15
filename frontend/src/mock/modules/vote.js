@@ -1,4 +1,5 @@
 import {
+  mockDeleteVote as deleteMockVote,
   mockGetVoteRecord,
   mockGetVoteReasons,
   mockInsertVotePost,
@@ -15,6 +16,10 @@ const ownedVoteIds = []
 
 function clone(value) {
   return JSON.parse(JSON.stringify(value))
+}
+
+export function mockDeleteVote(voteId) {
+  return deleteMockVote(voteId)
 }
 
 export async function mockFetchVoteDetail(voteId) {
@@ -128,7 +133,7 @@ export async function mockCreateVote(payload) {
       nickname: 'pets-me新用户',
       avatarUrl: '',
     },
-    species: payload.petSpecies || 'other',
+    categoryL1Id: payload.petCategoryL1Id || '',
     petId: payload.petId || '',
     createdAt: new Date().toISOString(),
     endsAt: new Date(
@@ -140,7 +145,7 @@ export async function mockCreateVote(payload) {
     id,
     cardType: 'vote',
     span: 2,
-    species: vote.species,
+    categoryL1Id: vote.categoryL1Id,
     author: vote.author,
     createdAt: vote.createdAt,
     reviewStatus: 'published',

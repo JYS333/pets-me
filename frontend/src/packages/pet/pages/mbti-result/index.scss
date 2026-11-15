@@ -1,0 +1,202 @@
+.mbti-result {
+  height: 100vh;
+  overflow: hidden;
+
+  &__state {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pm-space-4);
+    padding-top: var(--pm-space-5);
+  }
+
+  &__content {
+    padding-top: var(--pm-space-4);
+    padding-bottom: var(--pm-space-8);
+  }
+
+  &__hero {
+    display: flex;
+    min-height: 480rpx;
+    justify-content: flex-end;
+    padding: var(--pm-space-6);
+    flex-direction: column;
+    color: var(--pm-color-text);
+    background:
+      radial-gradient(circle at 84% 16%, rgba(189, 77, 55, 0.16), transparent 30%),
+      var(--pm-color-primary-soft);
+    border-radius: var(--pm-radius-card);
+  }
+
+  &__eyebrow {
+    color: var(--pm-color-primary-strong);
+    font-size: var(--pm-font-size-eyebrow);
+    font-weight: 650;
+    letter-spacing: 2rpx;
+  }
+
+  &__code {
+    margin-top: var(--pm-space-6);
+    color: var(--pm-color-primary-strong);
+    font-family: Georgia, serif;
+    font-size: 104rpx;
+    font-weight: 600;
+    line-height: 0.92;
+    letter-spacing: -3rpx;
+  }
+
+  &__name {
+    margin-top: var(--pm-space-3);
+    font-family: 'Songti SC', 'STSong', serif;
+    font-size: 48rpx;
+    font-weight: 600;
+  }
+
+  &__portrait {
+    margin-top: var(--pm-space-3);
+    color: var(--pm-color-text-secondary);
+    font-size: var(--pm-font-size-caption);
+    line-height: 1.65;
+  }
+
+  &__tested-at {
+    margin-top: var(--pm-space-4);
+    color: var(--pm-color-text-muted);
+    font-size: 21rpx;
+  }
+
+  &__section {
+    margin-top: var(--pm-space-7);
+  }
+
+  &__section-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--pm-space-3);
+
+    text:last-child {
+      color: var(--pm-color-text-muted);
+      font-size: 22rpx;
+    }
+  }
+
+  &__section-title {
+    color: var(--pm-color-text);
+    font-size: var(--pm-font-size-heading);
+    font-weight: 700;
+  }
+
+  &__dimensions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pm-space-5);
+    margin-top: var(--pm-space-4);
+  }
+
+  &__dimension {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pm-space-2);
+  }
+
+  &__dimension-meta,
+  &__dimension-labels {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--pm-space-3);
+  }
+
+  &__dimension-meta {
+    color: var(--pm-color-text);
+    font-size: 25rpx;
+    font-weight: 620;
+
+    text:last-child {
+      color: var(--pm-color-secondary-strong);
+      font-size: 22rpx;
+    }
+  }
+
+  &__dimension-track {
+    height: 12rpx;
+    overflow: hidden;
+    background: var(--pm-color-surface-muted);
+    border-radius: var(--pm-radius-pill);
+  }
+
+  &__dimension-value {
+    height: 100%;
+    background: var(--pm-color-secondary);
+    border-radius: inherit;
+  }
+
+  &__dimension-labels {
+    color: var(--pm-color-text-muted);
+    font-size: 20rpx;
+  }
+
+  &__portrait-text {
+    display: block;
+    margin-top: var(--pm-space-3);
+    color: var(--pm-color-text-secondary);
+    font-size: var(--pm-font-size-body);
+    line-height: 1.85;
+  }
+
+  &__advice {
+    display: block;
+    margin-top: var(--pm-space-4);
+    padding: var(--pm-space-4);
+    color: var(--pm-color-secondary-strong);
+    font-size: var(--pm-font-size-caption);
+    line-height: 1.75;
+    background: var(--pm-color-secondary-soft);
+    border-radius: var(--pm-radius-md);
+  }
+
+  &__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--pm-space-2);
+    margin-top: var(--pm-space-4);
+  }
+
+  &__history {
+    display: flex;
+    flex-direction: column;
+    margin-top: var(--pm-space-3);
+  }
+
+  &__history-item {
+    display: flex;
+    min-height: 104rpx;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--pm-space-3);
+    padding: 0 var(--pm-space-4);
+    color: var(--pm-color-text-secondary);
+    border-radius: var(--pm-radius-md);
+
+    &--active {
+      color: var(--pm-color-primary-strong);
+      background: var(--pm-color-primary-soft);
+    }
+  }
+
+  &__history-code {
+    font-family: Georgia, serif;
+    font-size: 28rpx;
+    font-weight: 650;
+  }
+
+  &__history-name {
+    margin-left: var(--pm-space-2);
+    font-size: 22rpx;
+  }
+
+  &__history-time {
+    color: var(--pm-color-text-muted);
+    font-size: 20rpx;
+  }
+}

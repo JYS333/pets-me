@@ -104,12 +104,30 @@
           "style": {
             "navigationStyle": "custom"
           }
+        },
+        {
+          "path": "pages/mbti/index",
+          "style": {
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "pages/mbti-result/index",
+          "style": {
+            "navigationStyle": "custom"
+          }
         }
       ]
     },
     {
       "root": "packages/profile",
       "pages": [
+        {
+          "path": "pages/edit/index",
+          "style": {
+            "navigationStyle": "custom"
+          }
+        },
         {
           "path": "pages/posts/index",
           "style": {

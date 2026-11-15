@@ -1,7 +1,7 @@
 <template>
   <app-shell>
     <view class="pet-detail pm-page">
-      <pm-navbar :title="pet?.name || '个宠空间'">
+      <pm-navbar>
         <template #right>
           <pm-button
             icon-only
@@ -41,28 +41,22 @@
         >
           <text class="pm-eyebrow">A LITTLE LIFE, WELL LOVED</text>
 
-          <view
-            class="pet-detail__owner"
-            aria-role="button"
-            :aria-label="`查看${ownerName}的个人主页`"
-            @tap="openOwnerProfile"
-          >
-            <pm-avatar
-              :src="pet.owner?.avatarUrl"
-              :name="ownerName"
-              :size="40"
-            />
-            <text>{{ ownerName }} 的小伙伴</text>
-            <pm-icon name="arrow-left" :size="20" :rotate="180" />
-          </view>
-
           <view class="pet-detail__identity">
             <view class="pet-detail__identity-copy">
-              <text class="pet-detail__name">{{ pet.name }}</text>
+              <view class="pet-detail__name-row">
+                <text class="pet-detail__name">{{ pet.name }}</text>
+                <pm-icon
+                  v-if="genderIcon"
+                  class="pet-detail__gender"
+                  :name="genderIcon"
+                  :size="30"
+                  :color="genderColor"
+                  :aria-label="genderLabel"
+                />
+              </view>
               <text class="pet-detail__facts">
-                {{ speciesLabel }} · {{ genderLabel }} · {{ ageText }}
+                {{ categoryLabel }} · {{ ageText }}
               </text>
-              <text class="pet-detail__breed">{{ pet.breed }}</text>
             </view>
 
             <view class="pet-detail__avatar">
@@ -81,18 +75,20 @@
             {{ pet.intro }}
           </text>
 
+          <pet-mbti-card
+            :pet-name="pet.name"
+            :profile="mbtiProfile"
+            :can-test="isOwner && isMbtiSupported"
+            @test="openMbtiTest"
+            @result="openMbtiResult"
+          />
+
           <view class="pet-detail__tags">
             <pm-tag
               v-for="tag in pet.personality || []"
               :key="tag"
               :label="`# ${tag}`"
               tone="sage"
-              size="small"
-            />
-            <pm-tag
-              v-if="pet.mbti"
-              :label="pet.mbti"
-              tone="primary"
               size="small"
             />
           </view>
@@ -138,12 +134,12 @@
               v-if="hasWeeklyRank"
               class="pet-detail__rank-entry"
               aria-role="button"
-              :aria-label="`查看上周${speciesLabel}人气榜`"
+              :aria-label="`查看上周${rankingCategoryLabel}人气榜`"
               @tap="openRanking"
             >
               <pm-icon name="vote" :size="30" />
               <text class="pet-detail__rank-copy">
-                上周{{ speciesLabel }}人气榜
+                上周{{ rankingCategoryLabel }}人气榜
                 <text class="pet-detail__rank-position">
                   第 {{ weeklyRank.rank }} 位
                 </text>
@@ -191,7 +187,6 @@
             v-if="pet.photos?.length"
             :photos="pet.photos"
             :wall="wall"
-            :cover-id="pet.photos.find(photo => photo.url === pet.avatarUrl)?.id || ''"
             :image-label="pet.name"
             @preview="previewPhoto"
           />
@@ -207,10 +202,6 @@
               开始布置
             </pm-button>
           </pm-empty>
-
-          <text class="pet-detail__wall-note">
-            没有特别的日子，也有值得留下的瞬间。
-          </text>
 
           <view v-if="isOwner" class="pet-detail__tools">
             <view class="pet-detail__tools-heading">
@@ -254,26 +245,28 @@
             </pm-button>
           </view>
         </view>
-        <pm-footer v-if="pet && !isLoading && !errorMessage">
-          <view class="pet-detail__footer-action">
-            <pm-button
-              class="pet-detail__like-button"
-              :style="isLiked
-                ? {
-                  '--pm-button-background': 'var(--pm-color-primary-selected)', '--pm-button-color': 'var(--pm-color-primary-strong)',
-                }
-                : undefined"
-              block
-              :loading="isLikeSubmitting"
-              :aria-label="isLiked ? '取消点赞' : '点赞'"
-              @click="handleLike"
-            >
-              <pm-icon name="unlike" :size="34" />
-              <text>{{ isLiked ? '已喜欢' : '喜欢它' }}</text>
-            </pm-button>
-          </view>
-        </pm-footer>
+        <pet-detail-footer
+          v-if="pet && !isLoading && !errorMessage"
+          :is-owner="isOwner"
+          :is-liked="isLiked"
+          :is-like-submitting="isLikeSubmitting"
+          @delete="openDeleteConfirm"
+          @edit="openEdit"
+          @like="handleLike"
+        />
       </scroll-view>
+
+      <pm-modal
+        v-model="isDeleteModalVisible"
+        title="删除这个个宠空间？"
+        :content="deleteModalContent"
+        confirm-text="确认删除"
+        cancel-text="取消"
+        danger
+        :loading="isDeleting"
+        :cancel-disabled="isDeleting"
+        @confirm="confirmDelete"
+      />
     </view>
   </app-shell>
 </template>
@@ -282,15 +275,21 @@
 import AppShell from '@/components/business/app-shell/index.vue'
 import PetPhotoWall from '@/components/business/pet-photo-wall/index.vue'
 import { formatDate } from '@/utils/format'
+import PetDetailFooter from './components/PetDetailFooter.vue'
+import PetMbtiCard from './components/PetMbtiCard.vue'
 import { usePetDetail } from './usePetDetail'
 
 const {
   pet, popularity, isLoading, isPopularityLoading, isLikeSubmitting,
   errorMessage, popularityError, contentHeight, isOwner, ownerName,
-  speciesLabel, genderLabel, ageText, companionDays, wall, wallLayout,
-  weeklyRank, hasWeeklyRank, isLiked, entries, loadPet, loadPopularity,
-  handleLike, previewPhoto, openOwnerProfile, openWall, openRanking,
+  categoryLabel, rankingCategoryLabel, genderLabel, genderIcon, genderColor, ageText,
+  companionDays, wall, wallLayout,
+  weeklyRank, hasWeeklyRank, mbtiProfile, isMbtiSupported,
+  isLiked, entries, loadPet, loadPopularity,
+  isDeleteModalVisible, isDeleting, deleteModalContent,
+  handleLike, previewPhoto, openWall, openRanking, openMbtiTest, openMbtiResult,
   openEntry, openShareCard,
+  openEdit, openDeleteConfirm, confirmDelete,
 } = usePetDetail()
 </script>
 

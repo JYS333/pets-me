@@ -2,6 +2,7 @@ import { isMockEnabled } from '@/mock/config'
 import {
   mockCancelVote,
   mockCreateVote,
+  mockDeleteVote,
   mockFetchMyVotes,
   mockFetchVoteDetail,
   mockFetchVoteReasons,
@@ -35,6 +36,14 @@ export function cancelVote(payload) {
   if (isMockEnabled('vote.submit')) return mockCancelVote(payload)
 
   throw new Error('取消投票接口待接入')
+}
+
+export function deleteVote(voteId) {
+  if (isMockEnabled('vote.delete-vote')) {
+    return mockDeleteVote(voteId)
+  }
+
+  throw new Error('删除投票接口待接入')
 }
 
 export function fetchVoteReasons(params) {

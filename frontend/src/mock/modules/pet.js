@@ -10,6 +10,8 @@ import {
   pets,
   timeline,
 } from './petData.js'
+import { attachLatestMockMbtiResult } from './mbti.js'
+import { findMockPetCategory } from './petCategories.js'
 import {
   createWall,
   getMockRankingPet,
@@ -20,11 +22,28 @@ let petSequence = 5
 function clone(value) {
   return JSON.parse(JSON.stringify(value))
 }
+
+function attachPetCategory(pet) {
+  const category = findMockPetCategory(pet.categoryId)
+  return {
+    ...pet,
+    category: category
+      ? {
+          id: category.id,
+          name: category.name,
+          firstLevel: category.firstLevel,
+        }
+      : null,
+  }
+}
 export async function mockFetchPets() {
   await waitForMock()
   throwIfMockError('Mock 宠物列表加载失败')
   return clone(
-    pets.filter(pet => pet.ownerId === currentOwner.id),
+    pets
+      .filter(pet => pet.ownerId === currentOwner.id)
+      .map(attachLatestMockMbtiResult)
+      .map(attachPetCategory),
   )
 }
 
@@ -34,7 +53,7 @@ export async function mockFetchPetDetail(petId) {
   const pet = pets.find(item => item.id === petId) || getMockRankingPet(petId)
   if (!pet) throw new MockError('宠物不存在', { code: 'PET_NOT_FOUND' })
   return {
-    ...clone(pet),
+    ...clone(attachLatestMockMbtiResult(attachPetCategory(pet))),
     wall: clone(pet.wall || createWall(pet)),
   }
 }
@@ -42,6 +61,15 @@ export async function mockFetchPetDetail(petId) {
 export async function mockSavePet(payload) {
   await waitForMock()
   throwIfMockError('Mock 宠物保存失败')
+
+  const category = findMockPetCategory(payload.categoryId)
+  if (
+    !category ||
+    category.enabled === false ||
+    category.firstLevel.enabled === false
+  ) {
+    throw new MockError('请选择有效的宠物分类')
+  }
 
   if (payload.id) {
     const index = pets.findIndex(item => item.id === payload.id)
@@ -73,6 +101,20 @@ export async function mockSavePet(payload) {
   }
   pets.push(pet)
   return clone(pet)
+}
+
+export async function mockDeletePet(petId) {
+  await waitForMock()
+  throwIfMockError('Mock 宠物删除失败')
+
+  const index = pets.findIndex(item => item.id === petId)
+  if (index < 0) throw new MockError('宠物不存在', { code: 'PET_NOT_FOUND' })
+  if (pets[index].ownerId !== currentOwner.id) {
+    throw new MockError('没有权限删除这只宠物', { code: 'FORBIDDEN' })
+  }
+
+  pets.splice(index, 1)
+  return { id: petId }
 }
 
 export async function mockFetchCareRecords(petId) {

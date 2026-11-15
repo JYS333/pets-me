@@ -1,19 +1,24 @@
 import { computed, ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { useNavbar } from '@/composables/useNavbar'
-import { PET_RANK_SPECIES_OPTIONS } from '@/constants/pet'
 import { fetchPetRanking } from '@/service/pet'
+import {
+  createFirstLevelCategoryOptions,
+  fetchPetCategories,
+} from '@/service/petCategory'
 import { formatCompactNumber, formatDate } from '@/utils/format'
 
 const periodTabs = [
   { label: '上周', value: 'week', tone: 'primary' },
   { label: '上月', value: 'month', tone: 'primary' },
 ]
+const RANKING_TOOLBAR_HEIGHT = 96
 
 export function usePetRanking() {
   const { totalHeight } = useNavbar()
   const activePeriod = ref('week')
-  const activeSpecies = ref('all')
+  const activeCategory = ref('all')
+  const categoryTree = ref([])
   const ranking = ref(null)
   const isLoading = ref(true)
   const errorMessage = ref('')
@@ -22,27 +27,24 @@ export function usePetRanking() {
   const myPetIndex = ref(0)
   let requestSequence = 0
 
-  const contentHeight = computed(() => `calc(100vh - ${totalHeight}rpx)`)
+  const contentHeight = computed(
+    () => `calc(100vh - ${totalHeight + RANKING_TOOLBAR_HEIGHT}rpx)`,
+  )
   const items = computed(() => ranking.value?.items || [])
   const featuredPet = computed(() => items.value[0] || null)
   const runnerPets = computed(() => items.value.slice(1, 3))
-  const remainingPets = computed(() =>
-    activePeriod.value === 'month' ? items.value.slice(3) : items.value.slice(1),
-  )
+  const remainingPets = computed(() => items.value.slice(3))
   const myPets = computed(() => ranking.value?.myPets || [])
   const filterGroups = computed(() => [
     {
-      key: 'species',
-      label: '物种',
-      options: PET_RANK_SPECIES_OPTIONS,
+      key: 'category',
+      label: '一级分类',
+      options: createFirstLevelCategoryOptions(categoryTree.value),
     },
   ])
-  const activeFilterValue = computed(() => ({ species: activeSpecies.value }))
-  const speciesLabel = computed(
-    () =>
-      PET_RANK_SPECIES_OPTIONS.find(option => option.value === activeSpecies.value)
-        ?.label || '全部',
-  )
+  const activeFilterValue = computed(() => ({
+    category: activeCategory.value,
+  }))
   const dateRange = computed(() => {
     if (!ranking.value) return ''
     return `${formatDate(ranking.value.periodStart, 'YYYY.MM.DD')} — ${formatDate(
@@ -58,7 +60,7 @@ export function usePetRanking() {
     try {
       const result = await fetchPetRanking({
         period: activePeriod.value,
-        species: activeSpecies.value,
+        category: activeCategory.value,
       })
       if (sequence === requestSequence) {
         ranking.value = result
@@ -81,7 +83,7 @@ export function usePetRanking() {
   }
 
   function applyFilters(values) {
-    activeSpecies.value = values.species || 'all'
+    activeCategory.value = values.category || 'all'
     loadRanking()
   }
 
@@ -100,16 +102,23 @@ export function usePetRanking() {
     return formatCompactNumber(value)
   }
 
-  onLoad(options => {
+  async function initializePage(options) {
     if (options.period === 'month') activePeriod.value = 'month'
-    if (options.species) activeSpecies.value = options.species
-    loadRanking()
-  })
+    if (options.category) activeCategory.value = options.category
+    try {
+      categoryTree.value = await fetchPetCategories()
+    } catch {
+      categoryTree.value = []
+    }
+    await loadRanking()
+  }
+
+  onLoad(initializePage)
 
   return {
     periodTabs,
     activePeriod,
-    activeSpecies,
+    activeCategory,
     ranking,
     items,
     featuredPet,
@@ -124,7 +133,6 @@ export function usePetRanking() {
     isRulesVisible,
     filterGroups,
     activeFilterValue,
-    speciesLabel,
     dateRange,
     loadRanking,
     selectPeriod,

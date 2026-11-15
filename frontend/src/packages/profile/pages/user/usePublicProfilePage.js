@@ -1,15 +1,11 @@
 import { computed, ref } from 'vue'
 import { onLoad, onShow } from '@dcloudio/uni-app'
 import { storeToRefs } from 'pinia'
+import { useContentDeletion } from '@/composables/useContentDeletion'
 import { useNavbar } from '@/composables/useNavbar'
 import { usePageShare } from '@/composables/usePageShare'
 import { useUserStore } from '@/store'
 import { fetchPublicProfile } from '@/service/profile'
-import { getPetSpeciesLabel } from '@/constants/pet'
-import {
-  formatCompactNumber,
-  formatDate,
-} from '@/utils/format'
 import { createSharePath } from '@/utils/share'
 
 export function usePublicProfilePage() {
@@ -30,6 +26,35 @@ export function usePublicProfilePage() {
   const isSelf = computed(
     () => Boolean(person.value) && currentUser.value?.id === person.value.id,
   )
+  const postCount = computed(
+    () =>
+      Number(
+        person.value?.stats?.postCount ??
+          person.value?.posts?.length,
+      ) || 0,
+  )
+  const partnerCount = computed(
+    () => Number(person.value?.stats?.followerCount) || 0,
+  )
+  const genderIcon = computed(() => {
+    if (
+      !person.value?.isGenderVisible ||
+      ![1, 2].includes(Number(person.value?.gender))
+    ) {
+      return ''
+    }
+    return Number(person.value.gender) === 1
+      ? 'human-male'
+      : 'human-female'
+  })
+  const genderColor = computed(() =>
+    Number(person.value?.gender) === 1
+      ? 'var(--pm-color-male)'
+      : 'var(--pm-color-primary)',
+  )
+  const genderLabel = computed(() =>
+    Number(person.value?.gender) === 1 ? '男生' : '女生',
+  )
   const contentTabs = computed(() => [
     {
       label: '帖子',
@@ -44,6 +69,32 @@ export function usePublicProfilePage() {
       tone: 'secondary',
     },
   ])
+  const {
+    isDeleteModalVisible,
+    isDeleting,
+    deleteModalTitle,
+    deleteModalContent,
+    handlePostLongPress,
+    handleVoteLongPress,
+    shouldIgnoreTap,
+    confirmDelete,
+    resetDeleteState,
+  } = useContentDeletion({
+    canDelete: () => isSelf.value,
+    removePost(postItem) {
+      const index =
+        person.value?.posts?.findIndex(item => item.id === postItem.id) ?? -1
+      if (index >= 0) person.value.posts.splice(index, 1)
+      if (person.value?.stats && person.value.stats.postCount > 0) {
+        person.value.stats.postCount -= 1
+      }
+    },
+    removeVote(voteItem) {
+      const index =
+        person.value?.votes?.findIndex(item => item.id === voteItem.id) ?? -1
+      if (index >= 0) person.value.votes.splice(index, 1)
+    },
+  })
 
   usePageShare(() => ({
     title: person.value?.nickname
@@ -74,10 +125,6 @@ export function usePublicProfilePage() {
     }
   }
 
-  function speciesLabel(species) {
-    return getPetSpeciesLabel(species)
-  }
-
   function openPet(pet) {
     uni.$router.navigateTo({
       url: `/packages/pet/pages/detail/index?petId=${pet.id}`,
@@ -85,20 +132,16 @@ export function usePublicProfilePage() {
   }
 
   function openPost(postItem) {
+    if (shouldIgnoreTap()) return
     uni.$router.navigateTo({
       url: `/packages/community/pages/post-detail/index?postId=${postItem.id}`,
     })
   }
 
   function openVote(voteItem) {
+    if (shouldIgnoreTap()) return
     uni.$router.navigateTo({
       url: `/packages/community/pages/vote-detail/index?voteId=${voteItem.id}`,
-    })
-  }
-
-  function openMyContent() {
-    uni.$router.navigateTo({
-      url: '/packages/profile/pages/posts/index',
     })
   }
 
@@ -119,17 +162,25 @@ export function usePublicProfilePage() {
     isLoading,
     errorMessage,
     activeContentType,
+    isDeleteModalVisible,
+    isDeleting,
+    deleteModalTitle,
+    deleteModalContent,
     contentHeight,
     navbarTitle,
-    isSelf,
+    postCount,
+    partnerCount,
+    genderIcon,
+    genderColor,
+    genderLabel,
     contentTabs,
     loadProfile,
-    speciesLabel,
     openPet,
     openPost,
     openVote,
-    openMyContent,
-    formatCompactNumber,
-    formatDate,
+    handlePostLongPress,
+    handleVoteLongPress,
+    confirmDelete,
+    resetDeleteState,
   }
 }

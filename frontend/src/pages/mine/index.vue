@@ -13,13 +13,24 @@
         >
           <view class="mine__intro">
             <view class="mine__profile">
-              <pm-avatar
+              <view
                 v-if="isLoggedIn"
-                :src="profile?.avatarUrl"
-                :name="displayName"
-                :size="128"
-                :image-label="`${displayName}的头像`"
-              />
+                class="mine__avatar-entry"
+                aria-role="button"
+                aria-label="编辑个人资料"
+                hover-class="mine__avatar-entry--pressed"
+                @tap="openProfileEdit"
+              >
+                <pm-avatar
+                  :src="profile?.avatarUrl"
+                  :name="displayName"
+                  :size="128"
+                  :image-label="`${displayName}的头像`"
+                />
+                <view class="mine__avatar-edit" aria-hidden="true">
+                  <pm-icon name="edit" :size="20" />
+                </view>
+              </view>
               <view
                 v-else
                 class="mine__avatar-placeholder"
@@ -273,6 +284,7 @@ const {
   petGenderLabel,
   openPet,
   openCreatePet,
+  openProfileEdit,
   openEntry,
   openPublicProfile,
 } = useMinePage()

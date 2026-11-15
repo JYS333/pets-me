@@ -86,7 +86,7 @@ frontend/
 | 分包 | 路径 | 说明 |
 | --- | --- | --- |
 | 社区 | `/packages/community/pages/search/index` | 搜索社区内容 |
-| 社区 | `/packages/community/pages/ranking/index` | 已结算宠物人气周榜/月榜、物种筛选和本人上榜轮播 |
+| 社区 | `/packages/community/pages/ranking/index` | 已结算宠物人气周榜/月榜、一级分类筛选和本人上榜轮播 |
 | 社区 | `/packages/community/pages/post-detail/index` | 晒图帖详情与点赞 |
 | 社区 | `/packages/community/pages/vote-detail/index` | 投票、结果和理由 |
 | 发布 | `/packages/compose/pages/post/index` | 发布晒图帖 |
@@ -98,9 +98,12 @@ frontend/
 | 宠物 | `/packages/pet/pages/timeline/index` | 时间轴 |
 | 宠物 | `/packages/pet/pages/milestones/index` | 大事年表 |
 | 宠物 | `/packages/pet/pages/card/index` | Canvas 分享名片 |
-| 个人 | `/packages/profile/pages/posts/index` | 我的帖子 |
-| 个人 | `/packages/profile/pages/votes/index` | 我的投票 |
+| 宠物 | `/packages/pet/pages/mbti/index` | 猫狗专属 MBTI 答题、平局决胜与结果上传 |
+| 宠物 | `/packages/pet/pages/mbti-result/index` | 性格画像、四维百分比与历史结果 |
+| 个人 | `/packages/profile/pages/posts/index` | 我的帖子、双列瀑布流与长按删除 |
+| 个人 | `/packages/profile/pages/votes/index` | 我的投票、纵向列表与长按删除 |
 | 个人 | `/packages/profile/pages/user/index` | 个人公开主页 |
+| 个人 | `/packages/profile/pages/edit/index` | 用户资料编辑 |
 | 个人 | `/packages/profile/pages/settings/index` | 设置、清缓存和退出登录 |
 | 消息 | `/packages/message/pages/index/index` | 互动、服务和系统消息 |
 路由规则：
@@ -171,16 +174,16 @@ frontend/
 | 图片 | `src/components/common/pm-image/index.vue` | 懒加载、比例容器、骨架、失败和重试 | 传 `src`、`width`、`height`、`radius`、`mode`、`retryable` |
 | 输入 | `src/components/common/pm-input/index.vue` | 单行/多行输入、标签、错误和清除 | `v-model` 控制，传 `label`、`error`、`textarea`、`clearable`、`variant`、`controlRadius`；发布长文用 `plain` |
 | 图标 | `src/components/common/pm-icon/index.vue` | 单色 SVG 图标渲染、统一染色和方向复用 | 传 `name`、`size`、`color`、`rotate`；图标文件放 `src/static/icons/<name>.svg` |
-| Footer | `src/components/common/pm-footer/index.vue` | 页面固定操作区、悬浮发布胶囊与等高占位 | 默认插槽放操作；创作场景传 `variant="floating"`；页面不得覆写尺寸、定位和安全区 |
+| Footer | `src/components/common/pm-footer/index.vue` | 页面透明悬浮操作区、悬浮发布胶囊与等高占位 | 默认插槽放操作；创作场景传 `variant="floating"`；页面不得覆写尺寸、定位、背景或安全区 |
 | Loading | `src/components/common/pm-loading/index.vue` | 页面级或内联加载指示 | 传 `visible`、`text`、`fullscreen`、`size` |
 | 加载更多 | `src/components/common/pm-load-more/index.vue` | 信息流分页的加载、失败和到底状态 | 传 `status`，监听 `retry` |
 | Modal | `src/components/common/pm-modal/index.vue` | 确认类双按钮弹窗和异步提交 | `v-model` 控制，传 `danger`、`loading`、`showFooter`，监听 `confirm`、`cancel`；内容区与 Footer 分区布局 |
 | Navbar | `src/components/common/pm-navbar/index.vue` | 自定义导航栏、状态栏与胶囊避让 | 传 `title`、`align`（默认 `start`），按需关闭 `show-back`；传 `intercept-back` 后监听 `back` 接管返回 |
 | 页头 | `src/components/common/pm-page-heading/index.vue` | 透明叙事式页头、主题色花漾尾句与胶囊避让 | 传 `eyebrow`、`title`、`accent`；导航栏下方内容区传 `embedded`，页面负责左右边距和后续内容 |
 | Popup | `src/components/common/pm-popup/index.vue` | 底部或居中浮层容器、统一内容页头与可选 Footer | `v-model` 控制，传 `title`、`mode`、`maxHeight`；底部操作通过 `footer` 具名插槽提供；Bottom 模式固定遮罩关闭且不显示右上关闭键，Center 模式保留 `closeable`、`closeOnMask` |
-| 搜索 | `src/components/common/pm-search-bar/index.vue` | 统一胶囊搜索输入、清除和键盘搜索 | `v-model` 控制，监听 `search`、`clear`；固定使用 `999rpx` 控制圆角 |
+| 搜索 | `src/components/common/pm-search-bar/index.vue` | 统一胶囊搜索输入、类型入口、清除和键盘搜索 | `v-model` 控制，传 `scopeLabel`、`scopeAriaLabel`；监听 `search`、`clear`、`scope-click`；固定使用 `999rpx` 控制圆角 |
 | Skeleton | `src/components/common/pm-skeleton/index.vue` | 内容占位和异步加载骨架 | 传 `width`、`height`、`radius`、`animated` |
-| 开关 | `src/components/common/pm-switch/index.vue` | 布尔状态切换 | `v-model` 控制，传 `disabled` |
+| 开关 | `src/components/common/pm-switch/index.vue` | 布尔状态切换 | `v-model` 控制，传 `disabled`、`ariaLabel` |
 | Tabs | `src/components/common/pm-tabs/index.vue` | 横向分类、筛选和计数 | `v-model` 控制，传 `items`，监听 `change` |
 | 标签 | `src/components/common/pm-tag/index.vue` | 状态、分类和轻量元信息 | 传 `label`、`tone`、`variant`、`size`、`dot` |
 | 应用壳 | `src/components/business/app-shell/index.vue` | 页面内容容器和全局登录半屏 | 页面根节点包裹内容，不需要显式传参 |
@@ -189,6 +192,10 @@ frontend/
 | 投票卡 | `src/components/business/feed-vote-card/index.vue` | Feed 通栏投票概览 | 传 `item`，监听 `open` |
 | 图片选择 | `src/components/business/image-picker/index.vue` | 选图、压缩、预览和删除 | `v-model` 控制，传 `max`、`disabled` |
 | 宠物照片墙 | `src/components/business/pet-photo-wall/index.vue` | 按 3/4/6/8/9 图模板显示的宠物照片墙 | 传 `photos`、`wall`、`editing`、`schematic`；监听 `preview`；`schematic` 只画宫格结构 |
+| 个人主页帖子流 | `src/components/business/profile-post-grid/index.vue` | 公开主页与我的帖子共用的双列瀑布流 | 传 `items`，监听 `open`、`longpress` |
+| 个人主页投票流 | `src/components/business/profile-vote-list/index.vue` | 公开主页与我的投票共用的纵向列表 | 传 `items`，监听 `open`、`longpress` |
+| 宠物性格卡 | `src/packages/pet/pages/detail/components/PetMbtiCard.vue` | 个宠页展示最新性格画像或测试入口 | 传 `petName`、`profile`、`canTest`；监听 `test`、`result` |
+| 宠物分类选择 | `src/packages/pet/pages/edit/components/PetCategoryPicker.vue` | 一级分类 Tab、二级分类选择和别名搜索 | 传 `tree`、`selectedId`；监听 `select` |
 | 照片墙模板 | `src/components/business/pet-photo-wall/layouts.js` | 17 套模板、数量、比例、窗口合并和默认布局 | 页面通过 `getPetWallLayout`、`getLayoutsByCount`、`buildLayoutCells` 复用 |
 | 投票图片卡组 | `src/components/business/vote-image-deck/index.vue` | 投票列表和详情中最多 3 张图片的折叠展示与左滑切换 | 传 `images`，图片须包含 `url` 或 `tempFilePath` |
 | 虚拟列表 | `src/components/business/virtual-feed/index.vue` | 帖子/投票双列、通栏或混合虚拟渲染 | 传 `items`、`height`、`layoutMode`，监听 `open`、`like`、`author`、`load-more`、`refresh`、`scroll`；只开放 Footer 插槽 |
@@ -203,7 +210,7 @@ frontend/
 
 | 组件 | 状态 | 职责 | 约束 |
 | --- | --- | --- | --- |
-| `pm-footer` | 已实现 | 页面固定操作 Footer | 属于 `components/common/`；负责固定定位、占位、内容布局和全局样式类；页面只通过默认插槽放操作 |
+| `pm-footer` | 已实现 | 页面透明悬浮操作 Footer | 属于 `components/common/`；负责固定定位、占位、内容布局和全局样式类；页面只通过默认插槽放操作 |
 
 `pm-icon` 契约：
 
@@ -219,7 +226,7 @@ frontend/
 
 - 所有页面级固定操作 Footer 必须迁移到该组件。
 - 页面不得自行声明 Footer 高度、内边距、定位、边框、阴影或安全区。
-- 组件默认固定在底部，并向页面提供等高占位能力，避免内容被遮挡。
+- 组件默认固定在底部并使用透明背景，只让操作按钮悬浮；空白区域允许页面滚动，同时向页面提供等高占位能力，避免末端内容被按钮遮挡。
 - `floating` 变体只用于创作层和独立发布页，胶囊尺寸、安全区与按钮布局由组件负责。
 - 创作页通过默认插槽放独立主操作和关闭圆钮；两者均为 `88rpx` 高、`999rpx` 圆角，关闭圆钮与 TabBar 发布动作同位。
 - 页面只传入操作内容，不传尺寸类覆盖参数。
@@ -300,6 +307,7 @@ frontend/
 | `src/composables/compose/useComposePost.js` | 发帖草稿、图片上传和提交 |
 | `src/composables/compose/useComposeVote.js` | 投票草稿、校验和提交 |
 | `src/composables/useAuthGuard.js` | 写操作前等待登录完成 |
+| `src/composables/useContentDeletion.js` | 本人帖子/投票长按确认删除、失败恢复和 Feed 刷新 |
 | `src/composables/usePageShare.js` | 页面分享配置注册 |
 
 ## 九、请求与接口层
@@ -341,12 +349,52 @@ request({
 | 模块 | 职责 |
 | --- | --- |
 | `src/service/auth.js` | 登录、会话校验和当前用户 |
-| `src/service/community.js` | Feed（帖子/投票内容类型）、帖子、点赞、隐藏投票和发布 |
-| `src/service/vote.js` | 投票详情、提交、理由和我的投票 |
-| `src/service/pet.js` | 宠物、物种、独立点赞、获赞统计、已结算排行、照片墙、健康记录和时间轴 |
-| `src/service/profile.js` | 个人公开主页及用户公开内容 |
+| `src/service/community.js` | Feed（帖子/投票内容类型）、帖子、点赞、删除、隐藏投票和发布 |
+| `src/service/vote.js` | 投票详情、提交、理由、我的投票和删除 |
+| `src/service/pet.js` | 宠物、独立点赞、获赞统计、已结算排行、照片墙、健康记录和时间轴 |
+| `src/service/petCategory.js` | 动态宠物分类树、二级分类解析和猫狗测试能力判断 |
+| `src/service/petMbti.js` | MBTI 题库、结果上传和历史结果 |
+| `src/service/profile.js` | 个人公开主页、用户公开资料更新及公开内容 |
 | `src/service/media.js` | 图片上传 |
 | `src/service/message.js` | 消息列表与已读 |
+
+用户资料更新契约：
+
+- 方法：`updateCurrentProfile(profile)`，对应 `PATCH /users/me`。
+- 请求字段：`nickname`、`gender`、`isGenderVisible`、`birthday`、`bio`。
+- `gender` 使用 `1` 男生、`2` 女生、`0` 不愿透露；为 `0` 时
+  `isGenderVisible` 必须归一化为 `false`。
+- `nickname` 最多 20 个字符，`bio` 最多 60 个字符，`birthday` 可为空字符串。
+- 响应返回更新后的当前用户资料；页面保存成功后写入 `useUserStore`。
+- `profile.update` 当前使用 Mock；接口契约冻结前不得在页面中直接拼接请求。
+
+内容删除契约：
+
+- 方法：`deletePost(postId)` 和 `deleteVote(voteId)`。
+- 仅内容作者可删除；成功返回 `{ id }`，失败时页面保留原内容并允许重试。
+- 删除成功后页面更新当前内容列表、帖子数和 Tab 数量，并发送 `APP_EVENTS.FEED_CHANGED`。
+- `community.delete-post` 和 `vote.delete-vote` 当前使用 Mock；正式接口地址待后端契约，不得在页面直接拼接请求。
+
+宠物删除契约：
+
+- 方法：`deletePet(petId)`，对应 `DELETE /pets/:petId`。
+- 仅宠物主人可删除；成功返回 `{ id }`。
+- 删除成功后页面发送 `APP_EVENTS.PET_CHANGED` 并返回上一页。
+- `pet.delete` 当前使用 Mock；失败时保留当前个宠主页内容。
+
+宠物分类前端契约：
+
+- `fetchPetCategories()` 返回一级分类树；每项包含 `id`、`code`、`name`、`enabled`、`aliases`、`children`；`code` 是猫、狗等稳定业务标识。
+- 二级分类包含 `id`、`parentId`、`name`、`aliases`、`enabled`；停用一级或二级分类不进入页面选项。
+- 宠物保存字段使用 `categoryId` 指向二级分类，不提交一级分类 ID；详情和列表响应需提供二级分类名称及一级分类标识。
+- 正式接口地址和响应包装待后端契约；`pet.categories` 当前使用 Mock。
+
+MBTI 前端契约：
+
+- 题库题项包含 `id`、`species`、`dimension`、`question`、`options`、`isTiebreaker`、`enabled`；仅取猫、狗对应题库。
+- 每次测试从每维基础题随机抽 4 题；`2:2` 时追加固定决胜题，决胜题只决定类型极向，不参与百分比计算。
+- 上传字段包含 `petId` 和完整 `result`；结果包含题型代码、四维基础得分、百分比、决胜记录、答案和题目快照。
+- 正式题库、结果上传和历史接口地址待后端契约；`pet.mbti-*` 当前使用 Mock。
 
 ## 十、Mock 层
 
@@ -427,6 +475,9 @@ Review 环境：
 | `src/static/icons/` | 单色 SVG 公共图标；文件和用法见目录内 `README.md` |
 | `src/mock/images/` | 个宠空间和社区 Mock 照片；通过 `imageAssets.js` 引用 |
 | `src/mock/modules/communityGalleries.js` | 按宠物物种组织的动态详情 Mock Gallery |
+| `src/mock/modules/petCategories.js` | 动态一、二级宠物分类 Mock，含别名和停用分类 |
+| `src/mock/modules/mbtiQuestions.js` | 猫狗 MBTI 基础题与决胜题 Mock |
+| `src/mock/modules/mbti.js` | MBTI 结果上传、最新画像和历史记录 Mock |
 
 ## 十三、资产变更清单
 

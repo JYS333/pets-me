@@ -15,6 +15,10 @@ import {
 import { APP_EVENTS } from '@/constants'
 import { togglePostLike } from '@/service/community'
 import {
+  createFirstLevelCategoryOptions,
+  fetchPetCategories,
+} from '@/service/petCategory'
+import {
   createCommunityStream,
   getCommunityStreamStatus,
   loadCommunityStream,
@@ -26,28 +30,6 @@ export const communityTabs = [
   { label: '投票', value: 'vote', tone: 'secondary' },
 ]
 
-export const filterGroups = [
-  {
-    key: 'category',
-    label: '宠物分类',
-    options: [
-      { label: '全部', value: 'all' },
-      { label: '猫猫', value: 'cat' },
-      { label: '狗狗', value: 'dog' },
-      { label: '其他', value: 'other' },
-    ],
-  },
-  {
-    key: 'sort',
-    label: '排序方式',
-    options: [
-      { label: '推荐', value: 'recommended' },
-      { label: '最新', value: 'latest' },
-      { label: '最热', value: 'hot' },
-    ],
-  },
-]
-
 export function useCommunityFeed() {
   const activeContentType = ref('post')
   const isFilterVisible = ref(false)
@@ -57,10 +39,27 @@ export function useCommunityFeed() {
   const postStream = createCommunityStream('post')
   const voteStream = createCommunityStream('vote')
   const touchStart = reactive({ x: 0, y: 0 })
+  const categoryTree = ref([])
 
   const activeStream = computed(() =>
     activeContentType.value === 'post' ? postStream : voteStream,
   )
+  const filterGroups = computed(() => [
+    {
+      key: 'category',
+      label: '一级分类',
+      options: createFirstLevelCategoryOptions(categoryTree.value),
+    },
+    {
+      key: 'sort',
+      label: '排序方式',
+      options: [
+        { label: '推荐', value: 'recommended' },
+        { label: '最新', value: 'latest' },
+        { label: '最热', value: 'hot' },
+      ],
+    },
+  ])
   const activeFilterValue = computed(() => ({
     category: activeStream.value.category,
     sort: activeStream.value.sort,
@@ -233,9 +232,18 @@ export function useCommunityFeed() {
     if (voteStream.hasLoaded) loadStream('vote', { reset: true })
   }
 
+  async function loadCategoryOptions() {
+    try {
+      categoryTree.value = await fetchPetCategories()
+    } catch {
+      categoryTree.value = []
+    }
+  }
+
   onMounted(() => {
     setTabBarContentMode(activeContentType.value)
     loadStream('post', { reset: true })
+    loadCategoryOptions()
     uni.$on(APP_EVENTS.FEED_CHANGED, handleFeedChanged)
   })
 

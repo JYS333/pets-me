@@ -48,12 +48,6 @@
         <text v-if="editing" class="pet-photo-wall__index">
           {{ cell.index + 1 }}
         </text>
-        <text
-          v-if="!editing && coverId === cellPhoto(cell)?.id"
-          class="pet-photo-wall__cover"
-        >
-          空间封面
-        </text>
       </template>
     </view>
   </view>
@@ -68,7 +62,6 @@ const props = defineProps({
   wall: { type: Object, default: () => ({}) },
   editing: { type: Boolean, default: false },
   schematic: { type: Boolean, default: false },
-  coverId: { type: String, default: '' },
   imageLabel: { type: String, default: '宠物' },
 })
 
@@ -164,25 +157,20 @@ function handleTileTap(cell) {
     background: var(--pm-color-surface-muted);
   }
 
-  &__index,
-  &__cover {
+  &__index {
     position: absolute;
     right: 10rpx;
     bottom: 10rpx;
-    padding: 4rpx 12rpx;
-    color: var(--pm-color-text);
-    font-size: 20rpx;
-    background: var(--pm-color-surface);
-    border-radius: var(--pm-radius-tag);
-  }
-
-  &__index {
     width: 38rpx;
     height: 38rpx;
     padding: 0;
+    color: var(--pm-color-text);
     font-family: Georgia, serif;
+    font-size: 20rpx;
     line-height: 38rpx;
     text-align: center;
+    background: var(--pm-color-surface);
+    border-radius: var(--pm-radius-tag);
   }
 }
 </style>

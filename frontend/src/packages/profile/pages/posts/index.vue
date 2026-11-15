@@ -47,48 +47,28 @@
             <pm-button @click="createPost">发布第一条动态</pm-button>
           </pm-empty>
 
-          <view v-else class="profile-posts__list">
-            <view
-              v-for="post in posts"
-              :key="post.id"
-              class="my-post"
-              aria-role="button"
-              :aria-label="`查看帖子：${post.content}`"
-              hover-class="my-post--pressed"
-              @tap="openPost(post)"
-            >
-              <view class="my-post__image">
-                <pm-image
-                  :src="post.coverUrl"
-                  width="100%"
-                  height="100%"
-                  :radius="20"
-                  mode="aspectFill"
-                  :image-label="post.content"
-                  :retryable="true"
-                />
-              </view>
-              <view class="my-post__copy">
-                <pm-tag
-                  :label="statusLabel(post.reviewStatus)"
-                  :tone="statusTone(post.reviewStatus)"
-                  size="small"
-                />
-                <text class="my-post__content">{{ post.content }}</text>
-                <text class="my-post__meta">
-                  {{ formatDate(post.createdAt, 'MM月DD日 HH:mm') }}
-                </text>
-              </view>
-              <pm-icon
-                name="arrow-left"
-                :size="24"
-                :rotate="180"
-                color="var(--pm-color-text-muted)"
-              />
-            </view>
-          </view>
+          <profile-post-grid
+            v-else
+            class="profile-posts__grid"
+            :items="posts"
+            @open="openPost"
+            @longpress="handlePostLongPress"
+          />
         </view>
       </scroll-view>
+
+      <pm-modal
+        v-model="isDeleteModalVisible"
+        :title="deleteModalTitle"
+        :content="deleteModalContent"
+        confirm-text="确认删除"
+        cancel-text="取消"
+        danger
+        :loading="isDeleting"
+        :cancel-disabled="isDeleting"
+        @confirm="confirmDelete"
+        @cancel="resetDeleteState"
+      />
     </view>
   </app-shell>
 </template>
@@ -98,11 +78,12 @@ import { computed, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { onShow } from '@dcloudio/uni-app'
 import AppShell from '@/components/business/app-shell/index.vue'
+import ProfilePostGrid from '@/components/business/profile-post-grid/index.vue'
+import { useContentDeletion } from '@/composables/useContentDeletion'
 import { useNavbar } from '@/composables/useNavbar'
 import { requireAuthentication } from '@/composables/useAuthGuard'
 import { useUserStore } from '@/store'
 import { fetchMyPosts } from '@/service/community'
-import { formatDate } from '@/utils/format'
 
 const { isLoggedIn } = storeToRefs(useUserStore())
 const { totalHeight } = useNavbar()
@@ -116,22 +97,22 @@ const contentHeight = computed(
   () => `calc(100vh - ${totalHeight}rpx)`,
 )
 
-const statusLabels = {
-  reviewing: '审核中',
-  published: '已发布',
-  rejected: '未通过',
-  removed: '已下架',
-}
-
-function statusLabel(status) {
-  return statusLabels[status] || '已发布'
-}
-
-function statusTone(status) {
-  if (status === 'published') return 'success'
-  if (status === 'reviewing') return 'primary'
-  return 'danger'
-}
+const {
+  isDeleteModalVisible,
+  isDeleting,
+  deleteModalTitle,
+  deleteModalContent,
+  handlePostLongPress,
+  shouldIgnoreTap,
+  confirmDelete,
+  resetDeleteState,
+} = useContentDeletion({
+  canDelete: () => hasAccess.value,
+  removePost(post) {
+    const index = posts.value.findIndex(item => item.id === post.id)
+    if (index >= 0) posts.value.splice(index, 1)
+  },
+})
 
 async function requestAccess() {
   if (!(await requireAuthentication())) return
@@ -154,6 +135,7 @@ async function loadPosts() {
 }
 
 function openPost(post) {
+  if (shouldIgnoreTap()) return
   uni.$router.navigateTo({
     url: `/packages/community/pages/post-detail/index?postId=${post.id}`,
   })
@@ -204,55 +186,15 @@ onShow(() => {
     margin-top: var(--pm-space-5);
   }
 
-  &__loading,
-  &__list {
-    display: flex;
-    flex-direction: column;
+  &__loading {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--pm-space-4);
     margin-top: var(--pm-space-6);
   }
-}
 
-.my-post {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--pm-space-3);
-  transition: opacity var(--pm-duration-fast) ease;
-
-  &--pressed {
-    opacity: 0.55;
-  }
-
-  &__image {
-    width: 180rpx;
-    height: 216rpx;
-    overflow: hidden;
-    flex: 0 0 auto;
-    background: var(--pm-color-surface-muted);
-  }
-
-  &__copy {
-    display: flex;
-    min-width: 0;
-    flex: 1;
-    flex-direction: column;
-    gap: var(--pm-space-2);
-  }
-
-  &__content {
-    display: -webkit-box;
-    overflow: hidden;
-    color: var(--pm-color-text);
-    font-size: 27rpx;
-    font-weight: 600;
-    line-height: 1.6;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-  }
-
-  &__meta {
-    color: var(--pm-color-text-muted);
-    font-size: 21rpx;
+  &__grid {
+    margin-top: var(--pm-space-6);
   }
 }
 </style>

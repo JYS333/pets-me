@@ -3,6 +3,7 @@ import {
   mockAddCareRecord,
   mockFetchCareRecords,
   mockFetchMilestones,
+  mockDeletePet,
   mockFetchPetDetail,
   mockFetchPets,
   mockFetchTimeline,
@@ -31,6 +32,14 @@ export function savePet(payload) {
     url: payload.id ? `/pets/${payload.id}` : '/pets',
     method: payload.id ? 'PUT' : 'POST',
     data: payload,
+  })
+}
+
+export function deletePet(petId) {
+  if (isMockEnabled('pet.delete')) return mockDeletePet(petId)
+  return request({
+    url: `/pets/${petId}`,
+    method: 'DELETE',
   })
 }
 

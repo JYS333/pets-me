@@ -47,35 +47,28 @@
             <pm-button @click="createVote">发起投票</pm-button>
           </pm-empty>
 
-          <view v-else class="profile-votes__list">
-            <view
-              v-for="voteItem in votes"
-              :key="voteItem.id"
-              class="my-vote"
-              aria-role="button"
-              :aria-label="`查看投票：${voteItem.vote.question}`"
-              @tap="openVote(voteItem)"
-            >
-              <view class="my-vote__head">
-                <pm-tag
-                  :label="voteItem.vote.hasVoted ? '已参与' : '我发起的'"
-                  :tone="voteItem.vote.hasVoted ? 'sage' : 'primary'"
-                  size="small"
-                />
-                <text>{{ voteItem.vote.totalVotes }} 人参与</text>
-              </view>
-              <text class="my-vote__question">
-                {{ voteItem.vote.question }}
-              </text>
-              <view class="my-vote__footer">
-                <text>{{ voteItem.vote.options.length }} 个选项</text>
-                <text>{{ deadlineLabel(voteItem.vote.endsAt) }}</text>
-                <pm-icon name="arrow-left" :size="22" :rotate="180" />
-              </view>
-            </view>
-          </view>
+          <profile-vote-list
+            v-else
+            class="profile-votes__list"
+            :items="votes"
+            @open="openVote"
+            @longpress="handleVoteLongPress"
+          />
         </view>
       </scroll-view>
+
+      <pm-modal
+        v-model="isDeleteModalVisible"
+        :title="deleteModalTitle"
+        :content="deleteModalContent"
+        confirm-text="确认删除"
+        cancel-text="取消"
+        danger
+        :loading="isDeleting"
+        :cancel-disabled="isDeleting"
+        @confirm="confirmDelete"
+        @cancel="resetDeleteState"
+      />
     </view>
   </app-shell>
 </template>
@@ -85,11 +78,12 @@ import { computed, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { onShow } from '@dcloudio/uni-app'
 import AppShell from '@/components/business/app-shell/index.vue'
+import ProfileVoteList from '@/components/business/profile-vote-list/index.vue'
+import { useContentDeletion } from '@/composables/useContentDeletion'
 import { useNavbar } from '@/composables/useNavbar'
 import { requireAuthentication } from '@/composables/useAuthGuard'
 import { useUserStore } from '@/store'
 import { fetchMyVotes } from '@/service/vote'
-import { formatDate } from '@/utils/format'
 
 const { isLoggedIn } = storeToRefs(useUserStore())
 const { totalHeight } = useNavbar()
@@ -102,6 +96,23 @@ const errorMessage = ref('')
 const contentHeight = computed(
   () => `calc(100vh - ${totalHeight}rpx)`,
 )
+
+const {
+  isDeleteModalVisible,
+  isDeleting,
+  deleteModalTitle,
+  deleteModalContent,
+  handleVoteLongPress,
+  shouldIgnoreTap,
+  confirmDelete,
+  resetDeleteState,
+} = useContentDeletion({
+  canDelete: () => hasAccess.value,
+  removeVote(vote) {
+    const index = votes.value.findIndex(item => item.id === vote.id)
+    if (index >= 0) votes.value.splice(index, 1)
+  },
+})
 
 async function requestAccess() {
   if (!(await requireAuthentication())) return
@@ -123,15 +134,8 @@ async function loadVotes() {
   }
 }
 
-function deadlineLabel(endsAt) {
-  const timestamp = new Date(endsAt).getTime()
-  if (!Number.isFinite(timestamp) || timestamp <= Date.now()) {
-    return '已截止'
-  }
-  return `${formatDate(endsAt, 'MM.DD HH:mm')} 截止`
-}
-
 function openVote(voteItem) {
+  if (shouldIgnoreTap()) return
   uni.$router.navigateTo({
     url: `/packages/community/pages/vote-detail/index?voteId=${voteItem.id}`,
   })
@@ -184,46 +188,7 @@ onShow(() => {
 
   &__loading,
   &__list {
-    display: flex;
-    flex-direction: column;
-    gap: var(--pm-space-3);
     margin-top: var(--pm-space-6);
-  }
-}
-
-.my-vote {
-  padding: var(--pm-space-4);
-  background: var(--pm-color-surface);
-  border-radius: var(--pm-radius-md);
-
-  &__head,
-  &__footer {
-    display: flex;
-    align-items: center;
-    gap: var(--pm-space-2);
-    color: var(--pm-color-text-muted);
-    font-size: 21rpx;
-  }
-
-  &__head {
-    justify-content: space-between;
-  }
-
-  &__question {
-    display: block;
-    margin-top: var(--pm-space-3);
-    color: var(--pm-color-text);
-    font-size: 29rpx;
-    font-weight: 650;
-    line-height: 1.55;
-  }
-
-  &__footer {
-    margin-top: var(--pm-space-3);
-
-    pm-icon {
-      margin-left: auto;
-    }
   }
 }
 </style>

@@ -208,7 +208,8 @@ export function useComposeVote(config = {}) {
         images: uploadedImages,
         durationHours: durationHours.value,
         petId: selectedPet.value?.id || '',
-        petSpecies: selectedPet.value?.species || 'other',
+        petCategoryL1Id:
+          selectedPet.value?.category?.firstLevel?.id || '',
       })
       hasCompletedSubmission = true
       images.value = []

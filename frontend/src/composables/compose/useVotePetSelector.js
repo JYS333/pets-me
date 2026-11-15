@@ -15,7 +15,7 @@ export function useVotePetSelector() {
     ...pets.value.map(pet => ({
       label: pet.name,
       value: pet.id,
-      description: pet.breed,
+      description: pet.category?.name || '分类待补充',
     })),
     {
       label: '不关联宠物',

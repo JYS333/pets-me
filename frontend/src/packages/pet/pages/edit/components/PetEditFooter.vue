@@ -1,9 +1,11 @@
 <template>
   <pm-footer>
     <template v-if="footerMode === 'next'">
-      <pm-button block @click="emit('next')">
-        下一步 · 填写档案
-      </pm-button>
+      <view class="pet-edit-footer__primary">
+        <pm-button block @click="emit('next')">
+          下一步 · 填写档案
+        </pm-button>
+      </view>
     </template>
     <template v-else-if="footerMode === 'create'">
       <pm-button
@@ -21,14 +23,15 @@
         </pm-button>
       </view>
     </template>
-    <pm-button
-      v-else
-      block
-      :loading="isSubmitting"
-      @click="emit('submit')"
-    >
-      保存档案
-    </pm-button>
+    <view v-else class="pet-edit-footer__primary">
+      <pm-button
+        block
+        :loading="isSubmitting"
+        @click="emit('submit')"
+      >
+        保存档案
+      </pm-button>
+    </view>
   </pm-footer>
 </template>
 
@@ -46,6 +49,12 @@ const emit = defineEmits(['next', 'previous', 'submit'])
 
 <style lang="scss" scoped>
 .pet-edit-footer {
+  &__primary {
+    width: 100%;
+    min-width: 0;
+    flex: 1;
+  }
+
   &__back {
     width: 176rpx;
     flex: 0 0 auto;

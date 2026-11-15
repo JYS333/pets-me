@@ -116,7 +116,7 @@
                   {{ post.linkedPet.name }}
                 </text>
                 <text class="post-detail__pet-meta">
-                  {{ post.linkedPet.breed }}
+                  {{ post.linkedPet.category?.name || '分类待补充' }}
                 </text>
               </view>
               <pm-icon

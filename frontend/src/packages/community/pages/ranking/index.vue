@@ -3,6 +3,25 @@
     <view class="pet-ranking pm-page">
       <pm-navbar title="宠物人气榜" />
 
+      <view class="pet-ranking__toolbar pm-container">
+        <pm-tabs
+          class="pet-ranking__tabs"
+          :model-value="activePeriod"
+          :items="periodTabs"
+          @change="selectPeriod($event.value)"
+        />
+        <view
+          class="pet-ranking__filter pm-inline-text pm-inline-text--sm"
+          :class="{ 'pet-ranking__filter--active': activeCategory !== 'all' }"
+          aria-role="button"
+          aria-label="筛选榜单一级分类"
+          @tap="isFilterVisible = true"
+        >
+          <pm-icon name="filter" :size="30" />
+          <text>筛选</text>
+        </view>
+      </view>
+
       <scroll-view
         class="pet-ranking__scroll"
         scroll-y
@@ -10,32 +29,13 @@
         :style="{ height: contentHeight }"
       >
         <view class="pet-ranking__content pm-container pm-animate-fade-in">
-          <view class="pet-ranking__toolbar">
-            <pm-tabs
-              class="pet-ranking__tabs"
-              :model-value="activePeriod"
-              :items="periodTabs"
-              @change="selectPeriod($event.value)"
-            />
-            <view
-              class="pet-ranking__filter pm-inline-text pm-inline-text--sm"
-              :class="{ 'pet-ranking__filter--active': activeSpecies !== 'all' }"
-              aria-role="button"
-              aria-label="筛选榜单物种"
-              @tap="isFilterVisible = true"
-            >
-              <pm-icon name="filter" :size="30" />
-              <text>筛选</text>
-            </view>
-          </view>
-
           <pm-page-heading
             embedded
             :eyebrow="activePeriod === 'week'
               ? 'LAST WEEK, WELL LOVED'
               : 'THE MONTHLY PORTRAIT'"
-            :title="activePeriod === 'week' ? '那些被偏爱的' : '把偏爱，'"
-            :accent="activePeriod === 'week' ? '小可爱。' : '珍藏。'"
+            title="被偏爱的，"
+            accent="小可爱。"
           />
 
           <view v-if="isLoading" class="pet-ranking__loading">
@@ -57,27 +57,23 @@
             v-else-if="!items.length"
             class="pet-ranking__state"
             title="这一期，等它们登场"
-            description="当前物种还没有这期已发布的排行，换一种小伙伴看看吧。"
+            description="当前分类还没有这期已发布的排行，换一种小伙伴看看吧。"
           >
-            <pm-button variant="secondary" @click="activeSpecies = 'all'; loadRanking()">
+            <pm-button variant="secondary" @click="activeCategory = 'all'; loadRanking()">
               查看全部
             </pm-button>
           </pm-empty>
 
           <template v-else>
             <view class="pet-ranking__edition">
-              <view class="pet-ranking__species">
-                <pm-icon name="paw" :size="28" />
-                <text>{{ speciesLabel }}</text>
-              </view>
               <text class="pet-ranking__date">{{ dateRange }}</text>
               <view
-                class="pet-ranking__settled pm-inline-text pm-inline-text--xs"
+                class="pet-ranking__rules pm-inline-text pm-inline-text--xs"
                 aria-role="button"
                 aria-label="查看榜单结算规则"
                 @tap="isRulesVisible = true"
               >
-                <text>已结算</text>
+                <text>统计规则</text>
                 <pm-icon name="alert-circle" :size="24" />
               </view>
             </view>
@@ -95,21 +91,22 @@
                   :src="featuredPet.photoUrl"
                   width="100%"
                   height="100%"
-                  :radius="activePeriod === 'week' ? 36 : 52"
+                  :radius="52"
                   mode="aspectFill"
                   :image-label="featuredPet.name"
                   :retryable="true"
                 />
-                <text v-if="activePeriod === 'week'" class="rank-feature__plate">
-                  NO.{{ String(featuredPet.rank).padStart(2, '0') }}
+                <text
+                  class="rank-feature__rank"
+                  :class="`rank-feature__rank--${rankTone(0)}`"
+                  :aria-label="`第 ${featuredPet.rank} 名`"
+                >
+                  {{ featuredPet.rank }}
                 </text>
               </view>
               <view class="rank-feature__copy">
-                <text v-if="activePeriod === 'month'" class="rank-feature__number">
-                  {{ String(featuredPet.rank).padStart(2, '0') }}.
-                </text>
                 <text class="rank-feature__name">{{ featuredPet.name }}</text>
-                <text class="rank-feature__breed">{{ featuredPet.breed }}</text>
+                <text class="rank-feature__breed">{{ featuredPet.categoryName }}</text>
                 <view class="rank-feature__score">
                   <text>{{ formatLikes(featuredPet.likeCount) }}</text>
                   <text>{{ activePeriod === 'week' ? '上周获赞' : '上月获赞' }}</text>
@@ -118,30 +115,37 @@
             </view>
 
             <view
-              v-if="activePeriod === 'month' && runnerPets.length"
-              class="pet-ranking__month-runners"
+              v-if="runnerPets.length"
+              class="pet-ranking__runners"
             >
               <view
-                v-for="petItem in runnerPets"
+                v-for="(petItem, index) in runnerPets"
                 :key="petItem.petId"
                 class="rank-runner-card"
                 aria-role="button"
                 :aria-label="`查看第 ${petItem.rank} 名${petItem.name}`"
                 @tap="openPet(petItem)"
               >
-                <pm-image
-                  :src="petItem.photoUrl"
-                  width="100%"
-                  height="100%"
-                  :radius="24"
-                  mode="aspectFill"
-                  :image-label="petItem.name"
-                />
-                <text class="rank-runner-card__rank">
-                  {{ String(petItem.rank).padStart(2, '0') }}
-                </text>
-                <view>
+                <view class="rank-runner-card__photo">
+                  <pm-image
+                    :src="petItem.photoUrl"
+                    width="100%"
+                    height="100%"
+                    :radius="20"
+                    mode="aspectFill"
+                    :image-label="petItem.name"
+                  />
+                  <text
+                    class="rank-runner-card__rank"
+                    :class="`rank-runner-card__rank--${rankTone(index + 1)}`"
+                    :aria-label="`第 ${petItem.rank} 名`"
+                  >
+                    {{ petItem.rank }}
+                  </text>
+                </view>
+                <view class="rank-runner-card__copy">
                   <text class="rank-runner-card__name">{{ petItem.name }}</text>
+                  <text class="rank-runner-card__breed">{{ petItem.categoryName }}</text>
                   <text class="rank-runner-card__score">
                     {{ formatLikes(petItem.likeCount) }} 赞
                   </text>
@@ -173,7 +177,7 @@
                 </view>
                 <view class="rank-row__copy">
                   <text class="rank-row__name">{{ petItem.name }}</text>
-                  <text>{{ petItem.breed }}</text>
+                  <text>{{ petItem.categoryName }}</text>
                 </view>
                 <view class="rank-row__score">
                   <text class="rank-row__score-value">
@@ -255,7 +259,7 @@ import { usePetRanking } from './usePetRanking'
 const {
   periodTabs,
   activePeriod,
-  activeSpecies,
+  activeCategory,
   items,
   featuredPet,
   runnerPets,
@@ -268,7 +272,6 @@ const {
   isRulesVisible,
   filterGroups,
   activeFilterValue,
-  speciesLabel,
   dateRange,
   loadRanking,
   selectPeriod,
@@ -277,6 +280,11 @@ const {
   handleMyPetChange,
   formatLikes,
 } = usePetRanking()
+
+function rankTone(index) {
+  return ['gold', 'silver', 'bronze'][index] || 'bronze'
+}
+
 </script>
 
 <style lang="scss" scoped>

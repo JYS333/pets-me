@@ -8,8 +8,9 @@ import {
 import { requireAuthentication } from '@/composables/useAuthGuard'
 import { useNavbar } from '@/composables/useNavbar'
 import { usePageShare } from '@/composables/usePageShare'
-import { getPetSpeciesLabel } from '@/constants/pet'
+import { APP_EVENTS } from '@/constants'
 import {
+  deletePet,
   fetchPetDetail,
   fetchPetPopularity,
   togglePetLike,
@@ -20,6 +21,8 @@ import {
   calculateCompanionDays,
 } from '@/utils/format'
 import { createSharePath } from '@/utils/share'
+import { usePetMbtiEntry } from './usePetMbtiEntry'
+import { createPetDetailEntries } from './petDetailEntries'
 
 export function usePetDetail() {
   const { profile } = storeToRefs(useUserStore())
@@ -30,6 +33,9 @@ export function usePetDetail() {
   const isLoading = ref(true)
   const isPopularityLoading = ref(true)
   const isLikeSubmitting = ref(false)
+  const isDeleteModalVisible = ref(false)
+  const isDeleting = ref(false)
+  const deleteError = ref('')
   const errorMessage = ref('')
   const popularityError = ref('')
 
@@ -46,13 +52,27 @@ export function usePetDetail() {
       pet.value?.owner?.nickname ||
       (isOwner.value ? '我' : '宠物主人'),
   )
-  const speciesLabel = computed(() => getPetSpeciesLabel(pet.value?.species))
   const genderLabel = computed(
     () =>
       ({
         male: '男孩',
         female: '女孩',
       })[pet.value?.gender] || '未知',
+  )
+  const genderIcon = computed(() => {
+    if (pet.value?.gender === 'male') return 'pets-male'
+    if (pet.value?.gender === 'female') return 'pets-female'
+    return ''
+  })
+  const genderColor = computed(() => {
+    if (pet.value?.gender === 'male') return 'var(--pm-color-male)'
+    if (pet.value?.gender === 'female') return 'var(--pm-color-female)'
+    return 'var(--pm-color-text-muted)'
+  })
+  const deleteModalContent = computed(
+    () =>
+      deleteError.value ||
+      '删除后，这只宠物的档案、照片墙和照顾记录将不再保留。',
   )
   const ageText = computed(
     () => calculateAgeText(pet.value?.birthday) || '年龄待补充',
@@ -65,34 +85,23 @@ export function usePetDetail() {
   )
   const wallLayout = computed(() => getPetWallLayout(wall.value.layoutId))
   const weeklyRank = computed(() => popularity.value?.weeklyRank)
-  const hasWeeklyRank = computed(() => Boolean(weeklyRank.value?.isRanked))
+  const {
+    categoryLabel,
+    rankingCategoryLabel,
+    mbtiProfile,
+    isMbtiSupported,
+    openMbtiTest,
+    openMbtiResult,
+  } = usePetMbtiEntry({
+    pet,
+    petId,
+    isOwner,
+  })
+  const hasWeeklyRank = computed(
+    () => weeklyRank.value?.isRanked === true && Number(weeklyRank.value?.rank) > 0,
+  )
   const isLiked = computed(() => Boolean(popularity.value?.like?.isLiked))
-  const entries = computed(() => [
-    {
-      label: '完整档案',
-      icon: 'edit',
-      description: '编辑品种、性格和趣味标签',
-      path: `/packages/pet/pages/edit/index?petId=${petId.value}`,
-    },
-    {
-      label: '疫苗驱虫',
-      icon: 'vaccine',
-      description: '查看健康记录与到期提醒',
-      path: `/packages/pet/pages/care/index?petId=${petId.value}`,
-    },
-    {
-      label: '成长时间轴',
-      icon: 'posts',
-      description: '按时间回看已记录的日常',
-      path: `/packages/pet/pages/timeline/index?petId=${petId.value}`,
-    },
-    {
-      label: '大事年表',
-      icon: 'calendar',
-      description: '留下值得记住的重要时刻',
-      path: `/packages/pet/pages/milestones/index?petId=${petId.value}`,
-    },
-  ])
+  const entries = computed(() => createPetDetailEntries(petId.value))
 
   usePageShare(() => ({
     title: `${pet.value?.name || '我的宠物'}的 Pets Me 个宠空间`,
@@ -162,14 +171,6 @@ export function usePetDetail() {
     })
   }
 
-  function openOwnerProfile() {
-    const ownerId = pet.value?.owner?.id
-    if (!ownerId) return
-    uni.$router.navigateTo({
-      url: `/packages/profile/pages/user/index?userId=${ownerId}`,
-    })
-  }
-
   function openWall() {
     if (!isOwner.value) return
     uni.$router.navigateTo({
@@ -179,9 +180,11 @@ export function usePetDetail() {
 
   function openRanking() {
     if (!hasWeeklyRank.value) return
-    const species = encodeURIComponent(weeklyRank.value.species)
+    const category = encodeURIComponent(
+      weeklyRank.value.categoryL1Id,
+    )
     uni.$router.navigateTo({
-      url: `/packages/community/pages/ranking/index?period=week&species=${species}`,
+      url: `/packages/community/pages/ranking/index?period=week&category=${category}`,
     })
   }
 
@@ -193,6 +196,48 @@ export function usePetDetail() {
     uni.$router.navigateTo({
       url: `/packages/pet/pages/card/index?petId=${petId.value}`,
     })
+  }
+
+  function openEdit() {
+    if (!isOwner.value) return
+    uni.$router.navigateTo({
+      url: `/packages/pet/pages/edit/index?petId=${petId.value}`,
+    })
+  }
+
+  function openDeleteConfirm() {
+    if (!isOwner.value) return
+    deleteError.value = ''
+    isDeleteModalVisible.value = true
+  }
+
+  function leaveDeletedPet() {
+    const pages = getCurrentPages()
+    if (pages.length > 1) {
+      uni.$router.navigateBack()
+      return
+    }
+    uni.$router.switchTab({ url: '/pages/mine/index' })
+  }
+
+  async function confirmDelete() {
+    if (isDeleting.value || !isOwner.value) return
+    if (!(await requireAuthentication())) return
+
+    isDeleting.value = true
+    deleteError.value = ''
+    try {
+      await deletePet(petId.value)
+      isDeleteModalVisible.value = false
+      uni.$emit(APP_EVENTS.PET_CHANGED)
+      uni.$showToast('个宠空间已删除')
+      setTimeout(leaveDeletedPet, 300)
+    } catch (error) {
+      deleteError.value =
+        error?.message || '删除没有成功，请稍后再试。'
+    } finally {
+      isDeleting.value = false
+    }
   }
 
   onLoad(options => {
@@ -219,24 +264,36 @@ export function usePetDetail() {
     contentHeight,
     isOwner,
     ownerName,
-    speciesLabel,
+    categoryLabel,
+    rankingCategoryLabel,
     genderLabel,
+    genderIcon,
+    genderColor,
     ageText,
     companionDays,
     wall,
     wallLayout,
     weeklyRank,
+    mbtiProfile,
+    isMbtiSupported,
     hasWeeklyRank,
     isLiked,
+    isDeleteModalVisible,
+    isDeleting,
+    deleteModalContent,
     entries,
     loadPet,
     loadPopularity,
     handleLike,
     previewPhoto,
-    openOwnerProfile,
     openWall,
     openRanking,
+    openMbtiTest,
+    openMbtiResult,
     openEntry,
     openShareCard,
+    openEdit,
+    openDeleteConfirm,
+    confirmDelete,
   }
 }

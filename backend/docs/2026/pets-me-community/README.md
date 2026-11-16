@@ -1,16 +1,19 @@
 # Pets Me 宠物社区后端文档
 
 > 更新日期：2026-11-12  
-> 当前状态：社区核心业务、DDL、OpenAPI 和前端真实接口切换已实现；代码生成器回填、微信机审/订阅消息和真机验收待完成
+> 当前状态：社区核心业务、DDL 和当前实现接口已完成；跨端契约仍以根目录待评审草案为最新目标
+> 文档定位：后端实现、数据模型和迁移说明，不是前后端共享契约的唯一事实源
 
 | 文档 | 职责 |
 |---|---|
+| [根目录接口草案](../../../../BACKEND_API_CONTRACT_DRAFT.md) | 最新跨端接口目标，当前为 `in_review + pending` |
+| [根目录接口开发方案](../../../../BACKEND_API_CONTRACT_DEVELOPMENT.md) | 当前实现与目标契约的差异和改造计划 |
 | [需求基线](2026-11-12-pets-me-community-requirements.md) | 范围、角色、功能需求、Mock 映射、冲突、验收和开发阶段 |
 | [系统设计](2026-11-12-pets-me-community-design.md) | 模块边界、数据模型、状态机、并发、安全、缓存、任务、测试和发布 |
-| [接口与 Mock 对照契约](2026-11-12-pets-me-community-api-contract.md) | 接口、字段、响应、错误码和前端切换检查 |
+| [当前接口实现快照](2026-11-12-pets-me-community-api-contract.md) | 后端现有接口、字段、响应和错误码，供差异分析 |
 | [字段映射规范](2026-11-12-pets-me-community-field-mapping.md) | Mock camelCase、数据库 snake_case、表列归属和派生字段规则 |
 | [执行计划](2026-11-12-pets-me-community-plan.md) | 分阶段任务、代码生成器流程、自动生成与手写边界 |
-| [OpenAPI](2026-11-12-pets-me-community-openapi.json) | 小程序接口的正式请求、响应、分页和错误契约 |
+| [当前 OpenAPI 快照](2026-11-12-pets-me-community-openapi.json) | 当前代码实现的机器可读快照，不代表已冻结的跨端契约 |
 
 ## 输入与边界
 

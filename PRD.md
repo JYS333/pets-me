@@ -2,9 +2,16 @@
 
 | 项目 | 内容 |
 |---|---|
+| 文档类型 | shared-product |
 | 文档读者 | 前端、后端、产品、测试 |
-| 状态 | 待评审（含"待定项"清单，见 §2.4） |
-| 配套文档 | 《前端技术指导.md》《后端技术指导.md》 |
+| 契约状态 | in_review |
+| 实现状态 | partial |
+| 生效状态 | pending |
+| 更新日期 | 2026-11-16 |
+| 负责人 | 产品、前端、后端、测试 |
+| 替代关系 | 无 |
+| 说明 | 待评审，含"待定项"清单，见 §2.4；最终产品范围以冻结后的根目录 PRD 为准 |
+| 配套文档 | `BACKEND_API_CONTRACT_DRAFT.md`、`BACKEND_API_CONTRACT_DEVELOPMENT.md`、`AGENTS.md` |
 
 ---
 

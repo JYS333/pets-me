@@ -3,7 +3,12 @@
   "info": {
     "title": "Pets Me 微信小程序认证接口",
     "version": "1.0.0",
-    "description": "仅包含微信小程序 code 登录、token 鉴权和手机号授权。当前为接口规划，尚未实现。除登录接口外，所有接口均要求小程序 Bearer token。管理端 token 与小程序 token 不可互换。"
+    "description": "微信小程序认证子领域实现快照，基础代码已实现并待真实环境联调。跨端完整接口目标以仓库根目录 BACKEND_API_CONTRACT_DRAFT.md 为准。除登录接口外，所有接口均要求小程序 Bearer token；管理端 token 与小程序 token 不可互换。",
+    "x-contract-status": "superseded",
+    "x-implementation-status": "implemented",
+    "x-effective-status": "inactive",
+    "x-supersedes": [],
+    "x-replaced-by": "../../../../BACKEND_API_CONTRACT_DRAFT.md"
   },
   "servers": [
     {

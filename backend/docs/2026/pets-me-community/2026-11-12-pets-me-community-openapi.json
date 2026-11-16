@@ -3,7 +3,12 @@
   "info": {
     "title": "Pets Me 宠物社区 API",
     "version": "1.0.0",
-    "description": "小程序接口统一使用 /api/v1。成功响应 code=0，业务字段位于 data；ID 一律输出字符串；时间使用 RFC 3339。"
+    "description": "当前后端实现快照，不是已冻结的跨端契约。跨端接口目标以仓库根目录 BACKEND_API_CONTRACT_DRAFT.md 为准。本快照统一使用 /api/v1，成功响应 code=0，业务字段位于 data；ID 一律输出字符串；时间使用 RFC 3339。",
+    "x-contract-status": "superseded",
+    "x-implementation-status": "partial",
+    "x-effective-status": "inactive",
+    "x-supersedes": [],
+    "x-replaced-by": "../../../../BACKEND_API_CONTRACT_DRAFT.md"
   },
   "servers": [
     {

@@ -23,13 +23,19 @@ mvn -pl ruoyi-front -am test
 
 ## 文档
 
+- 项目共享规则与文档状态：[根目录 AGENTS.md](../AGENTS.md)
+- 产品需求：[根目录 PRD.md](../PRD.md)
+- 当前跨端接口目标：[根目录接口契约草案](../BACKEND_API_CONTRACT_DRAFT.md)
+- 接口差异与改造方案：[根目录开发方案](../BACKEND_API_CONTRACT_DEVELOPMENT.md)
 - 微信登录与手机号授权：[认证设计](docs/2026/wechat-mini-program-auth/2026-11-12-wechat-mini-program-auth-design.md)
 - 宠物社区需求基线：[需求文档](docs/2026/pets-me-community/2026-11-12-pets-me-community-requirements.md)
 - 宠物社区系统设计：[系统设计](docs/2026/pets-me-community/2026-11-12-pets-me-community-design.md)
-- 前端 Mock 到后端接口：[接口契约](docs/2026/pets-me-community/2026-11-12-pets-me-community-api-contract.md)
+- 当前后端实现快照：[社区接口说明](docs/2026/pets-me-community/2026-11-12-pets-me-community-api-contract.md)
 - Mock 与数据库字段映射：[字段映射规范](docs/2026/pets-me-community/2026-11-12-pets-me-community-field-mapping.md)
 - 分阶段开发与代码生成：[执行计划](docs/2026/pets-me-community/2026-11-12-pets-me-community-plan.md)
-- 宠物社区正式 API：[OpenAPI](docs/2026/pets-me-community/2026-11-12-pets-me-community-openapi.json)
+- 当前后端实现 OpenAPI：[社区 OpenAPI 快照](docs/2026/pets-me-community/2026-11-12-pets-me-community-openapi.json)
+
+跨端接口正文只维护在仓库根目录。上述社区接口说明和 OpenAPI 用于追溯当前实现，不与根目录待评审契约争夺事实源。
 
 ## 数据初始化
 

@@ -21,7 +21,6 @@ frontend/
 ├── DESIGN.md
 ├── PROJECT_STATUS.md
 ├── docs/
-│   ├── BACKEND_API_CONTRACT_DRAFT.md # 前端需求版后端接口契约草案
 │   └── archive/               # 历史状态和旧验收记录，按需读取
 ├── .env
 ├── package.json
@@ -366,8 +365,9 @@ request({
 
 接口契约草案：
 
-- 唯一草案文档：`docs/BACKEND_API_CONTRACT_DRAFT.md`。
-- 当前状态为前端需求版 v0.1，供后端评审，不代表契约已冻结。
+- 唯一草案文档：根目录 `../BACKEND_API_CONTRACT_DRAFT.md`。
+- 当前状态为 `in_review + pending`，供前后端评审，不代表契约已冻结。
+- 前后端接口差异和改造方案：根目录 `../BACKEND_API_CONTRACT_DEVELOPMENT.md`。
 - 接口路径、请求字段、响应模型、错误码和待确认冲突统一维护在该文档，不在本文重复定义。
 
 用户资料更新契约：

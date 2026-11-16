@@ -1,10 +1,18 @@
 # AGENTS.md — Pets Me 前端开发入口
 
-> 版本：1.5
+> 版本：1.6
 >
 > 适用范围：`frontend/` 及其全部子目录
 >
-> 更新日期：2026-11-15
+> 更新日期：2026-11-16
+
+## 零、根目录共享规则
+
+- 所有任务先遵循根目录 `AGENTS.md` 的共享文档位置、状态和冲突处理规则。
+- 产品范围只读取根目录 `PRD.md`，接口目标只读取根目录 `BACKEND_API_CONTRACT_DRAFT.md`。
+- `frontend/docs/` 或 `backend/docs/` 中的同名文件是非权威跳转占位，不得修改正文或作为开发依据。
+- 前后端共用文档必须维护在 `pets-me/` 根目录。前端只维护 `frontend/` 内的实现、设计、进度和验收文档。
+- `BACKEND_API_CONTRACT_DRAFT.md` 当前为 `in_review + pending`，不得在冻结前关闭 Mock 并宣称正式联调完成。
 
 ## 一、文档加载协议
 

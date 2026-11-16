@@ -1,5 +1,19 @@
 # Pets Me 宠物社区小程序
 
+> 文档类型：shared-index
+>
+> 契约状态：in_review
+>
+> 实现状态：partial
+>
+> 生效状态：active
+>
+> 更新日期：2026-11-16
+>
+> 负责人：前端、后端
+>
+> 替代关系：无
+
 本仓库采用前后端分目录协作：
 
 - `frontend/`：微信小程序前端，由前端开发维护。
@@ -7,4 +21,21 @@
 
 小程序临时 AppID：`wx1913441095e6ca44`。
 
-当前阶段仅完成项目目录与协作边界初始化，前端框架将在后续按约定文档搭建。
+## 共享文档入口
+
+前后端共同遵守的文档统一放在仓库根目录：
+
+| 文档 | 职责 | 当前状态 |
+| --- | --- | --- |
+| [AGENTS.md](AGENTS.md) | 共享文档位置、生命周期状态和冲突处理 | `active` |
+| [PRD.md](PRD.md) | 产品范围、角色、权限和业务规则 | `in_review + pending` |
+| [BACKEND_API_CONTRACT_DRAFT.md](BACKEND_API_CONTRACT_DRAFT.md) | 最新跨端接口目标 | `in_review + partial + pending` |
+| [BACKEND_API_CONTRACT_DEVELOPMENT.md](BACKEND_API_CONTRACT_DEVELOPMENT.md) | 接口差异、改造顺序和验收标准 | `in_review + partial + pending` |
+
+`frontend/docs/` 和 `backend/docs/` 中的同名完整副本已降为跳转占位，不得继续维护或作为开发依据。
+
+## 当前阶段
+
+- 前端页面和 Mock 业务闭环已完成，等待冻结接口后逐模块切换真实接口。
+- 后端认证、社区、宠物、消息等核心能力已部分实现。
+- 根目录接口契约仍在评审，尚未达到 `frozen + active`，不得宣称已完成正式联调。

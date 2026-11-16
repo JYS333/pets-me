@@ -1,5 +1,14 @@
 # Pets Me 后端（RuoYi 基线）Agent 指南
 
+## 0. 根目录共享文档
+
+- 所有任务的共同规则先遵循根目录 [Pets Me 项目协作与共享文档规则](../AGENTS.md)。
+- 产品范围和业务规则只读取根目录 [PRD.md](../PRD.md)，不得读取或引用 `backend/`、`frontend/` 下的副本。
+- 小程序跨端接口目标和差异基准只读取根目录 [BACKEND_API_CONTRACT_DRAFT.md](../BACKEND_API_CONTRACT_DRAFT.md)。
+- 前后端共用文档必须维护在 `pets-me/` 根目录。`backend/docs/` 和 `frontend/docs/` 中的同名文件是非权威跳转占位，不得修改其正文或据其实现。
+- 共享文档的 `契约状态`、`实现状态` 和 `生效状态` 以根目录 `AGENTS.md` 为准。只有 `frozen + active` 的共享契约可作为强制跨端实现依据。
+- 草案与旧社区契约、认证 OpenAPI 或现有代码冲突时，以根目录共享契约定义的目标为差异基准；契约尚未冻结时先报告冲突，不得把旧契约视为已冻结的新目标。
+
 ## 1. 项目定位与技术架构约束
 
 - 当前仓库是可运行的 RuoYi 3.8.9 管理平台基线，不是已经完成的宠物社区后端。
@@ -18,7 +27,7 @@
 - 当前管理端业务域为认证授权、系统管理、运行监控、文件与验证码、定时任务、代码生成；小程序登录、token 鉴权、手机号授权和宠物社区核心接口已在 `ruoyi-front` 实现。`ruoyi-pets` 承载用户资料、宠物、Feed、投票、消息、审核和形象领域。
 - 前端已在 `frontend/src/mock/` 建立认证、媒体、社区、投票、宠物、消息和形象编辑器共 26 个 Mock 方法；2026-11-12 已全部关闭并通过 service 层切换真实接口。Mock 继续保留为离线演示和契约测试资产。
 - PRD 明确要求的字段优先于 Mock 字段缺口：帖子详情多图、投票选项配图、举报、宠物可见性、`canEdit` 和形象异步状态必须进入接口与数据模型。
-- 后端契约以 [社区需求基线](docs/2026/pets-me-community/2026-11-12-pets-me-community-requirements.md)、[系统设计](docs/2026/pets-me-community/2026-11-12-pets-me-community-design.md)、[接口契约](docs/2026/pets-me-community/2026-11-12-pets-me-community-api-contract.md)、[字段映射规范](docs/2026/pets-me-community/2026-11-12-pets-me-community-field-mapping.md) 和 [执行计划](docs/2026/pets-me-community/2026-11-12-pets-me-community-plan.md) 为准。
+- 跨端接口的唯一边界目标来自根目录 [BACKEND_API_CONTRACT_DRAFT.md](../BACKEND_API_CONTRACT_DRAFT.md)。[社区需求基线](docs/2026/pets-me-community/2026-11-12-pets-me-community-requirements.md)、[系统设计](docs/2026/pets-me-community/2026-11-12-pets-me-community-design.md)、[当前实现契约](docs/2026/pets-me-community/2026-11-12-pets-me-community-api-contract.md)、[字段映射规范](docs/2026/pets-me-community/2026-11-12-pets-me-community-field-mapping.md) 和 [执行计划](docs/2026/pets-me-community/2026-11-12-pets-me-community-plan.md) 仅作为后端实现、数据模型和迁移依据；与根目录契约冲突时按共享文档状态规则处理。
 - 管理端认证使用 `LoginUser`、JWT 会话标识和 Redis `LoginUser` 缓存，接口权限使用 `@PreAuthorize`，数据权限使用 `@DataScope`。
 - 小程序首个需求为微信 code 登录、独立 token 鉴权和手机号授权。计划文档位于 `docs/2026/wechat-mini-program-auth/`，包含实施计划、认证设计、代码接口规划和 OpenAPI。
 - 模块接口清单、Service 归属、核心流程和借鉴指引详见 [业务模块地图](docs/code-registry/modules.md)。
@@ -31,7 +40,7 @@
 - 登录流程：`wx.login` 的一次性 code → 微信 `jscode2session` → `openid` 和可选 `unionid` → 小程序用户查找/创建 → 签发 token。
 - 手机号流程：小程序手机号授权 code → 微信稳定 Access Token → `getuserphonenumber` → 加密保存 → 返回脱敏手机号。
 - 除登录和明确公开的浏览 GET 外，`/api/v1/**` 接口必须携带 `Authorization: Bearer <token>`。
-- 登录响应保持项目认证契约，不返回社区 `user`；社区资料通过 `GET /users/me` 获取。
+- 当前实现中的登录响应只返回认证字段；根目录接口草案要求登录和会话响应返回 `{ token, user }`。该差异必须按共享契约状态处理，不得在契约评审前静默认定任一方为最终方案。
 
 ### 3.2 身份与安全边界
 
@@ -41,7 +50,7 @@
 - 不保存或返回 `session_key`；登录 code、手机号 code、AppSecret、微信 Access Token、原始 token 和手机号明文不得写入日志。
 - 小程序 token 使用 JWT 会话标识 + Redis 登录态：JWT 仅保存 `jti`、`sub`、`aud`、`iss` 和 AppID，不保存 openid/unionid；Redis key 使用 `ruoyi:front:login_tokens:{jti}`，7 天 TTL，临期自动滑动刷新。
 - 小程序 token 密钥、issuer 和 audience 与管理端完全独立，管理端 token 不可用于 `ruoyi-front`，反向亦然。
-- `/api/v1/**` 使用独立安全链和 `{code,msg,data}` 响应，成功码为 `0`；管理端继续使用 `AjaxResult`，不得因小程序需求改变管理端响应契约。
+- `/api/v1/**` 当前实现使用独立安全链和 `{code,msg,data}` 响应，成功码为 `0`；根目录接口草案要求字符串 `code`、`message` 和可选 `requestId`。这是待收敛差异，最终以冻结后的根目录共享契约为准。管理端继续使用 `AjaxResult`，小程序契约变更不得改变管理端响应。
 - 详细方案见 [认证设计](docs/2026/wechat-mini-program-auth/2026-11-12-wechat-mini-program-auth-design.md)，接口见 [OpenAPI](docs/2026/wechat-mini-program-auth/2026-11-12-wechat-mini-program-auth-openapi.json)。
 
 ## 4. 目标业务数据模型
@@ -73,6 +82,8 @@
 ## 5. API 规范与核心业务流程
 
 ### 5.1 API 规范
+
+- 以下内容是当前实现基线，不是优先于根目录共享契约的最终规范。接口路径、响应信封、分页、错误码和鉴权发生冲突时，先按根目录共享契约状态判断，并记录实现差异。
 
 - 小程序接口前缀为 `/api/v1`，REST 风格；统一响应 `{code,msg,data}`，`code=0` 成功；业务错误码分段规划为 1xxx 通用、2xxx 社区、3xxx 投票、4xxx 个宠。
 - 鉴权：除登录和明确声明的浏览接口外全部需要小程序 token；Header 使用 `Authorization: Bearer <token>`。
@@ -145,9 +156,11 @@
 
 ## 9. 需求文档管理
 
-- 需求设计、计划、PRD 等统一存放 `./docs/{yyyy}/{需求名称}/`，按年份、按需求描述建目录。
+- 根目录 `PRD.md` 和 `BACKEND_API_CONTRACT_DRAFT.md` 是前后端共享正文。子项目中不得维护同名完整副本；历史副本必须标记为 `superseded` 并链接回根目录唯一正文。
+- 后端专属需求设计、计划等统一存放 `./docs/{yyyy}/{需求名称}/`，按年份、按需求描述建目录。
 - 文件命名：`yyyy-MM-dd-描述-plan.md`、`yyyy-MM-dd-描述-prd.md`、`yyyy-MM-dd-描述-design.md` 等。
 - 接口文档统一生成 OpenAPI 3.0 JSON：`yyyy-MM-dd-描述-openapi.json`，与需求文档放在同一目录；字段说明、取值来源和枚举值写入 schema 的 `description`。如同步 Apifox，凭据不得写入仓库。
+- 当前实现 OpenAPI 必须明确标记 `x-contract-status`、`x-implementation-status`、`x-effective-status` 和 `x-supersedes`；不得只写“正式”或“尚未实现”等容易失真的自由文本。
 - 开发前先确认需求目录是否存在，已存在时沿用；计划文档需在文内维护步骤执行状态。
 - 微信小程序认证需求目录：[微信小程序登录与手机号授权](docs/2026/wechat-mini-program-auth/2026-11-12-wechat-mini-program-auth-plan.md)。
 - 宠物社区需求目录：[需求基线](docs/2026/pets-me-community/2026-11-12-pets-me-community-requirements.md)、[系统设计](docs/2026/pets-me-community/2026-11-12-pets-me-community-design.md)、[接口与 Mock 对照](docs/2026/pets-me-community/2026-11-12-pets-me-community-api-contract.md)、[字段映射](docs/2026/pets-me-community/2026-11-12-pets-me-community-field-mapping.md)、[执行计划](docs/2026/pets-me-community/2026-11-12-pets-me-community-plan.md)。
@@ -155,6 +168,7 @@
 ## 10. 文档自我完善机制
 
 - 查-写-修闭环：开发前查册、交付前回写登记册、发现失真当场修正。
+- 共享文档只更新根目录正文；子项目只更新引用链接和本端实现状态。
 - 任务完成、踩坑、设计决策、故障复盘后登记到 [经验总结](docs/code-registry/lessons.md)。
 - AI 生成代码若重复既有能力，先登记到 `changelog.md`，确认归属后再归位。
 - 本指南及登记册由 `code-asset-registry` skill 维护。

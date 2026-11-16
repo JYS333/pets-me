@@ -1,13 +1,26 @@
 # Pets Me 社区接口与 Mock 对照契约
 
-> 文档日期：2026-11-12  
-> 状态：正式实现契约；OpenAPI 已同步至 [2026-11-12-pets-me-community-openapi.json](2026-11-12-pets-me-community-openapi.json)  
+> 文档类型：backend-implementation-snapshot
+>
+> 契约状态：superseded
+>
+> 实现状态：partial
+>
+> 生效状态：inactive
+>
+> 更新时间：2026-11-16
+>
+> 跨端替代文档：[根目录接口契约草案](../../../../BACKEND_API_CONTRACT_DRAFT.md)
+>
+> 说明：本文保留当前后端实现和差异追溯，不再作为跨端契约；OpenAPI 同步保留在 [2026-11-12-pets-me-community-openapi.json](2026-11-12-pets-me-community-openapi.json)
+>
 > 关联文档：[需求基线](2026-11-12-pets-me-community-requirements.md)、[系统设计](2026-11-12-pets-me-community-design.md)、[字段映射规范](2026-11-12-pets-me-community-field-mapping.md)、[执行计划](2026-11-12-pets-me-community-plan.md)
 
 ## 1. 通用规则
 
 ### 1.1 接口事实源
 
+- 跨端接口目标以根目录 `BACKEND_API_CONTRACT_DRAFT.md` 为准；本文只记录当前后端实现快照。
 - 业务字段默认参考 `frontend/src/mock/modules/`；PRD 明确要求但 Mock 缺失的字段作为项目扩展登记。
 - 响应包装、分页、路径、状态值、枚举、错误码、鉴权、数据归属、审核和隐私均按项目规范执行。
 - 目前项目扩展字段包括多图详情的 `images[]`、选项配图、举报、宠物 `visibility/canEdit`、形象异步 `taskId/renderStatus`。

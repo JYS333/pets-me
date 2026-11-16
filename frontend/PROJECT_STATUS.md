@@ -57,7 +57,8 @@ Review 范围：
 
 Review 范围：
 
-- `docs/BACKEND_API_CONTRACT_DRAFT.md`。
+- 根目录 `BACKEND_API_CONTRACT_DRAFT.md`。
+- 根目录 `BACKEND_API_CONTRACT_DEVELOPMENT.md`。
 - `MASTER.md` 中的契约文档入口。
 - 当前 `src/service/` 与 `src/mock/modules/` 的字段来源。
 
@@ -69,7 +70,8 @@ Review 范围：
 
 结果：
 
-- 新增 `docs/BACKEND_API_CONTRACT_DRAFT.md` v0.1。
+- 新增根目录 `BACKEND_API_CONTRACT_DRAFT.md` v0.1。
+- 新增根目录 `BACKEND_API_CONTRACT_DEVELOPMENT.md` 接口差异与开发方案。
 - 已覆盖 39 个接口条目，并定义共享数据模型、错误码和 15 项优先确认项。
 - 当前契约仍以前端实现为基线，正式联调前需完成前后端评审。
 

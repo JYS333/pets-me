@@ -1,6 +1,6 @@
 .pet-card {
   display: inline-flex;
-  width: 380rpx;
+  width: 332rpx;
   flex: 0 0 auto;
   scroll-snap-align: start;
   flex-direction: column;
@@ -25,8 +25,8 @@
   }
 
   &__image {
-    width: 348rpx;
-    height: 348rpx;
+    width: 300rpx;
+    height: 300rpx;
     margin: 0 auto;
     aspect-ratio: 1;
     overflow: hidden;
@@ -49,9 +49,9 @@
   &__name {
     overflow: hidden;
     color: var(--pm-color-text);
-    font-size: var(--pm-font-size-title);
+    font-size: 28rpx;
     font-weight: 700;
-    line-height: 44rpx;
+    line-height: 36rpx;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -64,8 +64,8 @@
 
 .pet-add-card {
   display: flex;
-  width: 220rpx;
-  min-height: 456rpx;
+  width: 200rpx;
+  min-height: 408rpx;
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;

@@ -1,8 +1,8 @@
 # MASTER.md — Pets Me 前端结构与复用资产
 
-> 版本：1.12
+> 版本：1.13
 >
-> 更新日期：2026-11-15
+> 更新日期：2026-11-16
 
 ## 一、执行协议
 
@@ -21,6 +21,7 @@ frontend/
 ├── DESIGN.md
 ├── PROJECT_STATUS.md
 ├── docs/
+│   ├── BACKEND_API_CONTRACT_DRAFT.md # 前端需求版后端接口契约草案
 │   └── archive/               # 历史状态和旧验收记录，按需读取
 ├── .env
 ├── package.json
@@ -311,6 +312,7 @@ frontend/
 | `src/composables/compose/useComposeVote.js` | 投票草稿、校验和提交 |
 | `src/composables/useAuthGuard.js` | 写操作前等待登录完成 |
 | `src/composables/useContentDeletion.js` | 本人帖子/投票长按确认删除、失败恢复和 Feed 刷新 |
+| `src/pages/community/useCommunityHeader.js` | 社区页头初始化滚动锁和折叠滞回 |
 | `src/composables/useTabPageLoading.js` | Tab 首屏最短展示时长与完成控制 |
 | `src/composables/usePageShare.js` | 页面分享配置注册 |
 
@@ -361,6 +363,12 @@ request({
 | `src/service/profile.js` | 个人公开主页、用户公开资料更新及公开内容 |
 | `src/service/media.js` | 图片上传 |
 | `src/service/message.js` | 消息列表与已读 |
+
+接口契约草案：
+
+- 唯一草案文档：`docs/BACKEND_API_CONTRACT_DRAFT.md`。
+- 当前状态为前端需求版 v0.1，供后端评审，不代表契约已冻结。
+- 接口路径、请求字段、响应模型、错误码和待确认冲突统一维护在该文档，不在本文重复定义。
 
 用户资料更新契约：
 

@@ -27,11 +27,11 @@
                 <pm-avatar
                   :src="profile?.avatarUrl"
                   :name="displayName"
-                  :size="112"
+                  :size="96"
                   :image-label="`${displayName}的头像`"
                 />
                 <view class="mine__avatar-edit" aria-hidden="true">
-                  <pm-icon name="edit" :size="18" />
+                  <pm-icon name="edit" :size="16" />
                 </view>
               </view>
               <view
@@ -60,7 +60,7 @@
                 @tap="openLogin"
               >
                 <text>登录</text>
-                <pm-icon name="arrow-left" :size="24" :rotate="180" />
+                <pm-icon name="arrow-left" :size="20" :rotate="180" />
               </view>
               <view
                 v-else-if="isLoggedIn"
@@ -71,7 +71,7 @@
                 @tap="openPublicProfile"
               >
                 <text>主页</text>
-                <pm-icon name="arrow-left" :size="24" :rotate="180" />
+                <pm-icon name="arrow-left" :size="20" :rotate="180" />
               </view>
             </view>
 
@@ -127,7 +127,7 @@
                 </view>
                 <pm-icon
                   name="arrow-left"
-                  :size="26"
+                  :size="20"
                   :rotate="180"
                   color="var(--pm-color-text-muted)"
                 />

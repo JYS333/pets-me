@@ -5,22 +5,28 @@
   flex-direction: column;
 
   &__intro {
-    max-height: 252rpx;
+    display: grid;
+    grid-template-rows: 1fr;
     overflow: hidden;
     padding: 24rpx var(--pm-page-gutter) 12rpx;
     opacity: 1;
     transition:
-      max-height var(--pm-duration-base) ease,
+      grid-template-rows var(--pm-duration-base) ease,
       padding var(--pm-duration-base) ease,
       opacity var(--pm-duration-fast) ease;
 
     &--compact {
-      max-height: 0;
+      grid-template-rows: 0fr;
       padding-top: 0;
       padding-bottom: 0;
       opacity: 0;
       pointer-events: none;
     }
+  }
+
+  &__intro-inner {
+    min-height: 0;
+    overflow: hidden;
   }
 
   &__description {

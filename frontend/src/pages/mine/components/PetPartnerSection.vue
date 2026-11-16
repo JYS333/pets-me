@@ -36,7 +36,7 @@
       </view>
       <pm-icon
         name="arrow-left"
-        :size="24"
+        :size="20"
         :rotate="180"
         color="var(--pm-color-text-muted)"
       />
@@ -92,7 +92,7 @@
           <view class="pet-card__copy">
             <view class="pet-card__title-row">
               <text class="pet-card__name">{{ pet.name }}</text>
-              <pm-icon name="arrow-left" :size="24" :rotate="180" />
+              <pm-icon name="arrow-left" :size="20" :rotate="180" />
             </view>
             <view
               class="pet-card__meta pm-inline-text pm-inline-text--sm"
@@ -100,7 +100,7 @@
               <text>{{ petAge(pet) }}</text>
               <pm-icon
                 :name="petGenderIcon(pet.gender)"
-                :size="24"
+                :size="20"
                 :color="petGenderColor(pet.gender)"
                 :aria-label="petGenderLabel(pet.gender)"
               />
@@ -184,7 +184,7 @@ function petGenderColor(gender) {
 
 <style lang="scss" scoped>
 .mine-pets {
-  margin-top: var(--pm-space-7);
+  margin-top: var(--pm-space-6);
 
   &__heading {
     display: flex;
@@ -197,29 +197,29 @@ function petGenderColor(gender) {
     color: var(--pm-color-text);
     font-size: var(--pm-font-size-heading);
     font-weight: 700;
-    line-height: 1.3;
+    line-height: var(--pm-line-height-tight);
   }
 
   &__meta {
     color: var(--pm-color-text-muted);
-    font-size: 22rpx;
+    font-size: 20rpx;
   }
 
   &__loading {
-    margin-top: var(--pm-space-4);
+    margin-top: var(--pm-space-3);
   }
 
   &__login,
   &__error {
-    margin-top: var(--pm-space-4);
-    padding: var(--pm-space-4);
+    margin-top: var(--pm-space-3);
+    padding: var(--pm-space-3);
     border-radius: var(--pm-radius-md);
   }
 
   &__login {
     display: flex;
     align-items: center;
-    gap: var(--pm-space-3);
+    gap: var(--pm-space-2);
     background: var(--pm-color-secondary-soft);
 
     &--pressed {
@@ -229,8 +229,8 @@ function petGenderColor(gender) {
 
   &__brand {
     display: flex;
-    width: 128rpx;
-    height: 72rpx;
+    width: 112rpx;
+    height: 64rpx;
     align-items: center;
     justify-content: center;
     flex: 0 0 auto;
@@ -246,13 +246,14 @@ function petGenderColor(gender) {
 
   &__login-title {
     color: var(--pm-color-text);
-    font-size: 26rpx;
+    font-size: 24rpx;
     font-weight: 650;
+    line-height: 1.35;
   }
 
   &__login-description {
     color: var(--pm-color-secondary-strong);
-    font-size: var(--pm-font-size-caption);
+    font-size: 22rpx;
     line-height: 1.5;
   }
 
@@ -276,7 +277,7 @@ function petGenderColor(gender) {
 
   &__scroll {
     width: 100%;
-    margin-top: var(--pm-space-4);
+    margin-top: var(--pm-space-3);
     scroll-snap-type: x mandatory;
     white-space: nowrap;
   }
@@ -284,7 +285,7 @@ function petGenderColor(gender) {
   &__track {
     display: inline-flex;
     align-items: stretch;
-    gap: var(--pm-space-3);
+    gap: var(--pm-space-2);
     padding-right: var(--pm-page-gutter);
     scroll-snap-type: x mandatory;
   }

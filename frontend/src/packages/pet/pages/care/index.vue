@@ -114,6 +114,14 @@
                   :tone="record.type === 'deworm' ? 'sage' : 'primary'"
                   size="small"
                 />
+                <view
+                  class="health-record__delete"
+                  aria-role="button"
+                  :aria-label="`删除记录：${record.title}`"
+                  @tap="openDelete(record)"
+                >
+                  <pm-icon name="delete" :size="26" />
+                </view>
               </view>
               <text class="health-record__title">{{ record.title }}</text>
               <text class="health-record__product">
@@ -136,6 +144,17 @@
         :actions="typeActions"
         @select="selectType"
       />
+
+      <pm-modal
+        v-model="isDeleteModalVisible"
+        title="删除这条照顾记录？"
+        :content="deleteModalContent"
+        confirm-text="确认删除"
+        cancel-text="保留"
+        danger
+        :loading="isDeleting"
+        @confirm="confirmDelete"
+      />
     </view>
   </app-shell>
 </template>
@@ -146,7 +165,12 @@ import { onLoad } from '@dcloudio/uni-app'
 import AppShell from '@/components/business/app-shell/index.vue'
 import { useNavbar } from '@/composables/useNavbar'
 import { APP_EVENTS } from '@/constants'
-import { addCareRecord, fetchCareRecords, fetchPetDetail } from '@/service/pet'
+import {
+  addCareRecord,
+  deleteCareRecord,
+  fetchCareRecords,
+  fetchPetDetail,
+} from '@/service/pet'
 
 const { totalHeight } = useNavbar()
 const petId = ref('')
@@ -154,8 +178,12 @@ const pet = ref(null)
 const records = ref([])
 const isLoading = ref(true)
 const isSaving = ref(false)
+const isDeleting = ref(false)
 const isFormVisible = ref(false)
 const isTypeVisible = ref(false)
+const isDeleteModalVisible = ref(false)
+const deleteTarget = ref(null)
+const deleteError = ref('')
 const errorMessage = ref('')
 const titleError = ref('')
 const saveError = ref('')
@@ -170,13 +198,12 @@ const form = reactive({
   happenedAt: '',
 })
 
-const contentHeight = computed(
-  () => `calc(100vh - ${totalHeight}rpx)`,
-)
-
-const typeLabel = computed(
-  () => typeActions.find(item => item.value === form.type)?.label || '疫苗',
-)
+const contentHeight = computed(() => `calc(100vh - ${totalHeight}rpx)`)
+const typeLabel = computed(() => (
+  typeActions.find(item => item.value === form.type)?.label || '疫苗'
+))
+const deleteModalContent = computed(() => deleteError.value
+  || '删除后，这条照顾记录和对应的时间线记录都会移除。')
 
 function toggleForm() {
   isFormVisible.value = !isFormVisible.value
@@ -231,6 +258,33 @@ async function saveRecord() {
     saveError.value = '保存没有成功，填写内容仍然保留。请再试一次。'
   } finally {
     isSaving.value = false
+  }
+}
+
+function openDelete(record) {
+  deleteTarget.value = record
+  deleteError.value = ''
+  isDeleteModalVisible.value = true
+}
+
+async function confirmDelete() {
+  if (isDeleting.value || !deleteTarget.value) return
+  isDeleting.value = true
+  deleteError.value = ''
+  try {
+    await deleteCareRecord(petId.value, deleteTarget.value.id)
+    records.value = records.value.filter(
+      item => item.id !== deleteTarget.value.id,
+    )
+    isDeleteModalVisible.value = false
+    deleteTarget.value = null
+    uni.$emit(APP_EVENTS.PET_CHANGED)
+    uni.$showToast('照顾记录已删除')
+  } catch (error) {
+    deleteError.value =
+      error?.message || '删除没有成功，请稍后再试。'
+  } finally {
+    isDeleting.value = false
   }
 }
 

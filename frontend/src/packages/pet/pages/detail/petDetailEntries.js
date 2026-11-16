@@ -12,11 +12,5 @@ export function createPetDetailEntries(petId) {
       description: '按时间回看已记录的日常',
       path: `/packages/pet/pages/timeline/index?petId=${petId}`,
     },
-    {
-      label: '大事年表',
-      icon: 'calendar',
-      description: '留下值得记住的重要时刻',
-      path: `/packages/pet/pages/milestones/index?petId=${petId}`,
-    },
   ]
 }

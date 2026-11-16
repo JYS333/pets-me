@@ -52,7 +52,10 @@
       />
     </view>
 
-    <view v-else-if="errorMessage" class="mine-pets__error">
+    <view
+      v-else-if="errorMessage && !hasLoaded"
+      class="mine-pets__error"
+    >
       <view class="mine-pets__error-copy">
         <pm-icon name="alert-circle" :size="30" />
         <text>{{ errorMessage }}</text>

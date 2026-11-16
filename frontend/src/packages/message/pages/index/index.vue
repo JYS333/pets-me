@@ -35,14 +35,20 @@
             </pm-empty>
           </view>
 
-          <view v-else-if="isLoading" class="message-page__loading pm-container">
+          <view
+            v-else-if="!hasLoaded && isLoading"
+            class="message-page__loading pm-container"
+          >
             <pm-skeleton width="100%" height="112" :radius="20" />
             <pm-skeleton width="100%" height="112" :radius="20" />
           </view>
 
-          <view v-else-if="errorMessage" class="message-page__state pm-container">
+          <view
+            v-else-if="!hasLoaded && errorMessage"
+            class="message-page__state pm-container"
+          >
             <pm-empty title="消息加载失败" :description="errorMessage">
-              <pm-button @click="loadMessages">重新加载</pm-button>
+              <pm-button @click="loadMessages()">重新加载</pm-button>
             </pm-empty>
           </view>
 
@@ -52,13 +58,13 @@
           </view>
 
           <pm-empty
-            v-if="hasAccess && !isLoading && !errorMessage && !filteredMessages.length"
+            v-if="hasAccess && hasLoaded && !filteredMessages.length"
             title="这里暂时很安静"
             description="新的互动和系统通知会出现在这里。"
           />
 
           <view
-            v-else-if="hasAccess && !isLoading && !errorMessage"
+            v-else-if="hasAccess && hasLoaded"
             class="message-list pm-container"
           >
             <view
@@ -112,6 +118,7 @@ const {
   activeType,
   hasAccess,
   isLoading,
+  hasLoaded,
   isMarkingRead,
   errorMessage,
   actionError,

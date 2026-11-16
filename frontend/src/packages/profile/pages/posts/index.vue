@@ -32,26 +32,32 @@
             </pm-empty>
           </view>
 
-          <view v-else-if="isLoading" class="profile-posts__loading">
+          <view
+            v-else-if="!hasLoaded && isLoading"
+            class="profile-posts__loading"
+          >
             <pm-skeleton width="100%" height="216" :radius="24" />
             <pm-skeleton width="100%" height="216" :radius="24" />
           </view>
 
-          <view v-else-if="errorMessage" class="profile-posts__state">
+          <view
+            v-else-if="!hasLoaded && errorMessage"
+            class="profile-posts__state"
+          >
             <pm-empty title="帖子加载失败" :description="errorMessage">
-              <pm-button @click="loadPosts">重新加载</pm-button>
+              <pm-button @click="loadPosts()">重新加载</pm-button>
             </pm-empty>
           </view>
 
           <pm-empty
-            v-else-if="!posts.length"
+            v-else-if="hasLoaded && !posts.length"
             title="还没有留下日常"
             description="它的每个小瞬间，都值得拥有一张照片。"
           >
             <pm-button @click="createPost">发布第一条动态</pm-button>
           </pm-empty>
 
-          <view v-else class="profile-posts__grid">
+          <view v-else-if="hasLoaded" class="profile-posts__grid">
             <profile-post-grid
               :items="posts"
               @open="openPost"
@@ -124,15 +130,19 @@ async function requestAccess() {
   await loadPosts()
 }
 
-async function loadPosts() {
+async function loadPosts(options = {}) {
   if (!hasAccess.value) return
-  isLoading.value = true
+  const { silent = false } = options
+  const shouldShowLoading = !silent || !hasLoaded.value
+  if (shouldShowLoading) isLoading.value = true
   errorMessage.value = ''
   try {
     posts.value = await fetchMyPosts()
     hasLoaded.value = true
   } catch {
-    errorMessage.value = '帖子暂时没有加载出来。'
+    if (!hasLoaded.value) {
+      errorMessage.value = '帖子暂时没有加载出来。'
+    }
   } finally {
     isLoading.value = false
   }
@@ -165,7 +175,7 @@ watch(
 )
 
 onShow(() => {
-  if (isLoggedIn.value && hasLoaded.value) loadPosts()
+  if (isLoggedIn.value && hasLoaded.value) loadPosts({ silent: true })
 })
 </script>
 

@@ -32,8 +32,12 @@ defineProps({
 
 <style lang="scss" scoped>
 .pm-page-loading {
+  /* 底部留给始终可见且可切换页面的自定义 TabBar。 */
   position: fixed;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: calc(var(--pm-tabbar-height) + env(safe-area-inset-bottom));
+  left: 0;
   z-index: var(--pm-z-loading);
   display: flex;
   align-items: center;

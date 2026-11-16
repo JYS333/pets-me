@@ -115,8 +115,19 @@
   &__head {
     display: flex;
     align-items: center;
-    justify-content: flex-start;
+    justify-content: space-between;
     gap: var(--pm-space-2);
+  }
+
+  &__delete {
+    display: flex;
+    width: 88rpx;
+    height: 88rpx;
+    align-items: center;
+    justify-content: center;
+    color: var(--pm-color-danger);
+    background: var(--pm-color-danger-soft);
+    border-radius: 50%;
   }
 
   &__title {

@@ -57,7 +57,7 @@
           </view>
 
           <view class="mbti-test__notice">
-            <pm-icon name="eye" :size="28" />
+            <pm-icon name="visible" :size="28" />
             <text>
               请按它平时的真实表现作答。退出后本次进度不会保留，但可以随时重新测试。
             </text>

@@ -30,6 +30,7 @@ helpers.setMockScenario(helpers.MOCK_SCENARIOS.DEFAULT)
 const communityMock = await import('../src/mock/modules/community.js')
 const voteMock = await import('../src/mock/modules/vote.js')
 const petMock = await import('../src/mock/modules/pet.js')
+const petTimelineMock = await import('../src/mock/modules/petTimeline.js')
 const petRankingMock = await import('../src/mock/modules/petRanking.js')
 const profileMock = await import('../src/mock/modules/profile.js')
 const categoryMock = await import('../src/mock/modules/petCategories.js')
@@ -166,6 +167,67 @@ const addedCareRecord = await petMock.mockAddCareRecord('pet-1', {
   nextDueAt: '2027-11-16',
 })
 assert.equal('nextDueAt' in addedCareRecord, false)
+
+const initialTimeline = await petTimelineMock.mockFetchTimeline('pet-1')
+assert.equal(initialTimeline.visibility, 'private')
+assert.ok(initialTimeline.events.length > 0)
+assert.ok(
+  initialTimeline.events.some(
+    event => event.sourceId === addedCareRecord.id && event.origin === 'care',
+  ),
+)
+
+const createdTimelineEvent = await petTimelineMock.mockCreateTimelineEvent('pet-1', {
+  title: '时间线自动检查',
+  body: '检查新增、编辑与删除。',
+  occurredAt: '2026-11-16T10:30:00+08:00',
+  photos: [],
+})
+const updatedTimelineEvent = await petTimelineMock.mockUpdateTimelineEvent(
+  'pet-1',
+  createdTimelineEvent.id,
+  {
+    ...createdTimelineEvent,
+    title: '时间线自动检查已更新',
+  },
+)
+assert.equal(updatedTimelineEvent.title, '时间线自动检查已更新')
+
+const publicTimeline = await petTimelineMock.mockUpdateTimelineVisibility(
+  'pet-1',
+  'public',
+)
+assert.equal(publicTimeline.visibility, 'public')
+await petTimelineMock.mockUpdateTimelineVisibility('pet-1', 'private')
+storage.delete('pets-me:token')
+const privateTimelineForGuest = await petTimelineMock.mockFetchTimeline('pet-1')
+assert.equal(privateTimelineForGuest.events.length, 0)
+storage.set('pets-me:token', { value: 'mock-token' })
+
+await petTimelineMock.mockDeleteTimelineEvent('pet-1', createdTimelineEvent.id)
+const timelineAfterDelete = await petTimelineMock.mockFetchTimeline('pet-1')
+assert.equal(
+  timelineAfterDelete.events.some(
+    event => event.id === createdTimelineEvent.id,
+  ),
+  false,
+)
+
+const careTimelineEvent = initialTimeline.events.find(
+  event => event.sourceId === addedCareRecord.id,
+)
+await assert.rejects(
+  () => petTimelineMock.mockDeleteTimelineEvent('pet-1', careTimelineEvent.id),
+  /对应记录页/,
+)
+await petMock.mockDeleteCareRecord('pet-1', addedCareRecord.id)
+const timelineAfterCareDelete = await petTimelineMock.mockFetchTimeline('pet-1')
+assert.equal(
+  timelineAfterCareDelete.events.some(
+    event => event.sourceId === addedCareRecord.id,
+  ),
+  false,
+)
 
 const popularityBefore = await petRankingMock.mockFetchPetPopularity('pet-2')
 const likedPet = await petRankingMock.mockTogglePetLike('pet-2', true)

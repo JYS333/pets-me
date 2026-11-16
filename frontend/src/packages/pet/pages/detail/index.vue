@@ -6,8 +6,8 @@
           <pm-button
             icon-only
             variant="bare"
-            aria-label="分享个宠空间"
-            open-type="share"
+            aria-label="制作分享名片"
+            @click="openShareCard"
           >
             <pm-icon name="share" :size="32" />
           </pm-button>
@@ -20,14 +20,14 @@
         :show-scrollbar="false"
         :style="{ height: contentHeight }"
       >
-        <view v-if="isLoading" class="pet-detail__state pm-container">
+        <view v-if="!pet && isLoading" class="pet-detail__state pm-container">
           <pm-skeleton width="100%" height="280" :radius="32" />
           <pm-skeleton width="60%" height="50" :radius="14" />
           <pm-skeleton width="100%" height="420" :radius="28" />
         </view>
 
         <view
-          v-else-if="errorMessage"
+          v-else-if="!pet && errorMessage"
           class="pet-detail__state pm-container"
         >
           <pm-empty title="个宠空间加载失败" :description="errorMessage">
@@ -217,19 +217,10 @@
                 color="var(--pm-color-text-muted)"
               />
             </view>
-
-            <pm-button
-              class="pet-detail__share-card-button"
-              variant="secondary"
-              block
-              @click="openShareCard"
-            >
-              制作分享名片
-            </pm-button>
           </view>
         </view>
         <pet-detail-footer
-          v-if="pet && !isLoading && !errorMessage"
+          v-if="pet"
           :is-owner="isOwner"
           :is-liked="isLiked"
           :is-like-submitting="isLikeSubmitting"

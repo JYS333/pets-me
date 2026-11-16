@@ -48,9 +48,11 @@ export function useMessagesPage() {
     await loadMessages()
   }
 
-  async function loadMessages() {
+  async function loadMessages(options = {}) {
     if (!hasAccess.value) return
-    isLoading.value = true
+    const { silent = false } = options
+    const shouldShowLoading = !silent || !hasLoaded.value
+    if (shouldShowLoading) isLoading.value = true
     errorMessage.value = ''
     try {
       messages.value = (await fetchMessages()).filter(
@@ -58,7 +60,9 @@ export function useMessagesPage() {
       )
       hasLoaded.value = true
     } catch {
-      errorMessage.value = '消息暂时没有加载出来。'
+      if (!hasLoaded.value) {
+        errorMessage.value = '消息暂时没有加载出来。'
+      }
     } finally {
       isLoading.value = false
     }
@@ -114,7 +118,9 @@ export function useMessagesPage() {
   )
 
   onShow(() => {
-    if (isLoggedIn.value && hasLoaded.value) loadMessages()
+    if (isLoggedIn.value && hasLoaded.value) {
+      loadMessages({ silent: true })
+    }
   })
 
   return {
@@ -122,6 +128,7 @@ export function useMessagesPage() {
     activeType,
     hasAccess,
     isLoading,
+    hasLoaded,
     isMarkingRead,
     errorMessage,
     actionError,

@@ -1,6 +1,6 @@
 # MASTER.md — Pets Me 前端结构与复用资产
 
-> 版本：1.13
+> 版本：1.15
 >
 > 更新日期：2026-11-16
 
@@ -95,8 +95,7 @@ frontend/
 | 宠物 | `/packages/pet/pages/wall/index` | 17 套照片墙模板编辑、单图切割和保存 |
 | 宠物 | `/packages/pet/pages/edit/index` | 添加或编辑宠物档案 |
 | 宠物 | `/packages/pet/pages/care/index` | 疫苗与驱虫记录 |
-| 宠物 | `/packages/pet/pages/timeline/index` | 时间轴 |
-| 宠物 | `/packages/pet/pages/milestones/index` | 大事年表 |
+| 宠物 | `/packages/pet/pages/timeline/index` | 时间线读写和可见性切换 |
 | 宠物 | `/packages/pet/pages/card/index` | Canvas 分享名片 |
 | 宠物 | `/packages/pet/pages/mbti/index` | 猫狗专属 MBTI 答题、平局决胜与结果上传 |
 | 宠物 | `/packages/pet/pages/mbti-result/index` | 性格画像、四维百分比与历史结果 |
@@ -177,7 +176,7 @@ frontend/
 | 图标 | `src/components/common/pm-icon/index.vue` | 单色 SVG 图标渲染、统一染色和方向复用 | 传 `name`、`size`、`color`、`rotate`；图标文件放 `src/static/icons/<name>.svg` |
 | Footer | `src/components/common/pm-footer/index.vue` | 页面透明悬浮操作区、悬浮发布胶囊与等高占位 | 默认插槽放操作；创作场景传 `variant="floating"`；页面不得覆写尺寸、定位、背景或安全区 |
 | Loading | `src/components/common/pm-loading/index.vue` | 页面级或内联加载指示 | 传 `visible`、`text`、`fullscreen`、`size` |
-| Tab 首屏 Loading | `src/components/common/pm-page-loading/index.vue` | Tab 页面首次进入的全屏品牌加载 | 传 `visible`；仅 Tab 页面使用，调用方在结束前不得挂载页面正文 |
+| Tab 首屏 Loading | `src/components/common/pm-page-loading/index.vue` | Tab 页面首次进入的正文区品牌加载 | 传 `visible`；仅 Tab 页面使用，不覆盖 TabBar，调用方在结束前不得挂载页面正文 |
 | 页面内 Loading | `src/components/common/pm-inline-loading/index.vue` | 瀑布流、宠物列表等内容区的局部等待占位 | 传 `visible`、`text`、`minHeight`；不得作为全屏遮罩 |
 | 加载更多 | `src/components/common/pm-load-more/index.vue` | 信息流分页的加载、失败和到底状态 | 传 `status`，监听 `retry` |
 | Modal | `src/components/common/pm-modal/index.vue` | 确认类双按钮弹窗和异步提交 | `v-model` 控制，传 `danger`、`loading`、`showFooter`，监听 `confirm`、`cancel`；内容区与 Footer 分区布局 |
@@ -356,7 +355,7 @@ request({
 | `src/service/auth.js` | 登录、会话校验和当前用户 |
 | `src/service/community.js` | Feed（帖子/投票内容类型）、帖子、点赞、删除、隐藏投票和发布 |
 | `src/service/vote.js` | 投票详情、提交、理由、我的投票和删除 |
-| `src/service/pet.js` | 宠物、独立点赞、获赞统计、已结算排行、照片墙、健康记录和时间轴 |
+| `src/service/pet.js` | 宠物、独立点赞、获赞统计、已结算排行、照片墙、健康记录和时间线读写 |
 | `src/service/petCategory.js` | 动态宠物分类树、二级分类解析和猫狗测试能力判断 |
 | `src/service/petMbti.js` | MBTI 题库、结果上传和历史结果 |
 | `src/service/profile.js` | 个人公开主页、用户公开资料更新及公开内容 |
@@ -393,6 +392,14 @@ request({
 - 仅宠物主人可删除；成功返回 `{ id }`。
 - 删除成功后页面发送 `APP_EVENTS.PET_CHANGED` 并返回上一页。
 - `pet.delete` 当前使用 Mock；失败时保留当前个宠主页内容。
+
+宠物时间线契约：
+
+- `GET /pets/:petId/timeline` 返回 `{ petId, visibility, events }`；`visibility` 为 `private/public`，私密且非主人时 `events` 为空。
+- 手动记录支持 `createTimelineEvent`、`updateTimelineEvent` 和 `deleteTimelineEvent`；自动照顾记录只能编辑，删除入口进入 `/packages/pet/pages/care/index?petId=:petId`。
+- `updateTimelineVisibility(petId, visibility)` 仅允许主人调用；`deleteCareRecord` 删除来源事项时同步移除对应时间线投影。
+- 事件包含 `title`、`body`、`photos`、`occurredAt`、`createdAt`、`updatedAt`、`origin`、`careType` 和 `sourceId`；同一发生时间再按创建时间和 ID 稳定排序。
+- 正式新增、修改、删除和可见性接口尚未冻结；`pet.timeline-*` 与 `pet.care-delete` 当前使用 Mock。
 
 宠物分类前端契约：
 
@@ -488,6 +495,7 @@ Review 环境：
 | `src/mock/images/` | 个宠空间和社区 Mock 照片；通过 `imageAssets.js` 引用 |
 | `src/mock/modules/communityGalleries.js` | 按宠物物种组织的动态详情 Mock Gallery |
 | `src/mock/modules/petCategories.js` | 动态一、二级宠物分类 Mock，含别名和停用分类 |
+| `src/mock/modules/petTimeline.js` | 时间线读取、写入、删除、可见性和来源记录投影 Mock |
 | `src/mock/modules/mbtiQuestions.js` | 猫狗 MBTI 基础题与决胜题 Mock |
 | `src/mock/modules/mbti.js` | MBTI 结果上传、最新画像和历史记录 Mock |
 

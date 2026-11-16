@@ -1,0 +1,218 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.pets.mapper.CommunityQueryMapper">
+
+    <sql id="baseColumns">
+        p.id AS post_id,
+        p.user_id AS author_id,
+        p.card_type,
+        p.content,
+        p.cover_url,
+        p.image_width,
+        p.image_height,
+        p.species,
+        p.pet_id,
+        p.review_status,
+        p.like_count,
+        p.published_at,
+        p.created_at,
+        up.nickname,
+        up.avatar_url,
+        v.id AS vote_id,
+        v.question,
+        v.status AS vote_status,
+        v.deadline_at,
+        v.total_votes,
+        CASE WHEN vb.id IS NULL THEN 0 ELSE 1 END AS has_voted,
+        vb.option_id AS selected_option_id,
+        COALESCE(rc.reason_count, 0) AS reason_count,
+        CASE WHEN EXISTS (
+            SELECT 1
+            FROM post_likes pl
+            WHERE pl.post_id = p.id AND pl.user_id = #{viewerId}
+        ) THEN 1 ELSE 0 END AS liked
+    </sql>
+
+    <sql id="baseJoins">
+        JOIN pm_user_profile up ON up.user_id = p.user_id
+        LEFT JOIN votes v ON v.post_id = p.id
+        LEFT JOIN vote_ballots vb ON vb.vote_id = v.id AND vb.user_id = #{viewerId}
+        LEFT JOIN (
+            SELECT vote_id, COUNT(*) AS reason_count
+            FROM vote_ballots
+            GROUP BY vote_id
+        ) rc ON rc.vote_id = v.id
+    </sql>
+
+    <select id="selectFeed" resultType="com.ruoyi.pets.domain.query.FeedRow">
+        SELECT *
+        FROM (
+            SELECT
+                <include refid="baseColumns"/>,
+                <choose>
+                    <when test="sort == 'hot'">
+                        p.like_count + COALESCE(v.total_votes, 0)
+                    </when>
+                    <when test="sort == 'new'">
+                        UNIX_TIMESTAMP(p.published_at)
+                    </when>
+                    <otherwise>
+                        (
+                            0.70 / POW(
+                                1 + TIMESTAMPDIFF(MINUTE, p.published_at, CURRENT_TIMESTAMP(3)) / 1440.0,
+                                1.4
+                            )
+                            + 0.15 * LOG(1 + p.like_count)
+                            + 0.10 * LOG(1 + COALESCE(v.total_votes, 0))
+                            + CASE
+                                WHEN #{viewerId} IS NOT NULL AND EXISTS (
+                                    SELECT 1
+                                    FROM pets viewer_pet
+                                    WHERE viewer_pet.user_id = #{viewerId}
+                                      AND viewer_pet.status = 'normal'
+                                      AND viewer_pet.species = p.species
+                                ) THEN 0.20
+                                ELSE 0
+                              END
+                        )
+                    </otherwise>
+                </choose> AS feed_score
+            FROM posts p
+            <include refid="baseJoins"/>
+            WHERE p.review_status = 'online'
+              AND (v.id IS NULL OR (v.status = 'open' AND v.deadline_at > CURRENT_TIMESTAMP(3)))
+              <if test="category != null and category != '' and category != 'all'">
+                  AND p.species = #{category}
+              </if>
+              <if test="search != null and search != ''">
+                  AND (
+                      p.content LIKE CONCAT('%', #{search}, '%')
+                      OR v.question LIKE CONCAT('%', #{search}, '%')
+                  )
+              </if>
+              <if test="viewerId != null">
+                  AND NOT EXISTS (
+                      SELECT 1 FROM feed_dismissals fd
+                      WHERE fd.user_id = #{viewerId} AND fd.post_id = p.id
+                  )
+                  AND NOT EXISTS (
+                      SELECT 1 FROM vote_ballots viewer_ballot
+                      WHERE viewer_ballot.user_id = #{viewerId}
+                        AND viewer_ballot.vote_id = v.id
+                  )
+              </if>
+        ) feed
+        <where>
+            <if test="cursorScore != null and cursorId != null">
+                AND (
+                    feed_score &lt; #{cursorScore}
+                    OR (feed_score = #{cursorScore} AND post_id &lt; #{cursorId})
+                )
+            </if>
+        </where>
+        ORDER BY feed_score DESC, post_id DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="selectPostRow" resultType="com.ruoyi.pets.domain.query.FeedRow">
+        SELECT
+            <include refid="baseColumns"/>,
+            UNIX_TIMESTAMP(p.created_at) AS feed_score
+        FROM posts p
+        <include refid="baseJoins"/>
+        WHERE p.id = #{postId}
+    </select>
+
+    <select id="selectMyPosts" resultType="com.ruoyi.pets.domain.query.FeedRow">
+        SELECT *
+        FROM (
+            SELECT
+                <include refid="baseColumns"/>,
+                UNIX_TIMESTAMP(p.created_at) AS feed_score
+            FROM posts p
+            <include refid="baseJoins"/>
+            WHERE p.user_id = #{userId}
+        ) mine
+        <where>
+            <if test="cursorScore != null and cursorId != null">
+                AND (
+                    feed_score &lt; #{cursorScore}
+                    OR (feed_score = #{cursorScore} AND post_id &lt; #{cursorId})
+                )
+            </if>
+        </where>
+        ORDER BY feed_score DESC, post_id DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="selectMyVotes" resultType="com.ruoyi.pets.domain.query.FeedRow">
+        SELECT *
+        FROM (
+            SELECT
+                <include refid="baseColumns"/>,
+                UNIX_TIMESTAMP(p.created_at) AS feed_score
+            FROM posts p
+            <include refid="baseJoins"/>
+            WHERE p.card_type = 'vote'
+              AND (
+                  p.user_id = #{userId}
+                  OR EXISTS (
+                      SELECT 1
+                      FROM vote_ballots participated
+                      WHERE participated.vote_id = v.id AND participated.user_id = #{userId}
+                  )
+              )
+        ) mine
+        <where>
+            <if test="cursorScore != null and cursorId != null">
+                AND (
+                    feed_score &lt; #{cursorScore}
+                    OR (feed_score = #{cursorScore} AND post_id &lt; #{cursorId})
+                )
+            </if>
+        </where>
+        ORDER BY feed_score DESC, post_id DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="selectReasons" resultType="com.ruoyi.pets.domain.query.ReasonRow">
+        SELECT
+            vb.id AS ballot_id,
+            vb.vote_id,
+            vb.option_id,
+            vo.text AS option_text,
+            vb.reason,
+            vb.user_id,
+            up.nickname,
+            up.avatar_url,
+            vb.created_at,
+            UNIX_TIMESTAMP(vb.created_at) AS cursor_score
+        FROM vote_ballots vb
+        JOIN vote_options vo ON vo.id = vb.option_id
+        JOIN pm_user_profile up ON up.user_id = vb.user_id
+        WHERE vb.vote_id = #{voteId}
+        <if test="cursorScore != null and cursorId != null">
+            AND (
+                UNIX_TIMESTAMP(vb.created_at) &lt; #{cursorScore}
+                OR (
+                    UNIX_TIMESTAMP(vb.created_at) = #{cursorScore}
+                    AND vb.id &lt; #{cursorId}
+                )
+            )
+        </if>
+        ORDER BY vb.created_at DESC, vb.id DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="selectVoteOptions" resultType="com.ruoyi.pets.domain.entity.VoteOption">
+        SELECT id, vote_id, text, image_file_id, image_url, vote_count, sort_order
+        FROM vote_options
+        WHERE vote_id IN
+        <foreach collection="voteIds" item="voteId" open="(" separator="," close=")">
+            #{voteId}
+        </foreach>
+        ORDER BY vote_id, sort_order
+    </select>
+</mapper>

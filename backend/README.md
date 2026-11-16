@@ -1,9 +1,50 @@
 # Pets Me 小程序后端
 
-该目录用于实现宠物社区小程序服务端。
+RuoYi 3.8.9 / Spring Boot 3.4.7 后端工程，使用 JDK 21 构建。
 
-- 当前状态：等待后端团队初始化
-- 维护范围：仅限本目录
-- 协作要求：前端通过明确的 API 契约接入，不在前端项目中实现服务端逻辑
+## 服务
 
-项目根目录的 `README.md` 说明了前后端目录的协作边界。
+| 服务 | 模块 | 默认端口 | 说明 |
+|---|---|---|---|
+| 管理端 | `ruoyi-admin` | 8080 | RuoYi 系统管理、权限、监控、定时任务和代码生成 |
+| 小程序 API | `ruoyi-front` | 8081 | 微信认证与宠物社区 API |
+| 社区领域 | `ruoyi-pets` | 无 | 用户、宠物、Feed、投票、消息、审核和形象领域 |
+| 微信适配库 | `ruoyi-api` | 无 | Forest 外部接口与模型，不是独立服务 |
+
+## 构建
+
+```powershell
+$env:JAVA_HOME='D:\Software\Java\jdk-21.0.9'
+$env:Path="$env:JAVA_HOME\bin;$env:Path"
+mvn -pl ruoyi-front -am test
+```
+
+小程序服务配置、环境变量和启动方式见 [ruoyi-front/README.md](ruoyi-front/README.md)。认证设计见 [微信小程序登录与手机号授权](docs/2026/wechat-mini-program-auth/2026-11-12-wechat-mini-program-auth-design.md)。
+
+## 文档
+
+- 微信登录与手机号授权：[认证设计](docs/2026/wechat-mini-program-auth/2026-11-12-wechat-mini-program-auth-design.md)
+- 宠物社区需求基线：[需求文档](docs/2026/pets-me-community/2026-11-12-pets-me-community-requirements.md)
+- 宠物社区系统设计：[系统设计](docs/2026/pets-me-community/2026-11-12-pets-me-community-design.md)
+- 前端 Mock 到后端接口：[接口契约](docs/2026/pets-me-community/2026-11-12-pets-me-community-api-contract.md)
+- Mock 与数据库字段映射：[字段映射规范](docs/2026/pets-me-community/2026-11-12-pets-me-community-field-mapping.md)
+- 分阶段开发与代码生成：[执行计划](docs/2026/pets-me-community/2026-11-12-pets-me-community-plan.md)
+- 宠物社区正式 API：[OpenAPI](docs/2026/pets-me-community/2026-11-12-pets-me-community-openapi.json)
+
+## 数据初始化
+
+新库依次执行：
+
+```powershell
+# ry_20240629.sql 会重建 RuoYi 系统表，只允许在全新开发库执行。
+mysql -u root -p pets_me < sql/ry_20240629.sql
+mysql -u root -p pets_me < sql/pets-me-front-auth.sql
+mysql -u root -p pets_me < sql/pets-me-community.sql
+mysql -u root -p pets_me < sql/pets-me-community-dicts.sql
+mysql -u root -p pets_me < sql/pets-me-community-menus.sql
+mysql -u root -p pets_me < sql/pets-me-community-jobs.sql
+```
+
+已有 RuoYi 库只执行后五个增量脚本。管理端与小程序默认共享 `pets_me`。
+
+一期仍需接入微信内容安全、订阅消息模板和正式形象资产；当前本地形象合成使用版本化 manifest 与程序化 PNG 图层。

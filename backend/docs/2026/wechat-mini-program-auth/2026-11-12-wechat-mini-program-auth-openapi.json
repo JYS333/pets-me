@@ -1,0 +1,391 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Pets Me 微信小程序认证接口",
+    "version": "1.0.0",
+    "description": "仅包含微信小程序 code 登录、token 鉴权和手机号授权。当前为接口规划，尚未实现。除登录接口外，所有接口均要求小程序 Bearer token。管理端 token 与小程序 token 不可互换。"
+  },
+  "servers": [
+    {
+      "url": "https://api.example.com",
+      "description": "部署域名占位，实施时替换为真实 HTTPS 域名"
+    }
+  ],
+  "tags": [
+    {
+      "name": "小程序认证",
+      "description": "微信小程序登录、token 与手机号授权"
+    }
+  ],
+  "security": [
+    {
+      "miniProgramBearerAuth": []
+    }
+  ],
+  "paths": {
+    "/api/v1/auth/wechat/login": {
+      "post": {
+        "tags": [
+          "小程序认证"
+        ],
+        "summary": "微信小程序 code 登录",
+        "description": "使用 wx.login 获取的一次性 code 换取微信 openid 和可选 unionid。服务端按 app_id + openid 查找或创建最小用户记录，并签发独立小程序 token。不得采集昵称、头像、性别或地区。",
+        "operationId": "wechatLogin",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WechatLoginRequest"
+              },
+              "example": {
+                "code": "0a3Kx8Ga1XyZ..."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "登录成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginApiResponse"
+                },
+                "example": {
+                  "code": 0,
+                  "msg": "success",
+                  "data": {
+                    "token": "b7Tf4Yw9k2...",
+                    "tokenType": "Bearer",
+                    "expiresIn": 604800,
+                    "phoneBound": false
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "code 缺失、格式错误、已过期或已被使用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorApiResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "登录请求触发限流",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorApiResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "微信登录服务暂不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorApiResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-error-codes": {
+          "0": "成功",
+          "1001": "请求参数错误",
+          "1004": "请求过于频繁",
+          "1101": "微信登录 code 无效或已过期",
+          "1102": "微信登录服务暂不可用",
+          "5000": "服务内部错误"
+        }
+      }
+    },
+    "/api/v1/auth/wechat/phone": {
+      "post": {
+        "tags": [
+          "小程序认证"
+        ],
+        "summary": "微信小程序手机号授权",
+        "description": "使用小程序 button open-type=getPhoneNumber 返回的一次性 code 获取手机号，并绑定到当前 token 对应的用户。只返回脱敏手机号。管理端 token 不得用于此接口。",
+        "operationId": "wechatPhoneAuthorization",
+        "security": [
+          {
+            "miniProgramBearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WechatPhoneRequest"
+              },
+              "example": {
+                "code": "e31f2..."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "手机号授权成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhoneApiResponse"
+                },
+                "example": {
+                  "code": 0,
+                  "msg": "success",
+                  "data": {
+                    "phoneBound": true,
+                    "phoneMasked": "138****5678",
+                    "authorizedAt": "2026-11-12 16:00:00"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "手机号 code 缺失、格式错误或已过期",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "token 缺失、格式错误、已过期、已撤销或 audience 不匹配",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorApiResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "小程序用户已被禁用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorApiResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "手机号授权请求触发限流",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorApiResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "微信手机号服务暂不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorApiResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-error-codes": {
+          "0": "成功",
+          "1001": "请求参数错误",
+          "1002": "token 无效或已过期",
+          "1003": "账号已禁用",
+          "1004": "请求过于频繁",
+          "1201": "手机号授权 code 无效或已过期",
+          "1202": "微信手机号服务暂不可用",
+          "5000": "服务内部错误"
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "miniProgramBearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "小程序登录接口返回的 token。请求头格式为 Authorization: Bearer <token>。不得使用管理端登录 token。"
+      }
+    },
+    "schemas": {
+      "WechatLoginRequest": {
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "description": "取值来源：小程序调用 wx.login 后返回的一次性 code。仅可使用一次，服务端不得记录原始值。"
+          }
+        },
+        "additionalProperties": false
+      },
+      "WechatPhoneRequest": {
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "description": "取值来源：小程序 button open-type=getPhoneNumber 事件回调中的 code。仅可使用一次，服务端不得记录原始值。"
+          }
+        },
+        "additionalProperties": false
+      },
+      "WechatLoginData": {
+        "type": "object",
+        "required": [
+          "token",
+          "tokenType",
+          "expiresIn",
+          "phoneBound"
+        ],
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "小程序 API 访问 JWT。JWT 仅包含会话标识、签发方、使用方和 AppID，不含 openid、unionid 或手机号。前端应安全保存，不写入日志。"
+          },
+          "tokenType": {
+            "type": "string",
+            "enum": [
+              "Bearer"
+            ],
+            "description": "token 类型。前端请求头格式为 Authorization: Bearer <token>。"
+          },
+          "expiresIn": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "description": "token 当前有效期的剩余秒数。默认 604800（7 天），取值来源：服务端小程序 token TTL 配置。活跃会话在临近过期时滑动刷新。"
+          },
+          "phoneBound": {
+            "type": "boolean",
+            "description": "当前用户是否已完成手机号授权。取值来源：pm_user_phone 是否存在 user_id 记录。"
+          }
+        },
+        "additionalProperties": false
+      },
+      "WechatPhoneData": {
+        "type": "object",
+        "required": [
+          "phoneBound",
+          "phoneMasked",
+          "authorizedAt"
+        ],
+        "properties": {
+          "phoneBound": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "description": "手机号授权是否成功。成功时固定为 true。"
+          },
+          "phoneMasked": {
+            "type": "string",
+            "description": "脱敏手机号，仅用于前端展示，不返回完整号码。中国大陆示例：138****5678。",
+            "pattern": "^.*\\*{4}.*$"
+          },
+          "authorizedAt": {
+            "type": "string",
+            "description": "手机号授权成功时间。取值来源：pm_user_phone.authorized_at，按项目统一时区 GMT+8 和格式 yyyy-MM-dd HH:mm:ss 返回。"
+          }
+        },
+        "additionalProperties": false
+      },
+      "LoginApiResponse": {
+        "type": "object",
+        "required": [
+          "code",
+          "msg",
+          "data"
+        ],
+        "properties": {
+          "code": {
+            "type": "integer",
+            "enum": [
+              0
+            ],
+            "description": "业务状态码。0 表示成功；其他取值见接口 x-error-codes。"
+          },
+          "msg": {
+            "type": "string",
+            "description": "面向用户的结果说明，不包含微信原始错误、堆栈或敏感字段。"
+          },
+          "data": {
+            "$ref": "#/components/schemas/WechatLoginData"
+          }
+        }
+      },
+      "PhoneApiResponse": {
+        "type": "object",
+        "required": [
+          "code",
+          "msg",
+          "data"
+        ],
+        "properties": {
+          "code": {
+            "type": "integer",
+            "enum": [
+              0
+            ],
+            "description": "业务状态码。0 表示成功；其他取值见接口 x-error-codes。"
+          },
+          "msg": {
+            "type": "string",
+            "description": "面向用户的结果说明，不包含微信原始错误、堆栈或敏感字段。"
+          },
+          "data": {
+            "$ref": "#/components/schemas/WechatPhoneData"
+          }
+        }
+      },
+      "ErrorApiResponse": {
+        "type": "object",
+        "required": [
+          "code",
+          "msg"
+        ],
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务错误码。1001 参数错误；1002 token 无效；1003 账号禁用；1004 限流；1101 登录 code 无效；1102 登录服务不可用；1201 手机号 code 无效；1202 手机号服务不可用；5000 内部错误。"
+          },
+          "msg": {
+            "type": "string",
+            "description": "脱敏后的用户可读错误信息。"
+          },
+          "data": {
+            "nullable": true,
+            "description": "失败时固定为 null，不返回敏感上下文。"
+          }
+        }
+      }
+    }
+  }
+}

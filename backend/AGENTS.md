@@ -1,0 +1,180 @@
+# Pets Me 后端（RuoYi 基线）Agent 指南
+
+## 1. 项目定位与技术架构约束
+
+- 当前仓库是可运行的 RuoYi 3.8.9 管理平台基线，不是已经完成的宠物社区后端。
+- 技术栈与版本：JDK 21、Spring Boot 3.4.7、RuoYi 3.8.9、MyBatis Plus 3.5.12、PageHelper 1.4.7、Forest 1.8.0、MySQL、Redis、Quartz；管理前端为 Vue 2.6 + Element UI。
+- 目标架构：微信小程序 → `ruoyi-front` 独立 API → MySQL、Redis、本地媒体目录、定时任务；后续媒体可切换 OSS/CDN。管理后台 `ruoyi-admin` 独立进程，共用基础设施和业务库，但认证、接口前缀、响应契约和安全边界相互独立。
+- 分层与依赖规则：`ruoyi-admin` 是 Web 入口；`ruoyi-framework` 承载安全、AOP 和运行时配置；`ruoyi-system` 承载系统管理业务；`ruoyi-quartz`、`ruoyi-generator` 为独立能力模块；所有业务模块可依赖 `ruoyi-common`，禁止反向依赖。
+- `ruoyi-front` 是独立启动的小程序 Spring Boot API 服务，默认端口 `8081`，拥有自己的 Controller、Service、Mapper、SecurityFilterChain、token 和 Redis 会话；不要与管理端 `ruoyi-admin` 合并启动。
+- `ruoyi-front` 使用 Spring Boot 默认 Hikari 数据源和 `StringRedisTemplate`；不加载管理端 `DruidConfig`、`RedisConfig` 或 `SecurityConfig`。
+- `ruoyi-api` 是可复用的外部接口适配库，使用 Forest 封装微信 `jscode2session`、`stable_token` 和 `getuserphonenumber`；不是独立服务，也不能依赖 `ruoyi-front`。
+- 依赖方向为 `ruoyi-front → ruoyi-api`。`ruoyi-front` 不依赖 `ruoyi-framework`，避免带入管理端认证、`LoginUser`、`sys_user` 权限链和全局异常结构。
+- 宠物社区实施时新增共享领域库 `ruoyi-pets`；`ruoyi-front` 和 `ruoyi-admin` 均可依赖，但领域层通过显式用户 ID 隔离两套认证域。
+- 详见 [架构约束](docs/code-registry/architecture.md)。
+
+## 2. 代码事实与功能模块
+
+- 当前管理端业务域为认证授权、系统管理、运行监控、文件与验证码、定时任务、代码生成；小程序登录、token 鉴权、手机号授权和宠物社区核心接口已在 `ruoyi-front` 实现。`ruoyi-pets` 承载用户资料、宠物、Feed、投票、消息、审核和形象领域。
+- 前端已在 `frontend/src/mock/` 建立认证、媒体、社区、投票、宠物、消息和形象编辑器共 26 个 Mock 方法；2026-11-12 已全部关闭并通过 service 层切换真实接口。Mock 继续保留为离线演示和契约测试资产。
+- PRD 明确要求的字段优先于 Mock 字段缺口：帖子详情多图、投票选项配图、举报、宠物可见性、`canEdit` 和形象异步状态必须进入接口与数据模型。
+- 后端契约以 [社区需求基线](docs/2026/pets-me-community/2026-11-12-pets-me-community-requirements.md)、[系统设计](docs/2026/pets-me-community/2026-11-12-pets-me-community-design.md)、[接口契约](docs/2026/pets-me-community/2026-11-12-pets-me-community-api-contract.md)、[字段映射规范](docs/2026/pets-me-community/2026-11-12-pets-me-community-field-mapping.md) 和 [执行计划](docs/2026/pets-me-community/2026-11-12-pets-me-community-plan.md) 为准。
+- 管理端认证使用 `LoginUser`、JWT 会话标识和 Redis `LoginUser` 缓存，接口权限使用 `@PreAuthorize`，数据权限使用 `@DataScope`。
+- 小程序首个需求为微信 code 登录、独立 token 鉴权和手机号授权。计划文档位于 `docs/2026/wechat-mini-program-auth/`，包含实施计划、认证设计、代码接口规划和 OpenAPI。
+- 模块接口清单、Service 归属、核心流程和借鉴指引详见 [业务模块地图](docs/code-registry/modules.md)。
+
+## 3. 微信小程序认证目标
+
+### 3.1 本期范围
+
+- 仅实现登录和手机号授权，不采集昵称、头像、性别、地区等微信资料。
+- 登录流程：`wx.login` 的一次性 code → 微信 `jscode2session` → `openid` 和可选 `unionid` → 小程序用户查找/创建 → 签发 token。
+- 手机号流程：小程序手机号授权 code → 微信稳定 Access Token → `getuserphonenumber` → 加密保存 → 返回脱敏手机号。
+- 除登录和明确公开的浏览 GET 外，`/api/v1/**` 接口必须携带 `Authorization: Bearer <token>`。
+- 登录响应保持项目认证契约，不返回社区 `user`；社区资料通过 `GET /users/me` 获取。
+
+### 3.2 身份与安全边界
+
+- 小程序用户使用独立业务表，例如 `pm_user`，不得写入或复用 `sys_user`。
+- 小程序 token 与管理端 token 必须使用不同签发逻辑、Redis key 前缀和 `audience`，双端 token 不可互换。
+- 主识别键为 `(app_id, openid)`。`openid` 只在同一小程序 AppID 内唯一；`unionid` 可能缺失，只保存为可选辅助标识，不能作为首期唯一主键。
+- 不保存或返回 `session_key`；登录 code、手机号 code、AppSecret、微信 Access Token、原始 token 和手机号明文不得写入日志。
+- 小程序 token 使用 JWT 会话标识 + Redis 登录态：JWT 仅保存 `jti`、`sub`、`aud`、`iss` 和 AppID，不保存 openid/unionid；Redis key 使用 `ruoyi:front:login_tokens:{jti}`，7 天 TTL，临期自动滑动刷新。
+- 小程序 token 密钥、issuer 和 audience 与管理端完全独立，管理端 token 不可用于 `ruoyi-front`，反向亦然。
+- `/api/v1/**` 使用独立安全链和 `{code,msg,data}` 响应，成功码为 `0`；管理端继续使用 `AjaxResult`，不得因小程序需求改变管理端响应契约。
+- 详细方案见 [认证设计](docs/2026/wechat-mini-program-auth/2026-11-12-wechat-mini-program-auth-design.md)，接口见 [OpenAPI](docs/2026/wechat-mini-program-auth/2026-11-12-wechat-mini-program-auth-openapi.json)。
+
+## 4. 目标业务数据模型
+
+以下宠物业务表已实现，具体字段约束仍以 DDL 和社区设计文档为准。
+
+### 4.1 小程序认证一期最小表
+
+| 表 | 关键字段与约束 |
+|---|---|
+| `pm_user` | 已实现：`id`, `app_id`, `openid`, `unionid(可空)`, `status`, `created_at`, `updated_at`, `last_login_at`；唯一键 `(app_id, openid)` |
+| `pm_user_phone` | 已实现：`id`, `user_id(唯一)`, `country_code`, `phone_ciphertext`, `phone_hash`, `authorized_at`, `created_at`, `updated_at` |
+
+### 4.2 后续宠物业务表
+
+宠物社区的完整字段、索引、状态机和约束只维护在 [系统设计](docs/2026/pets-me-community/2026-11-12-pets-me-community-design.md) 的“数据模型”章节。当前规划的业务域包括：
+
+- 用户资料与统计：`pm_user_profile`
+- 宠物与成长记录：`pets`、`pet_care_records`、`pet_timeline_items`、`pet_milestones`
+- 内容与互动：`media_files`、`posts`、`post_images`、`post_likes`、`feed_dismissals`
+- 投票：`votes`、`vote_options`、`vote_ballots`
+- 消息、审核与举报：`messages`、`audit_tasks`、`reports`
+- 媒体清理：`media_cleanup_tasks`
+
+上述表已由 `sql/pets-me-community.sql` 创建，并由 `ruoyi-pets` 提供实体、Mapper 与领域服务。代码生成器导入、逐列配置和 ZIP 回填仍未执行。
+
+数据库字段统一使用 snake_case，小程序接口 JSON 统一使用 camelCase。Mock 中存在且需要持久化的事实字段优先落表；`isLiked`、`hasVoted`、`selectedOptionId`、`reminder` 等用户态或聚合字段通过联表和计算返回，不建立全局同名列。完整映射见 [字段映射规范](docs/2026/pets-me-community/2026-11-12-pets-me-community-field-mapping.md)。
+
+## 5. API 规范与核心业务流程
+
+### 5.1 API 规范
+
+- 小程序接口前缀为 `/api/v1`，REST 风格；统一响应 `{code,msg,data}`，`code=0` 成功；业务错误码分段规划为 1xxx 通用、2xxx 社区、3xxx 投票、4xxx 个宠。
+- 鉴权：除登录和明确声明的浏览接口外全部需要小程序 token；Header 使用 `Authorization: Bearer <token>`。
+- 分页：统一使用项目游标规范 `cursor + limit`，默认 20、上限 50；返回 `list`、`nextCursor`、`hasMore`。Mock 中的 `page/pageSize` 不作为正式接口规范。
+- 浏览放行接口仅限 feed 列表/详情/宠物主页公开信息，不得返回隐私字段。
+- HTTP 状态表达传输和认证语义，业务码表达具体原因；不要统一返回 HTTP 200 掩盖 401、403 或 429。
+- Mock 只提供接口业务字段名和层级；列表形态、状态值、分页、路径、鉴权、数据归属和隐私边界按项目规范执行。
+
+### 5.2 feed 流
+
+- 输入：`category`、`sort(recommend|new|hot)`、`search`、`cursor`、`limit`。
+- recommend：时间衰减 + 用户宠物标签匹配（物种/品种），权重可配置；过滤用户已投 vote、已 dismiss 和已截止 vote。
+- hot：`like_count` + 投票参与度加权 / 时间衰减。
+- 返回项包含 `cardType`、`coverUrl`、`imageWidth` 和 `imageHeight`，供前端布局占位。
+
+### 5.3 投票
+
+- 投票与发放同一事务：校验未截止、未投过（唯一约束兜底）、理由非空，插入选票并原子递增选项票数和总票数。
+- 定时任务每分钟扫描 `votes.deadline_at`，关闭到期投票并通知发起人。
+- 投票提交同时递增 `vote_options.vote_count` 和 `votes.total_votes`；`reasonCount` 由 `vote_ballots` 聚合。
+- 理由列表按 `vote_id` 分页，返回投票者展示信息、选项、理由和时间。
+
+### 5.4 形象合成管线
+
+- 前端提交配置 → 校验基底、颜色和花纹归属 → 入队 → worker 按版本化 manifest 叠图 → 写入本地媒体目录 → 回写 `pet_avatar_configs`。
+- 静态图导出 PNG；动画模板逐帧执行同一管线。失败重试 3 次，仍失败则返回可提示错误。
+- manifest 一期存本地只读配置目录并版本化，后续可迁移 OSS；新增品种优先通过美术目录和 manifest 完成，避免业务代码硬编码。
+
+### 5.5 审核流
+
+- 发布同步机审：`msgSecCheck` 检查文本，`imgSecCheck/mediaCheckAsync` 检查图片。
+- 机审通过置 `online`；不通过置 `rejected` 并通知原因。
+- 写入 `audit_tasks` 供后台抽查；人工驳回必须填写原因，站内系统消息通知作者。
+- 举报进入同一审核队列，不能绕过机器或人工审核直接发布。
+
+### 5.6 消息
+
+- 互动、服务、系统三类消息统一入 `messages`，`payload` 保存类型化 JSON。
+- 服务事件发生时同时尝试发送微信订阅消息；模板由运营配置，发送失败不影响站内消息。
+
+## 6. 定时任务清单
+
+| 任务 | 频率 | 动作 |
+|---|---|---|
+| 投票截止扫描 | 每分钟 | 关闭到期投票、通知发起人 |
+| 疫苗/驱虫到期扫描 | 每天 | 到期前 7 天发服务消息，必须幂等 |
+| 媒体文件清理重试 | 每 5 分钟 | 重试物理删除后未清理成功的本地文件 |
+| 统计聚合 | 每小时 | 生成后台看板数据，可后置实现 |
+
+新增 Quartz 任务必须放在 `com.ruoyi.quartz.task` 白名单包，业务幂等不能只依赖禁止并发，仍需唯一约束或分布式锁。
+
+## 7. 代码风格与日志规范
+
+- 默认遵循团队标准规范；本项目现有命名、接口返回、权限注解、数据权限和日志写法详见 [项目特有规范](docs/code-registry/code-style.md)。
+- 新增普通业务表时先创建 DDL，再使用 `ruoyi-generator` 导入表结构并生成 Domain、VO、Query/Insert/Edit DTO、Mapper、Mapper XML、Service/Impl、管理端 Controller、菜单 SQL 和管理页面。生成代码必须按 [执行计划](docs/2026/pets-me-community/2026-11-12-pets-me-community-plan.md) 归入 `ruoyi-pets`、`ruoyi-admin` 或 `ruoyi-ui`。
+- 不手写生成器已覆盖的单表 CRUD。手写内容限定为小程序 `/api/v1` 聚合接口、复杂查询、状态机、事务、幂等、权限、审核、消息和外部调用。
+- 生成前必须配置字段查询、必填、控件和字典属性；DDL 变化后执行 `synchDb`。默认通过 ZIP 下载后归位，不开启自定义路径覆盖，不使用存在 SQL 拼接风险的 `genValue` 写种子数据。
+- 协作时默认不自动调用任何 skill；仅当用户明确引用 skill 时使用。对需求或指令中的事实、前提和风险保持专业怀疑，发现冲突时先给出证据和建议。
+- 业务代码禁止 `System.out`；日志不得输出完整 token、JWT Header/Payload、登录 code、手机号、AppSecret 或微信 Access Token。
+- Controller 负责参数、权限、日志和响应；业务规则放 Service；持久化访问使用 Mapper，禁止在 Controller 写 SQL。
+
+## 8. 代码资产登记册
+
+开发前先查登记册，禁止重复造轮子；新建公共能力、接口或基础查询后必须回写登记：
+
+- [公共工具类](docs/code-registry/utils.md)
+- [基础数据获取](docs/code-registry/base-services.md)
+- [业务模块地图](docs/code-registry/modules.md)
+- [登记变更与待整理](docs/code-registry/changelog.md)
+
+## 9. 需求文档管理
+
+- 需求设计、计划、PRD 等统一存放 `./docs/{yyyy}/{需求名称}/`，按年份、按需求描述建目录。
+- 文件命名：`yyyy-MM-dd-描述-plan.md`、`yyyy-MM-dd-描述-prd.md`、`yyyy-MM-dd-描述-design.md` 等。
+- 接口文档统一生成 OpenAPI 3.0 JSON：`yyyy-MM-dd-描述-openapi.json`，与需求文档放在同一目录；字段说明、取值来源和枚举值写入 schema 的 `description`。如同步 Apifox，凭据不得写入仓库。
+- 开发前先确认需求目录是否存在，已存在时沿用；计划文档需在文内维护步骤执行状态。
+- 微信小程序认证需求目录：[微信小程序登录与手机号授权](docs/2026/wechat-mini-program-auth/2026-11-12-wechat-mini-program-auth-plan.md)。
+- 宠物社区需求目录：[需求基线](docs/2026/pets-me-community/2026-11-12-pets-me-community-requirements.md)、[系统设计](docs/2026/pets-me-community/2026-11-12-pets-me-community-design.md)、[接口与 Mock 对照](docs/2026/pets-me-community/2026-11-12-pets-me-community-api-contract.md)、[字段映射](docs/2026/pets-me-community/2026-11-12-pets-me-community-field-mapping.md)、[执行计划](docs/2026/pets-me-community/2026-11-12-pets-me-community-plan.md)。
+
+## 10. 文档自我完善机制
+
+- 查-写-修闭环：开发前查册、交付前回写登记册、发现失真当场修正。
+- 任务完成、踩坑、设计决策、故障复盘后登记到 [经验总结](docs/code-registry/lessons.md)。
+- AI 生成代码若重复既有能力，先登记到 `changelog.md`，确认归属后再归位。
+- 本指南及登记册由 `code-asset-registry` skill 维护。
+
+## 11. 改动红线区
+
+- 认证鉴权、用户/角色/菜单权限、数据权限、数据库与 Redis 连接配置、上传下载安全规则属于红线区；改动前需在需求目录说明影响面并评审。
+- Quartz 调度器、代码生成器的 DDL/任意 SQL 能力、全局异常处理和公共响应结构属于高影响区域；变更必须补验证方案。
+- 小程序接入会调整 Spring Security 安全链和新增认证域，属于红线改动；必须隔离 `/api/v1/**`，验证管理端与小程序 token 不可互换。
+- AppSecret、手机号 AES/HMAC 密钥、token pepper、数据库和 Redis 凭据只能来自环境变量或配置中心，禁止写入仓库。管理端历史明文配置已迁出，仍需在实际环境轮换曾暴露的凭据。
+
+## 12. 安全、合规与性能
+
+- 登录、手机号授权、发帖和投票按用户、IP 或会话限流，使用 Redis 计数并设置明确窗口。
+- 一期媒体保存在服务器本地目录，业务库保存 `fileId`、`object_key` 和访问地址；保留 OSS/CDN 配置结构，后续再切换对象存储。
+- 微信内容安全、订阅消息模板、本地媒体目录和未来 OSS 凭据必须保留配置项，具体值只允许来自环境变量或配置中心。
+- 疫苗、档案细节等隐私字段只在主人上下文返回；公开接口必须使用字段白名单。
+- 每日数据库备份；一期本地媒体目录纳入备份，后续接 OSS 时开启版本控制；生产日志禁止记录敏感请求体。
+- 删除业务数据使用物理删除；删除事务提交后清理关联本地图片，失败任务进入 `media_cleanup_tasks` 重试。
+- 小程序前端服务配置见 `ruoyi-front/src/main/resources/application.yml`，环境变量模板见 `ruoyi-front/.env.example`；敏感值不得提交。
+- 小程序建表脚本为 `sql/pets-me-front-auth.sql`，执行前必须确认目标库。
+- 高频索引：`posts(review_status, created_at)`、`posts(user_id, created_at)`、`votes(status, deadline_at)`、`vote_ballots(vote_id)`、`vote_ballots(vote_id, user_id 唯一)`、`pet_timeline_items(pet_id, happened_at)`、`messages(user_id, is_read, created_at)`。
+- 计数列（`posts.like_count`、`votes.total_votes`、`vote_options.vote_count`）落库并配合缓存；`reasonCount` 从 `vote_ballots` 聚合。Feed 一期实时计算，达到容量阈值前不做预生成。

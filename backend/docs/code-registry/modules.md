@@ -1,0 +1,196 @@
+# 业务模块地图
+
+> 当前实现包含 RuoYi 3.8.9 管理平台、微信小程序认证和宠物社区核心业务。登记册以源码事实为准。
+
+## 认证与授权模块
+
+- Controller：
+  - `SysLoginController`：`POST /login`、`GET /getInfo`、`GET /getRouters`
+  - `SysRegisterController`：`POST /register`
+  - `SysProfileController`：`GET|PUT /system/user/profile`、`PUT /system/user/profile/updatePwd`、`POST /system/user/profile/avatar`
+  - `CaptchaController`：`GET /captchaImage`
+  - `SysIndexController`：`/`
+- Service：`SysLoginService`、`SysRegisterService`、`SysPermissionService`、`TokenService`、`UserDetailsServiceImpl`、`ISysUserService`、`ISysMenuService`。
+- 业务逻辑载体：
+
+  | 类名 | 类型 | 触发源 | 职责 | 状态 |
+  |---|---|---|---|---|
+  | `JwtAuthenticationTokenFilter` | 认证过滤器 | 每个 HTTP 请求 | 从 JWT 和 Redis 恢复登录用户 | 活跃 |
+  | `SysPermissionService` | 权限聚合组件 | 登录、`getInfo` | 汇总角色和菜单权限 | 活跃 |
+  | `DataScopeAspect` | 数据权限切面 | `@DataScope` | 向查询参数拼接数据范围条件 | 活跃 |
+  | `AsyncFactory` | 异步任务工厂 | 登录/操作日志 | 异步记录登录与操作日志 | 活跃 |
+
+- 核心业务流程：
+  - `SysLoginService#login`：登录前置校验 → AuthenticationManager → `UserDetailsServiceImpl` 查用户 → BCrypt 校验 → 异步记录登录 → 创建 JWT 标识 → 完整 `LoginUser` 写 Redis。当前验证码校验调用被注释，存在安全缺口，见 `changelog.md`。
+  - `JwtAuthenticationTokenFilter#doFilterInternal`：解析 JWT → 按 token UUID 查 Redis 登录用户 → 距过期不足 20 分钟时续期 → 注入 SecurityContext。
+  - `SysLoginController#getInfo`：查询角色权限和菜单权限；权限与缓存不一致时刷新 Redis 登录用户。
+  - `SysRegisterService#register`：配置开关校验 → 可选验证码 → 用户名/密码长度与唯一性校验 → BCrypt 加密 → 插入用户。
+- 关键依赖：Spring Security、JWT、Redis、`ISysUserService`、`ISysRoleService`、`ISysMenuService`、`ISysConfigService`。
+- 借鉴指引：新增登录方式时复用 `TokenService`、`SecurityUtils`、`SysPasswordService`；不要另建并行 token 体系。新增受保护接口优先使用权限字符而不是仅判断“已登录”。
+
+## 系统管理模块
+
+- Controller 与接口清单：
+  - `SysUserController` `/system/user`：`GET /list`、`POST /export`、`POST /importData`、`POST /importTemplate`、`GET /`、`GET /{userId}`、`POST /`、`PUT /`、`DELETE /{userIds}`、`PUT /resetPwd`、`PUT /changeStatus`、`GET|PUT /authRole...`、`GET /deptTree`。
+  - `SysRoleController` `/system/role`：列表/导出/详情/新增/修改/删除、`PUT /dataScope`、`PUT /changeStatus`、`GET /optionselect`、`GET /authUser/{allocatedList|unallocatedList}`、`PUT /authUser/{cancel|cancelAll|selectAll}`、`GET /deptTree/{roleId}`。
+  - `SysMenuController` `/system/menu`：列表、详情、`GET /treeselect`、`GET /roleMenuTreeselect/{roleId}`、新增、修改、删除。
+  - `SysDeptController` `/system/dept`：列表、`GET /list/exclude/{deptId}`、详情、新增、修改、删除。
+  - `SysPostController` `/system/post`：列表、导出、详情、新增、修改、删除、`GET /optionselect`。
+  - `SysDictTypeController` `/system/dict/type`：列表、导出、详情、新增、修改、删除、`DELETE /refreshCache`、`GET /optionselect`。
+  - `SysDictDataController` `/system/dict/data`：列表、导出、详情、`GET /type/{dictType}`、新增、修改、删除。
+  - `SysConfigController` `/system/config`：列表、导出、详情、`GET /configKey/{configKey}`、新增、修改、删除、`DELETE /refreshCache`。
+  - `SysNoticeController` `/system/notice`：列表、详情、新增、修改、删除。
+- Service：`ISysUserService`/`SysUserServiceImpl`、`ISysRoleService`/`SysRoleServiceImpl`、`ISysMenuService`/`SysMenuServiceImpl`、`ISysDeptService`/`SysDeptServiceImpl`、`ISysPostService`/`SysPostServiceImpl`、`ISysDictTypeService`/`SysDictTypeServiceImpl`、`ISysDictDataService`/`SysDictDataServiceImpl`、`ISysConfigService`/`SysConfigServiceImpl`、`ISysNoticeService`/`SysNoticeServiceImpl`。
+- 业务逻辑载体：
+
+  | 类名 | 类型 | 触发源 | 职责 | 状态 |
+  |---|---|---|---|---|
+  | `DataScopeAspect` | 数据权限切面 | Service 上 `@DataScope` | 根据角色范围生成 Mapper 查询条件 | 活跃 |
+  | `DictUtils` | 缓存组件 | 字典 Service、导入导出 | 读写 Redis 字典缓存 | 活跃 |
+  | `SysConfigServiceImpl#init` | 启动初始化 | `@PostConstruct` | 加载系统参数到 Redis | 活跃 |
+  | `SysDictTypeServiceImpl#init` | 启动初始化 | `@PostConstruct` | 加载正常状态字典到 Redis | 活跃 |
+
+- 核心业务流程：
+  - `SysUserServiceImpl#insertUser`：插入用户 → 批量写岗位关联 → 批量写角色关联，整体事务。
+  - `SysUserServiceImpl#updateUser`：删旧角色/岗位关联 → 写新关联 → 更新用户，整体事务。
+  - `SysRoleServiceImpl#authDataScope`：更新角色数据范围 → 删除旧角色部门关联 → 写入新部门范围。
+  - `SysDeptServiceImpl#updateDept`：更新当前部门 ancestors → 批量修正子部门 ancestors → 启用部门时同步启用上级部门。
+  - `SysDictTypeServiceImpl`、`SysConfigServiceImpl`：启动预热 Redis；新增、修改、删除和重置时同步缓存。
+- 关键依赖：系统 Mapper/XML、PageHelper、Redis、Spring AOP、`SecurityUtils`。
+- 借鉴指引：新增系统实体优先复用 RuoYi 的 `I*Service`、`Sys*Controller`、`@PreAuthorize`、`@Log`、`@DataScope` 模式；用户查询优先查 `base-services.md`，不要直接查 `sys_user`。
+
+## 运行监控模块
+
+- Controller：
+  - `SysUserOnlineController` `/monitor/online`：`GET /list`、`DELETE /{tokenId}`
+  - `SysOperlogController` `/monitor/operlog`：`GET /list`、`POST /export`、`DELETE /{operIds}`、`DELETE /clean`
+  - `SysLogininforController` `/monitor/logininfor`：`GET /list`、`POST /export`、`DELETE /{infoIds}`、`DELETE /clean`、`GET /unlock/{userName}`
+  - `ServerController` `/monitor/server`：`GET /`
+  - `CacheController` `/monitor/cache`：`GET /`、`GET /getNames`、`GET /getKeys/{cacheName}`、`GET /getValue/{cacheName}/{cacheKey}`、删除指定 cache、`DELETE /clearCacheAll`
+- Service：`ISysUserOnlineService`、`ISysOperLogService`、`ISysLogininforService`；服务器指标由 `ServerController` 直接采集，缓存监控直接使用 `RedisCache`。
+- 业务逻辑载体：
+
+  | 类名 | 类型 | 触发源 | 职责 | 状态 |
+  |---|---|---|---|---|
+  | `LogAspect` | 操作日志切面 | Controller 上 `@Log` | 采集请求、用户、耗时和异常 | 活跃 |
+  | `AsyncFactory` | 异步任务工厂 | `LogAspect`、登录流程 | 异步落登录/操作日志 | 活跃 |
+  | `SysUserOnlineServiceImpl` | 登录态转换组件 | 在线用户 Controller | 将 Redis 登录用户转为在线视图 | 活跃 |
+
+- 核心业务流程：
+  - 在线用户：扫描 `login_tokens:*` → 逐项读取 `LoginUser` → 按 IP/用户名转换 → 分页返回；强退直接删除对应 Redis key。
+  - 操作日志：`@Log` 切面采集上下文 → `AsyncFactory.recordOper` → 延迟提交到 scheduled executor → 写操作日志表。
+  - 缓存监控：按 cacheName 和 cacheKey 枚举 Redis 键值，支持按 key 或全部清理。
+- 关键依赖：Redis、OSHI、系统日志 Service、线程池。
+- 借鉴指引：新增审计能力优先扩展 `@Log`/`LogAspect`；新增登录态查询复用 `TokenService` 和 `RedisCache`。在线用户列表当前存在参数绑定错误，修复前不要照搬。
+
+## 文件、验证码与重复提交模块
+
+- Controller：
+  - `CommonController` `/common`：`GET /download`、`POST /upload`、`POST /uploads`、`GET /download/resource`
+  - `CaptchaController`：`GET /captchaImage`
+- Service：`ServerConfig` 生成访问 URL，`ISysConfigService` 控制验证码开关，`RedisCache` 保存验证码；文件处理主要为工具类。
+- 业务逻辑载体：
+
+  | 类名 | 类型 | 触发源 | 职责 | 状态 |
+  |---|---|---|---|---|
+  | `FileUploadUtils` | 上传组件 | `CommonController`、头像上传 | 文件大小/扩展名校验、重命名和落盘 | 活跃 |
+  | `FileUtils` | 下载组件 | `CommonController` | 下载白名单、路径校验、响应头与文件输出 | 活跃 |
+  | `SameUrlDataInterceptor` | 防重提交拦截器 | `@RepeatSubmit` | 基于 Redis 比较 URL、body 和时间窗口 | 活跃，当前业务未使用 |
+
+- 核心业务流程：
+  - 上传：获取 profile 路径 → 校验文件名长度、大小和扩展名 → 日期目录 + 序列号重命名 → 写文件 → 返回 `/profile/...` 路径与完整 URL。
+  - 下载：校验 `..` 和扩展名 → 拼接 profile 目录 → 设置附件响应头 → 写响应流，可选删除临时文件。
+  - 验证码：读取开关 → 生成 UUID 和图片/算术题 → 答案写 Redis 2 分钟 → 返回 Base64 图片和 UUID。
+  - 防重提交：生成 URL + token 的 Redis key → 比较请求体和时间窗口 → 拦截重复请求。
+- 关键依赖：本地文件系统、Redis、Kaptcha、Servlet API。
+- 借鉴指引：新增上传先复用 `FileUploadUtils` 并显式传允许扩展名；新增下载必须使用 `FileUtils.checkAllowDownload`。若迁移到 OSS，应保留现有校验层并替换存储实现。
+
+## 定时任务模块
+
+- Controller：
+  - `SysJobController` `/monitor/job`：`GET /list`、`POST /export`、`GET /{jobId}`、`POST /`、`PUT /`、`PUT /changeStatus`、`PUT /run`、`DELETE /{jobIds}`
+  - `SysJobLogController` `/monitor/jobLog`：`GET /list`、`POST /export`、`GET /{jobLogId}`、`DELETE /{jobLogIds}`、`DELETE /clean`
+- Service：`ISysJobService`/`SysJobServiceImpl`、`ISysJobLogService`/`SysJobLogServiceImpl`。
+- 业务逻辑载体：
+
+  | 类名 | 类型 | 触发源 | 职责 | 状态 |
+  |---|---|---|---|---|
+  | `AbstractQuartzJob` | 定时任务基类 | Quartz | 执行前后日志与异常处理 | 活跃 |
+  | `QuartzJobExecution` | 定时任务执行器 | Quartz | 允许并发执行任务方法 | 活跃 |
+  | `QuartzDisallowConcurrentExecution` | 定时任务执行器 | Quartz | 禁止并发执行任务方法 | 活跃 |
+  | `JobInvokeUtil` | 反射调用组件 | Quartz 执行器 | 按白名单解析 Bean 和方法并调用 | 活跃 |
+  | `RyTask` | 示例任务 | `ryTask` Bean | 演示无参/有参/多参任务 | 活跃，仅示例 |
+
+- 核心业务流程：
+  - 启动初始化：`scheduler.clear()` → 查询全部 `sys_job` → 按 cron 和并发策略重建 Quartz Job/Trigger。
+  - 新增/更新：先写 `sys_job`，再创建或重建 scheduler 任务；修改失败可能留下数据库与调度器不一致，当前未看到补偿逻辑。
+  - 立即执行：读取最新任务配置 → 检查 JobKey → `triggerJob` 并传入任务属性。
+  - 执行：`AbstractQuartzJob` 记录开始时间 → 选择允许/禁止并发执行器 → `JobInvokeUtil` 反射调用目标方法 → 记录任务日志。
+- 关键依赖：Quartz、C3P0、`sys_job`/`sys_job_log`、Spring Bean。
+- 借鉴指引：新增可调度任务放在 `com.ruoyi.quartz.task`，通过任务配置选择是否禁止并发；业务幂等不能只依赖 `@DisallowConcurrentExecution`，仍需数据库唯一约束或 Redis 锁。
+
+## 代码生成模块
+
+- Controller：`GenController` `/tool/gen`
+  - `GET /list`、`GET /{tableId}`、`GET /db/list`、`GET /column/{tableId}`、`GET /preview/{tableId}`
+  - `POST /importTable`、`POST /createTable`、`POST /genValue`
+  - `PUT /`、`DELETE /{tableIds}`
+  - `GET /download/{tableName}`、`GET /genCode/{tableName}`、`GET /synchDb/{tableName}`、`GET /batchGenCode`
+- Service：`IGenTableService`/`GenTableServiceImpl`、`IGenTableColumnService`/`GenTableColumnServiceImpl`。
+- 业务逻辑载体：
+
+  | 类名 | 类型 | 触发源 | 职责 | 状态 |
+  |---|---|---|---|---|
+  | `GenUtils` | 元数据转换组件 | 导入/同步表结构 | 表名、列类型、控件类型初始化 | 活跃 |
+  | `VelocityUtils` | 模板上下文组件 | 预览/生成代码 | 模板选择、上下文和输出路径计算 | 活跃 |
+  | `VelocityInitializer` | 模板引擎初始化 | 首次生成 | 配置 Velocity | 活跃 |
+
+- 核心业务流程：
+  - 导入表：读取数据库表元数据 → `GenUtils.initTable` → 保存 `gen_table` → 初始化并保存 `gen_table_column`。
+  - 预览：装配主子表和主键上下文 → 选择模板 → Velocity 渲染并返回模板内容。
+  - 下载：多模板渲染 → 写入 ZIP → 返回字节数组；自定义路径模式直接覆盖目标目录文件。
+  - 同步：比较 `gen_table_column` 和数据库列 → 新增、更新、删除差异，更新时保留字典/查询/必填等配置。
+- 关键依赖：数据库元数据、Velocity、`gen_table`/`gen_table_column`、本地文件系统。
+- 借鉴指引：新增模板从 `VelocityUtils.getTemplateList` 和 `getFileName` 接入；不要在没有安全评审的情况下复用 `genValue` 的 SQL 拼接实现，详见 `changelog.md`。
+
+## Swagger 演示接口
+
+- Controller：`TestController` `/test/user`：`GET /list`、`GET /{userId}`、`POST /save`、`PUT /update`、`DELETE /{userId}`
+- Service：无。
+- 业务逻辑载体：Controller 内的静态 `LinkedHashMap`，仅用于 Swagger 演示。
+- 核心业务流程：直接在内存 Map 中增删改查用户。
+- 关键依赖：无数据库。
+- 借鉴指引：不可用于真实业务，不要复用其中的内存数据结构和明文密码示例。
+
+## 微信小程序认证
+
+- Controller：`ruoyi-front` 已实现 `POST /api/v1/auth/wechat/login`、`POST /api/v1/auth/wechat/phone`。
+- Service：`WechatAuthServiceImpl`、`FrontTokenService`、`PhoneCryptoService`；外部调用 `ForestWechatMiniProgramApi`。
+- 业务逻辑载体：`ruoyi-front` 是独立 Spring Boot 服务，默认端口 `8081`；`ruoyi-api` 是 Forest 外部接口库。
+- 核心业务流程：
+  - 登录：`wx.login` code → Forest 调用微信 `jscode2session` → `openid` 和可选 `unionid` → 按 `(app_id, openid)` 查建 `pm_user` → 签发 JWT 会话标识 → Redis 保存 `FrontLoginUser`。
+  - 手机号：有效小程序 token → 微信 `stable_token` → `getuserphonenumber` → 手机号加密和 HMAC 索引写入 `pm_user_phone` → 返回脱敏手机号。
+- 关键依赖：Spring Security 双安全链、Redis、微信开放平台、MySQL、手机号加密密钥。
+- 借鉴指引：
+  - 不使用管理端 `TokenService`、`LoginUser`、`RedisConfig` 或 `SecurityConfig`；前端服务使用 Spring Boot 自动装配的 `StringRedisTemplate` 和独立请求过滤器。
+  - Controller 不得直接调用微信 HTTP；微信调用统一进入 `ruoyi-api` 模块。
+  - 管理端 token 与小程序 token 必须双向拒绝，不能仅通过“是否已认证”判断。
+- 文档：[实施计划](../2026/wechat-mini-program-auth/2026-11-12-wechat-mini-program-auth-plan.md)、[认证设计](../2026/wechat-mini-program-auth/2026-11-12-wechat-mini-program-auth-design.md)、[OpenAPI](../2026/wechat-mini-program-auth/2026-11-12-wechat-mini-program-auth-openapi.json)。
+
+## 宠物社区
+
+- Controller：
+  - `ruoyi-front`：`UserController`、`MediaController`、`CommunityController`、`VoteController`、`PetController`、`AvatarController`、`MessageController`，统一位于 `/api/v1`。
+  - `ruoyi-admin`：`PetCommunityAdminController` `/pet-admin/{resource}`、`PetCommunityModerationController` `/pet-admin/moderation`。
+- Service：`ruoyi-pets` 提供 `ProfileService`、`PetService`、`MediaStorageService`、`CommunityService`、`VoteService`、`MessageService`、`AuditService`、`ModerationService`、`AvatarService`、`PetsTaskService`。
+- 持久化：18 张社区表、实体、MyBatis Plus Mapper 和 `CommunityQueryMapper.xml`；DDL 位于 `sql/pets-me-community.sql`。
+- 核心流程：
+  - Feed：公开 `online` 内容，推荐/最新/热门排序，游标分页，过滤本人已投、已叉掉和已截止投票。
+  - 发帖：媒体归属回查 → `posts/post_images/audit_tasks` 事务 → 本地审核配置 → 多图详情和宠物公开卡片。
+  - 点赞：联合主键幂等写入，事务同步计数，重复请求返回数据库当前状态。
+  - 投票：行锁 + 唯一约束 + 选项/总票事务递增；理由从 `vote_ballots` 聚合。
+  - 宠物：锁定 `pm_user` 行实现并发下最多 3 只，公开/私有投影和主人权限在 Service 校验。
+  - 消息与任务：点赞、投票、审核、健康提醒和生日事件创建站内消息；Quartz 入口为 `petsCommunityTask`。
+  - 形象：版本化 manifest、配置校验、异步程序化 PNG 合成、状态查询和失败状态回写。
+- 前端：26 个 Mock 方法已关闭，service 层统一解包 `{code,msg,data}` 并适配游标分页。
+- 文档：[OpenAPI](../2026/pets-me-community/2026-11-12-pets-me-community-openapi.json)、[执行计划](../2026/pets-me-community/2026-11-12-pets-me-community-plan.md)。

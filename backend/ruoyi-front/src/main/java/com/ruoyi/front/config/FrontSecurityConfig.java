@@ -1,0 +1,68 @@
+package com.ruoyi.front.config;
+
+import com.ruoyi.front.security.FrontAccessDeniedHandler;
+import com.ruoyi.front.security.FrontAuthenticationEntryPoint;
+import com.ruoyi.front.security.FrontAuthenticationFilter;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+
+/**
+ * 小程序独立认证链。
+ */
+@Configuration
+@EnableWebSecurity
+public class FrontSecurityConfig
+{
+    private final FrontAuthenticationFilter authenticationFilter;
+    private final FrontAuthenticationEntryPoint authenticationEntryPoint;
+    private final FrontAccessDeniedHandler accessDeniedHandler;
+
+    public FrontSecurityConfig(
+            FrontAuthenticationFilter authenticationFilter,
+            FrontAuthenticationEntryPoint authenticationEntryPoint,
+            FrontAccessDeniedHandler accessDeniedHandler)
+    {
+        this.authenticationFilter = authenticationFilter;
+        this.authenticationEntryPoint = authenticationEntryPoint;
+        this.accessDeniedHandler = accessDeniedHandler;
+    }
+
+    @Bean
+    public SecurityFilterChain frontSecurityFilterChain(HttpSecurity http) throws Exception
+    {
+        return http
+                .csrf(csrf -> csrf.disable())
+                .cors(Customizer.withDefaults())
+                .httpBasic(httpBasic -> httpBasic.disable())
+                .formLogin(formLogin -> formLogin.disable())
+                .logout(logout -> logout.disable())
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .exceptionHandling(exception -> exception
+                        .authenticationEntryPoint(authenticationEntryPoint)
+                        .accessDeniedHandler(accessDeniedHandler))
+                .authorizeHttpRequests(requests -> requests
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/wechat/login").permitAll()
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/v1/community/posts/mine",
+                                "/api/v1/community/votes/mine").authenticated()
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/v1/community/feed",
+                                "/api/v1/community/posts/{postId}",
+                                "/api/v1/community/votes/{voteId}",
+                                "/api/v1/community/votes/{voteId}/reasons",
+                                "/api/v1/pets/{petId}",
+                                "/api/v1/avatar/manifest").permitAll()
+                        .requestMatchers("/actuator/health", "/actuator/info", "/error").permitAll()
+                        .requestMatchers("/media/**").permitAll()
+                        .anyRequest().authenticated())
+                .addFilterBefore(authenticationFilter, UsernamePasswordAuthenticationFilter.class)
+                .build();
+    }
+}

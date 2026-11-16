@@ -1,0 +1,1245 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Pets Me 宠物社区 API",
+    "version": "1.0.0",
+    "description": "小程序接口统一使用 /api/v1。成功响应 code=0，业务字段位于 data；ID 一律输出字符串；时间使用 RFC 3339。"
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:8081/api/v1",
+      "description": "本地开发"
+    }
+  ],
+  "tags": [
+    { "name": "Auth" },
+    { "name": "User" },
+    { "name": "Media" },
+    { "name": "Community" },
+    { "name": "Vote" },
+    { "name": "Pet" },
+    { "name": "Avatar" },
+    { "name": "Message" }
+  ],
+  "security": [
+    { "bearerAuth": [] }
+  ],
+  "paths": {
+    "/auth/wechat/login": {
+      "post": {
+        "tags": ["Auth"],
+        "security": [],
+        "summary": "微信 code 登录",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/WechatLoginCommand" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/LoginResponse" }
+        }
+      }
+    },
+    "/auth/session": {
+      "get": {
+        "tags": ["Auth"],
+        "summary": "校验当前会话",
+        "responses": {
+          "200": {
+            "description": "会话有效",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SessionResponse" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/users/me": {
+      "get": {
+        "tags": ["User"],
+        "summary": "获取当前用户社区资料",
+        "responses": {
+          "200": {
+            "description": "用户资料",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/UserResponse" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/media/images": {
+      "post": {
+        "tags": ["Media"],
+        "summary": "上传并重新编码图片",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["file"],
+                "properties": {
+                  "file": { "type": "string", "format": "binary" },
+                  "width": { "type": "integer", "description": "客户端声明值，仅交叉校验" },
+                  "height": { "type": "integer", "description": "客户端声明值，仅交叉校验" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "媒体对象",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/MediaResponse" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/community/feed": {
+      "get": {
+        "tags": ["Community"],
+        "security": [],
+        "summary": "查询公开 Feed",
+        "parameters": [
+          { "name": "cursor", "in": "query", "schema": { "type": "string" } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 20, "maximum": 50 } },
+          { "name": "category", "in": "query", "schema": { "type": "string", "enum": ["all", "cat", "dog", "other"], "default": "all" } },
+          { "name": "sort", "in": "query", "schema": { "type": "string", "enum": ["recommend", "new", "hot"], "default": "recommend" } },
+          { "name": "search", "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Feed 游标分页",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/FeedPageResponse" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/community/posts": {
+      "post": {
+        "tags": ["Community"],
+        "summary": "发布图片帖子",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreatePostCommand" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "帖子详情",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PostResponse" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/community/posts/mine": {
+      "get": {
+        "tags": ["Community"],
+        "summary": "我的帖子",
+        "parameters": [
+          { "name": "cursor", "in": "query", "schema": { "type": "string" } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 20, "maximum": 50 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "帖子游标分页",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PostPageResponse" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/community/posts/{postId}": {
+      "get": {
+        "tags": ["Community"],
+        "security": [],
+        "summary": "帖子详情",
+        "parameters": [{ "$ref": "#/components/parameters/PostId" }],
+        "responses": {
+          "200": {
+            "description": "帖子详情，包含 images、pet 和投票理由摘要",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PostResponse" }
+              }
+            }
+          },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "delete": {
+        "tags": ["Community"],
+        "summary": "物理删除帖子及关联数据",
+        "parameters": [{ "$ref": "#/components/parameters/PostId" }],
+        "responses": {
+          "200": {
+            "description": "删除结果",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/DeleteResultResponse" }
+              }
+            }
+          },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/community/posts/{postId}/like": {
+      "post": {
+        "tags": ["Community"],
+        "summary": "点赞，幂等",
+        "parameters": [{ "$ref": "#/components/parameters/PostId" }],
+        "responses": {
+          "200": {
+            "description": "点赞状态",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/LikeStateResponse" }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Community"],
+        "summary": "取消点赞，幂等",
+        "parameters": [{ "$ref": "#/components/parameters/PostId" }],
+        "responses": {
+          "200": {
+            "description": "点赞状态",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/LikeStateResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/community/reports": {
+      "post": {
+        "tags": ["Community"],
+        "summary": "举报帖子或投票，重复举报幂等",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateReportCommand" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "举报结果",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ReportResultResponse" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" }
+        }
+      }
+    },
+    "/community/votes": {
+      "post": {
+        "tags": ["Vote"],
+        "summary": "发起投票",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateVoteCommand" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "投票帖子",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PostResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/community/votes/mine": {
+      "get": {
+        "tags": ["Vote"],
+        "summary": "我发起和参与的投票",
+        "parameters": [
+          { "name": "cursor", "in": "query", "schema": { "type": "string" } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 20, "maximum": 50 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "投票帖子分页",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PostPageResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/community/votes/{voteId}": {
+      "get": {
+        "tags": ["Vote"],
+        "security": [],
+        "summary": "投票详情",
+        "parameters": [{ "$ref": "#/components/parameters/VoteId" }],
+        "responses": {
+          "200": {
+            "description": "投票帖子；未投且未截止时票数按 0 返回",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PostResponse" }
+              }
+            }
+          },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/community/votes/{voteId}/participate": {
+      "post": {
+        "tags": ["Vote"],
+        "summary": "参与投票",
+        "parameters": [{ "$ref": "#/components/parameters/VoteId" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ParticipateVoteCommand" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "更新后的投票帖子",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PostResponse" }
+              }
+            }
+          },
+          "409": { "$ref": "#/components/responses/Conflict" }
+        }
+      }
+    },
+    "/community/votes/{voteId}/reasons": {
+      "get": {
+        "tags": ["Vote"],
+        "security": [],
+        "summary": "投票理由分页",
+        "parameters": [
+          { "$ref": "#/components/parameters/VoteId" },
+          { "name": "cursor", "in": "query", "schema": { "type": "string" } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 20, "maximum": 50 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "理由分页",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ReasonPageResponse" }
+              }
+            }
+          },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/community/votes/{voteId}/dismiss": {
+      "post": {
+        "tags": ["Vote"],
+        "summary": "从推荐流叉掉投票，幂等",
+        "parameters": [{ "$ref": "#/components/parameters/VoteId" }],
+        "responses": {
+          "200": {
+            "description": "操作成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SuccessResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pets/mine": {
+      "get": {
+        "tags": ["Pet"],
+        "summary": "当前用户宠物列表",
+        "responses": {
+          "200": {
+            "description": "宠物数组",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    { "$ref": "#/components/schemas/Envelope" },
+                    { "type": "object", "properties": { "data": { "type": "array", "items": { "$ref": "#/components/schemas/Pet" } } } }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pets": {
+      "post": {
+        "tags": ["Pet"],
+        "summary": "新增宠物，最多 3 只",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SavePetCommand" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "宠物",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PetResponse" } } }
+          },
+          "409": { "$ref": "#/components/responses/Conflict" }
+        }
+      }
+    },
+    "/pets/{petId}": {
+      "get": {
+        "tags": ["Pet"],
+        "security": [],
+        "summary": "宠物详情，私有宠物仅主人可见",
+        "parameters": [{ "$ref": "#/components/parameters/PetId" }],
+        "responses": {
+          "200": {
+            "description": "公开或主人视图",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PetResponse" } } }
+          },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "put": {
+        "tags": ["Pet"],
+        "summary": "编辑宠物",
+        "parameters": [{ "$ref": "#/components/parameters/PetId" }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SavePetCommand" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "宠物",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PetResponse" } } }
+          },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      },
+      "delete": {
+        "tags": ["Pet"],
+        "summary": "物理删除宠物并解除帖子关联",
+        "parameters": [{ "$ref": "#/components/parameters/PetId" }],
+        "responses": {
+          "200": {
+            "description": "删除结果",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/DeleteResultResponse" } } }
+          }
+        }
+      }
+    },
+    "/pets/{petId}/care-records": {
+      "get": {
+        "tags": ["Pet"],
+        "summary": "健康记录",
+        "parameters": [{ "$ref": "#/components/parameters/PetId" }],
+        "responses": {
+          "200": {
+            "description": "健康记录数组",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CareRecordArrayResponse" } } }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Pet"],
+        "summary": "新增健康记录",
+        "parameters": [{ "$ref": "#/components/parameters/PetId" }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CreateCareRecordCommand" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "健康记录",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CareRecordResponse" } } }
+          }
+        }
+      }
+    },
+    "/pets/{petId}/timeline": {
+      "get": {
+        "tags": ["Pet"],
+        "summary": "成长时间轴",
+        "parameters": [
+          { "$ref": "#/components/parameters/PetId" },
+          { "name": "cursor", "in": "query", "schema": { "type": "string" } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 20, "maximum": 50 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "时间轴分页",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TimelinePageResponse" } } }
+          }
+        }
+      }
+    },
+    "/pets/{petId}/milestones": {
+      "get": {
+        "tags": ["Pet"],
+        "summary": "大事年表",
+        "parameters": [
+          { "$ref": "#/components/parameters/PetId" },
+          { "name": "cursor", "in": "query", "schema": { "type": "string" } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 20, "maximum": 50 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "年表分页",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MilestonePageResponse" } } }
+          }
+        }
+      }
+    },
+    "/avatar/manifest": {
+      "get": {
+        "tags": ["Avatar"],
+        "security": [],
+        "summary": "获取版本化形象 manifest",
+        "responses": {
+          "200": {
+            "description": "manifest",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ManifestResponse" } } }
+          }
+        }
+      }
+    },
+    "/pets/{petId}/avatar": {
+      "post": {
+        "tags": ["Avatar"],
+        "summary": "保存配置并异步合成",
+        "parameters": [{ "$ref": "#/components/parameters/PetId" }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AvatarConfig" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "processing 状态及 taskId",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AvatarResultResponse" } } }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" }
+        }
+      },
+      "get": {
+        "tags": ["Avatar"],
+        "summary": "查询形象渲染状态",
+        "parameters": [{ "$ref": "#/components/parameters/PetId" }],
+        "responses": {
+          "200": {
+            "description": "当前形象状态",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AvatarResultResponse" } } }
+          }
+        }
+      }
+    },
+    "/messages": {
+      "get": {
+        "tags": ["Message"],
+        "summary": "站内消息",
+        "parameters": [
+          { "name": "type", "in": "query", "schema": { "type": "string", "enum": ["all", "interaction", "service", "system"], "default": "all" } },
+          { "name": "cursor", "in": "query", "schema": { "type": "string" } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 20, "maximum": 50 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "消息分页",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MessagePageResponse" } } }
+          }
+        }
+      }
+    },
+    "/messages/read": {
+      "post": {
+        "tags": ["Message"],
+        "summary": "按全部或类型标记已读",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["type"],
+                "properties": { "type": { "type": "string", "enum": ["all", "interaction", "service", "system"] } }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "操作成功",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SuccessResponse" } } }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "parameters": {
+      "PostId": { "name": "postId", "in": "path", "required": true, "schema": { "type": "string" } },
+      "VoteId": { "name": "voteId", "in": "path", "required": true, "schema": { "type": "string" } },
+      "PetId": { "name": "petId", "in": "path", "required": true, "schema": { "type": "string" } }
+    },
+    "responses": {
+      "LoginResponse": {
+        "description": "项目登录响应，不含 community user",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LoginResponse" } } }
+      },
+      "BadRequest": {
+        "description": "参数或业务校验错误",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } }
+      },
+      "Unauthorized": {
+        "description": "token 无效或会话过期",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } }
+      },
+      "Forbidden": {
+        "description": "无数据归属或业务权限",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } }
+      },
+      "NotFound": {
+        "description": "资源不存在或不可见",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } }
+      },
+      "Conflict": {
+        "description": "状态冲突、重复投票或上限",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } }
+      }
+    },
+    "schemas": {
+      "Envelope": {
+        "type": "object",
+        "required": ["code", "msg"],
+        "properties": {
+          "code": { "type": "integer", "example": 0 },
+          "msg": { "type": "string", "example": "success" },
+          "data": {}
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "code": { "type": "integer", "example": 3003 },
+          "msg": { "type": "string" },
+          "data": { "nullable": true, "example": null }
+        }
+      },
+      "WechatLoginCommand": {
+        "type": "object",
+        "required": ["code"],
+        "properties": { "code": { "type": "string", "description": "wx.login 一次性 code" } }
+      },
+      "LoginResponse": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Envelope" },
+          {
+            "type": "object",
+            "properties": {
+              "data": {
+                "type": "object",
+                "properties": {
+                  "token": { "type": "string" },
+                  "tokenType": { "type": "string", "example": "Bearer" },
+                  "expiresIn": { "type": "integer" },
+                  "phoneBound": { "type": "boolean" }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "SessionResponse": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Envelope" },
+          { "type": "object", "properties": { "data": { "$ref": "#/components/schemas/Session" } } }
+        ]
+      },
+      "Session": {
+        "type": "object",
+        "properties": {
+          "valid": { "type": "boolean" },
+          "phoneBound": { "type": "boolean" },
+          "expiresAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "Stats": {
+        "type": "object",
+        "properties": {
+          "postCount": { "type": "integer" },
+          "likeCount": { "type": "integer" },
+          "createdVoteCount": { "type": "integer" }
+        }
+      },
+      "User": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "nickname": { "type": "string" },
+          "avatarUrl": { "type": "string" },
+          "bio": { "type": "string" },
+          "stats": { "$ref": "#/components/schemas/Stats" }
+        }
+      },
+      "UserResponse": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Envelope" },
+          { "type": "object", "properties": { "data": { "$ref": "#/components/schemas/User" } } }
+        ]
+      },
+      "Author": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "nickname": { "type": "string" },
+          "avatarUrl": { "type": "string" }
+        }
+      },
+      "Media": {
+        "type": "object",
+        "properties": {
+          "fileId": { "type": "string" },
+          "url": { "type": "string" },
+          "width": { "type": "integer" },
+          "height": { "type": "integer" },
+          "mime": { "type": "string" },
+          "size": { "type": "integer", "format": "int64" },
+          "status": { "type": "string", "enum": ["temporary", "published", "rejected"] }
+        }
+      },
+      "MediaResponse": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Envelope" },
+          { "type": "object", "properties": { "data": { "$ref": "#/components/schemas/Media" } } }
+        ]
+      },
+      "PostImage": {
+        "type": "object",
+        "properties": {
+          "fileId": { "type": "string" },
+          "url": { "type": "string" },
+          "width": { "type": "integer" },
+          "height": { "type": "integer" },
+          "sort": { "type": "integer" }
+        }
+      },
+      "PetCard": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "species": { "type": "string", "enum": ["cat", "dog", "other"] },
+          "breed": { "type": "string" },
+          "avatarUrl": { "type": "string" }
+        }
+      },
+      "VoteOption": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "text": { "type": "string" },
+          "imageUrl": { "type": "string" },
+          "voteCount": { "type": "integer" }
+        }
+      },
+      "Vote": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "question": { "type": "string" },
+          "options": { "type": "array", "items": { "$ref": "#/components/schemas/VoteOption" } },
+          "reasonCount": { "type": "integer" },
+          "author": { "$ref": "#/components/schemas/Author" },
+          "species": { "type": "string", "enum": ["cat", "dog", "other"] },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "endsAt": { "type": "string", "format": "date-time" },
+          "hasVoted": { "type": "boolean" },
+          "selectedOptionId": { "type": "string", "nullable": true },
+          "totalVotes": { "type": "integer" }
+        }
+      },
+      "Reason": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "voteId": { "type": "string" },
+          "optionId": { "type": "string" },
+          "optionText": { "type": "string" },
+          "reason": { "type": "string" },
+          "user": { "$ref": "#/components/schemas/Author" },
+          "createdAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "Post": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "cardType": { "type": "string", "enum": ["image", "vote"] },
+          "span": { "type": "integer", "enum": [1, 2] },
+          "content": { "type": "string", "nullable": true },
+          "coverUrl": { "type": "string", "nullable": true },
+          "imageWidth": { "type": "integer", "nullable": true },
+          "imageHeight": { "type": "integer", "nullable": true },
+          "species": { "type": "string", "enum": ["cat", "dog", "other"] },
+          "petId": { "type": "string", "nullable": true },
+          "author": { "$ref": "#/components/schemas/Author" },
+          "likeCount": { "type": "integer" },
+          "isLiked": { "type": "boolean" },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "reviewStatus": { "type": "string", "enum": ["pending", "online", "offline", "rejected"] },
+          "images": { "type": "array", "items": { "$ref": "#/components/schemas/PostImage" }, "nullable": true },
+          "pet": { "$ref": "#/components/schemas/PetCard" },
+          "vote": { "$ref": "#/components/schemas/Vote" },
+          "reasons": { "type": "array", "items": { "$ref": "#/components/schemas/Reason" }, "nullable": true }
+        }
+      },
+      "PostResponse": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Envelope" },
+          { "type": "object", "properties": { "data": { "$ref": "#/components/schemas/Post" } } }
+        ]
+      },
+      "CursorPageMeta": {
+        "type": "object",
+        "properties": {
+          "nextCursor": { "type": "string" },
+          "hasMore": { "type": "boolean" }
+        }
+      },
+      "FeedPageResponse": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Envelope" },
+          {
+            "type": "object",
+            "properties": {
+              "data": {
+                "allOf": [
+                  { "$ref": "#/components/schemas/CursorPageMeta" },
+                  { "type": "object", "properties": { "list": { "type": "array", "items": { "$ref": "#/components/schemas/Post" } } } }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "PostPageResponse": {
+        "allOf": [{ "$ref": "#/components/schemas/FeedPageResponse" }]
+      },
+      "ReasonPageResponse": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Envelope" },
+          {
+            "type": "object",
+            "properties": {
+              "data": {
+                "allOf": [
+                  { "$ref": "#/components/schemas/CursorPageMeta" },
+                  { "type": "object", "properties": { "list": { "type": "array", "items": { "$ref": "#/components/schemas/Reason" } } } }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "CreatePostCommand": {
+        "type": "object",
+        "required": ["images"],
+        "properties": {
+          "content": { "type": "string", "maxLength": 1000 },
+          "images": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 9,
+            "items": {
+              "type": "object",
+              "required": ["fileId"],
+              "properties": { "fileId": { "type": "string" } }
+            }
+          },
+          "petId": { "type": "string" },
+          "petSpecies": { "type": "string", "enum": ["cat", "dog", "other"] }
+        }
+      },
+      "CreateVoteOptionCommand": {
+        "type": "object",
+        "required": ["text"],
+        "properties": {
+          "text": { "type": "string", "maxLength": 30 },
+          "imageFileId": { "type": "string" }
+        }
+      },
+      "CreateVoteCommand": {
+        "type": "object",
+        "required": ["question", "options", "durationHours"],
+        "properties": {
+          "question": { "type": "string", "maxLength": 100 },
+          "options": { "type": "array", "minItems": 2, "maxItems": 4, "items": { "$ref": "#/components/schemas/CreateVoteOptionCommand" } },
+          "durationHours": { "type": "integer", "enum": [24, 48, 72] },
+          "petId": { "type": "string" },
+          "petSpecies": { "type": "string", "enum": ["cat", "dog", "other"] }
+        }
+      },
+      "ParticipateVoteCommand": {
+        "type": "object",
+        "required": ["optionId", "reason"],
+        "properties": {
+          "optionId": { "type": "string" },
+          "reason": { "type": "string", "maxLength": 200 }
+        }
+      },
+      "CreateReportCommand": {
+        "type": "object",
+        "required": ["targetType", "targetId", "reason"],
+        "properties": {
+          "targetType": { "type": "string", "enum": ["post", "vote"] },
+          "targetId": { "type": "string" },
+          "reason": { "type": "string", "maxLength": 64 },
+          "detail": { "type": "string", "maxLength": 500 }
+        }
+      },
+      "ReportResult": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "status": { "type": "string", "enum": ["pending", "accepted", "rejected"] },
+          "createdAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "ReportResultResponse": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Envelope" },
+          { "type": "object", "properties": { "data": { "$ref": "#/components/schemas/ReportResult" } } }
+        ]
+      },
+      "LikeState": {
+        "type": "object",
+        "properties": {
+          "isLiked": { "type": "boolean" },
+          "likeCount": { "type": "integer" }
+        }
+      },
+      "LikeStateResponse": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Envelope" },
+          { "type": "object", "properties": { "data": { "$ref": "#/components/schemas/LikeState" } } }
+        ]
+      },
+      "SuccessResponse": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Envelope" },
+          { "type": "object", "properties": { "data": { "type": "object", "properties": { "success": { "type": "boolean" } } } } }
+        ]
+      },
+      "DeleteResultResponse": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Envelope" },
+          {
+            "type": "object",
+            "properties": {
+              "data": {
+                "type": "object",
+                "properties": {
+                  "success": { "type": "boolean" },
+                  "cleanupPending": { "type": "boolean" }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "Reminder": {
+        "type": "object",
+        "properties": {
+          "nextCareDate": { "type": "string", "nullable": true },
+          "status": { "type": "string", "enum": ["normal", "soon", "overdue"] },
+          "label": { "type": "string" }
+        }
+      },
+      "Pet": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "species": { "type": "string", "enum": ["cat", "dog", "other"] },
+          "breed": { "type": "string" },
+          "gender": { "type": "string", "enum": ["male", "female", "unknown"] },
+          "birthday": { "type": "string", "format": "date", "nullable": true },
+          "homeDate": { "type": "string", "format": "date", "nullable": true },
+          "neutered": { "type": "boolean", "nullable": true, "description": "仅主人视图返回" },
+          "personality": { "type": "array", "items": { "type": "string" } },
+          "avatarUrl": { "type": "string" },
+          "visibility": { "type": "string", "enum": ["public", "private"] },
+          "canEdit": { "type": "boolean" },
+          "reminder": { "$ref": "#/components/schemas/Reminder" }
+        }
+      },
+      "PetResponse": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Envelope" },
+          { "type": "object", "properties": { "data": { "$ref": "#/components/schemas/Pet" } } }
+        ]
+      },
+      "SavePetCommand": {
+        "type": "object",
+        "required": ["name", "species", "breed", "gender"],
+        "properties": {
+          "name": { "type": "string", "maxLength": 20 },
+          "species": { "type": "string", "enum": ["cat", "dog", "other"] },
+          "breed": { "type": "string", "maxLength": 30 },
+          "gender": { "type": "string", "enum": ["male", "female", "unknown"] },
+          "birthday": { "type": "string", "format": "date" },
+          "homeDate": { "type": "string", "format": "date" },
+          "neutered": { "type": "boolean" },
+          "personality": { "type": "array", "maxItems": 10, "items": { "type": "string", "maxLength": 12 } },
+          "visibility": { "type": "string", "enum": ["public", "private"] }
+        }
+      },
+      "CareRecord": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "petId": { "type": "string" },
+          "type": { "type": "string", "enum": ["vaccine", "deworm"] },
+          "title": { "type": "string" },
+          "productName": { "type": "string", "nullable": true },
+          "happenedAt": { "type": "string", "format": "date" },
+          "nextDueAt": { "type": "string", "format": "date", "nullable": true }
+        }
+      },
+      "CareRecordResponse": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Envelope" },
+          { "type": "object", "properties": { "data": { "$ref": "#/components/schemas/CareRecord" } } }
+        ]
+      },
+      "CareRecordArrayResponse": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Envelope" },
+          { "type": "object", "properties": { "data": { "type": "array", "items": { "$ref": "#/components/schemas/CareRecord" } } } }
+        ]
+      },
+      "CreateCareRecordCommand": {
+        "type": "object",
+        "required": ["type", "title", "happenedAt"],
+        "properties": {
+          "type": { "type": "string", "enum": ["vaccine", "deworm"] },
+          "title": { "type": "string", "maxLength": 64 },
+          "productName": { "type": "string", "maxLength": 128 },
+          "happenedAt": { "type": "string", "format": "date" },
+          "nextDueAt": { "type": "string", "format": "date" }
+        }
+      },
+      "TimelineItem": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "petId": { "type": "string" },
+          "happenedAt": { "type": "string", "format": "date-time" },
+          "content": { "type": "string" },
+          "imageUrl": { "type": "string", "nullable": true }
+        }
+      },
+      "TimelinePageResponse": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Envelope" },
+          {
+            "type": "object",
+            "properties": {
+              "data": {
+                "allOf": [
+                  { "$ref": "#/components/schemas/CursorPageMeta" },
+                  { "type": "object", "properties": { "list": { "type": "array", "items": { "$ref": "#/components/schemas/TimelineItem" } } } }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "Milestone": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "petId": { "type": "string" },
+          "type": { "type": "string", "enum": ["home", "birthday", "care", "growth", "manual"] },
+          "happenedAt": { "type": "string", "format": "date" },
+          "title": { "type": "string" },
+          "description": { "type": "string", "nullable": true },
+          "imageUrl": { "type": "string", "nullable": true }
+        }
+      },
+      "MilestonePageResponse": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Envelope" },
+          {
+            "type": "object",
+            "properties": {
+              "data": {
+                "allOf": [
+                  { "$ref": "#/components/schemas/CursorPageMeta" },
+                  { "type": "object", "properties": { "list": { "type": "array", "items": { "$ref": "#/components/schemas/Milestone" } } } }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "ManifestAsset": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "species": { "type": "string", "nullable": true },
+          "value": { "type": "string", "nullable": true },
+          "breedId": { "type": "string", "nullable": true }
+        }
+      },
+      "ManifestBase": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "species": { "type": "string", "enum": ["cat", "dog", "other"] },
+          "previewUrl": { "type": "string" },
+          "imageUrl": { "type": "string" }
+        }
+      },
+      "Manifest": {
+        "type": "object",
+        "properties": {
+          "version": { "type": "string" },
+          "bases": { "type": "array", "items": { "$ref": "#/components/schemas/ManifestBase" } },
+          "coatColors": { "type": "array", "items": { "$ref": "#/components/schemas/ManifestAsset" } },
+          "patterns": { "type": "array", "items": { "$ref": "#/components/schemas/ManifestAsset" } },
+          "eyeColors": { "type": "array", "items": { "$ref": "#/components/schemas/ManifestAsset" } },
+          "pawColors": { "type": "array", "items": { "$ref": "#/components/schemas/ManifestAsset" } },
+          "tails": { "type": "array", "items": { "$ref": "#/components/schemas/ManifestAsset" } }
+        }
+      },
+      "ManifestResponse": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Envelope" },
+          { "type": "object", "properties": { "data": { "$ref": "#/components/schemas/Manifest" } } }
+        ]
+      },
+      "AvatarConfig": {
+        "type": "object",
+        "required": ["baseId", "coatColor", "patternId", "eyeColor", "pawColor", "tail"],
+        "properties": {
+          "baseId": { "type": "string" },
+          "coatColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+          "patternId": { "type": "string", "enum": ["none", "mask", "stripe", "socks"] },
+          "patternColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+          "eyeColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+          "pawColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+          "tail": { "type": "string", "enum": ["short", "long"] }
+        }
+      },
+      "AvatarResult": {
+        "type": "object",
+        "properties": {
+          "taskId": { "type": "string", "nullable": true },
+          "renderStatus": { "type": "string", "enum": ["draft", "processing", "ready", "failed"] },
+          "staticImageUrl": { "type": "string", "nullable": true },
+          "frameUrls": { "type": "array", "items": { "type": "string" } },
+          "config": { "$ref": "#/components/schemas/AvatarConfig" }
+        }
+      },
+      "AvatarResultResponse": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Envelope" },
+          { "type": "object", "properties": { "data": { "$ref": "#/components/schemas/AvatarResult" } } }
+        ]
+      },
+      "Message": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "type": { "type": "string", "enum": ["interaction", "service", "system"] },
+          "title": { "type": "string" },
+          "body": { "type": "string" },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "isRead": { "type": "boolean" }
+        }
+      },
+      "MessagePageResponse": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Envelope" },
+          {
+            "type": "object",
+            "properties": {
+              "data": {
+                "allOf": [
+                  { "$ref": "#/components/schemas/CursorPageMeta" },
+                  { "type": "object", "properties": { "list": { "type": "array", "items": { "$ref": "#/components/schemas/Message" } } } }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

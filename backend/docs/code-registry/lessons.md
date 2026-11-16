@@ -1,0 +1,19 @@
+# 经验总结
+
+| 日期 | 类型 | 标题 | 要点 | 关联 |
+|---|---|---|---|---|
+| 2026-11-12 | 最佳实践 | 先区分目标设计与代码事实 | 仓库说明文档可能描述尚未实现的业务；建册必须以 POM、注解、类和方法签名为准，并把规划单独标注 | `AGENTS.md`、`modules.md` |
+| 2026-11-12 | 最佳实践 | 注册反模式而不是隐藏反模式 | 扫描发现敏感日志、明文配置、未启用校验等问题时，不登记为可复用模式，应进入 changelog 待处理，避免后续 AI 复制 | `changelog.md` |
+| 2026-11-12 | 设计决策 | RuoYi 基线优先复用框架能力 | 登录态、权限、数据范围、审计、分页和上传已有统一入口；新业务应先查登记册再扩展，避免并行实现 | `base-services.md`、`utils.md` |
+| 2026-11-12 | 踩坑 | PowerShell 执行环境需显式指定 | 当前执行器默认 shell 可能落到 Bash，PowerShell 命令会直接失败；扫描命令应显式使用 PowerShell | 本次建册过程 |
+| 2026-11-12 | 设计决策 | 外部用户与管理用户必须隔离认证域 | 小程序用户不能复用 `sys_user`、`LoginUser` 和管理端 token；可复用底层缓存工具，但 token 必须 audience 隔离并双向拒绝 | `AGENTS.md`、微信认证设计 |
+| 2026-11-12 | 踩坑 | 微信身份键不能只用 `unionid` | `openid` 只在一个 AppID 内唯一，`unionid` 可能缺失；主键应使用 `(app_id, openid)`，`unionid` 仅作可选辅助字段 | 微信认证设计 |
+| 2026-11-12 | 安全基线 | 一次性授权 code 不自动重试 | 登录 code 和手机号 code 均为一次性凭据，超时重试会放大不可诊断失败；只对稳定 Access Token 获取等幂等请求做有限重试 | 微信认证设计 |
+| 2026-11-12 | 设计决策 | 外部微信调用使用 Forest | 当前无 Spring Cloud 服务发现和负载均衡需求，Forest 能覆盖固定公网接口且依赖更轻；OpenFeign 更适合已有 Spring Cloud 微服务体系 | `ruoyi-api` |
+| 2026-11-12 | 架构决策 | front 独立启动且不复用 framework 安全链 | 管理端 `SecurityConfig`、`TokenService` 与 `LoginUser` 绑定 `sys_user` 权限体系；front 使用独立端口、JWT audience 和 Redis key，避免认证越界 | `ruoyi-front` |
+| 2026-11-12 | 踩坑 | 不复制 framework 数据源配置 | 管理端 DruidConfig 是自定义 Bean；front 不扫描 framework，应使用 Spring Boot 默认 Hikari，避免误用未装配的 Druid 或多数据源属性 | `ruoyi-front/application.yml` |
+| 2026-11-12 | 设计决策 | Mock 只提供接口业务字段 | Mock 仅决定业务字段名和层级；响应包装、分页、路径、状态枚举、错误码、鉴权和安全规则按项目规范 | `docs/2026/pets-me-community/2026-11-12-pets-me-community-field-mapping.md` |
+| 2026-11-12 | 产品决策 | PRD 缺口优先补齐项目字段 | 多图详情、选项配图、举报、宠物可见性、`canEdit` 和形象异步状态属于 PRD 项目扩展，不受 Mock 是否已有字段限制 | `docs/2026/pets-me-community/2026-11-12-pets-me-community-requirements.md` |
+| 2026-11-12 | 存储决策 | 一期本地媒体并保留 OSS 配置 | 图片保存到服务端本地目录；OSS/CDN 和微信内容安全、订阅消息配置保留占位，后续切换存储实现 | `docs/2026/pets-me-community/2026-11-12-pets-me-community-design.md` |
+| 2026-11-12 | 数据决策 | 业务删除采用物理删除 | 事务内删除业务及关联数据，提交后清理本地图片；文件失败写入可重试清理任务 | `docs/2026/pets-me-community/2026-11-12-pets-me-community-design.md` |
+| 2026-11-12 | 开发规则 | 单表 CRUD 生成器优先 | 先建 DDL 并导入 `ruoyi-generator`，生成基础代码后手写业务；默认 ZIP 归位、关闭覆盖、禁用 `genValue` 造数 | `docs/2026/pets-me-community/2026-11-12-pets-me-community-plan.md` |

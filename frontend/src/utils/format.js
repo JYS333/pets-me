@@ -38,3 +38,13 @@ export function calculateAgeText(birthday) {
     ? `${years} 岁 ${remainingMonths} 个月`
     : `${years} 岁`
 }
+
+/**
+ * 陪伴天数从到家日开始计算，未填写到家日时不展示。
+ */
+export function calculateCompanionDays(homeDate) {
+  if (!homeDate) return 0
+  const startDate = dayjs(homeDate)
+  if (!startDate.isValid()) return 0
+  return Math.max(0, dayjs().startOf('day').diff(startDate.startOf('day'), 'day') + 1)
+}

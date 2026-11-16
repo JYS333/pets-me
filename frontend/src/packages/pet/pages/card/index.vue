@@ -3,34 +3,92 @@
     <view class="card-page pm-page">
       <pm-navbar title="分享名片" />
 
-      <view v-if="isLoading" class="card-page__state pm-container">
-        <pm-loading text="正在制作名片" />
-      </view>
+      <scroll-view
+        class="card-page__scroll"
+        scroll-y
+        :show-scrollbar="false"
+        :style="{ height: contentHeight }"
+      >
+        <view v-if="isLoading" class="card-page__state pm-container">
+          <pm-skeleton width="630rpx" height="900" :radius="32" />
+          <pm-loading text="正在制作名片" />
+        </view>
 
-      <view v-else-if="errorMessage" class="card-page__state pm-container">
-        <pm-empty title="名片生成失败" :description="errorMessage">
-          <pm-button @click="loadCard">重新生成</pm-button>
-        </pm-empty>
-      </view>
+        <view
+          v-else-if="errorMessage"
+          class="card-page__state pm-container"
+        >
+          <pm-empty title="名片生成失败" :description="errorMessage">
+            <pm-button @click="loadCard">重新生成</pm-button>
+          </pm-empty>
+        </view>
 
-      <scroll-view v-else class="card-page__scroll" scroll-y :style="{ height: contentHeight }">
-        <view class="card-page__content pm-container">
+        <view
+          v-else
+          class="card-page__content pm-container pm-animate-fade-in"
+        >
+          <pm-page-heading
+            embedded
+            eyebrow="HELLO, THIS IS ME"
+            title="把可爱，郑重介绍给世界"
+          />
+
+          <view class="share-card-preview">
+            <view class="share-card-preview__image">
+              <pm-image
+                :src="pet?.avatarUrl"
+                width="100%"
+                height="100%"
+                :radius="0"
+                :image-label="pet?.name || '宠物照片'"
+                :retryable="true"
+              />
+            </view>
+            <view class="share-card-preview__copy">
+              <text class="pm-eyebrow">MY LITTLE COMPANION</text>
+              <text class="share-card-preview__name">{{ pet?.name }}</text>
+              <text class="share-card-preview__meta">
+                {{ pet?.category?.name || '分类待补充' }} · {{ pet?.birthday
+                  ? ageLabel
+                  : '年龄待补充' }}
+              </text>
+              <view class="share-card-preview__signature">
+                <text class="pm-font-serif">Pets Me.</text>
+                <text>小日子，大陪伴。</text>
+              </view>
+            </view>
+          </view>
+
           <canvas
             id="pet-share-card"
             type="2d"
-            class="share-card-canvas"
+            class="share-card-canvas card-page__canvas-export"
           />
+
+          <view
+            v-if="saveMessage"
+            class="card-page__notice"
+            :class="`card-page__notice--${saveMessage.tone}`"
+            role="status"
+          >
+            <pm-icon
+              :name="saveMessage.tone === 'danger' ? 'alert-circle' : 'checked'"
+              :size="28"
+            />
+            <text>{{ saveMessage.text }}</text>
+          </view>
+
           <text class="card-page__hint">
             当前使用品牌占位码，正式小程序码接入后可直接替换底部区域。
           </text>
         </view>
-      </scroll-view>
 
-      <view v-if="!isLoading && !errorMessage" class="card-page__bottom pm-safe-bottom">
-        <pm-button block :loading="isSaving" @click="saveCard">
-          保存到相册
-        </pm-button>
-      </view>
+        <pm-footer v-if="!isLoading && !errorMessage">
+          <pm-button block :loading="isSaving" @click="saveCard">
+            保存到相册
+          </pm-button>
+        </pm-footer>
+      </scroll-view>
     </view>
   </app-shell>
 </template>
@@ -56,10 +114,13 @@ const isLoading = ref(true)
 const isSaving = ref(false)
 const errorMessage = ref('')
 const canvasNode = ref(null)
+const saveMessage = ref(null)
+const ageLabel = computed(
+  () => calculateAgeText(pet.value?.birthday) || '年龄待补充',
+)
 
 const contentHeight = computed(
-  () =>
-    `calc(100vh - ${totalHeight}px - 136rpx - env(safe-area-inset-bottom))`,
+  () => `calc(100vh - ${totalHeight}rpx)`,
 )
 
 async function loadCard() {
@@ -99,9 +160,9 @@ async function drawCard() {
   const width = info.width
   const height = info.height
 
-  context.fillStyle = '#FBF7F2'
+  context.fillStyle = '#F7F5EF'
   context.fillRect(0, 0, width, height)
-  context.fillStyle = '#F9E3DA'
+  context.fillStyle = '#F4E2D9'
   context.beginPath()
   context.arc(width * 0.82, height * 0.16, width * 0.18, 0, Math.PI * 2)
   context.fill()
@@ -124,27 +185,27 @@ async function drawCard() {
     )
   }
 
-  context.fillStyle = '#2E2925'
+  context.fillStyle = '#302E28'
   context.font = `700 ${Math.round(width * 0.09)}px "PingFang SC" sans-serif`
   context.fillText(pet.value.name, width * 0.1, height * 0.69)
 
-  context.fillStyle = '#776F67'
+  context.fillStyle = '#5F5B52'
   context.font = `400 ${Math.round(width * 0.038)}px "PingFang SC" sans-serif`
   context.fillText(
-    `${pet.value.breed} · ${calculateAgeText(pet.value.birthday)}`,
+    `${pet.value.category?.name || '分类待补充'} · ${calculateAgeText(pet.value.birthday)}`,
     width * 0.1,
     height * 0.75,
   )
-  context.fillStyle = '#CF5837'
+  context.fillStyle = '#BD4D37'
   context.font = `500 ${Math.round(width * 0.034)}px "PingFang SC" sans-serif`
   context.fillText('在 Pets Me 记录每一次陪伴', width * 0.1, height * 0.84)
 
-  context.strokeStyle = '#E86F4A'
+  context.strokeStyle = '#52664E'
   context.lineWidth = 2
   context.strokeRect(width * 0.74, height * 0.82, width * 0.16, width * 0.16)
   context.beginPath()
   context.arc(width * 0.82, height * 0.885, width * 0.03, 0, Math.PI * 2)
-  context.fillStyle = '#E86F4A'
+  context.fillStyle = '#52664E'
   context.fill()
 
   canvasNode.value = canvas
@@ -170,13 +231,19 @@ async function saveCard() {
         fail: reject,
       })
     })
+    saveMessage.value = {
+      tone: 'success',
+      text: '名片已保存，可以分享给在意它的人了。',
+    }
     uni.$showToast('名片已保存')
   } catch (error) {
-    uni.$showToast(
-      String(error?.errMsg || '').includes('auth')
-        ? '请在设置中允许保存到相册'
-        : '保存失败',
-    )
+    const isPermissionError = String(error?.errMsg || '').includes('auth')
+    saveMessage.value = {
+      tone: 'danger',
+      text: isPermissionError
+        ? '相册权限还未开启，请在小程序设置中允许保存后再试。'
+        : '名片已经生成，但保存没有成功。请再试一次。',
+    }
   } finally {
     isSaving.value = false
   }
@@ -189,52 +256,5 @@ onLoad(options => {
 </script>
 
 <style lang="scss" scoped>
-.card-page {
-  height: 100vh;
-  overflow: hidden;
-
-  &__scroll {
-    width: 100%;
-  }
-
-  &__content {
-    display: flex;
-    align-items: center;
-    flex-direction: column;
-    padding-top: var(--pm-space-5);
-    padding-bottom: var(--pm-space-8);
-  }
-
-  &__state {
-    padding-top: 160rpx;
-  }
-
-  &__hint {
-    margin-top: var(--pm-space-4);
-    color: var(--pm-color-text-muted);
-    font-size: 21rpx;
-    line-height: 1.55;
-    text-align: center;
-  }
-
-  &__bottom {
-    position: fixed;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    z-index: 20;
-    padding: var(--pm-space-3) var(--pm-page-gutter);
-    background: rgba(255, 253, 249, 0.95);
-    border-top: 2rpx solid var(--pm-color-border);
-    backdrop-filter: blur(16px);
-  }
-}
-
-.share-card-canvas {
-  width: 630rpx;
-  height: 900rpx;
-  overflow: hidden;
-  border-radius: var(--pm-radius-card);
-  box-shadow: var(--pm-shadow-float);
-}
+@import './index.scss';
 </style>

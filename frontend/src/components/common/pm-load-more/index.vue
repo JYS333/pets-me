@@ -63,8 +63,8 @@ const displayText = computed(
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: var(--pm-space-3);
-  min-height: 104rpx;
+  gap: var(--pm-space-2);
+  min-height: 112rpx;
   padding: var(--pm-space-3) var(--pm-page-gutter);
   color: var(--pm-color-text-muted);
   font-size: var(--pm-font-size-caption);
@@ -83,11 +83,11 @@ const displayText = computed(
     justify-content: center;
     min-width: 136rpx;
     min-height: var(--pm-control-height);
-    padding: 0 var(--pm-space-4);
+    padding: 0 var(--pm-space-3);
     color: var(--pm-color-primary-strong);
     font-weight: 600;
     background: var(--pm-color-primary-soft);
-    border-radius: var(--pm-radius-pill);
+    border-radius: var(--pm-radius-sm);
   }
 
   &__line {

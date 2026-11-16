@@ -3,6 +3,10 @@
 Mock 按领域放在 `modules/`，由 `config.js` 中的方法级开关控制。服务层只通过
 `isMockEnabled()` 判断，不在页面中直接引用 Mock。
 
+Mock 专用照片放在 `images/`，统一由 `imageAssets.js` 通过 Vite 资源导入。
+Mock 数据不得直接拼接 `/static/images`；删除 Mock 场景时同步清理无用图片。
+当前仅保留一张通用演示图，尺寸字段只模拟展示比例，不代表源图真实尺寸。
+
 当前方法：
 
 | 方法 | 模块 | 状态 |
@@ -10,7 +14,39 @@ Mock 按领域放在 `modules/`，由 `config.js` 中的方法级开关控制。
 | `auth.login` | `modules/auth.js` | Mock |
 | `auth.verify` | `modules/auth.js` | Mock |
 | `auth.profile` | `modules/auth.js` | Mock |
+| `profile.public` | `modules/profile.js` | Mock |
+| `profile.update` | `modules/profile.js` | Mock |
 | `media.upload` | `modules/media.js` | Mock |
+| `community.feed` | `modules/community.js` | Mock |
+| `community.detail` | `modules/community.js` | Mock |
+| `community.like` | `modules/community.js` | Mock |
+| `community.delete-post` | `modules/community.js` | Mock |
+| `community.dismiss-vote` | `modules/community.js` | Mock |
+| `community.my-posts` | `modules/community.js` | Mock |
+| `community.create-post` | `modules/community.js` | Mock |
+| `vote.detail` | `modules/vote.js` | Mock |
+| `vote.submit` | `modules/vote.js` | Mock |
+| `vote.reasons` | `modules/vote.js` | Mock |
+| `vote.my-votes` | `modules/vote.js` | Mock |
+| `vote.create-vote` | `modules/vote.js` | Mock |
+| `vote.delete-vote` | `modules/vote.js` | Mock |
+| `pet.list` | `modules/pet.js` | Mock |
+| `pet.detail` | `modules/pet.js` | Mock |
+| `pet.save` | `modules/pet.js` | Mock |
+| `pet.delete` | `modules/pet.js` | Mock |
+| `pet.popularity` | `modules/petRanking.js` | Mock |
+| `pet.like` | `modules/petRanking.js` | Mock |
+| `pet.ranking` | `modules/petRanking.js` | Mock |
+| `pet.care` | `modules/pet.js` | Mock |
+| `pet.care-save` | `modules/pet.js` | Mock |
+| `pet.timeline` | `modules/pet.js` | Mock |
+| `pet.milestones` | `modules/pet.js` | Mock |
+| `pet.categories` | `modules/petCategories.js` | Mock |
+| `pet.mbti-questions` | `modules/mbtiQuestions.js` | Mock |
+| `pet.mbti-result-save` | `modules/mbti.js` | Mock |
+| `pet.mbti-results` | `modules/mbti.js` | Mock |
+| `message.list` | `modules/message.js` | Mock |
+| `message.read` | `modules/message.js` | Mock |
 
 开发场景：
 

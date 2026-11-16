@@ -1,77 +1,168 @@
 <template>
   <app-shell>
     <view class="post-detail pm-page">
-      <pm-navbar title="动态" />
-
-      <view v-if="isLoading" class="post-detail__loading pm-container">
-        <pm-skeleton width="100%" height="480" :radius="28" />
-        <pm-skeleton width="72%" height="42" :radius="12" />
-        <pm-skeleton width="100%" height="160" :radius="20" />
-      </view>
-
-      <view v-else-if="errorMessage" class="post-detail__state pm-container">
-        <pm-empty title="动态加载失败" :description="errorMessage">
-          <pm-button @click="loadPost">重新加载</pm-button>
-        </pm-empty>
-      </view>
-
-      <template v-else-if="post">
-        <scroll-view
-          class="post-detail__scroll"
-          scroll-y
-          :style="{ height: contentHeight }"
-        >
-          <view class="post-detail__content">
-            <pm-image
-              :src="post.coverUrl"
-              width="100%"
-              height="100%"
-              :radius="0"
-              mode="aspectFill"
-              :image-label="post.content"
+      <pm-navbar>
+        <template #title>
+          <view
+            v-if="post"
+            class="post-detail__nav-author"
+            aria-role="button"
+            :aria-label="`查看${post.author?.nickname}的个人主页`"
+            @tap.stop="openAuthorProfile"
+          >
+            <pm-avatar
+              :src="post.author?.avatarUrl"
+              :name="post.author?.nickname"
+              :size="52"
+              :show-skeleton="false"
             />
+            <text class="post-detail__nav-author-name">
+              {{ post.author?.nickname }}
+            </text>
+          </view>
+        </template>
+      </pm-navbar>
+
+      <scroll-view
+        class="post-detail__scroll"
+        scroll-y
+        :show-scrollbar="false"
+        :style="{ height: contentHeight }"
+      >
+        <view v-if="isLoading" class="post-detail__loading pm-container">
+          <pm-skeleton width="100%" height="860" :radius="0" />
+          <pm-skeleton width="58%" height="42" :radius="16" />
+          <pm-skeleton width="100%" height="180" :radius="24" />
+        </view>
+
+        <view v-else-if="errorMessage" class="post-detail__state pm-container">
+          <pm-empty title="动态加载失败" :description="errorMessage">
+            <pm-button @click="loadPost">重新加载</pm-button>
+          </pm-empty>
+        </view>
+
+        <template v-else-if="post">
+          <view
+            class="post-detail__hero"
+          >
+            <swiper
+              class="post-detail__swiper"
+              :current="currentImageIndex"
+              aria-label="动态图片，可左右滑动"
+              @change="handleImageChange"
+            >
+              <swiper-item
+                v-for="(image, index) in postImages"
+                :key="image.url"
+              >
+                <view
+                  class="post-detail__slide"
+                  aria-role="button"
+                  :aria-label="`预览动态图片 ${index + 1}`"
+                  @tap="previewImage(index)"
+                >
+                  <pm-image
+                    :src="image.url"
+                    width="100%"
+                    height="100%"
+                    :radius="0"
+                    mode="aspectFill"
+                    :image-label="`${post.content}，第 ${index + 1} 张`"
+                    :retryable="true"
+                  />
+                </view>
+              </swiper-item>
+            </swiper>
+            <view
+              v-if="postImages.length > 1"
+              class="post-detail__image-count"
+              :aria-label="`第 ${currentImageIndex + 1} 张，共 ${postImages.length} 张`"
+            >
+              {{ currentImageIndex + 1 }}/{{ postImages.length }}
+            </view>
           </view>
 
-          <view class="post-detail__body pm-container">
-            <view class="post-detail__author">
-              <pm-avatar
-                :src="post.author?.avatarUrl"
-                :name="post.author?.nickname"
-                :size="80"
-              />
-              <view class="post-detail__author-copy">
-                <text class="post-detail__author-name">
-                  {{ post.author?.nickname }}
-                </text>
-                <text class="post-detail__time">
-                  {{ formatDate(post.createdAt, 'MM月DD日 HH:mm') }}
-                </text>
-              </view>
+          <view class="post-detail__content">
+            <text class="post-detail__title">{{ post.content }}</text>
+            <text v-if="post.body" class="post-detail__body">{{ post.body }}</text>
+
+            <view v-if="post.tags?.length" class="post-detail__tags">
               <pm-tag
-                :label="speciesLabel"
+                v-for="tag in post.tags"
+                :key="tag"
+                :label="tag"
                 tone="sage"
-                size="small"
+                variant="soft"
               />
             </view>
 
-            <text class="post-detail__text">{{ post.content }}</text>
-          </view>
-        </scroll-view>
+            <view
+              v-if="post.linkedPet"
+              class="post-detail__pet"
+              role="button"
+              :aria-label="`进入${post.linkedPet.name}的个宠空间`"
+              @tap="openLinkedPet"
+            >
+              <pm-image
+                :src="post.linkedPet.avatarUrl"
+                width="96rpx"
+                height="96rpx"
+                :radius="20"
+                :image-label="post.linkedPet.name"
+              />
+              <view class="post-detail__pet-copy">
+                <text class="post-detail__pet-context">这条日常里的小伙伴</text>
+                <text class="post-detail__pet-name">
+                  {{ post.linkedPet.name }}
+                </text>
+                <text class="post-detail__pet-meta">
+                  {{ post.linkedPet.category?.name || '分类待补充' }}
+                </text>
+              </view>
+              <pm-icon
+                name="arrow-left"
+                :size="24"
+                :rotate="180"
+                color="var(--pm-color-secondary)"
+              />
+            </view>
 
-        <view class="post-detail__actions pm-safe-bottom">
-          <pm-button
-            variant="ghost"
-            :class="{ 'post-detail__liked': post.isLiked }"
-            @click="handleLike"
-          >
-            {{ post.isLiked ? '已点赞' : '点赞' }}
-            {{ formatCompactNumber(post.likeCount) }}
-          </pm-button>
-          <pm-button open-type="share">
-            分享
-          </pm-button>
-        </view>
-      </template>
+            <text class="post-detail__time">
+              {{ formatDate(post.createdAt, 'MM月DD日 HH:mm') }}
+            </text>
+
+            <view v-if="likeError" class="post-detail__notice">
+              <pm-icon name="alert-circle" :size="30" />
+              <text>{{ likeError }}</text>
+            </view>
+          </view>
+
+          <pm-footer>
+            <view class="post-detail__like-action">
+              <pm-button
+                block
+                :loading="isLikePending"
+                :style="likeButtonStyle"
+                @click="handleLike"
+              >
+                <pm-icon name="thumbs-up" :size="30" />
+                <text>
+                  {{ post.isLiked ? '已点赞' : '点赞' }}
+                  {{ formatCompactNumber(post.likeCount) }}
+                </text>
+              </pm-button>
+            </view>
+            <pm-button
+              icon-only
+              variant="ghost"
+              open-type="share"
+              aria-label="分享动态"
+            >
+              <pm-icon name="share" :size="34" />
+            </pm-button>
+          </pm-footer>
+        </template>
+      </scroll-view>
     </view>
   </app-shell>
 </template>
@@ -86,31 +177,37 @@ import { usePageShare } from '@/composables/usePageShare'
 import { APP_EVENTS } from '@/constants'
 import { fetchPostDetail, togglePostLike } from '@/service/community'
 import {
-  createSharePath,
-} from '@/utils/share'
-import {
   formatCompactNumber,
   formatDate,
 } from '@/utils/format'
+import { createSharePath } from '@/utils/share'
+import { usePostImageGallery } from './usePostImageGallery'
 
 const post = ref(null)
 const postId = ref('')
 const isLoading = ref(true)
+const isLikePending = ref(false)
 const errorMessage = ref('')
+const likeError = ref('')
 const { totalHeight } = useNavbar()
-
 const contentHeight = computed(
-  () =>
-    `calc(100vh - ${totalHeight}px - 136rpx - env(safe-area-inset-bottom))`,
+  () => `calc(100vh - ${totalHeight}rpx)`,
 )
+const {
+  currentImageIndex,
+  postImages,
+  resetImageIndex,
+  handleImageChange,
+  previewImage,
+} = usePostImageGallery(post)
 
-const speciesLabel = computed(
-  () =>
-    ({
-      cat: '猫猫',
-      dog: '狗狗',
-    })[post.value?.species] || '其他',
-)
+const likeButtonStyle = computed(() => ({
+  opacity: 1,
+  '--pm-button-color': 'var(--pm-color-primary-strong)',
+  '--pm-button-background': post.value?.isLiked
+    ? 'var(--pm-color-primary-selected)'
+    : 'var(--pm-color-primary-soft)',
+}))
 
 usePageShare(() => ({
   title: post.value?.content || 'Pets Me 宠物动态',
@@ -118,16 +215,16 @@ usePageShare(() => ({
     '/packages/community/pages/post-detail/index',
     { postId: postId.value },
   ),
-  imageUrl: post.value?.coverUrl || '',
+  imageUrl: postImages.value[0]?.url || '',
 }))
 
 async function loadPost() {
   if (!postId.value) return
   isLoading.value = true
   errorMessage.value = ''
-
   try {
     post.value = await fetchPostDetail(postId.value)
+    resetImageIndex()
   } catch (error) {
     errorMessage.value = error?.message || '请稍后重试'
   } finally {
@@ -136,11 +233,15 @@ async function loadPost() {
 }
 
 async function handleLike() {
-  if (!(await requireAuthentication()) || !post.value) return
+  if (isLikePending.value || !(await requireAuthentication()) || !post.value) {
+    return
+  }
 
   const previousLiked = post.value.isLiked
   const previousCount = post.value.likeCount
   const nextLiked = !previousLiked
+  likeError.value = ''
+  isLikePending.value = true
   post.value.isLiked = nextLiked
   post.value.likeCount = Math.max(
     0,
@@ -155,8 +256,25 @@ async function handleLike() {
   } catch (error) {
     post.value.isLiked = previousLiked
     post.value.likeCount = previousCount
-    uni.$showToast(error?.message || '点赞失败')
+    likeError.value =
+      error?.message || '点赞没有成功，原状态已恢复。请再试一次。'
+  } finally {
+    isLikePending.value = false
   }
+}
+
+function openLinkedPet() {
+  if (!post.value?.linkedPet?.id) return
+  uni.$router.navigateTo({
+    url: `/packages/pet/pages/detail/index?petId=${post.value.linkedPet.id}`,
+  })
+}
+
+function openAuthorProfile() {
+  if (!post.value?.author?.id) return
+  uni.$router.navigateTo({
+    url: `/packages/profile/pages/user/index?userId=${post.value.author.id}`,
+  })
 }
 
 onLoad(options => {
@@ -173,81 +291,5 @@ onShow(() => {
 </script>
 
 <style lang="scss" scoped>
-.post-detail {
-  min-height: 100vh;
-  overflow: hidden;
-
-  &__content {
-    width: 100%;
-    height: 560rpx;
-    background: var(--pm-color-surface-muted);
-  }
-
-  &__body {
-    padding-top: var(--pm-space-6);
-    padding-bottom: var(--pm-space-8);
-  }
-
-  &__author {
-    display: flex;
-    align-items: center;
-    gap: var(--pm-space-3);
-  }
-
-  &__author-copy {
-    display: flex;
-    min-width: 0;
-    flex: 1;
-    flex-direction: column;
-    gap: 6rpx;
-  }
-
-  &__author-name {
-    color: var(--pm-color-text);
-    font-size: 28rpx;
-    font-weight: 650;
-  }
-
-  &__time {
-    color: var(--pm-color-text-muted);
-    font-size: 21rpx;
-  }
-
-  &__text {
-    display: block;
-    margin-top: var(--pm-space-6);
-    color: var(--pm-color-text);
-    font-size: 30rpx;
-    line-height: 1.8;
-  }
-
-  &__actions {
-    position: fixed;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    z-index: 20;
-    display: flex;
-    gap: var(--pm-space-3);
-    padding: var(--pm-space-3) var(--pm-page-gutter);
-    background: rgba(255, 253, 249, 0.94);
-    border-top: 2rpx solid var(--pm-color-border);
-    backdrop-filter: blur(16px);
-  }
-
-  &__liked {
-    color: var(--pm-color-primary);
-  }
-
-  &__loading {
-    display: flex;
-    flex-direction: column;
-    gap: var(--pm-space-4);
-    padding-top: var(--pm-space-5);
-  }
-
-  &__state {
-    padding-top: 140rpx;
-  }
-}
+@import './index.scss';
 </style>

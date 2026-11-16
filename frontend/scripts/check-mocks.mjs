@@ -7,6 +7,7 @@ globalThis.uni = {
   setStorageSync: (key, value) => storage.set(key, value),
   removeStorageSync: key => storage.delete(key),
 }
+storage.set('pets-me:token', { value: 'mock-token' })
 
 const authMock = await import('../src/mock/modules/auth.js')
 const helpers = await import('../src/mock/helpers.js')
@@ -28,38 +29,229 @@ assert.equal(unauthorizedError?.statusCode, 401)
 helpers.setMockScenario(helpers.MOCK_SCENARIOS.DEFAULT)
 const communityMock = await import('../src/mock/modules/community.js')
 const voteMock = await import('../src/mock/modules/vote.js')
+const petMock = await import('../src/mock/modules/pet.js')
+const petRankingMock = await import('../src/mock/modules/petRanking.js')
+const profileMock = await import('../src/mock/modules/profile.js')
+const categoryMock = await import('../src/mock/modules/petCategories.js')
+const mbtiQuestionsMock = await import('../src/mock/modules/mbtiQuestions.js')
+const mbtiMock = await import('../src/mock/modules/mbti.js')
+const mbtiScoring = await import('../src/utils/mbtiScoring.js')
+
+const categoryTree = await categoryMock.mockFetchPetCategories()
+assert.ok(categoryTree.some(category => category.id === 'cat'))
+assert.ok(
+  categoryTree.some(category => category.id === 'large-wildcat' && !category.enabled),
+)
+assert.equal(
+  categoryTree
+    .filter(category => category.enabled)
+    .flatMap(category => category.children)
+    .filter(category => category.enabled).length,
+  102,
+)
+assert.equal(
+  categoryMock.findMockPetCategory('dog-2')?.firstLevel.id,
+  'dog',
+)
 
 const feed = await communityMock.mockFetchFeed({
   page: 1,
   pageSize: 10,
 })
 assert.ok(feed.list.length > 0)
+assert.ok(
+  feed.list.some(
+    item => item.cardType !== 'vote' && item.images?.length > 1,
+  ),
+)
+assert.ok(
+  feed.list.some(
+    item => item.cardType === 'vote' && item.vote.images.length === 0,
+  ),
+)
+
+const postSearch = await communityMock.mockFetchFeed({
+  query: '太阳',
+  contentType: 'post',
+})
+assert.ok(postSearch.list.every(item => item.cardType !== 'vote'))
+
+const voteSearch = await communityMock.mockFetchFeed({
+  query: '猫窝',
+  contentType: 'vote',
+})
+assert.ok(voteSearch.list.length > 0)
+assert.ok(voteSearch.list.every(item => item.cardType === 'vote'))
 
 const createdPost = await communityMock.mockCreatePost({
   content: '自动检查发布',
   images: [
     {
-      tempFilePath: '/static/images/mock-corgi.png',
+      tempFilePath: 'wxfile://mock-pet-photo.jpg',
       width: 900,
       height: 1200,
     },
   ],
 })
 assert.ok(createdPost.id)
+assert.equal(createdPost.images.length, 1)
 
 const createdVote = await voteMock.mockCreateVote({
   question: '自动检查投票',
   options: ['选项 A', '选项 B'],
   durationHours: 24,
+  images: [
+    { url: 'mock://vote-image-1.jpg' },
+    { url: 'mock://vote-image-2.jpg' },
+    { url: 'mock://vote-image-3.jpg' },
+    { url: 'mock://vote-image-4.jpg' },
+  ],
 })
 const voteDetail = await voteMock.mockFetchVoteDetail(createdVote.id)
 assert.equal(voteDetail.vote.options.length, 2)
+assert.equal(voteDetail.vote.images.length, 3)
+
+const imagelessVote = await voteMock.mockCreateVote({
+  question: '自动检查无图投票',
+  options: ['选项 A', '选项 B'],
+  durationHours: 24,
+})
+const imagelessVoteDetail = await voteMock.mockFetchVoteDetail(imagelessVote.id)
+assert.deepEqual(imagelessVoteDetail.vote.images, [])
 
 const submittedVote = await voteMock.mockSubmitVote({
   voteId: createdVote.id,
   optionId: voteDetail.vote.options[0].id,
-  reason: '这是一条自动检查理由',
+  reason: '',
 })
 assert.equal(submittedVote.vote.hasVoted, true)
 
-console.log('auth, community and vote mock flows OK')
+const cancelledVote = await voteMock.mockCancelVote({
+  voteId: createdVote.id,
+  optionId: voteDetail.vote.options[0].id,
+})
+assert.equal(cancelledVote.vote.hasVoted, false)
+assert.equal(cancelledVote.vote.selectedOptionId, '')
+assert.equal(
+  cancelledVote.vote.totalVotes,
+  submittedVote.vote.totalVotes - 1,
+)
+
+await communityMock.mockDeletePost(createdPost.id)
+await assert.rejects(() => communityMock.mockFetchPostDetail(createdPost.id))
+
+await communityMock.mockDeleteVote(createdVote.id)
+await assert.rejects(() => voteMock.mockFetchVoteDetail(createdVote.id))
+
+const catRanking = await petRankingMock.mockFetchPetRanking({
+  period: 'week',
+  category: 'cat',
+})
+assert.ok(catRanking.items.every(item => item.categoryL1Id === 'cat'))
+assert.ok(catRanking.myPets.length > 0)
+
+const generatedPet = await petMock.mockFetchPetDetail(catRanking.items[0].petId)
+assert.ok(generatedPet.wall.layoutId)
+assert.ok(generatedPet.photos.length >= 4)
+
+const popularityBefore = await petRankingMock.mockFetchPetPopularity('pet-2')
+const likedPet = await petRankingMock.mockTogglePetLike('pet-2', true)
+const popularityAfter = await petRankingMock.mockFetchPetPopularity('pet-2')
+assert.equal(likedPet.isLiked, true)
+assert.equal(popularityAfter.like.isLiked, true)
+assert.equal(
+  popularityAfter.like.weeklyCount,
+  popularityBefore.like.weeklyCount,
+)
+
+const updatedProfile = await profileMock.mockUpdateCurrentProfile({
+  nickname: '资料检查用户',
+  gender: 1,
+  isGenderVisible: true,
+  birthday: '',
+  bio: '自动检查个性签名',
+})
+assert.equal(updatedProfile.gender, 1)
+assert.equal(updatedProfile.isGenderVisible, true)
+
+const publicProfile = await profileMock.mockFetchPublicProfile(
+  updatedProfile.id,
+)
+assert.equal(publicProfile.nickname, '资料检查用户')
+assert.equal(publicProfile.stats.followerCount, 12)
+assert.equal(publicProfile.bio, '自动检查个性签名')
+
+await assert.rejects(
+  () => petMock.mockDeletePet('pet-5'),
+  /没有权限删除/,
+)
+
+const disposablePet = await petMock.mockSavePet({
+  name: '待删除宠物',
+  categoryId: 'dog-4',
+  gender: 'male',
+})
+await petMock.mockDeletePet(disposablePet.id)
+await assert.rejects(() => petMock.mockFetchPetDetail(disposablePet.id))
+
+const dogQuestions = await mbtiQuestionsMock.mockFetchMbtiQuestions({
+  species: 'dog',
+})
+assert.equal(dogQuestions.length, 36)
+
+const trial = mbtiScoring.createMbtiTrial(dogQuestions, () => 0.5)
+const answers = []
+const dimensionCounts = {
+  E: 0,
+  A: 0,
+  B: 0,
+  N: 0,
+}
+trial.baseQuestions.forEach(question => {
+  const pole = dimensionCounts[question.dimension] < 2 ? 'high' : 'low'
+  const option = question.options.find(item => item.pole === pole)
+  dimensionCounts[question.dimension] += 1
+  answers.push({
+    questionId: question.id,
+    dimension: question.dimension,
+    question: question.question,
+    pole: option.pole,
+    text: option.text,
+    isTiebreaker: false,
+  })
+})
+
+let tieBreaker = mbtiScoring.getNextMbtiTieBreaker(trial, answers)
+while (tieBreaker) {
+  const option = tieBreaker.options.find(item => item.pole === 'high')
+  answers.push({
+    questionId: tieBreaker.id,
+    dimension: tieBreaker.dimension,
+    question: tieBreaker.question,
+    pole: option.pole,
+    text: option.text,
+    isTiebreaker: true,
+  })
+  tieBreaker = mbtiScoring.getNextMbtiTieBreaker(trial, answers)
+}
+
+const mbtiResult = mbtiScoring.calculateMbtiResult(trial, answers)
+assert.ok(mbtiResult.typeCode)
+assert.equal(mbtiResult.tieBreaks.length, 4)
+assert.ok(
+  Object.values(mbtiResult.percentages).every(
+    percentage => percentage.high === 50 && percentage.low === 50,
+  ),
+)
+
+const savedMbtiResult = await mbtiMock.mockSaveMbtiResult({
+  petId: 'pet-1',
+  result: mbtiResult,
+})
+assert.ok(savedMbtiResult.id)
+const mbtiHistory = await mbtiMock.mockFetchMbtiResults('pet-1')
+assert.equal(mbtiHistory.length, 1)
+const petWithMbti = await petMock.mockFetchPetDetail('pet-1')
+assert.equal(petWithMbti.mbti.typeCode, mbtiResult.typeCode)
+
+console.log('auth, profile, community, vote, pet category and MBTI mock flows OK')

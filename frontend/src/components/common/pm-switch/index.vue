@@ -6,6 +6,7 @@
       'pm-switch--disabled': disabled,
     }"
     aria-role="switch"
+    :aria-label="ariaLabel || undefined"
     :aria-checked="modelValue"
     :aria-disabled="disabled"
     @tap="toggle"
@@ -25,6 +26,10 @@ const props = defineProps({
   disabled: {
     type: Boolean,
     default: false,
+  },
+  ariaLabel: {
+    type: String,
+    default: '',
   },
 })
 

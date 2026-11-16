@@ -21,7 +21,13 @@
         aria-label="删除这张图片"
         @tap.stop="remove(index)"
       >
-        ×
+        <view class="image-picker__remove-mark">
+          <pm-icon
+            name="close"
+            :size="30"
+            color="var(--pm-color-surface-raised)"
+          />
+        </view>
       </view>
     </view>
 
@@ -30,15 +36,17 @@
       class="image-picker__add"
       :class="{ 'image-picker__add--disabled': disabled || isPicking }"
       aria-role="button"
-      aria-label="添加图片"
+      :aria-label="isPicking ? '正在处理图片' : '添加图片'"
       @tap="addImages"
     >
-      <pm-loading v-if="isPicking" :size="34" />
+      <pm-loading v-if="isPicking" :size="34" text="处理中" />
       <template v-else>
-        <view class="image-picker__plus" aria-hidden="true">+</view>
-        <text class="image-picker__count">
-          {{ modelValue.length }}/{{ max }}
-        </text>
+        <pm-icon
+          name="camera"
+          :size="38"
+          color="var(--pm-color-secondary)"
+        />
+        <text class="image-picker__add-label">添加照片</text>
       </template>
     </view>
   </view>
@@ -115,7 +123,7 @@ function preview(index) {
   &__item,
   &__add {
     position: relative;
-    height: 196rpx;
+    aspect-ratio: 1;
     overflow: hidden;
     border-radius: var(--pm-radius-md);
   }
@@ -127,17 +135,23 @@ function preview(index) {
 
   &__remove {
     position: absolute;
-    top: 4rpx;
-    right: 4rpx;
+    top: 0;
+    right: 0;
     display: flex;
-    width: 64rpx;
-    height: 64rpx;
+    width: 88rpx;
+    height: 88rpx;
     align-items: center;
     justify-content: center;
-    color: #fff;
-    font-size: 34rpx;
-    line-height: 1;
-    background: rgba(46, 41, 37, 0.66);
+  }
+
+  &__remove-mark {
+    display: flex;
+    width: 52rpx;
+    height: 52rpx;
+    align-items: center;
+    justify-content: center;
+    color: var(--pm-color-surface-raised);
+    background: var(--pm-mask);
     border-radius: 50%;
   }
 
@@ -149,21 +163,15 @@ function preview(index) {
     gap: 6rpx;
     color: var(--pm-color-text-secondary);
     background: var(--pm-color-surface-muted);
-    border: 2rpx dashed var(--pm-color-border);
 
     &--disabled {
       opacity: 0.55;
     }
   }
 
-  &__plus {
-    font-size: 50rpx;
-    font-weight: 300;
-    line-height: 1;
-  }
-
-  &__count {
-    font-size: 21rpx;
+  &__add-label {
+    color: var(--pm-color-text-secondary);
+    font-size: var(--pm-font-size-caption);
   }
 }
 </style>

@@ -3,140 +3,189 @@ import {
   nextTick,
   onBeforeUnmount,
   onMounted,
+  reactive,
   ref,
-  watch,
 } from 'vue'
+import { onShow } from '@dcloudio/uni-app'
 import { requireAuthentication } from '@/composables/useAuthGuard'
-import { useNavbar } from '@/composables/useNavbar'
-import { useTabbar } from '@/composables/useTabbar'
+import {
+  setTabBarContentMode,
+  useTabbar,
+} from '@/composables/useTabbar'
 import { APP_EVENTS } from '@/constants'
-import { fetchFeed, togglePostLike } from '@/service/community'
+import { togglePostLike } from '@/service/community'
+import {
+  createFirstLevelCategoryOptions,
+  fetchPetCategories,
+} from '@/service/petCategory'
+import {
+  createCommunityStream,
+  getCommunityStreamStatus,
+  loadCommunityStream,
+} from './communityFeedStream'
+import { useCommunityVoteMenu } from './useCommunityVoteMenu'
 
-const PAGE_SIZE = 10
-export const categoryItems = [
-  { label: '全部', value: 'all' },
-  { label: '猫猫', value: 'cat' },
-  { label: '狗狗', value: 'dog' },
-  { label: '其他', value: 'other' },
-]
-export const sortOptions = [
-  { label: '推荐', value: 'recommended' },
-  { label: '最新', value: 'latest' },
-  { label: '最热', value: 'hot' },
-]
-export const filterGroups = [
-  {
-    key: 'sort',
-    label: '排序方式',
-    options: sortOptions,
-  },
+export const communityTabs = [
+  { label: '帖子', value: 'post', tone: 'primary' },
+  { label: '投票', value: 'vote', tone: 'secondary' },
 ]
 
 export function useCommunityFeed() {
-  const { totalHeight } = useNavbar()
-  const virtualFeed = ref(null)
-  const selectedCategory = ref('all')
-  const selectedSort = ref('recommended')
+  const activeContentType = ref('post')
   const isFilterVisible = ref(false)
-  const feedItems = ref([])
-  const currentPage = ref(1)
-  const hasMore = ref(true)
-  const isInitialLoading = ref(true)
-  const isRefreshing = ref(false)
-  const isLoadingMore = ref(false)
-  const initialError = ref('')
-  const loadMoreError = ref('')
-  let requestSequence = 0
+  const isHeaderCompact = ref(false)
+  const postViewport = ref(null)
+  const voteViewport = ref(null)
+  const postStream = createCommunityStream('post')
+  const voteStream = createCommunityStream('vote')
+  const touchStart = reactive({ x: 0, y: 0 })
+  const categoryTree = ref([])
 
-  const viewportHeight = computed(
-    () =>
-      `calc(100vh - ${totalHeight}px - 156rpx - env(safe-area-inset-bottom))`,
+  const activeStream = computed(() =>
+    activeContentType.value === 'post' ? postStream : voteStream,
   )
-  const loadStatus = computed(() => {
-    if (isLoadingMore.value) return 'loading'
-    if (loadMoreError.value) return 'error'
-    if (!hasMore.value) return 'no-more'
-    return 'idle'
+  const filterGroups = computed(() => [
+    {
+      key: 'category',
+      label: '一级分类',
+      options: createFirstLevelCategoryOptions(categoryTree.value),
+    },
+    {
+      key: 'sort',
+      label: '排序方式',
+      options: [
+        { label: '推荐', value: 'recommended' },
+        { label: '最新', value: 'latest' },
+        { label: '最热', value: 'hot' },
+      ],
+    },
+  ])
+  const activeFilterValue = computed(() => ({
+    category: activeStream.value.category,
+    sort: activeStream.value.sort,
+  }))
+  const filterCount = computed(() => {
+    const stream = activeStream.value
+    return Number(stream.category !== 'all') + Number(stream.sort !== 'recommended')
   })
-  const selectedSortLabel = computed(
-    () =>
-      selectedSort.value === 'recommended'
-        ? '筛选'
-        : sortOptions.find(option => option.value === selectedSort.value)
-            ?.label || '筛选',
+  const postLoadStatus = computed(() => getCommunityStreamStatus(postStream))
+  const voteLoadStatus = computed(() => getCommunityStreamStatus(voteStream))
+  const voteLayoutItems = computed(() =>
+    voteStream.items.map(item => {
+      const optionCount = Math.min(item.vote?.options?.length || 2, 4)
+      const optionHeight = optionCount * 88 + Math.max(0, optionCount - 1) * 8
+      return {
+        ...item,
+        layoutHeight: 260 + optionHeight,
+      }
+    }),
   )
-  const filterValue = computed(() => ({ sort: selectedSort.value }))
+  const activeEmptyTitle = computed(() =>
+    activeContentType.value === 'vote' ? '还没有投票' : '还没有社区内容',
+  )
+  const activeEmptyText = computed(() =>
+    activeContentType.value === 'vote'
+      ? '还没有投票，发起一个问题听听大家的建议。'
+      : '换个分类看看，或者发布第一篇宠物日常。',
+  )
 
   useTabbar()
+  const {
+    isVoteMenuVisible,
+    votingItemId,
+    voteMenuActions,
+    openVoteMenu,
+    handleVoteMenuAction,
+    handleInlineVote,
+  } = useCommunityVoteMenu()
 
-  async function loadFeed({ reset = false } = {}) {
-    if (!reset && (isLoadingMore.value || !hasMore.value)) return
+  function getViewport(type) {
+    return type === 'post' ? postViewport.value : voteViewport.value
+  }
 
-    const sequence = ++requestSequence
-    if (reset) {
-      currentPage.value = 1
-      hasMore.value = true
-      initialError.value = ''
-      loadMoreError.value = ''
-      if (!isRefreshing.value) isInitialLoading.value = true
-    } else {
-      isLoadingMore.value = true
-      loadMoreError.value = ''
-    }
+  async function loadStream(type, { reset = false } = {}) {
+    const stream = type === 'post' ? postStream : voteStream
+    await loadCommunityStream(stream, { reset })
+  }
 
-    try {
-      const result = await fetchFeed({
-        page: currentPage.value,
-        pageSize: PAGE_SIZE,
-        category: selectedCategory.value,
-        sort: selectedSort.value,
-      })
-      if (sequence !== requestSequence) return
-
-      feedItems.value = reset
-        ? result.list
-        : [...feedItems.value, ...result.list]
-      hasMore.value = result.hasMore
-      currentPage.value += 1
-    } catch (error) {
-      if (reset) {
-        initialError.value = error?.message || '请稍后重试'
-      } else {
-        loadMoreError.value = error?.message || '加载失败'
-      }
-    } finally {
-      if (sequence === requestSequence) {
-        isInitialLoading.value = false
-        isLoadingMore.value = false
-      }
+  async function ensureStreamLoaded(type) {
+    const stream = type === 'post' ? postStream : voteStream
+    if (!stream.hasLoaded && !stream.initialError) {
+      await loadStream(type, { reset: true })
     }
   }
 
-  function loadMore() {
-    loadFeed()
+  async function selectContentType(type) {
+    if (type === activeContentType.value) return
+    activeContentType.value = type
+    setTabBarContentMode(type)
+    isHeaderCompact.value = Boolean(
+      (type === 'post' ? postStream : voteStream).scrollTop > 64,
+    )
+    await ensureStreamLoaded(type)
   }
 
-  async function refreshFeed() {
-    isRefreshing.value = true
-    await loadFeed({ reset: true })
-    isRefreshing.value = false
+  function handleFeedScroll(type, event) {
+    if (activeContentType.value !== type) return
+    const stream = type === 'post' ? postStream : voteStream
+    stream.scrollTop = Number(event.detail.scrollTop) || 0
+    isHeaderCompact.value = stream.scrollTop > 64
   }
 
-  async function resetFeed() {
-    await loadFeed({ reset: true })
+  function handleTouchStart(event) {
+    const touch = event.touches?.[0]
+    if (!touch) return
+    touchStart.x = touch.clientX
+    touchStart.y = touch.clientY
+  }
+
+  function handleTouchEnd(event) {
+    const touch = event.changedTouches?.[0]
+    if (!touch) return
+    const deltaX = touch.clientX - touchStart.x
+    const deltaY = touch.clientY - touchStart.y
+    if (Math.abs(deltaX) < 56 || Math.abs(deltaX) < Math.abs(deltaY) * 1.25) return
+
+    if (deltaX < 0 && activeContentType.value === 'post') {
+      selectContentType('vote')
+    } else if (deltaX > 0 && activeContentType.value === 'vote') {
+      selectContentType('post')
+    }
+  }
+
+  async function applyFilters(values) {
+    const stream = activeStream.value
+    stream.category = values.category || 'all'
+    stream.sort = values.sort || 'recommended'
+    await loadStream(activeContentType.value, { reset: true })
     await nextTick()
-    virtualFeed.value?.scrollToTop?.()
+    getViewport(activeContentType.value)?.scrollToTop?.()
   }
 
-  function applyFilters(values) {
-    if (values.sort && selectedSort.value !== values.sort) {
-      selectedSort.value = values.sort
-    }
+  async function retryActiveStream() {
+    await loadStream(activeContentType.value, { reset: true })
+  }
+
+  async function loadMore() {
+    await loadStream(activeContentType.value)
+  }
+
+  async function refreshActiveStream() {
+    const stream = activeStream.value
+    stream.isRefreshing = true
+    await loadStream(activeContentType.value, { reset: true })
+    stream.isRefreshing = false
   }
 
   function openSearch() {
     uni.$router.navigateTo({
       url: '/packages/community/pages/search/index',
+    })
+  }
+
+  function openRanking() {
+    uni.$router.navigateTo({
+      url: '/packages/community/pages/ranking/index',
     })
   }
 
@@ -150,6 +199,13 @@ export function useCommunityFeed() {
         ? `voteId=${item.id}`
         : `postId=${item.id}`
     uni.$router.navigateTo({ url: `${path}?${query}` })
+  }
+
+  function openAuthor(item) {
+    if (!item.author?.id) return
+    uni.$router.navigateTo({
+      url: `/packages/profile/pages/user/index?userId=${item.author.id}`,
+    })
   }
 
   async function handleLike({ item, liked }) {
@@ -167,19 +223,32 @@ export function useCommunityFeed() {
     } catch (error) {
       item.isLiked = previousLiked
       item.likeCount = previousCount
-      uni.$showToast(error?.message || '点赞失败')
+      uni.$showToast(error?.message || '点赞失败，已恢复原状态')
     }
   }
 
   function handleFeedChanged() {
-    loadFeed({ reset: true })
+    if (postStream.hasLoaded) loadStream('post', { reset: true })
+    if (voteStream.hasLoaded) loadStream('vote', { reset: true })
   }
 
-  watch([selectedCategory, selectedSort], resetFeed)
+  async function loadCategoryOptions() {
+    try {
+      categoryTree.value = await fetchPetCategories()
+    } catch {
+      categoryTree.value = []
+    }
+  }
 
   onMounted(() => {
-    loadFeed({ reset: true })
+    setTabBarContentMode(activeContentType.value)
+    loadStream('post', { reset: true })
+    loadCategoryOptions()
     uni.$on(APP_EVENTS.FEED_CHANGED, handleFeedChanged)
+  })
+
+  onShow(() => {
+    setTabBarContentMode(activeContentType.value)
   })
 
   onBeforeUnmount(() => {
@@ -187,26 +256,41 @@ export function useCommunityFeed() {
   })
 
   return {
-    categoryItems,
+    communityTabs,
     filterGroups,
-    virtualFeed,
-    selectedCategory,
-    selectedSort,
+    postViewport,
+    voteViewport,
+    postStream,
+    voteStream,
+    voteLayoutItems,
+    activeContentType,
+    activeStream,
+    activeFilterValue,
+    activeEmptyTitle,
+    activeEmptyText,
+    filterCount,
+    postLoadStatus,
+    voteLoadStatus,
     isFilterVisible,
-    feedItems,
-    isInitialLoading,
-    isRefreshing,
-    initialError,
-    viewportHeight,
-    loadStatus,
-    selectedSortLabel,
-    filterValue,
-    loadFeed,
-    loadMore,
-    refreshFeed,
+    isVoteMenuVisible,
+    voteMenuActions,
+    isHeaderCompact,
+    votingItemId,
+    selectContentType,
+    handleFeedScroll,
+    handleTouchStart,
+    handleTouchEnd,
     applyFilters,
+    retryActiveStream,
+    loadMore,
+    refreshActiveStream,
     openSearch,
+    openRanking,
     openDetail,
+    openAuthor,
+    openVoteMenu,
+    handleVoteMenuAction,
     handleLike,
+    handleInlineVote,
   }
 }

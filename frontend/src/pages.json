@@ -24,6 +24,12 @@
           }
         },
         {
+          "path": "pages/ranking/index",
+          "style": {
+            "navigationStyle": "custom"
+          }
+        },
+        {
           "path": "pages/post-detail/index",
           "style": {
             "navigationStyle": "custom"
@@ -64,6 +70,12 @@
           }
         },
         {
+          "path": "pages/wall/index",
+          "style": {
+            "navigationStyle": "custom"
+          }
+        },
+        {
           "path": "pages/edit/index",
           "style": {
             "navigationStyle": "custom"
@@ -92,12 +104,30 @@
           "style": {
             "navigationStyle": "custom"
           }
+        },
+        {
+          "path": "pages/mbti/index",
+          "style": {
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "pages/mbti-result/index",
+          "style": {
+            "navigationStyle": "custom"
+          }
         }
       ]
     },
     {
       "root": "packages/profile",
       "pages": [
+        {
+          "path": "pages/edit/index",
+          "style": {
+            "navigationStyle": "custom"
+          }
+        },
         {
           "path": "pages/posts/index",
           "style": {
@@ -115,6 +145,12 @@
           "style": {
             "navigationStyle": "custom"
           }
+        },
+        {
+          "path": "pages/user/index",
+          "style": {
+            "navigationStyle": "custom"
+          }
         }
       ]
     },
@@ -128,30 +164,19 @@
           }
         }
       ]
-    },
-    {
-      "root": "packages/editor",
-      "pages": [
-        {
-          "path": "pages/editor/index",
-          "style": {
-            "navigationStyle": "custom"
-          }
-        }
-      ]
     }
   ],
   "globalStyle": {
     "navigationStyle": "custom",
     "navigationBarTextStyle": "black",
     "navigationBarTitleText": "Pets Me",
-    "navigationBarBackgroundColor": "#fffaf4",
-    "backgroundColor": "#fbf7f2"
+    "navigationBarBackgroundColor": "#f7f5ef",
+    "backgroundColor": "#f7f5ef"
   },
   "tabBar": {
     "custom": true,
     "color": "#8f857d",
-    "selectedColor": "#cf5837",
+    "selectedColor": "#52664e",
     "backgroundColor": "#fffdf9",
     "list": [
       {

@@ -5,18 +5,7 @@ import {
   throwIfMockError,
   waitForMock,
 } from '../helpers.js'
-
-const mockUser = Object.freeze({
-  id: 'mock-user-001',
-  nickname: 'pets-me新用户',
-  avatarUrl: '/static/images/default-avatar.png',
-  bio: '',
-  stats: {
-    postCount: 0,
-    likeCount: 0,
-    createdVoteCount: 0,
-  },
-})
+import { getMockCurrentUser } from './currentUser.js'
 
 export async function mockLogin() {
   await waitForMock()
@@ -24,7 +13,7 @@ export async function mockLogin() {
 
   return {
     token: `mock-token-${Date.now()}`,
-    user: { ...mockUser },
+    user: getMockCurrentUser(),
   }
 }
 
@@ -41,7 +30,7 @@ export async function mockVerifySession(token) {
 
   return {
     token,
-    user: { ...mockUser },
+    user: getMockCurrentUser(),
   }
 }
 
@@ -56,5 +45,5 @@ export async function mockFetchProfile() {
     })
   }
 
-  return { ...mockUser }
+  return getMockCurrentUser()
 }

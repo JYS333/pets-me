@@ -1,15 +1,9 @@
 <template>
   <view class="pm-empty" :class="{ 'pm-empty--compact': compact }">
-    <view class="pm-empty__icon">
+    <view v-if="showIcon" class="pm-empty__icon">
       <slot name="icon">
         <view class="pm-empty__tag" aria-hidden="true">
-          <view class="pm-empty__paw">
-            <view class="pm-empty__toe pm-empty__toe--1" />
-            <view class="pm-empty__toe pm-empty__toe--2" />
-            <view class="pm-empty__toe pm-empty__toe--3" />
-            <view class="pm-empty__toe pm-empty__toe--4" />
-            <view class="pm-empty__pad" />
-          </view>
+          <pm-icon name="paw" :size="52" />
         </view>
       </slot>
     </view>
@@ -35,6 +29,10 @@ defineProps({
     type: Boolean,
     default: false,
   },
+  showIcon: {
+    type: Boolean,
+    default: true,
+  },
 })
 </script>
 
@@ -53,8 +51,8 @@ defineProps({
     padding: var(--pm-space-6) var(--pm-space-5);
 
     .pm-empty__icon {
-      width: 104rpx;
-      height: 104rpx;
+      width: 120rpx;
+      height: 120rpx;
       margin-bottom: var(--pm-space-4);
     }
   }
@@ -73,73 +71,23 @@ defineProps({
     align-items: center;
     justify-content: center;
     width: 120rpx;
-    height: 96rpx;
+    height: 120rpx;
     color: var(--pm-color-primary);
-    background: var(--pm-color-primary-soft);
-    border: 2rpx solid rgba(232, 111, 74, 0.16);
-    border-radius: 30rpx 30rpx 30rpx 10rpx;
-    box-shadow: 0 12rpx 26rpx rgba(80, 57, 38, 0.07);
-    transform: rotate(-5deg);
-  }
-
-  &__paw {
-    position: relative;
-    width: 60rpx;
-    height: 52rpx;
-  }
-
-  &__toe {
-    position: absolute;
-    width: 15rpx;
-    height: 18rpx;
-    background: currentColor;
+    background: var(--pm-color-surface-muted);
     border-radius: 50%;
-
-    &--1 {
-      top: 4rpx;
-      left: 4rpx;
-      transform: rotate(-18deg);
-    }
-
-    &--2 {
-      top: 0;
-      left: 23rpx;
-    }
-
-    &--3 {
-      top: 4rpx;
-      right: 4rpx;
-      transform: rotate(18deg);
-    }
-
-    &--4 {
-      top: 22rpx;
-      right: 0;
-      transform: rotate(32deg);
-    }
-  }
-
-  &__pad {
-    position: absolute;
-    bottom: 0;
-    left: 10rpx;
-    width: 40rpx;
-    height: 30rpx;
-    background: currentColor;
-    border-radius: 45% 45% 52% 52%;
   }
 
   &__title {
     color: var(--pm-color-text);
     font-size: var(--pm-font-size-title);
-    font-weight: 600;
+    font-weight: 650;
   }
 
   &__description {
     max-width: 520rpx;
-    margin-top: var(--pm-space-3);
+    margin-top: var(--pm-space-2);
     color: var(--pm-color-text-secondary);
-    font-size: 24rpx;
+    font-size: var(--pm-font-size-caption);
     line-height: var(--pm-line-height-body);
   }
 

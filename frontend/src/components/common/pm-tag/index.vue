@@ -45,26 +45,26 @@ defineProps({
   display: inline-flex;
   align-items: center;
   align-self: flex-start;
-  gap: 8rpx;
-  min-height: 48rpx;
-  padding: 6rpx 16rpx;
+  gap: var(--pm-space-1);
+  min-height: 44rpx;
+  padding: 4rpx 16rpx;
   color: var(--pm-color-text-secondary);
   font-size: var(--pm-font-size-caption);
   font-weight: 600;
-  line-height: 1.25;
+  line-height: 1.4;
   background: var(--pm-color-surface-muted);
-  border-radius: var(--pm-radius-pill);
+  border-radius: var(--pm-radius-tag);
 
   &--small {
-    min-height: 40rpx;
+    min-height: 36rpx;
     padding: 4rpx 12rpx;
-    font-size: 20rpx;
+    font-size: 22rpx;
   }
 
   &--large {
-    min-height: 56rpx;
+    min-height: 52rpx;
     padding: 8rpx 20rpx;
-    font-size: 24rpx;
+    font-size: var(--pm-font-size-caption);
   }
 
   &--primary {
@@ -99,8 +99,7 @@ defineProps({
 
   &--outline {
     color: var(--pm-color-text-secondary);
-    background: transparent;
-    border: 2rpx solid var(--pm-color-border);
+    background: var(--pm-color-surface);
   }
 
   &__dot {

@@ -43,6 +43,10 @@ const props = defineProps({
     type: Boolean,
     default: true,
   },
+  pill: {
+    type: Boolean,
+    default: false,
+  },
   iconOnly: {
     type: Boolean,
     default: false,
@@ -77,6 +81,7 @@ const buttonClasses = computed(() => [
   {
     'pm-button--block': props.block,
     'pm-button--round': props.round,
+    'pm-button--pill': props.pill,
     'pm-button--icon-only': props.iconOnly,
     'pm-button--disabled': props.disabled || props.loading,
   },
@@ -93,20 +98,25 @@ function handleTap(event) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 10rpx;
+  gap: var(--pm-space-2);
   height: var(--pm-control-height);
-  padding: 0 36rpx;
-  color: #fff;
+  padding: 0 40rpx;
+  color: var(--pm-button-color, #fff);
   font-size: 28rpx;
-  font-weight: 600;
-  background: var(--pm-color-primary);
-  box-shadow: var(--pm-shadow-button);
+  font-weight: 650;
+  line-height: 1;
+  background: var(--pm-button-background, var(--pm-color-primary));
+  box-shadow: var(--pm-button-shadow, none);
   transition:
-    opacity 160ms ease,
-    transform 160ms ease,
-    box-shadow 160ms ease;
+    opacity var(--pm-duration-fast) ease,
+    transform var(--pm-duration-fast) ease,
+    background-color var(--pm-duration-fast) ease;
 
   &--round {
+    border-radius: var(--pm-radius-button);
+  }
+
+  &--pill {
     border-radius: var(--pm-radius-pill);
   }
 
@@ -117,7 +127,12 @@ function handleTap(event) {
   &--small {
     height: var(--pm-control-height);
     padding: 0 24rpx;
-    font-size: 24rpx;
+    font-size: var(--pm-font-size-caption);
+  }
+
+  &--compact {
+    height: 88rpx;
+    padding: 0 32rpx;
   }
 
   &--large {
@@ -133,8 +148,7 @@ function handleTap(event) {
 
   &--outline {
     color: var(--pm-color-primary);
-    background: var(--pm-color-surface);
-    border: 2rpx solid var(--pm-color-primary-soft);
+    background: var(--pm-color-primary-soft);
     box-shadow: none;
   }
 
@@ -144,20 +158,31 @@ function handleTap(event) {
     box-shadow: none;
   }
 
+  &--bare {
+    color: var(--pm-color-text);
+    background: transparent;
+    box-shadow: none;
+  }
+
   &--danger {
     color: #fff;
     background: var(--pm-color-danger);
-    box-shadow: 0 12rpx 28rpx rgba(216, 80, 66, 0.18);
+    box-shadow: none;
   }
 
   &--icon-only {
-    width: var(--pm-control-height);
+    width: 88rpx;
+    height: 88rpx;
     padding: 0;
   }
 
+  &--icon-only.pm-button--round {
+    border-radius: 50%;
+  }
+
   &--pressed {
-    opacity: 0.88;
-    transform: scale(0.98);
+    opacity: 0.9;
+    transform: scale(0.985);
     box-shadow: none;
   }
 

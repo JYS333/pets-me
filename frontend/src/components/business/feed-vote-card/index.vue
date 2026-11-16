@@ -6,33 +6,12 @@
     @tap="emit('open', item)"
   >
     <view class="feed-vote-card__heading">
-      <pm-tag label="投票" tone="sage" size="small" dot />
-      <text class="feed-vote-card__meta pm-font-gothic">
-        {{ formatCompactNumber(item.vote.totalVotes) }} 人参与
-      </text>
-    </view>
-
-    <text class="feed-vote-card__question">{{ item.vote.question }}</text>
-
-    <view class="feed-vote-card__options">
       <view
-        v-for="option in previewOptions"
-        :key="option.id"
-        class="feed-vote-card__option"
+        class="feed-vote-card__author"
+        aria-role="button"
+        :aria-label="`查看${item.author?.nickname}的个人主页`"
+        @tap.stop="emit('author', item)"
       >
-        <view
-          class="feed-vote-card__option-progress"
-          :style="{ width: `${getOptionPercent(option)}%` }"
-        />
-        <text class="feed-vote-card__option-text">{{ option.text }}</text>
-        <text class="feed-vote-card__option-count">
-          {{ getOptionPercent(option) }}%
-        </text>
-      </view>
-    </view>
-
-    <view class="feed-vote-card__footer">
-      <view class="feed-vote-card__author">
         <pm-avatar
           :src="item.author?.avatarUrl"
           :name="item.author?.nickname"
@@ -42,8 +21,58 @@
           {{ item.author?.nickname }}
         </text>
       </view>
-      <text class="feed-vote-card__reason-count">
-        {{ item.vote.reasonCount }} 条理由
+      <view
+        class="feed-vote-card__more"
+        aria-role="button"
+        aria-label="更多操作"
+        @tap.stop="emit('menu', item)"
+      >
+        <pm-icon
+          name="more"
+          :size="30"
+          color="var(--pm-color-text-muted)"
+        />
+      </view>
+    </view>
+
+    <text class="feed-vote-card__question">{{ item.vote.question }}</text>
+
+    <view class="feed-vote-card__options-layout">
+      <vote-image-deck
+        v-if="item.vote.images?.length"
+        :images="item.vote.images"
+        :height="optionLayoutHeight"
+      />
+      <view class="feed-vote-card__options">
+        <view
+          v-for="option in previewOptions"
+          :key="option.id"
+          class="feed-vote-card__option"
+          :class="{
+            'feed-vote-card__option--selected': selectedOptionId === option.id,
+            'feed-vote-card__option--loading': isVoting,
+          }"
+          aria-role="radio"
+          :aria-checked="selectedOptionId === option.id"
+          :aria-disabled="isVoting"
+          @tap.stop="toggleOption(option)"
+        >
+          <pm-icon
+            v-if="selectedOptionId === option.id"
+            name="checked-fill"
+            :size="30"
+            color="var(--pm-color-secondary-strong)"
+          />
+          <view v-else class="feed-vote-card__option-radio" />
+          <text class="feed-vote-card__option-text">{{ option.text }}</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="feed-vote-card__footer">
+      <text>{{ formatCompactNumber(item.vote.totalVotes) }} 人参与</text>
+      <text class="feed-vote-card__deadline">
+        {{ isVoting ? '处理中' : deadlineText }}
       </text>
     </view>
   </view>
@@ -52,24 +81,59 @@
 <script setup>
 import { computed } from 'vue'
 import { formatCompactNumber } from '@/utils/format'
+import VoteImageDeck from '@/components/business/vote-image-deck/index.vue'
 
 const props = defineProps({
   item: {
     type: Object,
     required: true,
   },
+  isVoting: {
+    type: Boolean,
+    default: false,
+  },
 })
 
-const emit = defineEmits(['open'])
-
-const previewOptions = computed(() =>
-  (props.item.vote.options || []).slice(0, 3),
+const emit = defineEmits(['open', 'author', 'menu', 'vote'])
+const selectedOptionId = computed(
+  () => props.item.vote.selectedOptionId || '',
 )
 
-function getOptionPercent(option) {
-  const total = Number(props.item.vote.totalVotes) || 0
-  if (!total) return 0
-  return Math.round(((Number(option.voteCount) || 0) / total) * 100)
+const previewOptions = computed(() =>
+  (props.item.vote.options || []).slice(0, 4),
+)
+const optionLayoutHeight = computed(
+  () => previewOptions.value.length * 88 +
+    Math.max(0, previewOptions.value.length - 1) * 8,
+)
+
+const deadlineText = computed(() => {
+  const endsAt = itemTimestamp(props.item.vote.endsAt)
+  if (!endsAt) return '进行中'
+  const remaining = endsAt - Date.now()
+  if (remaining <= 0) return '已截止'
+  if (remaining >= 86400000) return `${Math.ceil(remaining / 86400000)} 天后截止`
+  return `${Math.max(1, Math.ceil(remaining / 3600000))} 小时后截止`
+})
+
+function itemTimestamp(value) {
+  const timestamp = new Date(value).getTime()
+  return Number.isFinite(timestamp) ? timestamp : 0
+}
+
+function toggleOption(option) {
+  if (props.isVoting) return
+  const isCurrentVote = props.item.vote.hasVoted &&
+    selectedOptionId.value === option.id
+  if (props.item.vote.hasVoted && !isCurrentVote) {
+    return
+  }
+
+  emit('vote', {
+    item: props.item,
+    optionId: option.id,
+    cancel: isCurrentVote,
+  })
 }
 </script>
 
@@ -78,10 +142,9 @@ function getOptionPercent(option) {
   display: flex;
   width: 100%;
   height: 100%;
-  padding: var(--pm-space-5);
+  padding: 24rpx 16rpx 32rpx;
   flex-direction: column;
-  background: var(--pm-color-secondary-soft);
-  border-radius: var(--pm-radius-lg);
+  background: transparent;
 
   &__heading {
     display: flex;
@@ -89,86 +152,102 @@ function getOptionPercent(option) {
     justify-content: space-between;
   }
 
-  &__meta {
+  &__author {
+    display: flex;
+    min-width: 0;
+    min-height: 72rpx;
+    align-items: center;
+    gap: 8rpx;
+  }
+
+  &__author-name {
+    overflow: hidden;
     color: var(--pm-color-text-muted);
-    font-size: 21rpx;
+    font-size: 24rpx;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   &__question {
-    margin-top: var(--pm-space-3);
+    margin-top: 12rpx;
     color: var(--pm-color-text);
-    font-size: 31rpx;
-    font-weight: 700;
-    line-height: 1.4;
+    font-size: 38rpx;
+    font-weight: 650;
+    line-height: 1.5;
+    letter-spacing: -1rpx;
+  }
+
+  &__more {
+    display: flex;
+    width: 56rpx;
+    height: 56rpx;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+  }
+
+  &__options-layout {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--pm-space-2);
+    margin-top: 24rpx;
   }
 
   &__options {
     display: flex;
+    min-width: 0;
     flex: 1;
     flex-direction: column;
-    justify-content: center;
-    gap: var(--pm-space-2);
-    margin-top: var(--pm-space-3);
+    gap: 8rpx;
   }
 
   &__option {
-    position: relative;
     display: flex;
-    min-height: 56rpx;
+    min-height: 88rpx;
     align-items: center;
-    overflow: hidden;
-    padding: 0 var(--pm-space-4);
-    background: rgba(255, 253, 249, 0.74);
-    border-radius: var(--pm-radius-sm);
-  }
-
-  &__option-progress {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 0;
+    gap: 16rpx;
+    padding: 0 20rpx;
+    color: var(--pm-color-secondary-strong);
     background: var(--pm-color-secondary-soft);
+    border-radius: var(--pm-radius-pill);
+
+    &--selected {
+      color: var(--pm-color-secondary-strong);
+      background: var(--pm-color-secondary-selected);
+    }
+
+    &--loading {
+      opacity: 0.64;
+    }
   }
 
-  &__option-text,
-  &__option-count {
-    position: relative;
-    z-index: 1;
+  &__option-radio {
+    width: 22rpx;
+    height: 22rpx;
+    border: 2rpx solid var(--pm-color-secondary);
+    border-radius: 50%;
   }
 
   &__option-text {
     overflow: hidden;
     flex: 1;
     color: var(--pm-color-text);
-    font-size: 23rpx;
+    font-size: 24rpx;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-
-  &__option-count {
-    margin-left: var(--pm-space-2);
-    color: var(--pm-color-secondary-strong);
-    font-size: 20rpx;
-    font-weight: 600;
   }
 
   &__footer {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-top: var(--pm-space-3);
+    margin-top: 22rpx;
+    color: var(--pm-color-text-muted);
+    font-size: 24rpx;
   }
 
-  &__author {
-    display: flex;
-    align-items: center;
-    gap: var(--pm-space-2);
-  }
-
-  &__author-name,
-  &__reason-count {
-    color: var(--pm-color-text-secondary);
-    font-size: 21rpx;
+  &__deadline {
+    display: block;
   }
 }
 </style>

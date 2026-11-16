@@ -1,33 +1,53 @@
 <template>
-  <view :style="{ height: `${totalHeight}px` }">
+  <view :style="{ height: `${totalHeight}rpx` }">
     <view
       class="pm-navbar"
-      :class="{ 'pm-navbar--transparent': transparent }"
-      :style="{ paddingTop: `${statusBarHeight}px` }"
+      :class="{
+        'pm-navbar--transparent': transparent,
+        'pm-navbar--start': align === 'start',
+      }"
+      :style="{
+        paddingTop: `${statusBarHeight}rpx`,
+      }"
     >
       <view
         class="pm-navbar__content"
-        :style="{ height: `${navigationHeight}px` }"
+        :class="`pm-navbar__content--${align}`"
+        :style="{ height: `${navigationHeight}rpx` }"
       >
-        <view class="pm-navbar__side">
+        <view
+          class="pm-navbar__side"
+          :class="{ 'pm-navbar__side--hidden': align === 'start' && !showBack && !$slots.left }"
+        >
           <slot name="left">
             <view
               v-if="showBack"
               class="pm-navbar__back"
               aria-role="button"
               aria-label="返回"
+              hover-class="pm-navbar__back--pressed"
               @tap="handleBack"
             >
-              ‹
+              <pm-icon name="arrow-left" :size="28" />
             </view>
           </slot>
         </view>
-        <view class="pm-navbar__title-wrap">
+        <view
+          class="pm-navbar__title-wrap"
+          :class="{ 'pm-navbar__title-wrap--back': showBack }"
+          :aria-role="showBack ? 'button' : undefined"
+          :aria-label="showBack ? '返回' : undefined"
+          :hover-class="showBack ? 'pm-navbar__title-wrap--pressed' : 'none'"
+          @tap="handleTitleTap"
+        >
           <slot name="title">
-            <text class="pm-navbar__title">{{ title }}</text>
+            <text class="pm-navbar__title pm-text-md">{{ title }}</text>
           </slot>
         </view>
-        <view class="pm-navbar__side pm-navbar__side--right">
+        <view
+          class="pm-navbar__side pm-navbar__side--right"
+          :style="{ paddingRight: `${rightInset}rpx` }"
+        >
           <slot name="right" />
         </view>
       </view>
@@ -56,11 +76,31 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  align: {
+    type: String,
+    default: 'start',
+  },
+  interceptBack: {
+    type: Boolean,
+    default: false,
+  },
 })
 
-const { statusBarHeight, navigationHeight, totalHeight } = useNavbar()
+const emit = defineEmits(['back'])
+
+const {
+  statusBarHeight,
+  navigationHeight,
+  rightInset,
+  totalHeight,
+} = useNavbar()
 
 function handleBack() {
+  if (props.interceptBack) {
+    emit('back')
+    return
+  }
+
   const pages = getCurrentPages()
   if (pages.length > 1) {
     uni.$router.navigateBack()
@@ -68,6 +108,10 @@ function handleBack() {
   }
 
   uni.$router.reLaunch({ url: props.fallbackUrl })
+}
+
+function handleTitleTap() {
+  if (props.showBack) handleBack()
 }
 </script>
 
@@ -79,12 +123,10 @@ function handleBack() {
   left: 0;
   z-index: 100;
   color: var(--pm-color-text);
-  background: rgba(251, 247, 242, 0.92);
-  backdrop-filter: blur(18px);
+  background: var(--pm-color-background);
 
   &--transparent {
     background: transparent;
-    backdrop-filter: none;
   }
 
   &__content {
@@ -92,7 +134,8 @@ function handleBack() {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 24rpx;
+    gap: var(--pm-space-1);
+    padding: 0 20rpx;
   }
 
   &__side {
@@ -101,7 +144,12 @@ function handleBack() {
     width: 112rpx;
 
     &--right {
+      width: auto;
       justify-content: flex-end;
+    }
+
+    &--hidden {
+      width: 0;
     }
   }
 
@@ -109,25 +157,26 @@ function handleBack() {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: var(--pm-control-height);
-    height: var(--pm-control-height);
-    padding-bottom: 6rpx;
+    width: 88rpx;
+    height: 88rpx;
     color: var(--pm-color-text);
-    font-size: 50rpx;
-    font-weight: 300;
-    background: var(--pm-color-surface);
-    border-radius: 50%;
-    box-shadow: 0 6rpx 16rpx rgba(80, 57, 38, 0.06);
+    background: transparent;
+
+    &--pressed {
+      opacity: 0.55;
+    }
   }
 
   &__title-wrap {
     position: absolute;
+    top: 50%;
     left: 50%;
     max-width: 380rpx;
-    padding: 10rpx var(--pm-space-5);
-    background: var(--pm-color-surface);
-    border-radius: var(--pm-radius-pill);
-    transform: translateX(-50%);
+    transform: translate(-50%, -50%);
+
+    &--pressed {
+      opacity: 0.55;
+    }
   }
 
   &__title {
@@ -136,9 +185,25 @@ function handleBack() {
     color: var(--pm-color-text);
     font-size: var(--pm-font-size-body);
     font-weight: 650;
-    line-height: 1.25;
+    line-height: 40rpx;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  &__content--start {
+    justify-content: flex-start;
+    gap: 0;
+  }
+
+  &__content--start &__title-wrap {
+    position: static;
+    max-width: 420rpx;
+    flex: 1;
+    transform: none;
+  }
+
+  &__content--start &__title-wrap--back {
+    margin-left: -30rpx;
   }
 }
 </style>

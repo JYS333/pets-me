@@ -1,6 +1,7 @@
 <template>
   <view class="app-shell">
     <slot />
+    <pm-compose-panel />
     <auth-login-sheet
       :model-value="loginVisible"
       :loading="loginLoading"

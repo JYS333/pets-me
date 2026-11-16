@@ -1,246 +1,296 @@
 <template>
   <app-shell>
     <view class="pet-detail pm-page">
-      <pm-navbar :title="pet?.name || '宠物主页'">
+      <pm-navbar>
         <template #right>
           <pm-button
             icon-only
-            variant="ghost"
-            aria-label="分享宠物主页"
+            variant="bare"
+            aria-label="分享个宠空间"
             open-type="share"
           >
-            <view class="share-mark" aria-hidden="true">
-              <view class="share-mark__line share-mark__line--one" />
-              <view class="share-mark__line share-mark__line--two" />
-              <view class="share-mark__node share-mark__node--one" />
-              <view class="share-mark__node share-mark__node--two" />
-              <view class="share-mark__node share-mark__node--three" />
-            </view>
+            <pm-icon name="share" :size="32" />
           </pm-button>
         </template>
       </pm-navbar>
 
-      <view v-if="isLoading" class="pet-detail__loading pm-container">
-        <pm-skeleton width="100%" height="520" :radius="32" />
-        <pm-skeleton width="60%" height="50" :radius="14" />
-        <pm-skeleton width="100%" height="180" :radius="24" />
-      </view>
-
-      <view v-else-if="errorMessage" class="pet-detail__state pm-container">
-        <pm-empty title="宠物资料加载失败" :description="errorMessage">
-          <pm-button @click="loadPet">重新加载</pm-button>
-        </pm-empty>
-      </view>
-
       <scroll-view
-        v-else-if="pet"
         class="pet-detail__scroll"
         scroll-y
+        :show-scrollbar="false"
         :style="{ height: contentHeight }"
       >
-        <view class="pet-detail__content pm-container">
-          <view class="pet-stage">
-            <pm-image
-              :src="pet.avatarUrl"
-              width="100%"
-              height="100%"
-              :radius="0"
-              :image-label="pet.name"
-            />
-            <view class="pet-stage__badge">
-              <text class="pet-stage__name pm-font-lingxin">{{ pet.name }}</text>
-              <text class="pet-stage__caption">今天也要好好陪伴</text>
+        <view v-if="isLoading" class="pet-detail__state pm-container">
+          <pm-skeleton width="100%" height="280" :radius="32" />
+          <pm-skeleton width="60%" height="50" :radius="14" />
+          <pm-skeleton width="100%" height="420" :radius="28" />
+        </view>
+
+        <view
+          v-else-if="errorMessage"
+          class="pet-detail__state pm-container"
+        >
+          <pm-empty title="个宠空间加载失败" :description="errorMessage">
+            <pm-button @click="loadPet">重新加载</pm-button>
+          </pm-empty>
+        </view>
+
+        <view
+          v-else-if="pet"
+          class="pet-detail__content pm-container pm-animate-fade-in"
+        >
+          <text class="pm-eyebrow">A LITTLE LIFE, WELL LOVED</text>
+
+          <view class="pet-detail__identity">
+            <view class="pet-detail__identity-copy">
+              <view class="pet-detail__name-row">
+                <text class="pet-detail__name">{{ pet.name }}</text>
+                <pm-icon
+                  v-if="genderIcon"
+                  class="pet-detail__gender"
+                  :name="genderIcon"
+                  :size="30"
+                  :color="genderColor"
+                  :aria-label="genderLabel"
+                />
+              </view>
+              <text class="pet-detail__facts">
+                {{ categoryLabel }} · {{ ageText }}
+              </text>
+            </view>
+
+            <view class="pet-detail__avatar">
+              <pm-image
+                :src="pet.avatarUrl"
+                width="100%"
+                height="100%"
+                :radius="28"
+                :image-label="pet.name"
+                :retryable="true"
+              />
             </view>
           </view>
 
-          <view class="pet-detail__meta">
-            <pm-tag :label="speciesLabel" tone="sage" />
-            <pm-tag :label="genderLabel" variant="outline" />
-            <pm-tag :label="pet.breed" variant="outline" />
-            <pm-tag :label="ageText" tone="primary" />
+          <text v-if="pet.intro" class="pet-detail__intro">
+            {{ pet.intro }}
+          </text>
+
+          <pet-mbti-card
+            :pet-name="pet.name"
+            :profile="mbtiProfile"
+            :can-test="isOwner && isMbtiSupported"
+            @test="openMbtiTest"
+            @result="openMbtiResult"
+          />
+
+          <view class="pet-detail__tags">
+            <pm-tag
+              v-for="tag in pet.personality || []"
+              :key="tag"
+              :label="`# ${tag}`"
+              tone="sage"
+              size="small"
+            />
           </view>
 
+          <view v-if="companionDays" class="pet-detail__companionship">
+            <text>{{ isOwner ? '我们' : `和${ownerName}` }}一起生活的第</text>
+            <text class="pet-detail__companion-days">{{ companionDays }}</text>
+            <text>天</text>
+          </view>
+
+          <view v-if="isPopularityLoading" class="pet-detail__stats-loading">
+            <pm-skeleton width="100%" height="160" :radius="32" />
+          </view>
+
+          <view v-else-if="popularityError" class="pet-detail__stats-error">
+            <text>{{ popularityError }}</text>
+            <pm-button size="small" variant="secondary" @click="loadPopularity">
+              重新加载
+            </pm-button>
+          </view>
+
+          <template v-else-if="popularity">
+            <view class="pet-detail__likes-stats" aria-label="获赞统计">
+              <view>
+                <text class="pet-detail__stats-value">
+                  {{ popularity.like.weeklyCount }}
+                </text>
+                <text>本周统计</text>
+              </view>
+              <view>
+                <text class="pet-detail__stats-value">
+                  {{ popularity.like.totalCount }}
+                </text>
+                <text>累计获赞</text>
+              </view>
+              <text class="pet-detail__likes-updated">
+                每周更新一次 · 更新于
+                {{ formatDate(popularity.like.updatedAt, 'YYYY.MM.DD') }}
+              </text>
+            </view>
+
+            <view
+              v-if="hasWeeklyRank"
+              class="pet-detail__rank-entry"
+              aria-role="button"
+              :aria-label="`查看上周${rankingCategoryLabel}人气榜`"
+              @tap="openRanking"
+            >
+              <pm-icon name="vote" :size="30" />
+              <text class="pet-detail__rank-copy">
+                上周{{ rankingCategoryLabel }}人气榜
+                <text class="pet-detail__rank-position">
+                  第 {{ weeklyRank.rank }} 位
+                </text>
+              </text>
+              <text class="pet-detail__rank-score">{{ weeklyRank.likeCount }} 赞</text>
+              <pm-icon name="arrow-left" :size="22" :rotate="180" />
+            </view>
+          </template>
+
           <view
-            v-if="pet.reminder?.nextCareDate"
+            v-if="isOwner && pet.reminder?.nextCareDate"
             class="pet-detail__reminder"
             :class="`pet-detail__reminder--${pet.reminder.status}`"
           >
-            <text class="pet-detail__reminder-title">健康提醒</text>
-            <text class="pet-detail__reminder-text">{{ pet.reminder.label }}</text>
-          </view>
-
-          <view class="pet-detail__grid">
-            <view
-              v-for="entry in entries"
-              :key="entry.label"
-              class="pet-entry"
-              @tap="openEntry(entry.path)"
-            >
-              <view class="pet-entry__mark" :class="`pet-entry__mark--${entry.tone}`">
-                {{ entry.mark }}
-              </view>
-              <view class="pet-entry__copy">
-                <text class="pet-entry__title">{{ entry.label }}</text>
-                <text class="pet-entry__description">{{ entry.description }}</text>
-              </view>
-              <text class="pet-entry__arrow">›</text>
+            <pm-icon
+              :name="pet.reminder.status === 'expired' ? 'alert-circle' : 'calendar'"
+              :size="28"
+            />
+            <view>
+              <text class="pet-detail__reminder-title">健康提醒</text>
+              <text class="pet-detail__reminder-text">
+                {{ pet.reminder.label }} · 仅自己可见
+              </text>
             </view>
           </view>
 
-          <pm-button
-            variant="outline"
-            block
-            @click="openAvatarEditor"
-          >
-            编辑形象
-          </pm-button>
+          <view class="pet-detail__wall-heading">
+            <view>
+              <text class="pet-detail__section-title">它的小世界</text>
+              <text v-if="pet.photos?.length" class="pet-detail__section-meta">
+                {{ wallLayout.count }} 格
+              </text>
+            </view>
+            <pm-button
+              v-if="isOwner"
+              size="small"
+              variant="ghost"
+              @click="openWall"
+            >
+              布置照片墙
+            </pm-button>
+          </view>
 
-          <pm-button
-            variant="ghost"
-            block
-            @click="openShareCard"
+          <pet-photo-wall
+            v-if="pet.photos?.length"
+            :photos="pet.photos"
+            :wall="wall"
+            :image-label="pet.name"
+            @preview="previewPhoto"
+          />
+          <pm-empty
+            v-else
+            compact
+            title="照片墙还没有开始"
+            :description="isOwner
+              ? '慢慢收集，只属于它的小碎片。'
+              : '主人还没有公开照片。'"
           >
-            制作分享名片
-          </pm-button>
+            <pm-button v-if="isOwner" size="small" @click="openWall">
+              开始布置
+            </pm-button>
+          </pm-empty>
 
-          <pm-button
-            variant="ghost"
-            block
-            @click="openEdit"
-          >
-            编辑档案
-          </pm-button>
+          <view v-if="isOwner" class="pet-detail__tools">
+            <view class="pet-detail__tools-heading">
+              <text>照顾与记录</text>
+              <text>仅自己可见</text>
+            </view>
+
+            <view
+              v-for="entry in entries"
+              :key="entry.label"
+              class="pet-tool-row"
+              aria-role="button"
+              :aria-label="entry.label"
+              hover-class="pet-tool-row--pressed"
+              @tap="openEntry(entry.path)"
+            >
+              <view class="pet-tool-row__icon" aria-hidden="true">
+                <pm-icon :name="entry.icon" :size="30" />
+              </view>
+              <view class="pet-tool-row__copy">
+                <text class="pet-tool-row__title">{{ entry.label }}</text>
+                <text class="pet-tool-row__description">
+                  {{ entry.description }}
+                </text>
+              </view>
+              <pm-icon
+                name="arrow-left"
+                :size="24"
+                :rotate="180"
+                color="var(--pm-color-text-muted)"
+              />
+            </view>
+
+            <pm-button
+              class="pet-detail__share-card-button"
+              variant="secondary"
+              block
+              @click="openShareCard"
+            >
+              制作分享名片
+            </pm-button>
+          </view>
         </view>
+        <pet-detail-footer
+          v-if="pet && !isLoading && !errorMessage"
+          :is-owner="isOwner"
+          :is-liked="isLiked"
+          :is-like-submitting="isLikeSubmitting"
+          @delete="openDeleteConfirm"
+          @edit="openEdit"
+          @like="handleLike"
+        />
       </scroll-view>
+
+      <pm-modal
+        v-model="isDeleteModalVisible"
+        title="删除这个个宠空间？"
+        :content="deleteModalContent"
+        confirm-text="确认删除"
+        cancel-text="取消"
+        danger
+        :loading="isDeleting"
+        :cancel-disabled="isDeleting"
+        @confirm="confirmDelete"
+      />
     </view>
   </app-shell>
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
-import { onLoad, onShow } from '@dcloudio/uni-app'
 import AppShell from '@/components/business/app-shell/index.vue'
-import { useNavbar } from '@/composables/useNavbar'
-import { usePageShare } from '@/composables/usePageShare'
-import { fetchPetDetail } from '@/service/pet'
-import { calculateAgeText } from '@/utils/format'
-import { createSharePath } from '@/utils/share'
+import PetPhotoWall from '@/components/business/pet-photo-wall/index.vue'
+import { formatDate } from '@/utils/format'
+import PetDetailFooter from './components/PetDetailFooter.vue'
+import PetMbtiCard from './components/PetMbtiCard.vue'
+import { usePetDetail } from './usePetDetail'
 
-const petId = ref('')
-const pet = ref(null)
-const isLoading = ref(true)
-const errorMessage = ref('')
-const { totalHeight } = useNavbar()
-const contentHeight = computed(
-  () => `calc(100vh - ${totalHeight}px)`,
-)
-
-const entries = computed(() => [
-  {
-    label: '档案',
-    mark: '档',
-    tone: 'primary',
-    description: '基本资料与性格',
-    path: `/packages/pet/pages/edit/index?petId=${petId.value}`,
-  },
-  {
-    label: '疫苗驱虫',
-    mark: '苗',
-    tone: 'sage',
-    description: '记录与到期提醒',
-    path: `/packages/pet/pages/care/index?petId=${petId.value}`,
-  },
-  {
-    label: '时间轴',
-    mark: '时',
-    tone: 'primary',
-    description: '按月查看照片',
-    path: `/packages/pet/pages/timeline/index?petId=${petId.value}`,
-  },
-  {
-    label: '大事年表',
-    mark: '记',
-    tone: 'sage',
-    description: '重要时刻回顾',
-    path: `/packages/pet/pages/milestones/index?petId=${petId.value}`,
-  },
-])
-
-const speciesLabel = computed(
-  () =>
-    ({
-      cat: '猫猫',
-      dog: '狗狗',
-      other: '其他',
-    })[pet.value?.species] || '其他',
-)
-
-const genderLabel = computed(
-  () =>
-    ({
-      male: '男孩',
-      female: '女孩',
-    })[pet.value?.gender] || '未知',
-)
-
-const ageText = computed(() => calculateAgeText(pet.value?.birthday) || '年龄待补充')
-
-usePageShare(() => ({
-  title: `${pet.value?.name || '我的宠物'}的 Pets Me 主页`,
-  path: createSharePath(
-    '/packages/pet/pages/detail/index',
-    { petId: petId.value },
-  ),
-  imageUrl: pet.value?.avatarUrl || '',
-}))
-
-async function loadPet() {
-  if (!petId.value) return
-  isLoading.value = true
-  errorMessage.value = ''
-  try {
-    pet.value = await fetchPetDetail(petId.value)
-  } catch (error) {
-    errorMessage.value = error?.message || '请稍后重试'
-  } finally {
-    isLoading.value = false
-  }
-}
-
-function openEntry(path) {
-  uni.$router.navigateTo({ url: path })
-}
-
-function openEdit() {
-  uni.$router.navigateTo({
-    url: `/packages/pet/pages/edit/index?petId=${petId.value}`,
-  })
-}
-
-function openAvatarEditor() {
-  uni.$router.navigateTo({
-    url: `/packages/editor/pages/editor/index?petId=${petId.value}`,
-  })
-}
-
-function openShareCard() {
-  uni.$router.navigateTo({
-    url: `/packages/pet/pages/card/index?petId=${petId.value}`,
-  })
-}
-
-onLoad(options => {
-  petId.value = options.petId || ''
-  loadPet()
-})
-
-onShow(() => {
-  if (pet.value) loadPet()
-  uni.showShareMenu?.({
-    withShareTicket: true,
-    menus: ['shareAppMessage', 'shareTimeline'],
-  })
-})
+const {
+  pet, popularity, isLoading, isPopularityLoading, isLikeSubmitting,
+  errorMessage, popularityError, contentHeight, isOwner, ownerName,
+  categoryLabel, rankingCategoryLabel, genderLabel, genderIcon, genderColor, ageText,
+  companionDays, wall, wallLayout,
+  weeklyRank, hasWeeklyRank, mbtiProfile, isMbtiSupported,
+  isLiked, entries, loadPet, loadPopularity,
+  isDeleteModalVisible, isDeleting, deleteModalContent,
+  handleLike, previewPhoto, openWall, openRanking, openMbtiTest, openMbtiResult,
+  openEntry, openShareCard,
+  openEdit, openDeleteConfirm, confirmDelete,
+} = usePetDetail()
 </script>
 
 <style lang="scss" scoped>

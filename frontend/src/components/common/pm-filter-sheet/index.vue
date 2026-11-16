@@ -3,8 +3,6 @@
     :model-value="modelValue"
     mode="bottom"
     title="筛选"
-    :closeable="true"
-    :close-on-mask="true"
     :safe-area="true"
     aria-label="筛选"
     @update:model-value="handleVisibilityChange"
@@ -26,6 +24,8 @@
             }"
             aria-role="radio"
             :aria-checked="draft[group.key] === option.value"
+            hover-class="pm-filter-sheet__option--pressed"
+            hover-stay-time="80"
             @tap="selectOption(group.key, option.value)"
           >
             {{ option.label }}
@@ -33,15 +33,17 @@
         </view>
       </view>
 
-      <view class="pm-filter-sheet__actions">
-        <pm-button variant="ghost" @click="reset">
-          重置
-        </pm-button>
-        <pm-button block @click="confirm">
-          查看结果
-        </pm-button>
-      </view>
     </view>
+    <template #footer>
+      <view class="pm-filter-sheet__actions">
+        <view class="pm-filter-sheet__reset">
+          <pm-button variant="ghost" block @click="reset">重置</pm-button>
+        </view>
+        <view class="pm-filter-sheet__confirm">
+          <pm-button block @click="confirm">查看结果</pm-button>
+        </view>
+      </view>
+    </template>
   </pm-popup>
 </template>
 
@@ -115,12 +117,12 @@ watch(
   &__group {
     display: flex;
     flex-direction: column;
-    gap: var(--pm-space-3);
+    gap: var(--pm-space-2);
   }
 
   &__title {
     color: var(--pm-color-text);
-    font-size: var(--pm-font-size-body);
+    font-size: var(--pm-font-size-heading);
     font-weight: 650;
   }
 
@@ -132,26 +134,36 @@ watch(
 
   &__option {
     display: flex;
-    min-height: var(--pm-control-height);
+    min-width: 136rpx;
+    min-height: 88rpx;
     align-items: center;
     justify-content: center;
-    padding: 0 var(--pm-space-5);
+    padding: 0 var(--pm-space-4);
     color: var(--pm-color-text-secondary);
-    font-size: 24rpx;
+    font-size: var(--pm-font-size-body);
     background: var(--pm-color-surface-muted);
     border-radius: var(--pm-radius-pill);
+    transition:
+      color var(--pm-duration-fast) ease,
+      background-color var(--pm-duration-fast) ease,
+      opacity var(--pm-duration-fast) ease;
 
     &--active {
-      color: var(--pm-color-primary-strong);
-      background: var(--pm-color-primary-soft);
+      color: var(--pm-color-secondary-strong);
+      background: var(--pm-color-secondary-soft);
       font-weight: 650;
+    }
+
+    &--pressed {
+      opacity: 0.72;
     }
   }
 
   &__actions {
-    display: flex;
-    gap: var(--pm-space-3);
-    margin-top: var(--pm-space-3);
+    display: grid;
+    grid-template-columns: 160rpx minmax(0, 1fr);
+    gap: var(--pm-space-2);
+    margin-top: var(--pm-space-2);
   }
 }
 </style>

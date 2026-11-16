@@ -1,4 +1,5 @@
 import {
+  mockDeleteVote as deleteMockVote,
   mockGetVoteRecord,
   mockGetVoteReasons,
   mockInsertVotePost,
@@ -15,6 +16,10 @@ const ownedVoteIds = []
 
 function clone(value) {
   return JSON.parse(JSON.stringify(value))
+}
+
+export function mockDeleteVote(voteId) {
+  return deleteMockVote(voteId)
 }
 
 export async function mockFetchVoteDetail(voteId) {
@@ -40,14 +45,34 @@ export async function mockSubmitVote(payload) {
 
   const option = post.vote.options.find(item => item.id === payload.optionId)
   if (!option) throw new MockError('请选择投票选项', { code: 'INVALID_OPTION' })
-  if (!payload.reason?.trim()) {
-    throw new MockError('请填写投票理由', { code: 'REASON_REQUIRED' })
-  }
 
   option.voteCount += 1
   post.vote.totalVotes += 1
   post.vote.hasVoted = true
   post.vote.selectedOptionId = option.id
+
+  return clone(post)
+}
+
+export async function mockCancelVote(payload) {
+  await waitForMock()
+  throwIfMockError('Mock 取消投票失败')
+  const post = mockGetVoteRecord(payload.voteId)
+  if (!post) throw new MockError('投票不存在', { code: 'VOTE_NOT_FOUND' })
+  if (
+    !post.vote.hasVoted ||
+    post.vote.selectedOptionId !== payload.optionId
+  ) {
+    throw new MockError('当前没有可取消的投票', { code: 'VOTE_NOT_SELECTED' })
+  }
+
+  const option = post.vote.options.find(item => item.id === payload.optionId)
+  if (!option) throw new MockError('投票选项不存在', { code: 'INVALID_OPTION' })
+
+  option.voteCount = Math.max(0, option.voteCount - 1)
+  post.vote.totalVotes = Math.max(0, post.vote.totalVotes - 1)
+  post.vote.hasVoted = false
+  post.vote.selectedOptionId = ''
 
   return clone(post)
 }
@@ -102,12 +127,13 @@ export async function mockCreateVote(payload) {
       voteCount: 0,
     })),
     reasonCount: 0,
+    images: clone(payload.images || []).slice(0, 3),
     author: {
       id: 'mock-user-001',
       nickname: 'pets-me新用户',
-      avatarUrl: '/static/images/default-avatar.png',
+      avatarUrl: '',
     },
-    species: payload.petSpecies || 'other',
+    categoryL1Id: payload.petCategoryL1Id || '',
     petId: payload.petId || '',
     createdAt: new Date().toISOString(),
     endsAt: new Date(
@@ -119,7 +145,7 @@ export async function mockCreateVote(payload) {
     id,
     cardType: 'vote',
     span: 2,
-    species: vote.species,
+    categoryL1Id: vote.categoryL1Id,
     author: vote.author,
     createdAt: vote.createdAt,
     reviewStatus: 'published',

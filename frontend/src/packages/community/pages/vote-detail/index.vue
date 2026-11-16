@@ -1,158 +1,258 @@
 <template>
   <app-shell>
     <view class="vote-detail pm-page">
-      <pm-navbar title="投票">
-        <template #right>
-          <pm-button
-            icon-only
-            variant="ghost"
-            aria-label="更多操作"
-            @click="isMoreVisible = true"
+      <pm-navbar>
+        <template #title>
+          <view
+            v-if="vote"
+            class="vote-detail__nav-author"
+            aria-role="button"
+            :aria-label="`查看${vote.author?.nickname}的个人主页`"
+            @tap.stop="openAuthorProfile"
           >
-            <view class="more-mark" aria-hidden="true">
-              <view v-for="index in 3" :key="index" class="more-mark__dot" />
-            </view>
-          </pm-button>
-        </template>
-      </pm-navbar>
-
-      <view v-if="isLoading" class="vote-detail__loading pm-container">
-        <pm-skeleton width="80%" height="54" :radius="16" />
-        <pm-skeleton width="100%" height="96" :radius="20" />
-        <pm-skeleton width="100%" height="96" :radius="20" />
-      </view>
-
-      <view v-else-if="errorMessage" class="vote-detail__state pm-container">
-        <pm-empty title="投票加载失败" :description="errorMessage">
-          <pm-button @click="loadVote">重新加载</pm-button>
-        </pm-empty>
-      </view>
-
-      <scroll-view
-        v-else-if="vote"
-        class="vote-detail__scroll"
-        scroll-y
-        :style="{ height: contentHeight }"
-      >
-        <view class="vote-detail__content pm-container">
-          <view class="vote-detail__meta">
-            <pm-tag
-              :label="showResults ? '查看结果' : '等待你的选择'"
-              :tone="showResults ? 'sage' : 'primary'"
-              size="small"
-              dot
-            />
-            <text class="vote-detail__deadline">{{ deadlineText }}</text>
-          </view>
-
-          <text class="vote-detail__question">{{ vote.vote.question }}</text>
-          <view class="vote-detail__author">
             <pm-avatar
               :src="vote.author?.avatarUrl"
               :name="vote.author?.nickname"
-              :size="60"
+              :size="52"
+              :show-skeleton="false"
             />
-            <text>{{ vote.author?.nickname }}</text>
-            <text class="vote-detail__dot">·</text>
-            <text>{{ vote.vote.totalVotes }} 人参与</text>
+            <text class="vote-detail__nav-author-name">
+              {{ vote.author?.nickname }}
+            </text>
           </view>
+        </template>
+      </pm-navbar>
 
-          <view class="vote-detail__options">
+      <scroll-view
+        class="vote-detail__scroll"
+        scroll-y
+        :show-scrollbar="false"
+        :style="{ height: contentHeight }"
+      >
+        <view v-if="isLoading" class="vote-detail__loading pm-container">
+          <pm-skeleton width="30%" height="28" :radius="12" />
+          <pm-skeleton width="92%" height="56" :radius="16" />
+          <pm-skeleton width="100%" height="180" :radius="24" />
+          <pm-skeleton width="100%" height="96" :radius="20" />
+          <pm-skeleton width="100%" height="96" :radius="20" />
+          <pm-skeleton width="100%" height="96" :radius="20" />
+        </view>
+
+        <view v-else-if="errorMessage" class="vote-detail__state pm-container">
+          <pm-empty title="投票加载失败" :description="errorMessage">
+            <pm-button @click="loadVote">重新加载</pm-button>
+          </pm-empty>
+        </view>
+        <template v-else-if="vote">
+          <view class="vote-detail__content pm-container pm-animate-fade-in">
+            <view class="vote-detail__intro">
+              <text class="vote-detail__question">{{ vote.vote.question }}</text>
+
+              <view class="vote-detail__meta">
+                <view class="vote-detail__meta-left">
+                  <text>{{ createdAtText }}</text>
+                  <text>{{ deadlineText }} · 单选</text>
+                </view>
+                <text class="vote-detail__participation">
+                  {{ vote.vote.totalVotes }} 人参与
+                </text>
+              </view>
+            </view>
+
             <view
-              v-for="option in vote.vote.options"
-              :key="option.id"
-              class="vote-option"
+              v-if="voteImages.length"
+              class="vote-detail__images"
               :class="{
-                'vote-option--selected': selectedOptionId === option.id,
-                'vote-option--result': showResults,
+                'vote-detail__images--single': voteImages.length === 1,
+                'vote-detail__images--double': voteImages.length === 2,
+                'vote-detail__images--triple': voteImages.length >= 3,
               }"
-              :aria-role="showResults ? undefined : 'radio'"
-              :aria-checked="selectedOptionId === option.id"
-              @tap="selectOption(option)"
             >
               <view
-                v-if="showResults"
-                class="vote-option__progress"
-                :style="{ width: `${getOptionPercent(option)}%` }"
-              />
+                v-for="(image, index) in voteImages"
+                :key="image.url"
+                class="vote-detail__image-item"
+                aria-role="button"
+                :aria-label="`预览投票图片 ${index + 1}`"
+                @tap="previewVoteImage(index)"
+              >
+                <pm-image
+                  :src="image.url"
+                  width="100%"
+                  height="100%"
+                  :radius="20"
+                  mode="aspectFill"
+                  :image-label="`投票图片 ${index + 1}`"
+                  :retryable="true"
+                />
+              </view>
+            </view>
+
+            <view
+              class="vote-detail__options"
+              :aria-role="showResults ? undefined : 'radiogroup'"
+              aria-label="投票选项"
+            >
               <view
-                v-if="!showResults"
-                class="vote-option__radio"
+                v-for="(option, index) in vote.vote.options"
+                :key="option.id"
+                class="vote-option"
                 :class="{
-                  'vote-option__radio--checked': selectedOptionId === option.id,
+                  'vote-option--selected': selectedOptionId === option.id,
+                  'vote-option--result': showResults,
                 }"
+                :aria-role="showResults ? undefined : 'radio'"
+                :aria-checked="selectedOptionId === option.id"
+                :aria-disabled="showResults"
+                @tap="selectOption(option)"
+              >
+                <view
+                  v-if="showResults"
+                  class="vote-option__progress"
+                  :style="{ width: `${getOptionPercent(option)}%` }"
+                />
+
+                <view class="vote-option__marker">
+                  <pm-icon
+                    v-if="showResults && selectedOptionId === option.id"
+                    name="checked-fill"
+                    :size="32"
+                    color="var(--pm-color-secondary-strong)"
+                  />
+                  <pm-icon
+                    v-else-if="!showResults"
+                    :name="selectedOptionId === option.id ? 'checked-fill' : 'unchecked'"
+                    :size="34"
+                    :color="selectedOptionId === option.id
+                      ? 'var(--pm-color-secondary-strong)'
+                      : 'var(--pm-color-text-muted)'"
+                  />
+                </view>
+
+                <text class="vote-option__text">{{ option.text }}</text>
+                <text v-if="showResults" class="vote-option__percent">
+                  {{ getOptionPercent(option) }}%
+                </text>
+                <text v-else class="vote-option__letter">
+                  {{ String.fromCharCode(65 + index) }}
+                </text>
+              </view>
+            </view>
+
+            <view v-if="!showResults" class="vote-detail__form">
+              <pm-input
+                v-model="reason"
+                label="说说你的理由"
+                placeholder="你的经验，可能正好帮到另一个主人。"
+                textarea
+                :maxlength="200"
+                :hint="`${reason.length}/200`"
               />
-              <text class="vote-option__text">{{ option.text }}</text>
-              <text v-if="showResults" class="vote-option__percent">
-                {{ getOptionPercent(option) }}%
+
+              <view v-if="submitError" class="vote-detail__notice" role="alert">
+                <pm-icon name="alert-circle" :size="30" />
+                <text>{{ submitError }}</text>
+              </view>
+
+              <text class="vote-detail__form-note">
+                投票后可查看结果和大家的理由。
               </text>
             </view>
-          </view>
 
-          <view v-if="!showResults" class="vote-detail__form">
-            <pm-input
-              v-model="reason"
-              label="说说你的理由"
-              placeholder="你的经验可能正好帮到对方"
-              textarea
-              :maxlength="200"
-              :required="true"
-              :error="reasonError"
-              :hint="`${reason.length}/200`"
-            />
-            <pm-button
-              block
-              :loading="isSubmitting"
-              :disabled="isExpired"
-              @click="submit"
-            >
-              {{ isExpired ? '投票已截止' : '提交投票' }}
-            </pm-button>
-          </view>
-
-          <view v-if="showResults" class="vote-detail__reasons">
-            <view class="vote-detail__section-heading">
-              <text>大家怎么说</text>
-              <text>{{ reasonCount }} 条理由</text>
-            </view>
-
-            <view
-              v-for="reasonItem in reasons"
-              :key="reasonItem.id"
-              class="reason-card"
-            >
-              <view class="reason-card__author">
-                <pm-avatar
-                  :src="reasonItem.user?.avatarUrl"
-                  :name="reasonItem.user?.nickname"
-                  :size="64"
+            <view v-else class="vote-detail__results">
+              <view class="vote-detail__notice vote-detail__notice--success">
+                <pm-icon
+                  :name="isExpired ? 'calendar' : 'checked'"
+                  :size="30"
                 />
-                <view class="reason-card__author-copy">
-                  <text class="reason-card__name">
-                    {{ reasonItem.user?.nickname }}
+                <text>
+                  {{ isExpired
+                    ? '投票已截止，感谢每一份认真回答。'
+                    : '已收到你的选择。每一种经验，都能帮到另一个主人。' }}
+                </text>
+              </view>
+
+              <view class="vote-detail__section-heading">
+                <text>大家这样说</text>
+                <text>{{ reasonCount }} 条理由</text>
+              </view>
+
+              <view
+                v-if="reasonLoadStatus === 'loading' && !reasons.length"
+                class="vote-detail__reason-loading"
+              >
+                <pm-skeleton width="100%" height="136" :radius="24" />
+                <pm-skeleton width="100%" height="136" :radius="24" />
+              </view>
+
+              <view
+                v-else-if="reasonLoadStatus === 'error' && !reasons.length"
+                class="vote-detail__reason-error"
+              >
+                <text>理由暂时加载失败，投票结果已保留。</text>
+                <pm-button size="small" variant="secondary" @click="loadMoreReasons">
+                  重新加载理由
+                </pm-button>
+              </view>
+
+              <pm-empty
+                v-else-if="!reasons.length"
+                compact
+                title="暂时还没有公开理由"
+                description="稍后再来看看大家的经验。"
+              />
+
+              <view v-else class="vote-detail__reason-list">
+                <view
+                  v-for="reasonItem in reasons"
+                  :key="reasonItem.id"
+                  class="reason-item"
+                >
+                  <view class="reason-item__author">
+                    <pm-avatar
+                      :src="reasonItem.user?.avatarUrl"
+                      :name="reasonItem.user?.nickname"
+                      :size="56"
+                    />
+                    <text class="reason-item__name">
+                      {{ reasonItem.user?.nickname }}
+                    </text>
+                  </view>
+                  <text class="reason-item__text">
+                    {{ reasonItem.reason }}
                   </text>
-                  <text class="reason-card__option">
+                  <text class="reason-item__option">
                     选择了「{{ reasonItem.optionText }}」
                   </text>
                 </view>
-              </view>
-              <text class="reason-card__text">{{ reasonItem.reason }}</text>
-            </view>
 
-            <pm-load-more
-              :status="reasonLoadStatus"
-              @retry="loadMoreReasons"
-            />
+                <pm-load-more
+                  :status="reasonLoadStatus"
+                  @retry="loadMoreReasons"
+                />
+              </view>
+            </view>
           </view>
-        </view>
+
+          <pm-footer>
+            <view class="vote-detail__submit-wrap">
+              <pm-button
+                block
+                :loading="isSubmitting"
+                :disabled="showResults"
+                @click="submit"
+              >
+                {{ isExpired
+                  ? '投票已截止'
+                  : showResults
+                    ? '已投票 · 谢谢你的认真回答'
+                    : '提交投票' }}
+              </pm-button>
+            </view>
+          </pm-footer>
+        </template>
       </scroll-view>
 
-      <pm-action-sheet
-        v-model="isMoreVisible"
-        title="更多操作"
-        :actions="moreActions"
-        @select="handleMoreAction"
-      />
     </view>
   </app-shell>
 </template>
@@ -167,23 +267,24 @@ const {
   reasons,
   selectedOptionId,
   reason,
-  reasonError,
+  submitError,
   isLoading,
   isSubmitting,
   errorMessage,
-  isMoreVisible,
-  moreActions,
   isExpired,
   showResults,
   reasonCount,
+  voteImages,
   deadlineText,
+  createdAtText,
   reasonLoadStatus,
   loadVote,
   selectOption,
   getOptionPercent,
+  previewVoteImage,
   submit,
   loadMoreReasons,
-  handleMoreAction,
+  openAuthorProfile,
 } = useVoteDetail()
 </script>
 

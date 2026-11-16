@@ -48,16 +48,21 @@
 }
 
 .pm-animate-fade-in {
-  animation: pm-fade-in 220ms ease-out both;
+  animation: pm-fade-in var(--pm-duration-base) ease-out both;
 }
 
 .pm-animate-slide-up {
-  animation: pm-slide-up 300ms ease-out both;
+  animation: pm-slide-up var(--pm-duration-slow) ease-out both;
+}
+
+.pm-animate-toast {
+  animation: pm-fade-in var(--pm-duration-fast) ease-out both;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .pm-animate-fade-in,
-  .pm-animate-slide-up {
+  .pm-animate-slide-up,
+  .pm-animate-toast {
     animation: none;
   }
 }

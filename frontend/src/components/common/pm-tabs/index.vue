@@ -16,6 +16,7 @@
         :class="{
           'pm-tabs__item--active': item.value === modelValue,
           'pm-tabs__item--disabled': item.disabled,
+          'pm-tabs__item--tone-secondary': item.tone === 'secondary',
         }"
         aria-role="tab"
         :aria-selected="item.value === modelValue"
@@ -64,6 +65,7 @@ const normalizedItems = computed(() =>
       value: item.value ?? item.label,
       count: item.count ?? null,
       disabled: Boolean(item.disabled),
+      tone: item.tone === 'secondary' ? 'secondary' : 'primary',
     }
   }),
 )
@@ -93,33 +95,47 @@ function select(item) {
 
   &__track {
     display: inline-flex;
-    gap: var(--pm-space-2);
+    gap: 44rpx;
     min-width: 100%;
-    padding: 6rpx;
-    background: var(--pm-color-surface-muted);
-    border-radius: var(--pm-radius-pill);
   }
 
   &__item {
+    position: relative;
     display: inline-flex;
     flex: 0 0 auto;
     align-items: center;
     justify-content: center;
     gap: 8rpx;
     min-height: var(--pm-control-height);
-    padding: 0 var(--pm-space-5);
-    color: var(--pm-color-text-secondary);
-    font-size: 25rpx;
-    font-weight: 550;
-    border-radius: var(--pm-radius-pill);
+    padding: 0;
+    color: var(--pm-color-text-muted);
+    font-size: 28rpx;
+    font-weight: 500;
     transition:
-      color var(--pm-duration-fast) ease,
-      background var(--pm-duration-fast) ease;
+      color var(--pm-duration-fast) ease;
 
     &--active {
-      color: var(--pm-color-primary-strong);
-      background: var(--pm-color-surface);
-      box-shadow: 0 8rpx 20rpx rgba(80, 57, 38, 0.07);
+      color: var(--pm-color-text);
+      font-weight: 650;
+
+      &::after {
+        content: '';
+        position: absolute;
+        bottom: 12rpx;
+        left: 50%;
+        width: 48rpx;
+        height: 6rpx;
+        margin-left: -24rpx;
+        background: var(--pm-color-primary);
+        border-radius: var(--pm-radius-pill);
+        animation: pm-tab-indicator-in 180ms var(--pm-easing-out) both;
+      }
+    }
+
+    &--active.pm-tabs__item--tone-secondary {
+      &::after {
+        background: var(--pm-color-secondary);
+      }
     }
 
     &--disabled {
@@ -135,6 +151,24 @@ function select(item) {
     color: var(--pm-color-text-muted);
     font-size: 20rpx;
     line-height: 1;
+  }
+}
+
+@keyframes pm-tab-indicator-in {
+  from {
+    opacity: 0;
+    transform: translateX(32rpx) scaleX(0.42);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0) scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pm-tabs__item--active::after {
+    animation: none;
   }
 }
 </style>

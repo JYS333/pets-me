@@ -7,6 +7,7 @@
   >
     <view class="feed-post-card__cover">
       <pm-image
+        class="feed-post-card__cover-image"
         :src="item.coverUrl"
         width="100%"
         height="100%"
@@ -20,7 +21,12 @@
     <view class="feed-post-card__body">
       <text class="feed-post-card__content">{{ item.content }}</text>
       <view class="feed-post-card__footer">
-        <view class="feed-post-card__author">
+        <view
+          class="feed-post-card__author pm-inline-text pm-inline-text--sm"
+          aria-role="button"
+          :aria-label="`查看${item.author?.nickname}的个人主页`"
+          @tap.stop="emit('author', item)"
+        >
           <pm-avatar
             :src="item.author?.avatarUrl"
             :name="item.author?.nickname"
@@ -31,13 +37,13 @@
           </text>
         </view>
         <view
-          class="feed-post-card__like"
+          class="feed-post-card__like pm-inline-text pm-inline-text--sm"
           :class="{ 'feed-post-card__like--active': item.isLiked }"
           aria-role="button"
           :aria-label="item.isLiked ? '取消点赞' : '点赞'"
           @tap.stop="handleLike"
         >
-          <view class="heart-icon" aria-hidden="true" />
+          <pm-icon name="thumbs-up" :size="28" />
           <text class="feed-post-card__like-count pm-font-gothic">
             {{ formatCompactNumber(item.likeCount) }}
           </text>
@@ -57,7 +63,7 @@ const props = defineProps({
   },
 })
 
-const emit = defineEmits(['open', 'like'])
+const emit = defineEmits(['open', 'like', 'author'])
 
 function handleLike() {
   emit('like', {
@@ -81,24 +87,30 @@ function handleLike() {
     overflow: hidden;
     flex: 1;
     background: var(--pm-color-surface-muted);
-    border-radius: var(--pm-radius-lg);
+    border-radius: 28rpx;
+  }
+
+  &__cover-image {
+    display: block;
+    width: 100%;
+    height: 100%;
   }
 
   &__body {
     display: flex;
-    flex: 0 0 180rpx;
+    flex: 0 0 168rpx;
     flex-direction: column;
     justify-content: space-between;
-    padding: var(--pm-space-3) var(--pm-space-2) 0;
+    padding: 16rpx 4rpx 0;
   }
 
   &__content {
     display: -webkit-box;
     overflow: hidden;
     color: var(--pm-color-text);
-    font-size: 25rpx;
-    font-weight: 550;
-    line-height: 1.5;
+    font-size: 26rpx;
+    font-weight: 600;
+    line-height: 1.55;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
   }
@@ -113,22 +125,23 @@ function handleLike() {
   &__author {
     display: flex;
     min-width: 0;
+    min-height: 88rpx;
     align-items: center;
-    gap: var(--pm-space-2);
+    gap: 8rpx;
   }
 
   &__author-name {
     overflow: hidden;
     color: var(--pm-color-text-secondary);
-    font-size: 20rpx;
+    font-size: 24rpx;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
   &__like {
     display: flex;
-    min-width: 80rpx;
-    min-height: var(--pm-control-height);
+    min-width: 76rpx;
+    min-height: 88rpx;
     align-items: center;
     justify-content: flex-end;
     gap: 8rpx;
@@ -140,35 +153,7 @@ function handleLike() {
   }
 
   &__like-count {
-    font-size: 21rpx;
-  }
-}
-
-.heart-icon {
-  position: relative;
-  width: 22rpx;
-  height: 22rpx;
-  background: currentColor;
-  transform: rotate(45deg);
-
-  &::before,
-  &::after {
-    content: '';
-    position: absolute;
-    width: 22rpx;
-    height: 22rpx;
-    background: currentColor;
-    border-radius: 50%;
-  }
-
-  &::before {
-    top: -11rpx;
-    left: 0;
-  }
-
-  &::after {
-    top: 0;
-    left: -11rpx;
+    font-size: 24rpx;
   }
 }
 </style>

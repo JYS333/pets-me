@@ -3,35 +3,49 @@
     :model-value="modelValue"
     mode="bottom"
     :title="title"
-    :closeable="false"
-    :close-on-mask="closeOnMask"
     :safe-area="true"
     aria-label="操作选项"
     @update:model-value="handleVisibilityChange"
   >
     <view class="pm-action-sheet">
       <view class="pm-action-sheet__list">
-        <view
+        <button
           v-for="action in actions"
           :key="action.value"
           class="pm-action-sheet__item"
           :class="{
             'pm-action-sheet__item--danger': action.danger,
             'pm-action-sheet__item--disabled': action.disabled,
+            'pm-action-sheet__item--primary': action.tone === 'primary',
+            'pm-action-sheet__item--muted': action.tone === 'muted',
           }"
           aria-role="button"
           :aria-disabled="Boolean(action.disabled)"
+          :open-type="action.openType || undefined"
+          hover-class="pm-action-sheet__item--pressed"
+          hover-stay-time="80"
           @tap="selectAction(action)"
         >
-          <view class="pm-action-sheet__copy">
-            <text class="pm-action-sheet__label">{{ action.label }}</text>
-            <text v-if="action.description" class="pm-action-sheet__description">
-              {{ action.description }}
-            </text>
+          <view class="pm-action-sheet__content">
+            <pm-icon
+              v-if="action.icon"
+              class="pm-action-sheet__icon"
+              :name="action.icon"
+              :size="30"
+              :rotate="action.rotate || 0"
+            />
+            <view class="pm-action-sheet__copy">
+              <text class="pm-action-sheet__label">{{ action.label }}</text>
+              <text v-if="action.description" class="pm-action-sheet__description">
+                {{ action.description }}
+              </text>
+            </view>
           </view>
-        </view>
+        </button>
       </view>
 
+    </view>
+    <template #footer>
       <pm-button
         class="pm-action-sheet__cancel"
         variant="ghost"
@@ -40,7 +54,7 @@
       >
         {{ cancelText }}
       </pm-button>
-    </view>
+    </template>
   </pm-popup>
 </template>
 
@@ -61,10 +75,6 @@ const props = defineProps({
   cancelText: {
     type: String,
     default: '取消',
-  },
-  closeOnMask: {
-    type: Boolean,
-    default: true,
   },
 })
 
@@ -91,25 +101,45 @@ function cancel() {
   padding-top: var(--pm-space-2);
 
   &__list {
-    overflow: hidden;
-    background: var(--pm-color-background);
-    border-radius: var(--pm-radius-card);
+    display: flex;
+    flex-direction: column;
+    gap: var(--pm-space-1);
   }
 
   &__item {
     display: flex;
+    width: 100%;
     align-items: center;
     min-height: 104rpx;
-    padding: var(--pm-space-4) var(--pm-space-5);
+    padding: var(--pm-space-3) var(--pm-space-4);
     color: var(--pm-color-text);
+    background: var(--pm-color-surface-muted);
+    border-radius: var(--pm-radius-pill);
     text-align: center;
+    transition:
+      opacity var(--pm-duration-fast) ease,
+      background-color var(--pm-duration-fast) ease;
 
     & + & {
-      border-top: 2rpx solid var(--pm-color-border);
+      border-top: 0;
     }
 
     &--danger {
       color: var(--pm-color-danger);
+    }
+
+    &--primary {
+      color: var(--pm-color-primary-strong);
+      background: var(--pm-color-primary-soft);
+    }
+
+    &--muted {
+      color: var(--pm-color-text-muted);
+      background: var(--pm-color-background);
+    }
+
+    &--pressed {
+      opacity: 0.7;
     }
 
     &--disabled {
@@ -117,17 +147,29 @@ function cancel() {
     }
   }
 
+  &__content {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: center;
+    gap: var(--pm-space-3);
+  }
+
+  &__icon {
+    flex: 0 0 auto;
+  }
+
   &__copy {
     display: flex;
-    align-items: center;
-    flex: 1;
+    min-width: 0;
+    align-items: flex-start;
     flex-direction: column;
     gap: 6rpx;
   }
 
   &__label {
     font-size: var(--pm-font-size-body);
-    font-weight: 600;
+    font-weight: 650;
     line-height: 1.35;
   }
 
@@ -137,8 +179,5 @@ function cancel() {
     line-height: 1.45;
   }
 
-  &__cancel {
-    margin-top: var(--pm-space-3);
-  }
 }
 </style>

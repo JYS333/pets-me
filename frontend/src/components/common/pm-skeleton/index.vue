@@ -48,7 +48,7 @@ const skeletonStyle = computed(() => ({
   background-size: 400% 100%;
 
   &--animated {
-    animation: pm-skeleton 1.4s ease infinite;
+    animation: pm-skeleton 1.7s ease-in-out infinite;
   }
 }
 </style>

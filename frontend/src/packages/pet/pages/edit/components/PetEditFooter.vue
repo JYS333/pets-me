@@ -1,0 +1,68 @@
+<template>
+  <pm-footer>
+    <template v-if="footerMode === 'next'">
+      <view class="pet-edit-footer__primary">
+        <pm-button block @click="emit('next')">
+          下一步 · 填写档案
+        </pm-button>
+      </view>
+    </template>
+    <template v-else-if="footerMode === 'create'">
+      <pm-button
+        class="pet-edit-footer__back"
+        variant="ghost"
+        block
+        :disabled="isSubmitting"
+        @click="emit('previous')"
+      >
+        上一步
+      </pm-button>
+      <view class="pet-edit-footer__submit">
+        <pm-button block :loading="isSubmitting" @click="emit('submit')">
+          创建个宠空间
+        </pm-button>
+      </view>
+    </template>
+    <view v-else class="pet-edit-footer__primary">
+      <pm-button
+        block
+        :loading="isSubmitting"
+        @click="emit('submit')"
+      >
+        保存档案
+      </pm-button>
+    </view>
+  </pm-footer>
+</template>
+
+<script setup>
+defineProps({
+  footerMode: {
+    type: String,
+    default: 'save',
+  },
+  isSubmitting: Boolean,
+})
+
+const emit = defineEmits(['next', 'previous', 'submit'])
+</script>
+
+<style lang="scss" scoped>
+.pet-edit-footer {
+  &__primary {
+    width: 100%;
+    min-width: 0;
+    flex: 1;
+  }
+
+  &__back {
+    width: 176rpx;
+    flex: 0 0 auto;
+  }
+
+  &__submit {
+    min-width: 0;
+    flex: 1;
+  }
+}
+</style>

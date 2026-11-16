@@ -1,0 +1,17 @@
+.compose-page {
+  display: flex;
+  height: 100vh;
+  overflow: hidden;
+  flex-direction: column;
+
+  &__heading {
+    flex: 0 0 auto;
+    padding-right: var(--pm-page-gutter);
+    padding-left: var(--pm-page-gutter);
+  }
+
+  &__editor {
+    min-height: 0;
+    flex: 1;
+  }
+}

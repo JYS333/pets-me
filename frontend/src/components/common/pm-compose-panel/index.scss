@@ -1,0 +1,83 @@
+/* TabBar 全屏创作层的遮罩、展开球面和内容层。 */
+.compose-panel {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  overflow: hidden;
+
+  &__mask {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    background: rgba(48, 46, 40, 0.28);
+    opacity: 0;
+    transition: opacity 180ms ease;
+
+    &--active {
+      opacity: 1;
+    }
+  }
+
+  &__orb {
+    position: absolute;
+    z-index: 1;
+    background: var(--pm-color-background);
+    border-radius: 50%;
+    transform: scale(0);
+    transition:
+      transform 360ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 160ms ease;
+    will-change: transform;
+
+    &--active {
+      transform: scale(1);
+    }
+  }
+
+  &__content {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    opacity: 0;
+    transform: translateY(24rpx);
+    pointer-events: none;
+    transition:
+      opacity 180ms ease,
+      transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+
+    &--active {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+  }
+
+  &__heading {
+    flex: 0 0 auto;
+    padding-right: var(--pm-page-gutter);
+    padding-left: var(--pm-page-gutter);
+  }
+
+  &__body {
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+    box-sizing: border-box;
+  }
+
+  &__tabs {
+    flex: 0 0 auto;
+    margin-top: var(--pm-space-2);
+    padding-right: var(--pm-page-gutter);
+    padding-left: var(--pm-page-gutter);
+  }
+
+  &__stage {
+    min-height: 0;
+    flex: 1;
+    overflow: hidden;
+  }
+}

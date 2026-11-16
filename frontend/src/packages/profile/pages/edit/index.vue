@@ -141,14 +141,15 @@
         </view>
 
         <pm-footer v-if="!isLoading && !errorMessage">
-          <pm-button
-            class="profile-edit__submit"
-            block
-            :loading="isSubmitting"
-            @click="submit"
-          >
-            保存资料
-          </pm-button>
+          <view class="profile-edit__footer-action">
+            <pm-button
+              block
+              :loading="isSubmitting"
+              @click="submit"
+            >
+              保存资料
+            </pm-button>
+          </view>
         </pm-footer>
       </scroll-view>
 

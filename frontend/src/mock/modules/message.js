@@ -10,14 +10,6 @@ const messages = [
     isRead: false,
   },
   {
-    id: 'message-2',
-    type: 'service',
-    title: '疫苗提醒',
-    body: '豆包的狂犬疫苗将在 4 天后到期。',
-    createdAt: new Date(Date.now() - 2 * 3600000).toISOString(),
-    isRead: false,
-  },
-  {
     id: 'message-3',
     type: 'system',
     title: '欢迎来到 Pets Me',

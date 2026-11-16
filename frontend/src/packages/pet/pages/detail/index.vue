@@ -149,23 +149,6 @@
             </view>
           </template>
 
-          <view
-            v-if="isOwner && pet.reminder?.nextCareDate"
-            class="pet-detail__reminder"
-            :class="`pet-detail__reminder--${pet.reminder.status}`"
-          >
-            <pm-icon
-              :name="pet.reminder.status === 'expired' ? 'alert-circle' : 'calendar'"
-              :size="28"
-            />
-            <view>
-              <text class="pet-detail__reminder-title">健康提醒</text>
-              <text class="pet-detail__reminder-text">
-                {{ pet.reminder.label }} · 仅自己可见
-              </text>
-            </view>
-          </view>
-
           <view class="pet-detail__wall-heading">
             <view>
               <text class="pet-detail__section-title">它的小世界</text>

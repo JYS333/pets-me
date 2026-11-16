@@ -17,7 +17,6 @@ export function useMessagesPage() {
   const tabs = [
     { label: '全部', value: 'all' },
     { label: '互动', value: 'interaction' },
-    { label: '服务', value: 'service' },
     { label: '系统', value: 'system' },
   ]
   const { isLoggedIn } = storeToRefs(useUserStore())
@@ -54,7 +53,9 @@ export function useMessagesPage() {
     isLoading.value = true
     errorMessage.value = ''
     try {
-      messages.value = await fetchMessages()
+      messages.value = (await fetchMessages()).filter(
+        message => message.type !== 'service',
+      )
       hasLoaded.value = true
     } catch {
       errorMessage.value = '消息暂时没有加载出来。'
@@ -86,7 +87,6 @@ export function useMessagesPage() {
 
   function messageIcon(type) {
     if (type === 'interaction') return 'thumbs-up'
-    if (type === 'service') return 'vaccine'
     return 'bell'
   }
 
@@ -94,12 +94,6 @@ export function useMessagesPage() {
     if (message.type === 'interaction') {
       uni.$router.navigateTo({
         url: '/packages/community/pages/post-detail/index?postId=post-1',
-      })
-      return
-    }
-    if (message.type === 'service') {
-      uni.$router.navigateTo({
-        url: '/packages/pet/pages/care/index?petId=pet-1',
       })
       return
     }

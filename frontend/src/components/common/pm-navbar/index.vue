@@ -5,6 +5,7 @@
       :class="{
         'pm-navbar--transparent': transparent,
         'pm-navbar--start': align === 'start',
+        'pm-navbar--left-group': showBack || Boolean($slots.left),
       }"
       :style="{
         paddingTop: `${statusBarHeight}rpx`,
@@ -165,6 +166,10 @@ function handleTitleTap() {
     &--pressed {
       opacity: 0.55;
     }
+  }
+
+  &--left-group &__content {
+    padding-left: 4rpx;
   }
 
   &__title-wrap {

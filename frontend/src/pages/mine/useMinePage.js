@@ -1,14 +1,16 @@
 import {
   computed,
+  nextTick,
   ref,
   watch,
 } from 'vue'
 import { storeToRefs } from 'pinia'
 import { onShow } from '@dcloudio/uni-app'
 import { useNavbar } from '@/composables/useNavbar'
+import { useTabPageLoading } from '@/composables/useTabPageLoading'
 import { useUserStore } from '@/store'
 import { fetchPets } from '@/service/pet'
-import { calculateAgeText, formatCompactNumber } from '@/utils/format'
+import { formatCompactNumber } from '@/utils/format'
 
 const ACCOUNT_ENTRIES = [
   {
@@ -38,6 +40,7 @@ const ACCOUNT_ENTRIES = [
 ]
 
 export function useMinePage() {
+  const { isPageLoading, finishPageLoading } = useTabPageLoading()
   const userStore = useUserStore()
   const {
     authStatus,
@@ -110,28 +113,6 @@ export function useMinePage() {
     userStore.openLogin()
   }
 
-  function petGenderLabel(gender) {
-    if (gender === 'male') return '男孩'
-    if (gender === 'female') return '女孩'
-    return '未知'
-  }
-
-  function petGenderIcon(gender) {
-    if (gender === 'male') return 'pets-male'
-    if (gender === 'female') return 'pets-female'
-    return 'paw'
-  }
-
-  function petGenderColor(gender) {
-    if (gender === 'male') return 'var(--pm-color-male)'
-    if (gender === 'female') return 'var(--pm-color-female)'
-    return 'var(--pm-color-text-muted)'
-  }
-
-  function petAge(pet) {
-    return calculateAgeText(pet.birthday)
-  }
-
   function openPet(pet) {
     uni.$router.navigateTo({
       url: `/packages/pet/pages/detail/index?petId=${pet.id}`,
@@ -172,12 +153,23 @@ export function useMinePage() {
     loadPets()
   })
 
+  watch(
+    authStatus,
+    async status => {
+      if (status === 'unknown') return
+      await nextTick()
+      finishPageLoading()
+    },
+    { immediate: true },
+  )
+
   onShow(loadPets)
 
   return {
     profile,
     isLoggedIn,
     authStatus,
+    isPageLoading,
     pets,
     isPetsLoading,
     petLoadError,
@@ -190,10 +182,6 @@ export function useMinePage() {
     accountEntries: ACCOUNT_ENTRIES,
     loadPets,
     openLogin,
-    petAge,
-    petGenderIcon,
-    petGenderColor,
-    petGenderLabel,
     openPet,
     openCreatePet,
     openProfileEdit,

@@ -127,7 +127,9 @@
     line-height: 1.6;
   }
 
-  &__submit {
+  &__footer-action {
     width: 100%;
+    min-width: 0;
+    flex: 1;
   }
 }

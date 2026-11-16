@@ -1,9 +1,12 @@
 <template>
   <app-shell>
     <view class="community pm-page">
-      <pm-navbar :show-back="false" align="start">
+      <pm-page-loading :visible="isPageLoading" />
+
+      <template v-if="!isPageLoading">
+        <pm-navbar :show-back="false" align="start">
         <template #title>
-          <view class="community__brand pm-font-serif">Pets Me<span class="community__brand_span">.</span></view>
+          <pm-brand />
         </template>
         <template #right>
           <pm-button
@@ -75,14 +78,7 @@
             :aria-hidden="activeContentType !== 'post'"
           >
             <view v-if="postStream.isInitialLoading" class="community__loading">
-              <view class="community__skeleton-column">
-                <pm-skeleton height="380" :radius="28" />
-                <pm-skeleton height="280" :radius="28" />
-              </view>
-              <view class="community__skeleton-column">
-                <pm-skeleton height="280" :radius="28" />
-                <pm-skeleton height="380" :radius="28" />
-              </view>
+              <pm-inline-loading text="正在整理今天的日常" />
             </view>
 
             <view v-else-if="postStream.initialError" class="community__state">
@@ -110,7 +106,6 @@
               :items="postStream.items"
               height="100%"
               layout-mode="grid"
-              divided
               :refreshing="postStream.isRefreshing"
               @open="openDetail"
               @like="handleLike"
@@ -137,8 +132,7 @@
             :aria-hidden="activeContentType !== 'vote'"
           >
             <view v-if="voteStream.isInitialLoading" class="community__loading">
-              <pm-skeleton height="400" :radius="28" />
-              <pm-skeleton height="400" :radius="28" />
+              <pm-inline-loading text="正在收集大家的问题" />
             </view>
 
             <view v-else-if="voteStream.initialError" class="community__state">
@@ -200,7 +194,7 @@
         :actions="voteMenuActions"
         @select="handleVoteMenuAction"
       />
-
+      </template>
     </view>
   </app-shell>
 </template>
@@ -219,6 +213,7 @@ const {
   voteStream,
   voteLayoutItems,
   activeContentType,
+  isPageLoading,
   activeFilterValue,
   activeEmptyTitle,
   activeEmptyText,

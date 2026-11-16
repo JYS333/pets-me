@@ -51,6 +51,12 @@
 
 }
 
+.card-page__footer-action {
+  width: 100%;
+  min-width: 0;
+  flex: 1;
+}
+
 .share-card-canvas {
   width: 630rpx;
   height: 900rpx;

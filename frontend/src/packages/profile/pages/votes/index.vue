@@ -13,7 +13,8 @@
           <pm-page-heading
             embedded
             eyebrow="MY QUESTIONS"
-            title="和大家一起找答案"
+            title="答案，"
+            accent="一起讨论"
           />
           <text class="profile-votes__subtitle">
             我发起的提问，与认真做过的选择。
@@ -24,6 +25,9 @@
               title="登录后，查看你的投票"
               description="发起和参与过的投票会显示在这里。"
             >
+              <template #icon>
+                <pm-brand :size="34" />
+              </template>
               <pm-button @click="requestAccess">登录后查看</pm-button>
             </pm-empty>
           </view>
@@ -47,13 +51,13 @@
             <pm-button @click="createVote">发起投票</pm-button>
           </pm-empty>
 
-          <profile-vote-list
-            v-else
-            class="profile-votes__list"
-            :items="votes"
-            @open="openVote"
-            @longpress="handleVoteLongPress"
-          />
+          <view v-else class="profile-votes__list">
+            <profile-vote-list
+              :items="votes"
+              @open="openVote"
+              @longpress="handleVoteLongPress"
+            />
+          </view>
         </view>
       </scroll-view>
 

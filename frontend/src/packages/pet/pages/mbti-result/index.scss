@@ -68,18 +68,6 @@
     margin-top: var(--pm-space-7);
   }
 
-  &__section-heading {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--pm-space-3);
-
-    text:last-child {
-      color: var(--pm-color-text-muted);
-      font-size: 22rpx;
-    }
-  }
-
   &__section-title {
     color: var(--pm-color-text);
     font-size: var(--pm-font-size-heading);
@@ -162,41 +150,9 @@
     margin-top: var(--pm-space-4);
   }
 
-  &__history {
-    display: flex;
-    flex-direction: column;
-    margin-top: var(--pm-space-3);
-  }
-
-  &__history-item {
-    display: flex;
-    min-height: 104rpx;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--pm-space-3);
-    padding: 0 var(--pm-space-4);
-    color: var(--pm-color-text-secondary);
-    border-radius: var(--pm-radius-md);
-
-    &--active {
-      color: var(--pm-color-primary-strong);
-      background: var(--pm-color-primary-soft);
-    }
-  }
-
-  &__history-code {
-    font-family: Georgia, serif;
-    font-size: 28rpx;
-    font-weight: 650;
-  }
-
-  &__history-name {
-    margin-left: var(--pm-space-2);
-    font-size: 22rpx;
-  }
-
-  &__history-time {
-    color: var(--pm-color-text-muted);
-    font-size: 20rpx;
+  &__footer-action {
+    width: 100%;
+    min-width: 0;
+    flex: 1;
   }
 }

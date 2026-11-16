@@ -39,7 +39,7 @@
                 {{ typeDefinition.portrait }}
               </text>
               <text class="mbti-result__tested-at">
-                测试于 {{ historyItems[selectedIndex]?.testedAt }}
+                测试于 {{ selectedTestedAt }}
               </text>
             </view>
 
@@ -90,32 +90,6 @@
                 />
               </view>
             </view>
-
-            <view v-if="records.length" class="mbti-result__section">
-              <view class="mbti-result__section-heading">
-                <text class="mbti-result__section-title">测试记录</text>
-                <text>{{ records.length }} 次</text>
-              </view>
-              <view class="mbti-result__history">
-                <view
-                  v-for="(item, index) in historyItems"
-                  :key="item.id"
-                  class="mbti-result__history-item"
-                  :class="{
-                    'mbti-result__history-item--active': selectedIndex === index,
-                  }"
-                  aria-role="button"
-                  :aria-label="`查看 ${item.testedAt} 的测试结果`"
-                  @tap="selectHistory(index)"
-                >
-                  <view>
-                    <text class="mbti-result__history-code">{{ item.typeCode }}</text>
-                    <text class="mbti-result__history-name">{{ item.typeName }}</text>
-                  </view>
-                  <text class="mbti-result__history-time">{{ item.testedAt }}</text>
-                </view>
-              </view>
-            </view>
           </template>
 
           <pm-empty
@@ -129,9 +103,11 @@
       </scroll-view>
 
       <pm-footer v-if="!isLoading && !errorMessage && isOwner && isMbtiSupported">
-        <pm-button block @click="openRetest">
-          {{ result ? '重新测试' : '开始测试' }}
-        </pm-button>
+        <view class="mbti-result__footer-action">
+          <pm-button block @click="openRetest">
+            {{ result ? '重新测试' : '开始测试' }}
+          </pm-button>
+        </view>
       </pm-footer>
     </view>
   </app-shell>
@@ -145,18 +121,15 @@ import { useMbtiResult } from './useMbtiResult'
 
 const {
   pet,
-  records,
-  selectedIndex,
   result,
+  selectedTestedAt,
   dimensionRows,
-  historyItems,
   isLoading,
   errorMessage,
   contentHeight,
   isOwner,
   isMbtiSupported,
   loadPage,
-  selectHistory,
   openRetest,
 } = useMbtiResult()
 

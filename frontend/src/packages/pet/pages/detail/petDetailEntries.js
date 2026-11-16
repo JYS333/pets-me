@@ -3,7 +3,7 @@ export function createPetDetailEntries(petId) {
     {
       label: '疫苗驱虫',
       icon: 'vaccine',
-      description: '查看健康记录与到期提醒',
+      description: '查看疫苗与驱虫记录',
       path: `/packages/pet/pages/care/index?petId=${petId}`,
     },
     {

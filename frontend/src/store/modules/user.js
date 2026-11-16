@@ -148,11 +148,6 @@ export const useUserStore = defineStore('user', {
         return false
       }
     },
-    logout() {
-      this.clearSession()
-      this.loginVisible = false
-      this.loginError = ''
-    },
     async waitForAuthentication() {
       if (this.isLoggedIn) return true
       if (this.authStatus === 'unknown') {

@@ -51,7 +51,7 @@
 | 状态 | `spinner.svg` | 加载图形 |
 | 状态 | `thumbs-up.svg` | 点赞、认可 |
 | 状态 | `thumbs-down.svg` | 不喜欢、反对 |
-| 宠物 | `calendar.svg` | 日期、生日、到期和健康提醒 |
+| 宠物 | `calendar.svg` | 日期、生日和日历事件 |
 | 宠物 | `vaccine.svg` | 疫苗记录 |
 | 宠物 | `pill.svg` | 驱虫、药品 |
 | 其他 | `home.svg` | 首页 |

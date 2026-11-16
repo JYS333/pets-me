@@ -164,4 +164,10 @@
     background: var(--pm-color-primary-soft);
     border-radius: 50%;
   }
+
+  &__footer-action {
+    width: 100%;
+    min-width: 0;
+    flex: 1;
+  }
 }

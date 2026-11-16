@@ -70,52 +70,17 @@
                 color="var(--pm-color-text-muted)"
               />
             </view>
-
-            <view
-              v-if="isLoggedIn"
-              class="settings-row settings-row--danger"
-              aria-role="button"
-              aria-label="退出登录"
-              hover-class="settings-row--pressed"
-              @tap="isLogoutVisible = true"
-            >
-              <view class="settings-row__icon" aria-hidden="true">
-                <pm-icon name="log-out" :size="30" />
-              </view>
-              <view class="settings-row__copy">
-                <text class="settings-row__title">退出登录</text>
-                <text class="settings-row__description">
-                  退出后需要重新登录才能继续发布和互动
-                </text>
-              </view>
-              <pm-icon
-                name="arrow-left"
-                :size="24"
-                :rotate="180"
-                color="var(--pm-color-text-muted)"
-              />
-            </view>
           </view>
 
           <text class="settings-page__note">照顾好它，也照顾好自己。</text>
         </view>
       </scroll-view>
-
-      <pm-modal
-        v-model="isLogoutVisible"
-        title="退出登录？"
-        content="退出后需要重新登录才能继续发布和互动。"
-        confirm-text="退出登录"
-        cancel-text="取消"
-        danger
-        @confirm="logout"
-      />
     </view>
   </app-shell>
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { storeToRefs } from 'pinia'
 import AppShell from '@/components/business/app-shell/index.vue'
 import { useNavbar } from '@/composables/useNavbar'
@@ -126,7 +91,6 @@ import storage from '@/utils/storage'
 const userStore = useUserStore()
 const { isLoggedIn, profile } = storeToRefs(userStore)
 const { totalHeight } = useNavbar()
-const isLogoutVisible = ref(false)
 
 const contentHeight = computed(
   () => `calc(100vh - ${totalHeight}rpx)`,
@@ -145,12 +109,6 @@ function clearCache() {
     STORAGE_KEYS.USER_PROFILE,
   ])
   uni.$showToast('缓存已清除')
-}
-
-function logout() {
-  userStore.logout()
-  isLogoutVisible.value = false
-  uni.$router.switchTab({ url: '/pages/mine/index' })
 }
 </script>
 
@@ -260,13 +218,5 @@ function logout() {
     line-height: 1.55;
   }
 
-  &--danger &__icon {
-    color: var(--pm-color-danger);
-    background: var(--pm-color-danger-soft);
-  }
-
-  &--danger &__title {
-    color: var(--pm-color-danger);
-  }
 }
 </style>

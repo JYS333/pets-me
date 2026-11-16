@@ -18,7 +18,6 @@ export function useMbtiResult() {
   const petId = ref('')
   const pet = ref(null)
   const records = ref([])
-  const selectedIndex = ref(0)
   const isLoading = ref(true)
   const errorMessage = ref('')
 
@@ -34,9 +33,14 @@ export function useMbtiResult() {
     isMbtiSupportedCategory(pet.value?.category),
   )
   const selectedRecord = computed(
-    () => records.value[selectedIndex.value] || null,
+    () => records.value[0] || null,
   )
   const result = computed(() => selectedRecord.value?.result || null)
+  const selectedTestedAt = computed(() =>
+    selectedRecord.value?.createdAt
+      ? formatDate(selectedRecord.value.createdAt, 'YYYY.MM.DD HH:mm')
+      : '',
+  )
   const dimensionRows = computed(() =>
     MBTI_DIMENSIONS.map(dimension => {
       const percentage = result.value?.percentages?.[dimension.key]
@@ -51,15 +55,6 @@ export function useMbtiResult() {
       }
     }),
   )
-  const historyItems = computed(() =>
-    records.value.map(record => ({
-      id: record.id,
-      typeCode: record.result?.typeCode || '',
-      typeName: record.result?.typeName || '',
-      testedAt: formatDate(record.createdAt, 'YYYY.MM.DD HH:mm'),
-    })),
-  )
-
   async function loadPage() {
     isLoading.value = true
     errorMessage.value = ''
@@ -70,17 +65,11 @@ export function useMbtiResult() {
       ])
       pet.value = petDetail
       records.value = resultRecords
-      selectedIndex.value = 0
     } catch (error) {
       errorMessage.value = error?.message || '性格画像暂时没有加载出来。'
     } finally {
       isLoading.value = false
     }
-  }
-
-  function selectHistory(index) {
-    if (index < 0 || index >= records.value.length) return
-    selectedIndex.value = index
   }
 
   function openRetest() {
@@ -102,19 +91,15 @@ export function useMbtiResult() {
 
   return {
     pet,
-    records,
-    selectedIndex,
-    selectedRecord,
     result,
+    selectedTestedAt,
     dimensionRows,
-    historyItems,
     isLoading,
     errorMessage,
     contentHeight,
     isOwner,
     isMbtiSupported,
     loadPage,
-    selectHistory,
     openRetest,
   }
 }

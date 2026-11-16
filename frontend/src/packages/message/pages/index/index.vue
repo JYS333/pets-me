@@ -26,8 +26,11 @@
           <view v-if="!hasAccess" class="message-page__state pm-container">
             <pm-empty
               title="登录后，接着看消息"
-              description="互动、健康服务与系统通知，会出现在这里。"
+              description="互动和系统通知，会出现在这里。"
             >
+              <template #icon>
+                <pm-brand :size="34" />
+              </template>
               <pm-button @click="requestAccess">登录后查看</pm-button>
             </pm-empty>
           </view>
@@ -51,7 +54,7 @@
           <pm-empty
             v-if="hasAccess && !isLoading && !errorMessage && !filteredMessages.length"
             title="这里暂时很安静"
-            description="新的互动和提醒会出现在这里。"
+            description="新的互动和系统通知会出现在这里。"
           />
 
           <view

@@ -24,6 +24,7 @@ import {
   getCommunityStreamStatus,
   loadCommunityStream,
 } from './communityFeedStream'
+import { useCommunityHeader } from './useCommunityHeader'
 import { useCommunityVoteMenu } from './useCommunityVoteMenu'
 
 export const communityTabs = [
@@ -33,9 +34,9 @@ export const communityTabs = [
 
 export function useCommunityFeed() {
   const { isPageLoading, finishPageLoading } = useTabPageLoading()
+  const { isHeaderCompact, syncHeader } = useCommunityHeader(isPageLoading)
   const activeContentType = ref('post')
   const isFilterVisible = ref(false)
-  const isHeaderCompact = ref(false)
   const postViewport = ref(null)
   const voteViewport = ref(null)
   const postStream = createCommunityStream('post')
@@ -119,9 +120,7 @@ export function useCommunityFeed() {
     if (type === activeContentType.value) return
     activeContentType.value = type
     setTabBarContentMode(type)
-    isHeaderCompact.value = Boolean(
-      (type === 'post' ? postStream : voteStream).scrollTop > 64,
-    )
+    syncHeader((type === 'post' ? postStream : voteStream).scrollTop)
     await ensureStreamLoaded(type)
   }
 
@@ -129,7 +128,7 @@ export function useCommunityFeed() {
     if (activeContentType.value !== type) return
     const stream = type === 'post' ? postStream : voteStream
     stream.scrollTop = Number(event.detail.scrollTop) || 0
-    isHeaderCompact.value = stream.scrollTop > 64
+    syncHeader(stream.scrollTop)
   }
 
   function handleTouchStart(event) {
@@ -271,13 +270,13 @@ export function useCommunityFeed() {
     activeFilterValue,
     activeEmptyTitle,
     activeEmptyText,
+    isHeaderCompact,
     filterCount,
     postLoadStatus,
     voteLoadStatus,
     isFilterVisible,
     isVoteMenuVisible,
     voteMenuActions,
-    isHeaderCompact,
     votingItemId,
     selectContentType,
     handleFeedScroll,

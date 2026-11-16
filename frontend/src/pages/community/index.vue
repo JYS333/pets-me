@@ -31,13 +31,16 @@
       <view
         class="community__intro"
         :class="{ 'community__intro--compact': isHeaderCompact }"
+        :aria-hidden="isHeaderCompact"
       >
-        <pm-page-heading
-          embedded
-          eyebrow="THE LITTLE THINGS, TOGETHER"
-          title="小世界，"
-          accent="大陪伴。"
-        />
+        <view class="community__intro-inner">
+          <pm-page-heading
+            embedded
+            eyebrow="THE LITTLE THINGS, TOGETHER"
+            title="小世界，"
+            accent="大陪伴。"
+          />
+        </view>
       </view>
 
       <view class="community__toolbar">
@@ -217,13 +220,13 @@ const {
   activeFilterValue,
   activeEmptyTitle,
   activeEmptyText,
+  isHeaderCompact,
   filterCount,
   postLoadStatus,
   voteLoadStatus,
   isFilterVisible,
   isVoteMenuVisible,
   voteMenuActions,
-  isHeaderCompact,
   votingItemId,
   selectContentType,
   handleFeedScroll,

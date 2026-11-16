@@ -2,7 +2,7 @@
 
 > 文档类型：shared-contract
 >
-> 版本：v0.1
+> 版本：v0.3
 >
 > 契约状态：in_review
 >
@@ -148,8 +148,12 @@
 | 宠物 | `DELETE` | `/pets/{petId}` | 是 | 删除宠物及其关联数据 | 已有前端实现 |
 | 宠物健康 | `GET` | `/pets/{petId}/care-records` | 是 | 获取疫苗/驱虫记录 | 已有前端实现 |
 | 宠物健康 | `POST` | `/pets/{petId}/care-records` | 是 | 新增疫苗/驱虫记录 | 已有前端实现 |
-| 宠物成长 | `GET` | `/pets/{petId}/timeline` | 否 | 获取成长时间轴 | 已有前端实现 |
-| 宠物成长 | `GET` | `/pets/{petId}/milestones` | 否 | 获取大事年表 | 已有前端实现 |
+| 宠物健康 | `DELETE` | `/pets/{petId}/care-records/{recordId}` | 是 | 删除照顾记录并移除时间线投影 | 暂定 |
+| 宠物成长 | `GET` | `/pets/{petId}/timeline` | 可选 | 获取时间线可见性与记录 | 待调整 |
+| 宠物成长 | `POST` | `/pets/{petId}/timeline` | 是 | 新增手动时间线记录 | 暂定 |
+| 宠物成长 | `PUT` | `/pets/{petId}/timeline/{timelineId}` | 是 | 修改时间线记录 | 暂定 |
+| 宠物成长 | `DELETE` | `/pets/{petId}/timeline/{timelineId}` | 是 | 删除手动时间线记录 | 暂定 |
+| 宠物成长 | `PUT` | `/pets/{petId}/timeline/visibility` | 是 | 修改时间线可见性 | 暂定 |
 | 宠物榜单 | `GET` | `/rankings/pets` | 否 | 获取已结算周榜/月榜 | 已有前端实现 |
 | 宠物榜单 | `GET` | `/pets/{petId}/popularity` | 否 | 获取宠物获赞与周榜信息 | 已有前端实现 |
 | 宠物榜单 | `PUT` | `/pets/{petId}/like` | 是 | 点赞或取消点赞宠物 | 已有前端实现 |
@@ -375,27 +379,29 @@
 | `productName` | string | 是 | 产品名称，可为空字符串 |
 | `happenedAt` | string | 是 | 发生日期，可为空字符串 |
 
-`TimelineItem`：
+`PetTimeline`：
 
 | 字段 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
-| `id` | string | 是 | 时间轴 ID |
 | `petId` | string | 是 | 宠物 ID |
-| `happenedAt` | string | 是 | 发生时间 |
-| `content` | string | 是 | 记录内容 |
-| `imageUrl` | string | 是 | 图片地址，可为空字符串 |
+| `visibility` | string | 是 | `private` 仅主人、`public` 其他用户可见 |
+| `events` | TimelineEvent[] | 是 | 当前用户有权查看的时间线记录 |
 
-`Milestone`：
+`TimelineEvent`：
 
 | 字段 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
-| `id` | string | 是 | 大事 ID |
+| `id` | string | 是 | 时间线记录 ID |
 | `petId` | string | 是 | 宠物 ID |
-| `type` | string | 是 | 当前示例为 `home`、`growth`，枚举待确认 |
-| `happenedAt` | string | 是 | 发生日期 |
-| `title` | string | 是 | 标题 |
-| `description` | string | 是 | 描述 |
-| `imageUrl` | string | 是 | 图片地址，可为空字符串 |
+| `title` | string | 是 | 记录标题 |
+| `body` | string | 是 | 记录正文，可为空字符串 |
+| `photos` | string[] | 是 | 图片地址，最多 3 张 |
+| `occurredAt` | string | 是 | 发生时间，ISO 8601 |
+| `createdAt` | string | 是 | 创建时间 |
+| `updatedAt` | string | 是 | 更新时间 |
+| `origin` | string | 是 | `manual` 主人手写、`care` 照顾事项自动同步 |
+| `careType` | string | 否 | `vaccine/deworm`，手动记录为空字符串 |
+| `sourceId` | string | 否 | 来源照顾记录 ID，手动记录为空字符串 |
 
 ### 4.18 `PetMbtiSummary`
 
@@ -794,7 +800,7 @@ Query：
 | --- | --- | --- | --- |
 | `id` | string | 是 | 被删除的宠物 ID |
 
-权限：仅宠物主人。需明确照片墙、健康记录、时间轴、大事年表、帖子关联、投票关联和榜单数据的级联策略。
+权限：仅宠物主人。需明确照片墙、健康记录、时间线、帖子关联、投票关联和榜单数据的级联策略。
 
 ### 5.28 健康记录列表：`GET /pets/{petId}/care-records`
 
@@ -813,15 +819,29 @@ Query：
 
 响应 `data`：创建后的 `CareRecord`。
 
-### 5.30 成长时间轴：`GET /pets/{petId}/timeline`
+### 5.30 宠物时间线：`GET /pets/{petId}/timeline`
 
-响应 `data`：`TimelineItem[]`，按发生时间倒序。
+鉴权：可选 Token。主人可读取自己的全部时间线；访客仅在 `visibility=public` 时读取记录。私密时间线不向访客返回 `events` 内容。
 
-### 5.31 大事年表：`GET /pets/{petId}/milestones`
+响应 `data`：`PetTimeline`。`events` 按 `occurredAt`、`createdAt`、`id` 稳定排序。
 
-响应 `data`：`Milestone[]`，按发生时间倒序。
+### 5.30.1 新增时间线记录：`POST /pets/{petId}/timeline`
 
-### 5.32 宠物榜单：`GET /rankings/pets`
+权限：仅宠物主人。请求字段：`title`、`body`、`photos`、`occurredAt`。响应 `data`：创建后的 `TimelineEvent`。
+
+### 5.30.2 修改时间线记录：`PUT /pets/{petId}/timeline/{timelineId}`
+
+权限：仅宠物主人。请求字段：`title`、`body`、`photos`、`occurredAt`。自动来源记录修改后保留 `origin/careType/sourceId`，服务端需同步来源事项的可共享字段。
+
+### 5.30.3 删除时间线记录：`DELETE /pets/{petId}/timeline/{timelineId}`
+
+权限：仅宠物主人。仅允许删除 `origin=manual`；`origin=care` 必须进入来源照顾记录页处理。
+
+### 5.30.4 修改时间线可见性：`PUT /pets/{petId}/timeline/visibility`
+
+请求字段：`visibility=private|public`。权限：仅宠物主人。
+
+### 5.31 宠物榜单：`GET /rankings/pets`
 
 Query：
 
@@ -960,7 +980,7 @@ Query：
 10. 我的帖子/我的投票：当前返回数组，是否统一改为分页，以支持后续数据量增长。
 11. 宠物分类接口：路径、缓存时间和分类管理方式尚未确定。
 12. MBTI 接口：路径、题库版本、结果是否由前端计算、防重复测试和历史保留策略尚未确定。
-13. 删除宠物：关联帖子、投票、健康记录、时间轴、大事年表、照片和榜单数据的级联或脱敏策略尚未确定。
+13. 删除宠物：关联帖子、投票、健康记录、时间线、照片和榜单数据的级联或脱敏策略尚未确定。
 14. 榜单规则：推荐排序、同分并列、榜单生成频率、发布后实时点赞数是否展示，需要服务端给出稳定定义。
 15. 错误码是否采用本文建议枚举，以及字段校验错误是否需要返回 `details`。
 
@@ -971,7 +991,7 @@ Query：
 - 认证、会话校验、当前用户和公开主页。
 - Feed、帖子详情、帖子点赞、帖子发布和我的帖子。
 - 投票详情、提交/取消、理由、不感兴趣、发起和我的投票。
-- 宠物列表/详情/保存/删除、照片墙、分类、健康记录、时间轴和大事年表。
+- 宠物列表/详情/保存/删除、照片墙、分类、健康记录和时间线读写。
 - 人气榜、宠物获赞统计和宠物点赞。
 - 猫狗 MBTI 题库、结果上传和历史结果。
 - 图片上传、消息列表和已读。
@@ -982,4 +1002,6 @@ Query：
 
 | 日期 | 版本 | 内容 |
 | --- | --- | --- |
+| 2026-11-16 | v0.3 | 删除与时间线重复的大事年表页面、路由和接口契约 |
+| 2026-11-16 | v0.2 | 补充时间线可见性、读写删、照顾记录删除及扩展事件模型 |
 | 2026-11-16 | v0.1 | 基于当前前端页面、service 和 Mock 创建首版后端契约草案 |

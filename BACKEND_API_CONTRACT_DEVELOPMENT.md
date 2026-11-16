@@ -14,9 +14,9 @@
 >
 > 替代关系：无
 >
-> 目标基线：[BACKEND_API_CONTRACT_DRAFT.md](BACKEND_API_CONTRACT_DRAFT.md) v0.1
+> 目标基线：[BACKEND_API_CONTRACT_DRAFT.md](BACKEND_API_CONTRACT_DRAFT.md) v0.3
 >
-> 分析范围：草案中的 39 个小程序接口、`ruoyi-front` / `ruoyi-pets` 当前实现、`frontend` 当前 service、Mock 和页面消费逻辑
+> 分析范围：草案中的 43 个小程序接口、`ruoyi-front` / `ruoyi-pets` 当前实现、`frontend` 当前 service、Mock 和页面消费逻辑
 >
 > 结论摘要：当前代码与该草案存在跨层不兼容，不能直接联调。必须先收敛响应信封、认证会话、分页、领域字段和缺失接口，再逐模块切换 Mock。
 
@@ -54,13 +54,13 @@
 - `ruoyi-front` 继续是小程序 API 独立进程，管理端 `ruoyi-admin` 不改认证、响应和接口前缀。
 - 业务规则继续放在 `ruoyi-pets` Service，Controller 只负责参数、鉴权和响应。
 - 前端页面不直接解析 `{ code, message, data }`，响应解包和字段归一化统一放在 `frontend/src/service/`。
-- 本方案不删除草案未列出、但仍被其他功能使用的形象合成接口；这些接口保留，但不纳入本次 39 个接口的验收范围。
+- 本方案不删除草案未列出、但仍被其他功能使用的形象合成接口；这些接口保留，但不纳入本次 43 个接口的验收范围。
 
 ### 1.3 风险前置说明
 
 草案中有两项安全语义需要产品或安全负责人书面确认，确认前不应直接实现为公开接口：
 
-1. `GET /pets/{petId}/timeline` 和 `GET /pets/{petId}/milestones` 标为匿名可访问，但当前后端要求登录，且成长记录可能包含健康、行踪等敏感信息。若保持匿名，必须建立明确字段脱敏和宠物可见性规则。
+1. `GET /pets/{petId}/timeline` 标为可选登录访问，但当前后端要求登录，且成长记录可能包含健康、行踪等敏感信息。若保持访客访问，必须建立明确字段脱敏和宠物可见性规则。
 2. `GET /community/votes/{voteId}/reasons` 标为匿名可访问，但当前后端仅在“已参与或投票已截止”后开放。草案若要求投票进行中匿名读取全部理由，可能影响投票公平性和用户预期，需确认查看门槛。
 
 ## 2. 当前实现快照
@@ -75,7 +75,7 @@
 - Feed、帖子详情、我的帖子、发帖、删帖、点赞。
 - 发投票、投票详情、我的投票、提交投票、理由、不感兴趣。
 - 当前用户宠物列表、宠物详情、创建/更新/删除宠物。
-- 健康记录、时间轴、大事年表。
+- 健康记录、时间线。
 - 消息列表和已读。
 - 草案未列出的形象合成接口。
 
@@ -95,7 +95,7 @@
 - `frontend/src/service/response.js` 只识别数字 `code=0` 和 `msg`，与草案的字符串 `code=OK`、`message` 不一致。
 - 除 `response.js` 外，当前领域 service 没有统一调用解包函数；切到真实接口后会直接把信封交给页面。
 - 前端 Feed、理由、消息等页面仍按页码分页消费。
-- 我的帖子、我的投票、时间轴、大事年表、消息页面当前按数组消费。
+- 我的帖子、我的投票和消息页面当前按数组消费；时间线已改为可见性与事件对象。
 - 宠物编辑页提交 `categoryId/intro/avatarUrl/photos`，照片墙页还提交 `wall`；后端当前命令不接受这些字段。
 
 ### 2.3 状态定义
@@ -216,7 +216,7 @@
 改造要求：
 
 - 需要页码分页的接口：Feed、投票理由。
-- 草案定义为数组的接口：我的帖子、我的投票、时间轴、大事年表、消息。前端当前也按数组消费。
+- 草案定义为数组的接口：我的帖子、我的投票、消息。前端当前按数组消费。
 - 页码分页必须提供稳定排序和唯一次序键，例如 Feed 的推荐分加 `postId`、理由的 `createdAt` 加 `id`。
 - `total` 需要新增计数查询；Feed 推荐流的计数和排序必须使用同一过滤条件。
 - 若数据量增大后拟恢复游标分页，必须先修改草案并由前后端共同评审，不能在实现中私下游标化。
@@ -265,16 +265,20 @@
 | 27 | DELETE | `/pets/{petId}` | 部分匹配 | 路径存在；响应应为 `{ id }` |
 | 28 | GET | `/pets/{petId}/care-records` | 部分匹配 | 主字段匹配；`productName` 空值语义不同 |
 | 29 | POST | `/pets/{petId}/care-records` | 冲突 | 草案允许 `happenedAt=''`，后端要求合法日期 |
-| 30 | GET | `/pets/{petId}/timeline` | 冲突 | 草案匿名/数组，后端登录/游标分页；安全语义待确认 |
-| 31 | GET | `/pets/{petId}/milestones` | 冲突 | 草案匿名/数组，后端登录/游标分页；安全语义待确认 |
-| 32 | GET | `/rankings/pets` | 缺失 | 后端未实现 |
-| 33 | GET | `/pets/{petId}/popularity` | 缺失 | 后端未实现 |
-| 34 | PUT | `/pets/{petId}/like` | 缺失 | 后端未实现 |
-| 35 | GET | `/mbti/questions` | 缺失 | 后端未实现 |
-| 36 | POST | `/pets/{petId}/mbti-results` | 缺失 | 后端未实现 |
-| 37 | GET | `/pets/{petId}/mbti-results` | 缺失 | 后端未实现 |
-| 38 | GET | `/messages` | 冲突 | 草案数组，后端游标分页；缺 `targetType/targetId` |
-| 39 | POST | `/messages/read` | 部分匹配 | 主体匹配，需统一信封 |
+| 30 | DELETE | `/pets/{petId}/care-records/{recordId}` | 缺失 | 删除来源事项时同步移除时间线投影 |
+| 31 | GET | `/pets/{petId}/timeline` | 冲突 | 草案返回可见性和事件对象，后端登录/游标分页/数组；安全模型待确认 |
+| 32 | POST | `/pets/{petId}/timeline` | 缺失 | 后端未实现 |
+| 33 | PUT | `/pets/{petId}/timeline/{timelineId}` | 缺失 | 后端未实现，自动来源记录需同步来源字段 |
+| 34 | DELETE | `/pets/{petId}/timeline/{timelineId}` | 缺失 | 后端未实现，仅手动记录允许删除 |
+| 35 | PUT | `/pets/{petId}/timeline/visibility` | 缺失 | 后端未实现 |
+| 36 | GET | `/rankings/pets` | 缺失 | 后端未实现 |
+| 37 | GET | `/pets/{petId}/popularity` | 缺失 | 后端未实现 |
+| 38 | PUT | `/pets/{petId}/like` | 缺失 | 后端未实现 |
+| 39 | GET | `/mbti/questions` | 缺失 | 后端未实现 |
+| 40 | POST | `/pets/{petId}/mbti-results` | 缺失 | 后端未实现 |
+| 41 | GET | `/pets/{petId}/mbti-results` | 缺失 | 后端未实现 |
+| 42 | GET | `/messages` | 冲突 | 草案数组，后端游标分页；缺 `targetType/targetId` |
+| 43 | POST | `/messages/read` | 部分匹配 | 主体匹配，需统一信封 |
 
 统计结果：
 
@@ -431,12 +435,15 @@ pet_photo_walls
 - 照片墙页面允许部分更新，但 `PUT` 完整替换语义与草案冲突。若坚持 `PUT`，前端必须发送创建接口全部字段；更合理的方案是草案改为 `PATCH`，或新增独立 `/pets/{petId}/wall`。
 - 删除宠物时，明确保留已发布帖子和投票并清空 `petId`，还是连同内容删除。当前后端只清空帖子 `petId`，不处理投票展示字段。
 
-### 5.6 健康、时间轴与大事年表
+### 5.6 健康与时间线
 
 - 新增健康记录的 `happenedAt` 必须为合法日期。草案允许空字符串，与后端 `LocalDate` 和数据库 `NOT NULL` 冲突，应修改草案为必填日期。
 - `productName` 建议统一为空字符串，不使用 `null`，避免前端模板出现 `undefined`。
 - 后端可按草案额外返回 `nextDueAt`，但必须在草案 schema 中登记。
-- 时间轴、大事年表按草案返回数组；如果安全评审不同意匿名访问，应把草案鉴权列为“待确认例外”，不能仅靠前端隐藏入口保护隐私。
+- 时间线按草案返回 `{ petId, visibility, events }`，并支持主人新增、编辑、删除手动记录和切换可见性；当前后端仍是登录后游标分页数组，需要统一响应模型。
+- 自动照顾记录必须在时间线保留 `origin/careType/sourceId`，删除必须回到来源照顾记录页处理；服务端不得允许通过时间线接口直接删除来源事项。
+- 私密时间线必须在服务端过滤 `events`，不能仅依赖前端隐藏；访客响应可保留 `visibility` 和空事件数组，以展示无权限状态。
+- 时间线事件编辑发生时间后需按 `occurredAt + createdAt + id` 稳定排序；时区统一 `Asia/Shanghai`。
 
 ### 5.7 榜单、人气与宠物点赞
 
@@ -512,7 +519,7 @@ pet_photo_walls
 
 ### 阶段 4：成长、榜单和 MBTI
 
-1. 统一健康记录、时间轴、大事年表契约和隐私规则。
+1. 统一健康记录和时间线契约及隐私规则。
 2. 实现榜单快照、人气统计和宠物点赞。
 3. 实现 MBTI 题库与结果持久化。
 4. 联调宠物详情、榜单、MBTI 和历史结果页。
@@ -564,7 +571,7 @@ pet_photo_walls
 
 ### 8.1 契约级
 
-- 39 个接口的路径、方法、鉴权和响应主体与草案一致。
+- 43 个接口的路径、方法、鉴权和响应主体与草案一致。
 - 所有 HTTP 2xx 成功响应使用 `{ code: "OK", message, data }`。
 - 指定的 12 个错误码均返回约定 HTTP 状态和字符串 code。
 - 所有 ID 字段为字符串；时间点带 `+08:00`，日期为 `YYYY-MM-DD`。
@@ -576,7 +583,7 @@ pet_photo_walls
 - `/pets`、资料更新、发布、点赞、投票、消息均强制登录。
 - 公开主页不泄露私密宠物、生日可见性冲突字段或其他用户健康资料。
 - 公开 Feed/详情只返回允许公开的内容。
-- 时间轴/大事年表/投票理由的公开范围按最终安全确认执行。
+- 时间线和投票理由的公开范围按最终安全确认执行。
 
 ### 8.3 业务一致性
 
@@ -589,7 +596,7 @@ pet_photo_walls
 
 ### 8.4 前端集成
 
-- `frontend/src/mock/config.js` 中 39 个对应真实请求的开关关闭后，页面主路径可用。
+- `frontend/src/mock/config.js` 中 43 个对应真实请求的开关关闭后，页面主路径可用。
 - 所有页面处理加载、空、失败、重试和登录失效状态。
 - Service 层完成信封解包，页面不再接触 `code/message/data` 原始包装。
 - Feed 翻页、理由加载更多、消息列表和我的内容列表不再因错误分页结构而空白。
@@ -616,7 +623,7 @@ pet_photo_walls
 
 以下问题不阻止先改造统一信封、用户资料、分类和宠物主数据，但会阻止对应接口最终验收：
 
-1. 时间轴、大事年表和投票理由的匿名访问边界。
+1. 时间线和投票理由的匿名访问边界。
 2. `followerCount` 是“关注者”还是产品页面中的“伙伴”；若两者不同，需增加 `petCount`。
 3. 宠物照片墙保存是否继续用 `PUT /pets/{petId}`，还是改 `PATCH` 或独立墙接口。
 4. 投票取消在截止后是否允许，理由是否保留。

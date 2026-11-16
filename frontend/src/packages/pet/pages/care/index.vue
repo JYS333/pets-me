@@ -68,16 +68,6 @@
                   <text>{{ form.happenedAt || '请选择' }}</text>
                 </view>
               </picker>
-              <picker
-                mode="date"
-                :value="form.nextDueAt"
-                @change="form.nextDueAt = $event.detail.value"
-              >
-                <view class="care-form__date">
-                  <text>下次到期</text>
-                  <text>{{ form.nextDueAt || '请选择' }}</text>
-                </view>
-              </picker>
             </view>
 
             <view v-if="saveError" class="care-page__notice" role="alert">
@@ -124,11 +114,6 @@
                   :tone="record.type === 'deworm' ? 'sage' : 'primary'"
                   size="small"
                 />
-                <pm-tag
-                  :label="recordStatus(record).label"
-                  :tone="recordStatus(record).tone"
-                  size="small"
-                />
               </view>
               <text class="health-record__title">{{ record.title }}</text>
               <text class="health-record__product">
@@ -139,21 +124,9 @@
                   <text>记录日期</text>
                   <text>{{ record.happenedAt || '未设置' }}</text>
                 </view>
-                <view>
-                  <text>下次到期</text>
-                  <text>
-                    {{ record.nextDueAt
-                      ? formatDate(record.nextDueAt, 'YYYY-MM-DD')
-                      : '未设置' }}
-                  </text>
-                </view>
               </view>
             </view>
           </view>
-
-          <text class="care-page__note">
-            提醒依据主人填写的下次到期日展示，具体接种与用药安排请遵循兽医建议。
-          </text>
         </view>
       </scroll-view>
 
@@ -174,7 +147,6 @@ import AppShell from '@/components/business/app-shell/index.vue'
 import { useNavbar } from '@/composables/useNavbar'
 import { APP_EVENTS } from '@/constants'
 import { addCareRecord, fetchCareRecords, fetchPetDetail } from '@/service/pet'
-import { formatDate } from '@/utils/format'
 
 const { totalHeight } = useNavbar()
 const petId = ref('')
@@ -196,7 +168,6 @@ const form = reactive({
   title: '',
   productName: '',
   happenedAt: '',
-  nextDueAt: '',
 })
 
 const contentHeight = computed(
@@ -214,20 +185,6 @@ function toggleForm() {
 
 function selectType(action) {
   form.type = action.value
-}
-
-function recordStatus(record) {
-  const dueTime = new Date(record.nextDueAt).getTime()
-  if (!Number.isFinite(dueTime)) {
-    return { label: '记录正常', tone: 'success' }
-  }
-
-  const remaining = dueTime - Date.now()
-  if (remaining < 0) return { label: '已到期', tone: 'danger' }
-  if (remaining <= 7 * 86400000) {
-    return { label: `${Math.ceil(remaining / 86400000)} 天后到期`, tone: 'primary' }
-  }
-  return { label: '记录正常', tone: 'success' }
 }
 
 async function loadData() {
@@ -265,7 +222,6 @@ async function saveRecord() {
       title: '',
       productName: '',
       happenedAt: '',
-      nextDueAt: '',
     })
     isFormVisible.value = false
     await loadData()

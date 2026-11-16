@@ -84,9 +84,11 @@
         </view>
 
         <pm-footer v-if="!isLoading && !errorMessage">
-          <pm-button block :loading="isSaving" @click="saveCard">
-            保存到相册
-          </pm-button>
+          <view class="card-page__footer-action">
+            <pm-button block :loading="isSaving" @click="saveCard">
+              保存到相册
+            </pm-button>
+          </view>
         </pm-footer>
       </scroll-view>
     </view>

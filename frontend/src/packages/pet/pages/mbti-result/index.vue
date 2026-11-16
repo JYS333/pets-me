@@ -129,9 +129,11 @@
       </scroll-view>
 
       <pm-footer v-if="!isLoading && !errorMessage && isOwner && isMbtiSupported">
-        <pm-button block @click="openRetest">
-          {{ result ? '重新测试' : '开始测试' }}
-        </pm-button>
+        <view class="mbti-result__footer-action">
+          <pm-button block @click="openRetest">
+            {{ result ? '重新测试' : '开始测试' }}
+          </pm-button>
+        </view>
       </pm-footer>
     </view>
   </app-shell>

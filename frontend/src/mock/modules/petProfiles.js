@@ -54,11 +54,6 @@ export const pets = [
         height: 627,
       },
     ],
-    reminder: {
-      nextCareDate: new Date(Date.now() + 4 * 86400000).toISOString(),
-      status: 'soon',
-      label: '4 天后疫苗到期',
-    },
   },
   {
     id: 'pet-2',
@@ -100,11 +95,6 @@ export const pets = [
         height: 418,
       },
     ],
-    reminder: {
-      nextCareDate: null,
-      status: 'normal',
-      label: '暂无到期提醒',
-    },
   },
   {
     id: 'pet-3',
@@ -144,11 +134,6 @@ export const pets = [
         height: 418,
       },
     ],
-    reminder: {
-      nextCareDate: null,
-      status: 'normal',
-      label: '暂无到期提醒',
-    },
   },
   {
     id: 'pet-4',
@@ -182,11 +167,6 @@ export const pets = [
         height: 627,
       },
     ],
-    reminder: {
-      nextCareDate: null,
-      status: 'normal',
-      label: '暂无到期提醒',
-    },
   },
   {
     id: 'pet-5',
@@ -220,10 +200,5 @@ export const pets = [
         height: 627,
       },
     ],
-    reminder: {
-      nextCareDate: null,
-      status: 'normal',
-      label: '暂无到期提醒',
-    },
   },
 ]

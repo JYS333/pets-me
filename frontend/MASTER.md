@@ -104,8 +104,8 @@ frontend/
 | 个人 | `/packages/profile/pages/votes/index` | 我的投票、纵向列表与长按删除 |
 | 个人 | `/packages/profile/pages/user/index` | 个人公开主页 |
 | 个人 | `/packages/profile/pages/edit/index` | 用户资料编辑 |
-| 个人 | `/packages/profile/pages/settings/index` | 设置、清缓存和退出登录 |
-| 消息 | `/packages/message/pages/index/index` | 互动、服务和系统消息 |
+| 个人 | `/packages/profile/pages/settings/index` | 设置与清缓存 |
+| 消息 | `/packages/message/pages/index/index` | 互动和系统消息 |
 路由规则：
 
 - 所有页面必须在 `src/pages.json` 注册。

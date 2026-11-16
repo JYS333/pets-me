@@ -13,7 +13,8 @@
           <pm-page-heading
             embedded
             eyebrow="MY LITTLE MOMENTS"
-            title="我记录的小日常"
+            title="我记录的，"
+            accent="小日常。"
           />
           <text class="profile-posts__subtitle">
             照片留得住，日子就不会悄悄溜走。
@@ -47,13 +48,13 @@
             <pm-button @click="createPost">发布第一条动态</pm-button>
           </pm-empty>
 
-          <profile-post-grid
-            v-else
-            class="profile-posts__grid"
-            :items="posts"
-            @open="openPost"
-            @longpress="handlePostLongPress"
-          />
+          <view v-else class="profile-posts__grid">
+            <profile-post-grid
+              :items="posts"
+              @open="openPost"
+              @longpress="handlePostLongPress"
+            />
+          </view>
         </view>
       </scroll-view>
 

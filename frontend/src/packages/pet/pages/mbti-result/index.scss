@@ -199,4 +199,10 @@
     color: var(--pm-color-text-muted);
     font-size: 20rpx;
   }
+
+  &__footer-action {
+    width: 100%;
+    min-width: 0;
+    flex: 1;
+  }
 }

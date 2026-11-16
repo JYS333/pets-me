@@ -43,14 +43,6 @@
     background: var(--pm-color-danger-soft);
     border-radius: var(--pm-radius-md);
   }
-
-  &__note {
-    display: block;
-    margin-top: var(--pm-space-6);
-    color: var(--pm-color-text-muted);
-    font-size: 21rpx;
-    line-height: 1.7;
-  }
 }
 
 .care-form {
@@ -86,11 +78,11 @@
   }
 
   &__dates {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--pm-space-3);
+    width: 100%;
 
     picker {
+      display: block;
+      width: 100%;
       min-width: 0;
     }
   }
@@ -123,7 +115,7 @@
   &__head {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-start;
     gap: var(--pm-space-2);
   }
 
@@ -143,9 +135,6 @@
   }
 
   &__dates {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--pm-space-3);
     margin-top: var(--pm-space-4);
 
     view {

@@ -92,11 +92,6 @@ export async function mockSavePet(payload) {
     owner: currentOwner,
     avatarUrl: '',
     photos: [],
-    reminder: {
-      nextCareDate: null,
-      status: 'normal',
-      label: '暂无到期提醒',
-    },
     ...payload,
   }
   pets.push(pet)
@@ -137,7 +132,6 @@ export async function mockAddCareRecord(petId, payload) {
     title: payload.title.trim(),
     productName: payload.productName?.trim() || '',
     happenedAt: payload.happenedAt || '',
-    nextDueAt: payload.nextDueAt || '',
   }
   careRecords.unshift(record)
   return clone(record)

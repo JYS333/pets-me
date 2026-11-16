@@ -8,7 +8,6 @@ export const careRecords = [
     title: '狂犬疫苗',
     productName: '年度加强针',
     happenedAt: '2026-10-18',
-    nextDueAt: new Date(Date.now() + 4 * 86400000).toISOString(),
   },
   {
     id: 'care-2',
@@ -17,7 +16,6 @@ export const careRecords = [
     title: '体内驱虫',
     productName: '常规驱虫药',
     happenedAt: '2026-10-02',
-    nextDueAt: '2027-01-02',
   },
 ]
 

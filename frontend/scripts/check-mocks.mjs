@@ -35,6 +35,7 @@ const profileMock = await import('../src/mock/modules/profile.js')
 const categoryMock = await import('../src/mock/modules/petCategories.js')
 const mbtiQuestionsMock = await import('../src/mock/modules/mbtiQuestions.js')
 const mbtiMock = await import('../src/mock/modules/mbti.js')
+const messageMock = await import('../src/mock/modules/message.js')
 const mbtiScoring = await import('../src/utils/mbtiScoring.js')
 
 const categoryTree = await categoryMock.mockFetchPetCategories()
@@ -153,6 +154,18 @@ assert.ok(catRanking.myPets.length > 0)
 const generatedPet = await petMock.mockFetchPetDetail(catRanking.items[0].petId)
 assert.ok(generatedPet.wall.layoutId)
 assert.ok(generatedPet.photos.length >= 4)
+assert.equal(generatedPet.reminder, undefined)
+
+const careRecords = await petMock.mockFetchCareRecords('pet-1')
+assert.ok(careRecords.length > 0)
+assert.ok(careRecords.every(record => !('nextDueAt' in record)))
+const addedCareRecord = await petMock.mockAddCareRecord('pet-1', {
+  type: 'vaccine',
+  title: '提醒清理检查',
+  happenedAt: '2026-11-16',
+  nextDueAt: '2027-11-16',
+})
+assert.equal('nextDueAt' in addedCareRecord, false)
 
 const popularityBefore = await petRankingMock.mockFetchPetPopularity('pet-2')
 const likedPet = await petRankingMock.mockTogglePetLike('pet-2', true)
@@ -253,5 +266,9 @@ const mbtiHistory = await mbtiMock.mockFetchMbtiResults('pet-1')
 assert.equal(mbtiHistory.length, 1)
 const petWithMbti = await petMock.mockFetchPetDetail('pet-1')
 assert.equal(petWithMbti.mbti.typeCode, mbtiResult.typeCode)
+
+const messages = await messageMock.mockFetchMessages()
+assert.ok(messages.length > 0)
+assert.ok(messages.every(message => message.type !== 'service'))
 
 console.log('auth, profile, community, vote, pet category and MBTI mock flows OK')

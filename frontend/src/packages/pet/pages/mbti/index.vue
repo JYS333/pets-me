@@ -122,7 +122,9 @@
       </scroll-view>
 
       <pm-footer v-if="stage === 'intro'">
-        <pm-button block @click="startTest">开始测试</pm-button>
+        <view class="mbti-test__footer-action">
+          <pm-button block @click="startTest">开始测试</pm-button>
+        </view>
       </pm-footer>
 
       <pm-modal

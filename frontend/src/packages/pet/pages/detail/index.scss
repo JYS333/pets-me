@@ -183,43 +183,6 @@
     color: var(--pm-color-primary-strong);
   }
 
-  &__reminder {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--pm-space-3);
-    margin-top: var(--pm-space-5);
-    padding: var(--pm-space-4);
-    color: var(--pm-color-secondary-strong);
-    background: var(--pm-color-secondary-soft);
-    border-radius: var(--pm-radius-md);
-
-    &--soon {
-      color: var(--pm-color-warning);
-      background: var(--pm-color-warning-soft);
-    }
-
-    &--expired {
-      color: var(--pm-color-danger);
-      background: var(--pm-color-danger-soft);
-    }
-  }
-
-  &__reminder-title,
-  &__reminder-text {
-    display: block;
-  }
-
-  &__reminder-title {
-    font-size: 24rpx;
-    font-weight: 650;
-  }
-
-  &__reminder-text {
-    margin-top: 2rpx;
-    font-size: 21rpx;
-    line-height: 1.55;
-  }
-
   &__wall-heading {
     display: flex;
     min-height: 88rpx;

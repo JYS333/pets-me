@@ -152,6 +152,7 @@
                   v-for="pet in pets"
                   :key="pet.id"
                   class="pet-card"
+                  :class="`pet-card--${pet.gender || 'unknown'}`"
                   aria-role="button"
                   :aria-label="`进入${pet.name}的个宠空间`"
                   hover-class="pet-card--pressed"

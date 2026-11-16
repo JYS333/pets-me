@@ -2,8 +2,10 @@
   <view class="pet-photo-step">
     <view class="pet-photo-step__section">
       <view class="pet-photo-step__heading">
-        <text>封面照片</text>
-        <text>必填</text>
+        <view class="pet-photo-step__heading-title">
+          <text>封面照片</text>
+          <text class="pm-required-label">REQUIRED</text>
+        </view>
       </view>
       <image-picker
         :model-value="coverImages"
@@ -20,8 +22,10 @@
 
     <view v-if="!isEdit" class="pet-photo-step__section">
       <view class="pet-photo-step__heading">
-        <text>首批照片墙</text>
-        <text>可选 · 最多 8 张</text>
+        <view class="pet-photo-step__heading-title">
+          <text>首批照片墙</text>
+        </view>
+        <text class="pet-photo-step__heading-meta">最多 8 张</text>
       </view>
       <image-picker
         :model-value="initialPhotos"
@@ -76,18 +80,25 @@ const emit = defineEmits([
 
   &__heading {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
     margin-bottom: var(--pm-space-3);
     color: var(--pm-color-text);
     font-size: var(--pm-font-size-heading);
     font-weight: 680;
+  }
 
-    text:last-child {
-      color: var(--pm-color-text-muted);
-      font-size: var(--pm-font-size-caption);
-      font-weight: 500;
-    }
+  &__heading-title {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--pm-space-2);
+  }
+
+  &__heading-meta {
+    color: var(--pm-color-text-muted);
+    font-size: var(--pm-font-size-caption);
+    font-weight: 500;
+    white-space: nowrap;
   }
 
   &__helper {

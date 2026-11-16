@@ -490,7 +490,7 @@ Review 环境：
 | `src/utils/share.js` | query/scene 解析与分享路径生成 |
 | `src/utils/subscribe.js` | 订阅消息授权封装 |
 | `src/config/subscriptions.js` | 订阅消息模板 ID 登记 |
-| `src/style/utilities.scss` | 全局字号、行高与图标文字对齐工具类 |
+| `src/style/utilities.scss` | 全局字号、行高、图标文字对齐和必填标识工具类 |
 | `src/static/icons/` | 单色 SVG 公共图标；文件和用法见目录内 `README.md` |
 | `src/mock/images/` | 个宠空间和社区 Mock 照片；通过 `imageAssets.js` 引用 |
 | `src/mock/modules/communityGalleries.js` | 按宠物物种组织的动态详情 Mock Gallery |

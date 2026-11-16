@@ -10,7 +10,7 @@
   >
     <view v-if="label" class="pm-field__label-row">
       <text class="pm-field__label">{{ label }}</text>
-      <text v-if="required" class="pm-field__required">必填</text>
+      <text v-if="required" class="pm-required-label">REQUIRED</text>
     </view>
 
     <view class="pm-field__control" :style="controlStyle">

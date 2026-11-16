@@ -23,7 +23,7 @@
           <view class="compose-editor__section-heading">
             <view class="compose-editor__heading-title">
               <text>留住这一刻</text>
-              <text class="compose-editor__required">REQUIRED</text>
+              <text class="pm-required-label compose-editor__required">REQUIRED</text>
             </view>
             <text class="compose-editor__meta">1～9 张</text>
           </view>

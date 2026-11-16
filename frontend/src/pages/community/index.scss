@@ -4,16 +4,6 @@
   overflow: hidden;
   flex-direction: column;
 
-  &__brand {
-    color: var(--pm-color-text);
-    font-size: 42rpx;
-    font-weight: 700;
-    letter-spacing: -1rpx;
-    &_span {
-      color: var(--pm-color-primary);
-    }
-  }
-
   &__intro {
     max-height: 252rpx;
     overflow: hidden;
@@ -131,16 +121,7 @@
   }
 
   &__loading {
-    display: flex;
     height: 100%;
-    gap: var(--pm-space-2);
-  }
-
-  &__skeleton-column {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    gap: var(--pm-space-3);
   }
 
   &__state {

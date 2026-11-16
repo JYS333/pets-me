@@ -168,6 +168,7 @@ frontend/
 | --- | --- | --- | --- |
 | 操作面板 | `src/components/common/pm-action-sheet/index.vue` | 底部操作选项和危险动作入口 | `v-model` 控制，传 `title`、`actions`，监听 `select`；动作支持 `icon`、`rotate`、`tone`、`openType` |
 | 头像 | `src/components/common/pm-avatar/index.vue` | 用户/宠物头像、爪印默认态和加载失败兜底 | 传 `src`、`name`、`size`、`shape` |
+| 品牌字标 | `src/components/common/pm-brand/index.vue` | 首页导航和登录场景的 `Pets Me.` 文字品牌 | 传 `size`，默认 `42rpx`；文字黑色、句点主题红 |
 | 按钮 | `src/components/common/pm-button/index.vue` | 统一按钮、加载态与重复提交保护 | 传 `variant`、`size`、`loading`、`iconOnly`、`pill`；紧凑胶囊用 `size="compact"`，危险操作用 `variant="danger"`，导航图标用 `variant="bare"`；可通过 `--pm-button-color`、`--pm-button-background` 覆盖页面级语义色 |
 | 空态 | `src/components/common/pm-empty/index.vue` | 统一空态、可选品牌爪印和动作入口 | 传 `title`、`description`、`compact`、`showIcon`，使用默认插槽放动作 |
 | 筛选面板 | `src/components/common/pm-filter-sheet/index.vue` | 统一收纳分类、排序和扩展条件 | 用 `v-model` 控制显示，传 `groups`、`value`，监听 `confirm` |
@@ -176,6 +177,8 @@ frontend/
 | 图标 | `src/components/common/pm-icon/index.vue` | 单色 SVG 图标渲染、统一染色和方向复用 | 传 `name`、`size`、`color`、`rotate`；图标文件放 `src/static/icons/<name>.svg` |
 | Footer | `src/components/common/pm-footer/index.vue` | 页面透明悬浮操作区、悬浮发布胶囊与等高占位 | 默认插槽放操作；创作场景传 `variant="floating"`；页面不得覆写尺寸、定位、背景或安全区 |
 | Loading | `src/components/common/pm-loading/index.vue` | 页面级或内联加载指示 | 传 `visible`、`text`、`fullscreen`、`size` |
+| Tab 首屏 Loading | `src/components/common/pm-page-loading/index.vue` | Tab 页面首次进入的全屏品牌加载 | 传 `visible`；仅 Tab 页面使用，调用方在结束前不得挂载页面正文 |
+| 页面内 Loading | `src/components/common/pm-inline-loading/index.vue` | 瀑布流、宠物列表等内容区的局部等待占位 | 传 `visible`、`text`、`minHeight`；不得作为全屏遮罩 |
 | 加载更多 | `src/components/common/pm-load-more/index.vue` | 信息流分页的加载、失败和到底状态 | 传 `status`，监听 `retry` |
 | Modal | `src/components/common/pm-modal/index.vue` | 确认类双按钮弹窗和异步提交 | `v-model` 控制，传 `danger`、`loading`、`showFooter`，监听 `confirm`、`cancel`；内容区与 Footer 分区布局 |
 | Navbar | `src/components/common/pm-navbar/index.vue` | 自定义导航栏、状态栏与胶囊避让 | 传 `title`、`align`（默认 `start`），按需关闭 `show-back`；传 `intercept-back` 后监听 `back` 接管返回 |
@@ -308,6 +311,7 @@ frontend/
 | `src/composables/compose/useComposeVote.js` | 投票草稿、校验和提交 |
 | `src/composables/useAuthGuard.js` | 写操作前等待登录完成 |
 | `src/composables/useContentDeletion.js` | 本人帖子/投票长按确认删除、失败恢复和 Feed 刷新 |
+| `src/composables/useTabPageLoading.js` | Tab 首屏最短展示时长与完成控制 |
 | `src/composables/usePageShare.js` | 页面分享配置注册 |
 
 ## 九、请求与接口层

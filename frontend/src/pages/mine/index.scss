@@ -15,7 +15,7 @@
 
   &__profile {
     display: flex;
-    min-height: 128rpx;
+    min-height: 112rpx;
     align-items: center;
     gap: var(--pm-space-3);
   }
@@ -34,8 +34,8 @@
     right: 4rpx;
     bottom: 4rpx;
     display: flex;
-    width: 48rpx;
-    height: 48rpx;
+    width: 44rpx;
+    height: 44rpx;
     align-items: center;
     justify-content: center;
     color: var(--pm-color-surface);
@@ -46,8 +46,8 @@
 
   &__avatar-placeholder {
     display: flex;
-    width: 128rpx;
-    height: 128rpx;
+    width: 112rpx;
+    height: 112rpx;
     align-items: center;
     justify-content: center;
     flex: 0 0 auto;
@@ -142,98 +142,6 @@
     line-height: 1.3;
   }
 
-  &__section-meta {
-    color: var(--pm-color-text-muted);
-    font-size: 22rpx;
-  }
-
-  &__pet-loading {
-    margin-top: var(--pm-space-4);
-  }
-
-  &__login-prompt,
-  &__pet-error {
-    margin-top: var(--pm-space-4);
-    padding: var(--pm-space-4);
-    border-radius: var(--pm-radius-md);
-  }
-
-  &__login-prompt {
-    display: flex;
-    align-items: center;
-    gap: var(--pm-space-3);
-    background: var(--pm-color-secondary-soft);
-
-    &--pressed {
-      opacity: 0.72;
-    }
-  }
-
-  &__login-mark {
-    display: flex;
-    width: 72rpx;
-    height: 72rpx;
-    align-items: center;
-    justify-content: center;
-    flex: 0 0 auto;
-    color: var(--pm-color-secondary);
-    background: var(--pm-color-surface);
-    border-radius: 50%;
-  }
-
-  &__login-copy {
-    display: flex;
-    min-width: 0;
-    flex: 1;
-    flex-direction: column;
-    gap: 4rpx;
-  }
-
-  &__login-title {
-    color: var(--pm-color-text);
-    font-size: 26rpx;
-    font-weight: 650;
-  }
-
-  &__login-description {
-    color: var(--pm-color-secondary-strong);
-    font-size: var(--pm-font-size-caption);
-    line-height: 1.5;
-  }
-
-  &__pet-error {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--pm-space-3);
-    color: var(--pm-color-danger);
-    background: var(--pm-color-danger-soft);
-  }
-
-  &__pet-error-copy {
-    display: flex;
-    min-width: 0;
-    align-items: flex-start;
-    gap: var(--pm-space-2);
-    font-size: var(--pm-font-size-caption);
-    line-height: 1.6;
-  }
-
-  &__pets {
-    width: 100%;
-    margin-top: var(--pm-space-4);
-    scroll-snap-type: x mandatory;
-    white-space: nowrap;
-  }
-
-  &__pets-track {
-    display: inline-flex;
-    align-items: stretch;
-    gap: var(--pm-space-3);
-    padding-right: var(--pm-page-gutter);
-    scroll-snap-type: x mandatory;
-  }
-
   &__menu {
     margin-top: var(--pm-space-2);
   }
@@ -285,5 +193,3 @@
     white-space: nowrap;
   }
 }
-
-@import './pet-card.scss';

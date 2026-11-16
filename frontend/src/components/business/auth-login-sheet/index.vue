@@ -7,6 +7,7 @@
     @update:model-value="handleVisibilityChange"
   >
     <view class="login-sheet">
+      <pm-brand class="login-sheet__brand" />
       <text class="login-sheet__title pm-font-lingxin">登录 Pets Me</text>
       <text class="login-sheet__description">
         登录后可以发布内容、参与投票，并记录宠物成长。
@@ -87,6 +88,10 @@ function close() {
     font-size: 40rpx;
     font-weight: 700;
     line-height: 1.3;
+  }
+
+  &__brand {
+    margin-bottom: var(--pm-space-4);
   }
 
   &__description {

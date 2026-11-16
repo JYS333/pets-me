@@ -25,7 +25,6 @@
       >
         <view
           class="virtual-feed__content"
-          :class="{ 'virtual-feed__content--divided': divided }"
         >
           <feed-post-card
             v-if="entry.item.cardType !== 'vote'"
@@ -110,10 +109,6 @@ const props = defineProps({
   votingItemId: {
     type: String,
     default: '',
-  },
-  divided: {
-    type: Boolean,
-    default: false,
   },
 })
 
@@ -239,18 +234,8 @@ defineExpose({
   }
 
   &__content {
-    position: relative;
     width: 100%;
     height: 100%;
-
-    &--divided::after {
-      content: '';
-      position: absolute;
-      right: 0;
-      bottom: 0;
-      left: 0;
-      border-bottom: 2rpx dashed var(--pm-color-border);
-    }
   }
 
   &__card {

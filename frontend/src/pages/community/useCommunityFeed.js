@@ -12,6 +12,7 @@ import {
   setTabBarContentMode,
   useTabbar,
 } from '@/composables/useTabbar'
+import { useTabPageLoading } from '@/composables/useTabPageLoading'
 import { APP_EVENTS } from '@/constants'
 import { togglePostLike } from '@/service/community'
 import {
@@ -31,6 +32,7 @@ export const communityTabs = [
 ]
 
 export function useCommunityFeed() {
+  const { isPageLoading, finishPageLoading } = useTabPageLoading()
   const activeContentType = ref('post')
   const isFilterVisible = ref(false)
   const isHeaderCompact = ref(false)
@@ -83,11 +85,9 @@ export function useCommunityFeed() {
   const activeEmptyTitle = computed(() =>
     activeContentType.value === 'vote' ? '还没有投票' : '还没有社区内容',
   )
-  const activeEmptyText = computed(() =>
-    activeContentType.value === 'vote'
-      ? '还没有投票，发起一个问题听听大家的建议。'
-      : '换个分类看看，或者发布第一篇宠物日常。',
-  )
+  const activeEmptyText = computed(() => activeContentType.value === 'vote'
+    ? '还没有投票，发起一个问题听听大家的建议。'
+    : '换个分类看看，或者发布第一篇宠物日常。')
 
   useTabbar()
   const {
@@ -240,11 +240,13 @@ export function useCommunityFeed() {
     }
   }
 
-  onMounted(() => {
+  onMounted(async () => {
     setTabBarContentMode(activeContentType.value)
     loadStream('post', { reset: true })
     loadCategoryOptions()
     uni.$on(APP_EVENTS.FEED_CHANGED, handleFeedChanged)
+    await nextTick()
+    finishPageLoading()
   })
 
   onShow(() => {
@@ -264,6 +266,7 @@ export function useCommunityFeed() {
     voteStream,
     voteLayoutItems,
     activeContentType,
+    isPageLoading,
     activeStream,
     activeFilterValue,
     activeEmptyTitle,

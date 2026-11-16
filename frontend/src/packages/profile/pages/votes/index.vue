@@ -25,6 +25,9 @@
               title="登录后，查看你的投票"
               description="发起和参与过的投票会显示在这里。"
             >
+              <template #icon>
+                <pm-brand :size="34" />
+              </template>
               <pm-button @click="requestAccess">登录后查看</pm-button>
             </pm-empty>
           </view>

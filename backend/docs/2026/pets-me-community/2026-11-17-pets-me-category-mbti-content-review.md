@@ -1,0 +1,157 @@
+# 宠物分类与 MBTI 内容落库差异评审（2026-11-17）
+
+> 文档类型：backend-design
+>
+> 契约状态：in_review
+>
+> 实现状态：implemented（DDL + 种子脚本 + 前端代码已同步，Java 未同步）
+>
+> 生效状态：active（数据准备与内容事实源已按本文收敛）
+>
+> 更新日期：2026-11-17
+>
+> 负责人：后端、前端
+>
+> 替代关系：无
+
+## 1. 输入
+
+本轮新增三份内容文档，内容声明可直接入库：
+
+| 文档 | 内容 | 规模 |
+| --- | --- | --- |
+| `backend/docs/2026/宠物分类.md` | 宠物一二级分类树，含搜索别名与合规提示 | 10 一级 / 110 二级 |
+| `backend/docs/2026/宠物MBTI-题库与计分规则.md` | 4 维 16 型定义、计分规则、题库 | 64 基础题 + 8 决胜题 |
+| `backend/docs/2026/宠物MBTI-16型结果.md` | 16 型英文词、中文名、画像、标签、相处建议 | 16 型 |
+
+对照基线：`sql/pets-me-community.sql`（schema v3.0）、`sql/pets-me-community-mbti.sql`、
+`2026-11-17-pets-me-schema-v3-design.md`、根目录 `BACKEND_API_CONTRACT_DRAFT.md` §4.18–4.20 / §5.7 / §5.35–5.37、
+前端 `src/constants/mbti.js`、`src/mock/modules/petCategories.js`、`src/mock/modules/mbtiQuestions.js`。
+
+## 2. 结论摘要
+
+1. **分类树：无结构冲突。** `pm_pet_category` 的 `id/parent_id/level/code/name/aliases/enabled/sort_order`
+   已经覆盖文档需求（含"括号内别名存 alias 字段"与"猛兽默认 `enabled=0`"），此前只是没有种子数据。
+   → 直接生成 `sql/pets-me-community-pet-categories.sql`，表结构不变。
+2. **MBTI 题库：无结构冲突。** 文档题库的维度、题数、决胜题设计与 `mbti_questions` 一致，差异只在措辞
+   （文档用半角 `/` 分隔，Mock 用"或"）。→ 以文档为内容事实源灌库，并把 Mock 文案对齐到文档。
+3. **16 型文案：全量内容冲突。** 位键（`bit_key`）映射完全一致，但 16 型中有 14 型的类型词、
+   中文名、画像、标签或建议与前端常量不同。→ 以新文档为准，重写前端常量，`bit_key` 语义不变，
+   因此历史结果与新文案不冲突。
+4. **文档"入库建议表结构"与 DDL 有差异，评估后保留 DDL、补两张缺失能力。**
+   → 新增 `mbti_types`（承载 16 型文案，解决"只有 `type_code` 无法校验与展示"的问题），
+   新增 `pets.mbti_bit_key`（`PetMbtiSummary` 契约要 `bitKey`，避免宠物列表回落实时聚合），
+   题库 `option_a/option_b/pole_a/pole_b` 四列保留原有的 `options` JSON 方案。
+
+## 3. 差异矩阵
+
+### 3.1 分类树
+
+| 项 | 文档 | 既有设计 | 处理 |
+| --- | --- | --- | --- |
+| 分类规模 | 文末写"共 10 个一级、102 个二级" | —— | 文档算错：清单实为 110 个二级，102 是"默认启用"的数量。已修正文档 |
+| 别名存储 | 括号内为别名，入库存 alias 字段 | `aliases` JSON | 一致，别名全部落入 `aliases`，`name` 只放规范名 |
+| 猛兽合规 | 建议 `enabled=0` | `enabled` 列已存在 | 一致，一级分类与其 7 个二级全部 `enabled=0` |
+| 球蟒 | 备注为 CITES 附录物种 | 无种子 | 按备注落 `enabled=0`（与前端 Mock 既有处理一致） |
+| 兜底行 | "每个物种均有其他兜底" | —— | 10 个一级分类均有一行兜底。⚠️ 龙猫与豚鼠的兜底行名为「其他」，与其余「其他 XX」不一致，见 §6 |
+| 二级 id | 未规定 | 注释示例 `cat-1` | 采用 `一级 id-序号`，与前端 Mock 完全一致，`sort_order` 单独维护展示顺序 |
+
+### 3.2 MBTI 题库
+
+| 项 | 文档 | 既有设计 | 处理 |
+| --- | --- | --- | --- |
+| 维度 | E 精力 / A 依恋 / B 胆量 / N 情绪 | `MBTI_DIMENSIONS` 与 `ck_mbti_questions_dimension` 一致 | 一致，不改 |
+| 题量 | 每维抽 4 题；每维每物种 8 基础 + 1 决胜 | 前端 `QUESTIONS_PER_DIMENSION = 4`；Mock 36 题/物种 | 一致，灌库 72 题 |
+| 题号 | 文档未编决胜题号 | Mock 用 `EC0/ED0/...` | 沿用 Mock 编号，`is_tiebreaker=1`、`sort_order=99` |
+| 选项结构 | 每题 A/B 两极文本 | `options` JSON `[{key,pole,text}]` | 一致；文档建议的 `option_a/option_b/pole_a/pole_b` 四列不采用 |
+| 选项顺序 | 建议随机打乱 | 前端 `createQuestionFromBank` 打乱 | 一致，库内顺序只表示极性 |
+| 措辞 | 半角 `/` 分隔 | Mock 用"或/、" | 以文档为准，Mock 22 处文案对齐 |
+
+### 3.3 16 型结果
+
+位键映射（E/A/B/N，1=活跃/粘人/胆大/敏感）完全一致，16 个位键一一对应，仅文案冲突：
+
+| bit_key | 组合 | 文档 | 原前端常量 | 结论 |
+| --- | --- | --- | --- | --- |
+| `1110` | E高A高B高N稳 | GOGO 永动小马达 | GOGO 永动小马达 | 不变 |
+| `1111` | E高A高B高N敏 | ZOOM 脱缰风火轮 | YOYO 溜溜球 | 文档 |
+| `1100` | E高A高B低N稳 | SHADOW 跟脚小尾巴 | TAIL 小尾巴 | 文档 |
+| `1101` | E高A高B低N敏 | DRAMA 一惊一乍戏精 | DRAMA 戏精 | 文档 |
+| `1010` | E高A低B高N稳 | BOSS 探险小队长 | DORA 探险家 | 文档 |
+| `1011` | E高A低B高N敏 | SNEAK 鬼鬼祟祟拆家贼 | NINJA 神出鬼没 | 文档 |
+| `1000` | E高A低B低N稳 | SOLO 自娱自乐玩家 | DJ 自嗨 | 文档 |
+| `1001` | E高A低B低N敏 | GHOST 社恐阿飘 | AFK 非诚勿扰 | 文档 |
+| `0110` | E低A高B高N稳 | ANGEL 人间小天使 | ANGEL 人间小天使 | 不变 |
+| `0111` | E低A高B高N敏 | BABY 娇气小宝宝 | EMO 多愁善感 | 文档 |
+| `0100` | E低A高B低N稳 | PILLOW 人形抱枕 | USB only you | 文档 |
+| `0101` | E低A高B低N敏 | HOME 只恋家的胆小鬼 | SNAIL 移动城堡 | 文档 |
+| `0010` | E低A低B高N稳 | JUDGE 高冷观察员 | KING 陛下 | 文档 |
+| `0011` | E低A低B高N敏 | GRUMP 一点就着老哥 | HULK 绿巨人 | 文档 |
+| `0000` | E低A低B低N稳 | REST 一块猫饼 | TREE 树 | 文档 |
+| `0001` | E低A低B低N敏 | SLEEP 睡不醒选手 | SLEEP 睡不醒 | 文档 |
+
+文档内部小问题：命名规则写"四字中文名"，实际 9 个名称超过四字（如「只恋家的胆小鬼」「鬼鬼祟祟拆家贼」）。
+按实际内容修正为"简短中文名（4–7 字，不强求四字）"，不改具体名称。
+
+### 3.4 文档"入库建议表结构" vs DDL
+
+| 文档建议 | 最终实现 | 理由 |
+| --- | --- | --- |
+| `mbti_questions(..., option_a, option_b, pole_a, pole_b, ...)` | `options` JSON 固定两项 | 两选项结构由 `MbtiQuestion` 契约固定，JSON 一次到位，避免 4 列必须同时非空的一致性约束 |
+| `mbti_results(..., scores(json), percentages(json), answers(json), ...)` | `pet_mbti_results.result_json` 单一快照 + `bit_key/type_code/type_name/category_id/test_version` 提出为列 | 快照只读不改，合并为一列；需要查询和统计的位键、类型、版本单独成列 |
+| ——（无类型文案表） | 新增 `mbti_types` | 16 型文案需要落库给后台维护、给后端校验位键与类型词，前端展示也以它为准 |
+| `pets 表新增 mbti_type, mbti_tested_at` | `pets.mbti_type_code` + **新增 `mbti_bit_key`** + `mbti_tested_at` | `PetMbtiSummary` 契约要求 `bitKey`，宠物列表/详情直接读投影，不再按宠物聚合结果表 |
+
+## 4. 数据库变更
+
+`schema v3.0` 局部升级（本项目无历史库，不写迁移脚本）：
+
+1. 新增表 `mbti_types`：`bit_key` 主键、`type_code` 唯一、`type_name/portrait/tags/advice/version/enabled/sort_order`，
+   `ck_mbti_types_bit_key` 校验 `^[01]{4}$`。
+2. `pets` 新增 `mbti_bit_key CHAR(4)`，并新增两条约束：
+   - `ck_pets_mbti_bit_key`：`NULL` 或 `^[01]{4}$`；
+   - `ck_pets_mbti_projection`：`mbti_type_code` 与 `mbti_bit_key` 必须同时为空或同时有值。
+3. 结构计数变化：33 → 34 表，398 → 412 列，索引 125 → 128（含主键，按 `table + index` 去重），
+   CHECK 48 → 51。
+
+## 5. 代码与脚本改动
+
+| 类型 | 文件 |
+| --- | --- |
+| 新增种子 | `backend/sql/pets-me-community-pet-categories.sql`（120 行：10 一级 + 110 二级） |
+| 新增种子 | `backend/sql/pets-me-community-mbti-data.sql`（72 题 + 16 型） |
+| 建表变更 | `backend/sql/pets-me-community-mbti.sql`（新增 `mbti_types`，补执行顺序说明） |
+| 建表变更 | `backend/sql/pets-me-community.sql`（`pets.mbti_bit_key` + 两条约束，补执行顺序说明） |
+| 后端文档 | `2026-11-17-pets-me-schema-v3-design.md`（表清单、计数、数据初始化、代码同步状态） |
+| 后端文档 | `docs/2026/宠物分类.md`、`docs/2026/宠物MBTI-16型结果.md`、`docs/2026/宠物MBTI-题库与计分规则.md`（事实源与落库脚本登记、内部不一致修正） |
+| 后端文档 | `backend/AGENTS.md`（表清单与脚本说明） |
+| 前端代码 | `frontend/src/constants/mbti.js`（16 型文案全量替换） |
+| 前端代码 | `frontend/src/mock/modules/mbtiQuestions.js`（22 处文案对齐）、`petCategories.js`（事实源注释） |
+| 前端校验 | `frontend/scripts/check-mocks.mjs`（分类 110/102/停用 7/别名/球蟒；每维 8+1 题；16 型位键与字段） |
+| 前端文档 | `frontend/PROJECT_STATUS.md`（本批次记录） |
+
+## 6. 待确认项
+
+1. 兜底行命名：「龙猫与豚鼠」的兜底行叫「其他」，与其余「其他 XX」不一致；「其他异宠」一级分类与它的兜底行同名。
+   两处都会让宠物档案快照（`pets.category_name_snapshot`）与全局搜索出现歧义，建议展示时带一级分类名，或统一改名。
+2. 结果页是否补「性格标签 + 相处建议」区：内容已入库，但 `DESIGN.md` 已定稿"不展示画像与相处建议区"，
+   当前保持不展示。
+3. 题库版本升级策略：改文案是否必须升 `version`（现约定必须），旧结果是否保留旧文案快照。
+4. 猛兽分类后续是否面向海外开放；开放前是否需要独立的合规审核开关，而不只靠 `enabled`。
+5. MBTI 是否扩展到 cat/dog 之外的一级分类（当前 `mbti_questions.species` 与契约都只允许猫狗）。
+
+## 7. 验证记录
+
+- 空库按 `front-auth → community → mbti → mbti-data → pet-categories` 顺序执行成功。
+- 计数校验：`pm_pet_category` 120 行（一级 10 / 二级 110 / 启用二级 102）、`mbti_questions` 72 行（决胜题 8）、
+  `mbti_types` 16 行。
+- 幂等：两份种子脚本连续执行两次，行数与内容不变。
+- 负例全部被拒绝：非法分类层级、父子层级不一致、非法 `bit_key`、非法 `species`、
+  `pets.mbti_type_code` 与 `mbti_bit_key` 只填其一、非法 `mbti_bit_key` 格式。
+- 前端 `node --import ./scripts/register-asset-loader.mjs scripts/check-mocks.mjs` 通过。
+
+## 8. 后续
+
+- 后端需补 `MbtiType` 领域对象、题库读取、结果保存与 `pets.mbti_*` 投影维护，分类树接口改为读
+  `pm_pet_category`（停用项也返回，由前端过滤）。
+- Java 重构完成后重新做接口验收，再考虑把根目录契约中 MBTI / 分类相关条目标记实现状态。

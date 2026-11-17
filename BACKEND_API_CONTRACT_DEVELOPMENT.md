@@ -117,8 +117,11 @@ schema v3.0 已直接按目标契约设计：
 已落盘：
 
 - `backend/sql/pets-me-community.sql`：schema v3.0。
-- `backend/sql/pets-me-community-mbti.sql`：MBTI 一期表。
+- `backend/sql/pets-me-community-mbti.sql`：MBTI 一期表（`mbti_questions`、`mbti_types`、`pet_mbti_results`）。
+- `backend/sql/pets-me-community-mbti-data.sql`：MBTI 内容种子（题库 72 题 + 16 型）。
+- `backend/sql/pets-me-community-pet-categories.sql`：宠物分类树种子（10 一级 / 110 二级，默认启用 102）。
 - `backend/docs/2026/pets-me-community/2026-11-17-pets-me-schema-v3-design.md`。
+- `backend/docs/2026/pets-me-community/2026-11-17-pets-me-category-mbti-content-review.md`：分类与 MBTI 内容差异评审。
 
 已删除：
 
@@ -136,8 +139,8 @@ schema v3.0 已直接按目标契约设计：
 ### 阶段 1：数据库与基础实体
 
 1. 启动全新 MySQL 空库。
-2. 执行认证、社区、MBTI、字典、菜单和任务脚本。
-3. 校验所有表、索引和 CHECK 约束创建成功。
+2. 按顺序执行认证、社区、MBTI、MBTI 内容、分类种子、字典、菜单和任务脚本。
+3. 校验所有表、索引和 CHECK 约束创建成功，并核对分类 120 行、题库 72 行、16 型 16 行。
 4. 按 v3.0 重建实体和 Mapper。
 
 ### 阶段 2：用户、关注和媒体
@@ -215,11 +218,11 @@ schema v3.0 已直接按目标契约设计：
 
 ## 8. 仍需产品确认
 
-1. 正式宠物分类树数据。
+1. 「龙猫与豚鼠」兜底行名是否统一为「其他龙猫与豚鼠」；MBTI 结果页是否补「性格标签 + 相处建议」展示区（内容已入库）。
 2. 帖子删除、投票删除的具体级联策略。
 3. 投票截止后是否允许取消。
 4. 我的帖子和我的投票是否改为分页。
-5. MBTI 后端复核范围、题目版本升级和结果保留数量。
+5. MBTI 题目版本升级规则与结果保留数量（题库和 16 型文案已落库，`version` 现统一为 `v1`）。
 6. 榜单同分、周/月时区和发布时间规则。
 7. 成员退出后重新绑定是否恢复旧节点管理权。
 8. 共同养护普通成员上限从 `1` 提升到 `2` 的时间与配置方式。

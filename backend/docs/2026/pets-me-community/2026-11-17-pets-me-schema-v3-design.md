@@ -4,11 +4,11 @@
 >
 > 设计状态：v3.0 目标模型
 >
-> 实现状态：DDL 已在 MySQL 8.0.18 临时空库实测；Java 代码未同步
+> 实现状态：DDL + 分类/MBTI 内容种子已在 MySQL 临时空库实测（8.0 语义，本机 9.6 复测）；Java 代码未同步
 >
 > 生效状态：active（新项目仅使用本版本，不保留历史库迁移）
 >
-> 更新日期：2026-11-17
+> 更新日期：2026-11-17（v3.0 + 分类种子 + MBTI 类型表）
 >
 > 负责人：后端
 >
@@ -35,14 +35,22 @@
 
 ## 2. DDL 与执行顺序
 
-主 DDL：
+建表 DDL：
 
-- `backend/sql/pets-me-front-auth.sql`
-- `backend/sql/pets-me-community.sql`（schema v3.0）
-- `backend/sql/pets-me-community-mbti.sql`
-- `backend/sql/pets-me-community-dicts.sql`
-- `backend/sql/pets-me-community-menus.sql`
-- `backend/sql/pets-me-community-jobs.sql`
+1. `backend/sql/pets-me-front-auth.sql`
+2. `backend/sql/pets-me-community.sql`（schema v3.0）
+3. `backend/sql/pets-me-community-mbti.sql`（题库、16 型、结果）
+
+业务内容种子（建表后执行，可重复执行）：
+
+4. `backend/sql/pets-me-community-mbti-data.sql`（题库 72 题 + 16 型文案）
+5. `backend/sql/pets-me-community-pet-categories.sql`（分类树 10 一级 / 110 二级）
+
+后台配套：
+
+6. `backend/sql/pets-me-community-dicts.sql`
+7. `backend/sql/pets-me-community-menus.sql`
+8. `backend/sql/pets-me-community-jobs.sql`
 
 全新库按上述顺序执行，不提供迁移脚本。
 
@@ -150,8 +158,13 @@
 | `pet_weekly_stats` | 周获赞统计 |
 | `pet_ranking_periods` | 周/月榜单批次 |
 | `pet_ranking_snapshots` | 已发布榜单条目 |
-| `mbti_questions` | 猫狗 MBTI 题库 |
-| `pet_mbti_results` | 完整结果快照和历史 |
+| `mbti_questions` | 猫狗 MBTI 题库（4 维 × 2 物种 × (8 基础 + 1 决胜) = 72 题） |
+| `mbti_types` | 16 型文案：`bit_key` 主键、`type_code` 唯一、画像/标签/建议 |
+| `pet_mbti_results` | 完整结果快照和历史，`bit_key` + `type_code/type_name` 提出为列 |
+
+`mbti_types` 与 `pet_mbti_results` 的关系：结果是快照（记录当时文案），
+类型表是展示事实源；`pets.mbti_type_code` + `pets.mbti_bit_key` 是列表/详情读取投影，
+两者必须同时为空或同时有值（`ck_pets_mbti_projection`）。
 
 榜单快照同时保存：
 
@@ -182,10 +195,10 @@
 
 | 指标 | 结果 |
 | --- | ---: |
-| 总表数 | 33 |
-| 总列数 | 398 |
-| 索引数 | 93 |
-| CHECK 约束数 | 48 |
+| 总表数 | 34 |
+| 总列数 | 412 |
+| 索引数 | 128（含主键，按 `table_name + index_name` 去重；非主键索引 94） |
+| CHECK 约束数 | 51 |
 | 旧表 `pet_milestones/pet_timeline_items` | 0 |
 
 已实测的失败场景：
@@ -219,7 +232,7 @@
 | 投票、理由、选项配图 | `votes`、`vote_options`、`vote_images`、`vote_ballots` |
 | 举报 | `reports` |
 | 人气榜 | `pet_likes`、`pet_weekly_stats`、`pet_ranking_periods`、`pet_ranking_snapshots` |
-| MBTI | `mbti_questions`、`pet_mbti_results` |
+| MBTI | `mbti_questions`、`mbti_types`、`pet_mbti_results`、`pets.mbti_*` |
 | 消息 | `messages` |
 | 审核 | `audit_tasks` |
 | 媒体 | `media_files`、`media_cleanup_tasks` |
@@ -250,13 +263,38 @@
 
 ## 7. 数据初始化
 
-分类树、MBTI 题库和形象 manifest 属于运营/业务数据，不在 DDL 中硬编码。
+分类树、MBTI 题库与 16 型文案、形象 manifest 属于运营/业务数据，不在建表 DDL 中硬编码，单独用种子脚本维护。
 
-正式分类清单未提供前，`pm_pet_category` 保持空表；接口和宠物创建会因无可用分类而不可用，这是数据准备项，不是表结构缺失。
+| 内容 | 事实源文档 | 种子脚本 | 规模 |
+| --- | --- | --- | --- |
+| 宠物分类树 | `backend/docs/2026/宠物分类.md` | `sql/pets-me-community-pet-categories.sql` | 10 一级 / 110 二级（默认启用 102） |
+| MBTI 题库 | `backend/docs/2026/宠物MBTI-题库与计分规则.md` | `sql/pets-me-community-mbti-data.sql` | 72 题（64 基础 + 8 决胜） |
+| MBTI 16 型 | `backend/docs/2026/宠物MBTI-16型结果.md` | `sql/pets-me-community-mbti-data.sql` | 16 型，覆盖 `0000`–`1111` |
+
+约定：
+
+- 种子脚本以主键 UPSERT，可重复执行；不要删除分类行，下线品种改 `enabled=0`，否则 `pets.category_id` 会指向不存在的分类（数据库不建外键）。
+- 分类二级 id 为「一级 id-序号」（如 `cat-1`），展示顺序只改 `sort_order`，不重排 id；`aliases` 只放搜索别名，`name` 放规范名。
+- 合规项默认关闭：猛兽一级分类及其 7 个二级分类、球蟒（CITES 附录物种）`enabled=0`。
+- 题库文案变更必须提升 `version`，否则历史 `pet_mbti_results.result_json` 快照会与新文案对不上。
+- 前端 `frontend/src/constants/mbti.js` 的 16 型文案必须与 `mbti_types` 逐字一致；前端 Mock 分类树和题库必须与两份种子脚本一致。
 
 ## 8. 代码同步状态
 
-DDL 已切换为 v3.0，以下 Java 层仍需按新表名和字段重构：
+DDL 已切换为 v3.0，分类树与 MBTI 题库/16 型内容种子已生成；以下工作仍需完成：
+
+代码侧（已同步）：
+
+- 前端 `src/constants/mbti.js` 16 型文案已按《宠物MBTI-16型结果.md》全量替换。
+- 前端 Mock 题库文案已与《宠物MBTI-题库与计分规则.md》逐题对齐。
+- `frontend/scripts/check-mocks.mjs` 已锁定分类总数/启停/别名与 MBTI 题量、16 型位键。
+
+代码侧（待办）：
+
+- 后端 Java 需补 `MbtiType`、题库读取、结果保存与 `pets.mbti_*` 投影维护。
+- 分类树接口需读 `pm_pet_category` 且返回停用项供前端过滤。
+
+以下 Java 层仍需按新表名和字段重构：
 
 - 删除 `PetMilestone`、`PetMilestoneMapper`、`/milestones` 和生日大事记任务。
 - 将时间线实体改为 `pet_timeline_events`，补 `pet_timeline_photos`。
@@ -265,6 +303,6 @@ DDL 已切换为 v3.0，以下 Java 层仍需按新表名和字段重构：
 - 将宠物更新改为 `PATCH`，照片墙改为独立 `PUT /pets/{petId}/wall`。
 - 增加关注、举报契约对应接口和消息 `service` 类型。
 - 增加用户搜索、共同养护成员和节点详情/可见性接口。
-- 所有新增、修改 SQL 必须显式写入 `created_by/updated_by`。
+- 所有新增、修改 SQL 必须显式写入 `created_by/updated_by`（系统种子数据允许为空）。
 
 DDL 已完成全量空库和关键约束验证；Java 代码必须在后续阶段重构完成并重新做接口验收后才能连接生产库。

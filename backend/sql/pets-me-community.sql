@@ -11,12 +11,14 @@
 --   * 数据库不建外键，归属、计数、级联和媒体引用由 Service 事务保证。
 --
 -- 全新库执行顺序：
---   1. sql/pets-me-front-auth.sql       小程序登录与手机号
---   2. sql/pets-me-community.sql        本文件
---   3. sql/pets-me-community-mbti.sql   MBTI 题库与结果
---   4. sql/pets-me-community-dicts.sql  后台字典
---   5. sql/pets-me-community-menus.sql  后台菜单
---   6. sql/pets-me-community-jobs.sql   定时任务
+--   1. sql/pets-me-front-auth.sql              小程序登录与手机号
+--   2. sql/pets-me-community.sql               本文件
+--   3. sql/pets-me-community-mbti.sql          MBTI 题库、类型与结果建表
+--   4. sql/pets-me-community-mbti-data.sql     MBTI 题库与 16 型内容种子
+--   5. sql/pets-me-community-pet-categories.sql 宠物一二级分类种子
+--   6. sql/pets-me-community-dicts.sql         后台字典
+--   7. sql/pets-me-community-menus.sql         后台菜单
+--   8. sql/pets-me-community-jobs.sql          定时任务
 
 SET NAMES utf8mb4;
 
@@ -118,7 +120,8 @@ CREATE TABLE IF NOT EXISTS `pets` (
   `member_limit` TINYINT UNSIGNED NOT NULL DEFAULT 1 COMMENT '普通养护成员名额，不含主管理员',
   `status` VARCHAR(16) NOT NULL DEFAULT 'normal' COMMENT '状态：normal|disabled',
   `sort_order` TINYINT UNSIGNED NOT NULL COMMENT '用户宠物列表顺序：0-2',
-  `mbti_type_code` VARCHAR(16) DEFAULT NULL COMMENT '最新 MBTI 类型词',
+  `mbti_type_code` VARCHAR(16) DEFAULT NULL COMMENT '最新 MBTI 类型词，对应 mbti_types.type_code',
+  `mbti_bit_key` CHAR(4) DEFAULT NULL COMMENT '最新 MBTI 四位类型位，对应 mbti_types.bit_key',
   `mbti_tested_at` DATETIME(3) DEFAULT NULL COMMENT '最近 MBTI 测试时间',
   `created_by` BIGINT DEFAULT NULL COMMENT '创建人用户ID',
   `updated_by` BIGINT DEFAULT NULL COMMENT '最后修改人用户ID',
@@ -134,7 +137,12 @@ CREATE TABLE IF NOT EXISTS `pets` (
   CONSTRAINT `ck_pets_visibility` CHECK (`visibility` IN ('public', 'private')),
   CONSTRAINT `ck_pets_status` CHECK (`status` IN ('normal', 'disabled')),
   CONSTRAINT `ck_pets_sort_order` CHECK (`sort_order` <= 2),
-  CONSTRAINT `ck_pets_member_limit` CHECK (`member_limit` BETWEEN 1 AND 2)
+  CONSTRAINT `ck_pets_member_limit` CHECK (`member_limit` BETWEEN 1 AND 2),
+  CONSTRAINT `ck_pets_mbti_bit_key`
+    CHECK (`mbti_bit_key` IS NULL OR `mbti_bit_key` REGEXP '^[01]{4}$'),
+  CONSTRAINT `ck_pets_mbti_projection`
+    CHECK ((`mbti_type_code` IS NULL AND `mbti_bit_key` IS NULL)
+        OR (`mbti_type_code` IS NOT NULL AND `mbti_bit_key` IS NOT NULL))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='宠物档案';
 
 CREATE TABLE IF NOT EXISTS `pet_care_members` (

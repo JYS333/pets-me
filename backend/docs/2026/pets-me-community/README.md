@@ -2,7 +2,7 @@
 
 > 更新日期：2026-11-17
 >
-> 当前状态：schema v3.0 已按全新项目重设计；Java 实现尚未完成同步
+> 当前状态：schema v3.0 已按全新项目重设计，分类树与 MBTI 题库/16 型内容种子已生成；Java 实现尚未完成同步
 >
 > 文档定位：后端实现和数据模型说明，不是前后端共享契约的唯一事实源
 
@@ -13,6 +13,7 @@
 | [需求基线](2026-11-12-pets-me-community-requirements.md) | 范围、角色、功能需求、Mock 映射、冲突、验收和开发阶段 |
 | [系统设计](2026-11-12-pets-me-community-design.md) | 模块边界、数据模型、状态机、并发、安全、缓存、任务、测试和发布 |
 | [**数据库结构设计（v3.0）**](2026-11-17-pets-me-schema-v3-design.md) | 全新项目目标模型、表清单、接口映射、约束和索引 |
+| [分类与 MBTI 内容落库差异评审](2026-11-17-pets-me-category-mbti-content-review.md) | 三份内容文档与 DDL/契约/前端实现的差异、处理结论和待确认项 |
 | [当前接口实现快照](2026-11-12-pets-me-community-api-contract.md) | 后端现有接口、字段、响应和错误码，供差异分析 |
 | [字段映射规范](2026-11-12-pets-me-community-field-mapping.md) | Mock camelCase、数据库 snake_case、表列归属和派生字段规则 |
 | [执行计划](2026-11-12-pets-me-community-plan.md) | 分阶段任务、代码生成器流程、自动生成与手写边界 |
@@ -35,6 +36,8 @@
 mysql -u root -p pets_me < sql/pets-me-front-auth.sql
 mysql -u root -p pets_me < sql/pets-me-community.sql
 mysql -u root -p pets_me < sql/pets-me-community-mbti.sql
+mysql -u root -p pets_me < sql/pets-me-community-mbti-data.sql
+mysql -u root -p pets_me < sql/pets-me-community-pet-categories.sql
 mysql -u root -p pets_me < sql/pets-me-community-dicts.sql
 mysql -u root -p pets_me < sql/pets-me-community-menus.sql
 mysql -u root -p pets_me < sql/pets-me-community-jobs.sql
@@ -48,6 +51,10 @@ pnpm --dir ..\frontend check:foundation
 旧 `pet_milestones`、`pet_timeline_items`、`species`、`breed` 已从目标模型移除。
 时间线使用 `pet_timeline_events + pet_timeline_photos`，宠物顺序由 `pets.sort_order` 持久化。
 
-性格测试（MBTI）已确认进一期，`sql/pets-me-community-mbti.sql` 必须执行，放在社区 DDL 之后。
+性格测试（MBTI）已确认进一期，`sql/pets-me-community-mbti.sql`（`mbti_questions`、`mbti_types`、
+`pet_mbti_results`）必须执行，放在社区 DDL 之后；内容由 `sql/pets-me-community-mbti-data.sql` 灌入
+（题库 72 题 + 16 型），分类树由 `sql/pets-me-community-pet-categories.sql` 灌入（10 一级 / 110 二级）。
+两份种子脚本以主键 UPSERT，可重复执行；内容事实源为 `docs/2026/宠物分类.md`、
+`docs/2026/宠物MBTI-题库与计分规则.md`、`docs/2026/宠物MBTI-16型结果.md`。
 
 管理端菜单和任务脚本分别位于 `sql/pets-me-community-menus.sql`、`sql/pets-me-community-jobs.sql`，应在包含 RuoYi `sys_menu`、`sys_job` 的管理库执行。

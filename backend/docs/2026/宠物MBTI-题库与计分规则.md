@@ -1,6 +1,8 @@
 # 宠物性格测试 · 题库与计分规则
 
-> 内容可直接入库。题目为行为观察式二选一，主人代答。
+> 内容可直接入库，落库脚本：`backend/sql/pets-me-community-mbti-data.sql`
+> （题库 64 道基础题 + 8 道决胜题，共 72 题；建表脚本 `pets-me-community-mbti.sql`）。
+> 题目为行为观察式二选一，主人代答。
 > 选项展示时建议 A/B 顺序随机打乱，避免"惯性选 A"。
 
 ---
@@ -147,10 +149,20 @@
 
 ---
 
-## 四、入库建议表结构
+## 四、落库结构（已按 schema v3.0 落定）
 
-```
-mbti_questions: id, species(cat/dog), dimension(E/A/B/N), question, option_a, option_b, pole_a, pole_b, is_tiebreaker, enabled
-mbti_results: id, user_id, pet_id, scores(json), type_code, percentages(json), answers(json), created_at
-pets 表新增: mbti_type(最新), mbti_tested_at
-```
+本题库与《16 型结果》文档是唯一内容事实源，最终表结构以
+`backend/sql/pets-me-community-mbti.sql`（建表）和
+`backend/sql/pets-me-community-mbti-data.sql`（内容种子）为准：
+
+| 表 / 字段 | 说明 |
+| --- | --- |
+| `mbti_questions.id / species / dimension / question / is_tiebreaker / enabled / version / sort_order` | 与本文题库一一对应；题目 id 沿用 `EC1`、`ED3`、`AC0` 等编号，决胜题用 `X?0`（如 `EC0`） |
+| `mbti_questions.options`（JSON） | 固定两项 `[{key:a,pole:high,text},{key:b,pole:low,text}]`，替代原建议的 `option_a/option_b/pole_a/pole_b` 四列；展示顺序由端上随机打乱 |
+| `mbti_types` | 16 型文案表：`bit_key` 主键 + `type_code/type_name/portrait/tags/advice`，解决原建议中只看 `type_code` 无法校验与展示的问题 |
+| `pet_mbti_results.bit_key / type_code / type_name / category_id / test_version / result_json` | `result_json` 承载完整快照（`scores/percentages/dimensions/tieBreaks/questionSnapshot/answers`），替代原建议把 `scores/percentages/answers` 分散成三列；`bit_key` 与 `type_code` 提出为列，便于按类型统计 |
+| `pets.mbti_type_code / mbti_bit_key / mbti_tested_at` | 最新结果投影，宠物列表和详情直接读取，不做实时聚合 |
+
+约束：`bit_key` 必须匹配 `^[01]{4}$`；`pets` 的 `mbti_type_code` 与 `mbti_bit_key`
+必须同时为空或同时有值；`mbti_types.type_code` 唯一，`pet_mbti_results.type_code`
+必须存在于 `mbti_types`（由 Service 校验，不建外键）。

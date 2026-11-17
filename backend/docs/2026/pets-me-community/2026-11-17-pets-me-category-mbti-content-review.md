@@ -157,6 +157,18 @@
 - 后端 `MbtiContentIntegrationTest` 4 项端到端通过：分类树匿名可读且带别名与停用项、题库需登录且仅猫狗、
   保存结果写快照并回写宠物投影、非管理员/非猫狗/篡改类型词分别返回 4003、4005、4004。
 
+复现命令（需 JDK 21、本地 MySQL 已执行全部 sql 脚本、本地 Redis，并设置
+`RUOYI_FRONT_TOKEN_SECRET`、`RUOYI_FRONT_PHONE_AES_KEY`、`RUOYI_FRONT_PHONE_HMAC_KEY`、
+`WECHAT_MINI_APP_ID`、`WECHAT_MINI_APP_SECRET`）：
+
+```bash
+cd backend
+mvn -pl ruoyi-front -am test -Dtest='MbtiServiceTest,MbtiContentIntegrationTest'
+```
+
+跑全量 `mvn -pl ruoyi-front -am test` 时，既有 `CommunityFlowIntegrationTest` 仍会因 v3 列
+（`public_user_no`、`pets.admin_user_id`、`pet_timeline_items` 等）未同步而失败。
+
 ## 8. 后端实现与后续
 
 已实现（`ruoyi-pets` + `ruoyi-front`）：

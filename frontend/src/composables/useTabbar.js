@@ -9,7 +9,8 @@ function activateTabBar() {
   const pages = getCurrentPages()
   const currentPage = pages[pages.length - 1]
   const tabBar = currentPage?.getTabBar?.()
-  tabBar?.active?.()
+  if (!currentPage?.route) return
+  tabBar?.syncCurrentRoute?.(currentPage.route)
 }
 
 /**

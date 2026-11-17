@@ -45,12 +45,12 @@
 
 .tabbar__indicator-slot {
   position: absolute;
-  top: 4rpx;
+  top: 0;
   left: 0;
   width: 50%;
-  height: calc(100% - 8rpx);
+  height: 100%;
   box-sizing: border-box;
-  padding: 4rpx;
+  padding: 8rpx;
   will-change: transform;
 }
 

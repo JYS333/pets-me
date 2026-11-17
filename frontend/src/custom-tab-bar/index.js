@@ -10,39 +10,21 @@ const {
 } = require('./event-bus')
 const tabbarManager = require('./manager')
 const tabIcon = require('./tab-icon')
+const {
+  TAB_LIST,
+  getTabByIndex,
+  getTabIndexByPagePath,
+} = require('./tabs')
 
 const INDICATOR_SLIDE_START_DELAY_MS = 32
-
-const tabList = [
-  {
-    pagePath: 'pages/community/index',
-    text: '社区',
-    icon: '/static/icons/paw.svg',
-    activeIcon: '/static/icons/paw-active.svg',
-  },
-  {
-    pagePath: 'pages/mine/index',
-    text: '我的',
-    icon: '/static/icons/profile.svg',
-    activeIcon: '/static/icons/profile-active.svg',
-  },
-]
 
 function getCurrentPage() {
   const pages = getCurrentPages()
   return pages[pages.length - 1] || null
 }
 
-function getCurrentTabIndex(list) {
-  const currentPage = getCurrentPage()
-  if (!currentPage?.route) return 0
-
-  const index = list.findIndex(item => currentPage.route.includes(item.pagePath))
-  return index >= 0 ? index : 0
-}
-
-function findTabIndexByPath(list, path) {
-  return list.findIndex(item => path?.includes(item.pagePath))
+function isValidTabIndex(list, index) {
+  return Number.isInteger(index) && index >= 0 && index < list.length
 }
 
 function buildIndicatorStyle(index) {
@@ -59,7 +41,7 @@ function buildComposeActionIcon(mode) {
 Component({
   data: {
     selected: 0,
-    list: tabList,
+    list: TAB_LIST,
     indicatorStyle: buildIndicatorStyle(0),
     indicatorSliding: false,
     indicatorBouncing: false,
@@ -72,6 +54,8 @@ Component({
   },
 
   attached() {
+    this.isComponentAttached = true
+    this.indicatorTimer = null
     this.composeStateListener = payload => {
       const currentPage = getCurrentPage()
       if (!currentPage?.route || payload?.route !== currentPage.route) return
@@ -86,103 +70,86 @@ Component({
     }
     onComposePanelEvent(COMPOSE_PANEL_STATE, this.composeStateListener)
 
-    const cachedIndex = tabbarManager.getSelectedIndex()
-    const targetIndex = Number.isInteger(cachedIndex) &&
-      cachedIndex >= 0 &&
-      cachedIndex < this.data.list.length
-      ? cachedIndex
-      : getCurrentTabIndex(this.data.list)
-    const switchMode = tabbarManager.consumeSwitchMode()
-    const previousIndex = tabbarManager.getPreviousIndex()
-    const shouldSlide = switchMode === tabbarManager.SWITCH_MODE_TAP &&
-      Number.isInteger(previousIndex) &&
-      previousIndex >= 0 &&
-      previousIndex < this.data.list.length &&
-      previousIndex !== targetIndex
-
-    tabbarManager.setSelectedIndex(targetIndex)
+    const snapshot = tabbarManager.getSnapshot()
+    const targetIndex = isValidTabIndex(this.data.list, snapshot.selectedIndex)
+      ? snapshot.selectedIndex
+      : 0
+    const previousIndex = snapshot.pendingSwitch?.fromIndex
     this.setData({
       selected: targetIndex,
       indicatorStyle: buildIndicatorStyle(
-        shouldSlide ? previousIndex : targetIndex,
+        isValidTabIndex(this.data.list, previousIndex)
+          ? previousIndex
+          : targetIndex,
       ),
       indicatorSliding: false,
       indicatorBouncing: false,
-    }, () => {
-      if (!shouldSlide) return
-
-      setTimeout(() => {
-        this.setData({
-          indicatorSliding: true,
-          indicatorBouncing: true,
-          indicatorStyle: buildIndicatorStyle(targetIndex),
-        })
-      }, INDICATOR_SLIDE_START_DELAY_MS)
     })
   },
 
   detached() {
+    this.isComponentAttached = false
+    this.clearIndicatorTimer()
     offComposePanelEvent(COMPOSE_PANEL_STATE, this.composeStateListener)
   },
 
-  pageLifetimes: {
-    show() {
-      this.active()
-    },
-  },
-
   methods: {
-    active() {
-      const currentPage = getCurrentPage()
-      const selected = getCurrentTabIndex(this.data.list)
-      tabbarManager.setSelectedIndex(selected)
-      const switchMode = tabbarManager.consumeSwitchMode()
+    /**
+     * 使用所属 Tab 页面的真实路由同步选中态。
+     * @param {string} route 当前 Tab 页面路由
+     */
+    syncCurrentRoute(route) {
+      const routeIndex = getTabIndexByPagePath(
+        route || getCurrentPage()?.route,
+      )
+      if (routeIndex < 0) return
 
-      if (switchMode) {
-        this.playSwitchFeedback(selected)
-        return
-      }
-
-      if (this.data.selected === selected) {
-        if (currentPage?.route === 'pages/mine/index') {
-          this.setData({ contentMode: 'post' })
-        }
-        return
-      }
-
-      this.setData({
-        selected,
-        indicatorStyle: buildIndicatorStyle(selected),
-        ...(currentPage?.route === 'pages/mine/index'
-          ? { contentMode: 'post' }
-          : {}),
-      })
+      const selection = tabbarManager.reconcileRoute(routeIndex)
+      if (!selection) return
+      this.applySelection(selection.selectedIndex, selection.transition)
     },
 
-    playSwitchFeedback(targetIndex) {
-      const previousIndex = tabbarManager.getPreviousIndex()
-      tabbarManager.setPreviousIndex(null)
-      const shouldSlide = Number.isInteger(previousIndex) &&
-        previousIndex >= 0 &&
-        previousIndex < this.data.list.length &&
-        previousIndex !== targetIndex
+    /**
+     * 渲染已确认的选中态，并用一次独立动画展示切换方向。
+     * @param {number} selectedIndex 选中 Tab 索引
+     * @param {{fromIndex: number, toIndex: number}|null} transition 切换事务
+     */
+    applySelection(selectedIndex, transition) {
+      this.clearIndicatorTimer()
+      const selectedTab = getTabByIndex(selectedIndex)
+      const shouldAnimate = transition &&
+        transition.fromIndex !== transition.toIndex
+      const contentModeData = selectedTab?.pagePath === 'pages/mine/index'
+        ? { contentMode: 'post' }
+        : {}
 
       this.setData({
-        selected: targetIndex,
+        selected: selectedIndex,
         indicatorSliding: false,
         indicatorBouncing: false,
         indicatorStyle: buildIndicatorStyle(
-          shouldSlide ? previousIndex : targetIndex,
+          shouldAnimate ? transition.fromIndex : selectedIndex,
         ),
+        ...contentModeData,
       }, () => {
-        setTimeout(() => {
+        if (!shouldAnimate || !this.isComponentAttached) return
+
+        this.indicatorTimer = setTimeout(() => {
+          this.indicatorTimer = null
+          if (!this.isComponentAttached) return
           this.setData({
-            indicatorSliding: shouldSlide,
+            indicatorSliding: true,
             indicatorBouncing: true,
-            indicatorStyle: buildIndicatorStyle(targetIndex),
+            indicatorStyle: buildIndicatorStyle(selectedIndex),
           })
         }, INDICATOR_SLIDE_START_DELAY_MS)
       })
+    },
+
+    clearIndicatorTimer() {
+      if (!this.indicatorTimer) return
+      clearTimeout(this.indicatorTimer)
+      this.indicatorTimer = null
     },
 
     setContentMode(mode) {
@@ -195,17 +162,35 @@ Component({
       if (this.data.isComposeOpen) return
 
       const path = event.currentTarget.dataset.path
+      const targetIndex = getTabIndexByPagePath(path)
       const currentPage = getCurrentPage()
+      const currentIndex = getTabIndexByPagePath(currentPage?.route)
 
-      if (!path || currentPage?.route === path) return
+      if (targetIndex < 0 || currentIndex < 0) return
+
+      if (targetIndex === currentIndex) {
+        const pendingSwitch = tabbarManager.getSnapshot().pendingSwitch
+        if (pendingSwitch && pendingSwitch.toIndex !== currentIndex) {
+          tabbarManager.cancelSwitch(pendingSwitch.toIndex)
+        }
+        this.syncCurrentRoute(currentPage.route)
+        return
+      }
+
+      // 一次只允许一个切页事务，避免连续点击产生相互覆盖的原生跳转。
+      if (tabbarManager.getSnapshot().pendingSwitch) return
 
       if (wx.vibrateShort) {
         wx.vibrateShort({ type: 'light' })
       }
-      tabbarManager.setPreviousIndex(this.data.selected)
-      tabbarManager.setSelectedIndex(findTabIndexByPath(this.data.list, path))
-      tabbarManager.setSwitchMode(tabbarManager.SWITCH_MODE_TAP)
-      wx.switchTab({ url: `/${path}` })
+      if (!tabbarManager.beginSwitch(currentIndex, targetIndex)) return
+      wx.switchTab({
+        url: `/${path}`,
+        fail: () => {
+          tabbarManager.cancelSwitch(targetIndex)
+          this.syncCurrentRoute(currentPage.route)
+        },
+      })
     },
 
     openComposePanel() {

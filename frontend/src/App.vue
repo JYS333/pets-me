@@ -17,7 +17,10 @@ export default {
   },
   onPageNotFound() {
     uni.$showToast('页面不存在')
-    uni.$router.reLaunch({ url: DEFAULT_HOME_PAGE })
+    // 默认首页是 Tab 页，优先按 Tab 切换回退，避免本可复用的 TabBar 被整页重建。
+    uni.$router.switchTab({ url: DEFAULT_HOME_PAGE }).catch(() => {
+      uni.$router.reLaunch({ url: DEFAULT_HOME_PAGE })
+    })
   },
 }
 </script>

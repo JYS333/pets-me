@@ -97,26 +97,27 @@
             </view>
 
             <view
-              v-if="post.linkedPet"
+              v-for="linkedPet in linkedPets"
+              :key="linkedPet.id"
               class="post-detail__pet"
               role="button"
-              :aria-label="`进入${post.linkedPet.name}的个宠空间`"
-              @tap="openLinkedPet"
+              :aria-label="`进入${linkedPet.name}的个宠空间`"
+              @tap="openLinkedPet(linkedPet)"
             >
               <pm-image
-                :src="post.linkedPet.avatarUrl"
+                :src="linkedPet.avatarUrl"
                 width="96rpx"
                 height="96rpx"
                 :radius="20"
-                :image-label="post.linkedPet.name"
+                :image-label="linkedPet.name"
               />
               <view class="post-detail__pet-copy">
                 <text class="post-detail__pet-context">这条日常里的小伙伴</text>
                 <text class="post-detail__pet-name">
-                  {{ post.linkedPet.name }}
+                  {{ linkedPet.name }}
                 </text>
                 <text class="post-detail__pet-meta">
-                  {{ post.linkedPet.category?.name || '分类待补充' }}
+                  {{ linkedPet.category?.name || '分类待补充' }}
                 </text>
               </view>
               <pm-icon
@@ -208,6 +209,10 @@ const likeButtonStyle = computed(() => ({
     ? 'var(--pm-color-primary-selected)'
     : 'var(--pm-color-primary-soft)',
 }))
+const linkedPets = computed(() => {
+  if (post.value?.linkedPets?.length) return post.value.linkedPets
+  return post.value?.linkedPet ? [post.value.linkedPet] : []
+})
 
 usePageShare(() => ({
   title: post.value?.content || 'Pets Me 宠物动态',
@@ -263,10 +268,10 @@ async function handleLike() {
   }
 }
 
-function openLinkedPet() {
-  if (!post.value?.linkedPet?.id) return
+function openLinkedPet(linkedPet) {
+  if (!linkedPet?.id) return
   uni.$router.navigateTo({
-    url: `/packages/pet/pages/detail/index?petId=${post.value.linkedPet.id}`,
+    url: `/packages/pet/pages/detail/index?petId=${linkedPet.id}`,
   })
 }
 

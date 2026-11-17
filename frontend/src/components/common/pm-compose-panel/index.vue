@@ -45,7 +45,7 @@
             v-show="composeMode === 'post'"
             :content="postContent"
             :images="postImages"
-            :selected-pet="postSelectedPet"
+            :selected-pets="postSelectedPets"
             height="100%"
             :is-submitting="isPostSubmitting"
             :publish-button-text="postButtonText"
@@ -91,12 +91,12 @@
     </view>
   </view>
 
-  <pm-action-sheet
+  <post-pet-picker
     v-if="mounted"
     v-model="isPostPetPickerVisible"
-    title="这是谁的日常"
-    :actions="postPetActions"
-    @select="selectPostPet"
+    :pets="postPets"
+    :selected-ids="postSelectedPetIds"
+    @confirm="confirmPostPetSelection"
   />
   <pm-action-sheet
     v-if="mounted"
@@ -124,6 +124,7 @@ import {
 } from 'vue'
 import ComposePostEditor from '@/components/business/compose/post-editor/index.vue'
 import ComposeVoteEditor from '@/components/business/compose/vote-editor/index.vue'
+import PostPetPicker from '@/components/business/compose/post-pet-picker/index.vue'
 import {
   COMPOSE_PANEL_CLOSE_REQUEST,
   COMPOSE_PANEL_OPEN,
@@ -168,14 +169,15 @@ const {
   orbStyle,
   postContent,
   postImages,
-  postSelectedPet,
+  postPets,
+  postSelectedPets,
+  postSelectedPetIds,
   isPostPetPickerVisible,
   isPostSubmitting,
   postButtonText,
   postPetLoadError,
-  postPetActions,
   openPostPetPicker,
-  selectPostPet,
+  confirmPostPetSelection,
   submitPost,
   voteQuestion,
   voteOptions,

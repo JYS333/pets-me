@@ -3,13 +3,15 @@
   <view
     class="compose-pet-link"
     aria-role="button"
-    :aria-label="pet ? `已关联${pet.name}，点击更换` : '选择关联宠物'"
+    :aria-label="selectedPets.length
+      ? `已关联${selectedPets.map(item => item.name).join('、')}，点击调整`
+      : '选择关联宠物'"
     @tap="emit('select')"
   >
     <pm-avatar
-      v-if="pet"
-      :src="pet.avatarUrl"
-      :name="pet.name"
+      v-if="primaryPet"
+      :src="primaryPet.avatarUrl"
+      :name="primaryPet.name"
       :size="72"
     />
     <view v-else class="compose-pet-link__placeholder" aria-hidden="true">
@@ -18,10 +20,14 @@
 
     <view class="compose-pet-link__copy">
       <text class="compose-pet-link__title">
-        {{ pet?.name || '选择一只宠物' }}
+        {{ selectedPets.length ? selectedPets.map(item => item.name).join('、') : '选择宠物' }}
       </text>
       <text class="compose-pet-link__description">
-        {{ pet ? `${pet.category?.name || '分类待补充'} · 点击更换` : emptyDescription }}
+        {{ selectedPets.length > 1
+          ? `已选择 ${selectedPets.length} 位小伙伴 · 点击调整`
+          : primaryPet
+            ? `${primaryPet.category?.name || '分类待补充'} · 点击更换`
+            : emptyDescription }}
       </text>
     </view>
 
@@ -35,10 +41,16 @@
 </template>
 
 <script setup>
-defineProps({
+import { computed } from 'vue'
+
+const props = defineProps({
   pet: {
     type: Object,
     default: null,
+  },
+  pets: {
+    type: Array,
+    default: () => [],
   },
   emptyDescription: {
     type: String,
@@ -47,6 +59,10 @@ defineProps({
 })
 
 const emit = defineEmits(['select'])
+const selectedPets = computed(() => (
+  props.pets.length ? props.pets : props.pet ? [props.pet] : []
+))
+const primaryPet = computed(() => selectedPets.value[0] || null)
 </script>
 
 <style lang="scss" scoped>

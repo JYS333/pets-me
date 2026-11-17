@@ -203,6 +203,7 @@ frontend/
 | 投票图片卡组 | `src/components/business/vote-image-deck/index.vue` | 投票列表和详情中最多 3 张图片的折叠展示与左滑切换 | 传 `images`，图片须包含 `url` 或 `tempFilePath` |
 | 虚拟列表 | `src/components/business/virtual-feed/index.vue` | 帖子/投票双列、通栏或混合虚拟渲染 | 传 `items`、`height`、`layoutMode`，监听 `open`、`like`、`author`、`load-more`、`refresh`、`scroll`；只开放 Footer 插槽 |
 | 发布编辑器 | `src/components/business/compose/` | 发帖、投票表单和共用宠物关联入口 | 独立发布页与社区全屏创作层共用，不复制表单 |
+| 动态多宠选择 | `src/components/business/compose/post-pet-picker/index.vue` | 动态发布时横向多选关联宠物 | 传 `pets`、`selectedIds`；监听 `confirm`；Footer 左侧不关联、右侧完成 |
 | 发布面板 | `src/components/common/pm-compose-panel/` | 全 Tab 共用的全屏发布动效、模式切换和未保存保护 | 由应用壳挂载，监听 TabBar 发布事件并复用发布编辑器 |
 | 自定义 TabBar | `src/custom-tab-bar/` | 双 Tab、滑动选中态、发布动作和创作态原位变形 | 由 `pages.json` 的 custom TabBar 自动加载；`tabs.js` 是 Tab 路由、文案和图标的唯一注册表；`manager.js` 维护已确认选中态与单一切换事务，目标页面确认路由后完成，失败或超时后释放；`tab-icon.js` 为原生 image 注入图标颜色；发布动作触发创作层 |
 | Tab 选中同步 | `src/composables/useTabbar.js` | Tab 页面显示时同步 TabBar 选中态 | Tab 页面调用 `useTabbar()`；只向所属页面的 TabBar 实例传递该页真实 route，TabBar 原生生命周期不得自行猜测当前 Tab |

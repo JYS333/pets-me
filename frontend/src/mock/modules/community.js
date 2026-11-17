@@ -13,6 +13,8 @@ import {
   votePosts,
   voteReasons,
 } from './communityData.js'
+import { pets } from './petData.js'
+import { findMockPetCategory } from './petCategories.js'
 
 function clone(value) {
   return JSON.parse(JSON.stringify(value))
@@ -20,7 +22,9 @@ function clone(value) {
 
 function filterByCategory(items, category) {
   return category && category !== 'all'
-    ? items.filter(item => item.categoryL1Id === category)
+    ? items.filter(item =>
+        (item.categoryL1Ids || [item.categoryL1Id]).includes(category),
+      )
     : items
 }
 
@@ -168,6 +172,37 @@ export async function mockCreatePost(payload) {
         height: images[0].imageHeight,
       }]
   const image = postImages[0]
+  const petIds = Array.isArray(payload.petIds) && payload.petIds.length
+    ? payload.petIds
+    : payload.petId
+      ? [payload.petId]
+      : []
+  const linkedPets = petIds
+    .map(petId => {
+      const pet = pets.find(item => item.id === petId)
+      if (!pet) return null
+      const category = findMockPetCategory(pet.categoryId)
+      return {
+        id: pet.id,
+        name: pet.name,
+        categoryId: pet.categoryId,
+        gender: pet.gender,
+        avatarUrl: pet.avatarUrl,
+        category: category
+          ? {
+              id: category.id,
+              name: category.name,
+              firstLevel: category.firstLevel,
+            }
+          : null,
+      }
+    })
+    .filter(Boolean)
+  const petCategoryL1Ids = Array.isArray(payload.petCategoryL1Ids)
+    ? payload.petCategoryL1Ids
+    : payload.petCategoryL1Id
+      ? [payload.petCategoryL1Id]
+      : []
   const post = {
     id: `post-${Date.now()}`,
     cardType: 'image',
@@ -177,8 +212,13 @@ export async function mockCreatePost(payload) {
     imageWidth: image.width || 900,
     imageHeight: image.height || 1200,
     images: postImages,
-    categoryL1Id: payload.petCategoryL1Id || '',
-    petId: payload.petId || '',
+    categoryL1Id: petCategoryL1Ids[0] || '',
+    categoryL1Ids: petCategoryL1Ids,
+    petId: petIds[0] || '',
+    petIds,
+    petCategoryL1Ids,
+    linkedPet: linkedPets[0] || null,
+    linkedPets,
     author: {
       id: 'mock-user-001',
       nickname: 'pets-me新用户',

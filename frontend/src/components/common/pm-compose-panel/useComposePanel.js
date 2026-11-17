@@ -49,17 +49,18 @@ export function useComposePanel({
   const {
     content: postContent,
     images: postImages,
-    selectedPet: postSelectedPet,
+    pets: postPets,
+    selectedPets: postSelectedPets,
+    selectedPetIds: postSelectedPetIds,
     isPetPickerVisible: isPostPetPickerVisible,
     isSubmitting: isPostSubmitting,
     publishButtonText: postButtonText,
     petLoadError: postPetLoadError,
-    petActions: postPetActions,
     hasUnsavedChanges: hasPostUnsavedChanges,
     saveDraft: savePostDraft,
     initialize: initializePostComposer,
     openPetPicker: openPostPetPicker,
-    selectPet: selectPostPet,
+    confirmPetSelection: confirmPostPetSelection,
     submit: submitPost,
   } = postComposer
   const {
@@ -175,7 +176,6 @@ export function useComposePanel({
       finishClose()
       return
     }
-
     clearTimers()
     isLeaveModalVisible.value = false
     isContentVisible.value = false
@@ -267,14 +267,15 @@ export function useComposePanel({
     orbStyle,
     postContent,
     postImages,
-    postSelectedPet,
+    postPets,
+    postSelectedPets,
+    postSelectedPetIds,
     isPostPetPickerVisible,
     isPostSubmitting,
     postButtonText,
     postPetLoadError,
-    postPetActions,
     openPostPetPicker,
-    selectPostPet,
+    confirmPostPetSelection,
     submitPost,
     voteQuestion,
     voteOptions,

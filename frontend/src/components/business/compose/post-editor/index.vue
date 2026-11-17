@@ -45,8 +45,8 @@
             <text>这是谁的日常</text>
           </view>
           <compose-pet-link
-            :pet="selectedPet"
-            empty-description="让它出现在个宠空间"
+            :pets="selectedPets"
+            empty-description="让TA出现在大家的眼前"
             @select="emit('open-pet-picker')"
           />
 
@@ -109,9 +109,9 @@ defineProps({
     type: Array,
     default: () => [],
   },
-  selectedPet: {
-    type: Object,
-    default: null,
+  selectedPets: {
+    type: Array,
+    default: () => [],
   },
   height: {
     type: [String, Number],

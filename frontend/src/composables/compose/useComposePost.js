@@ -28,14 +28,14 @@ export function useComposePost(config = {}) {
   const content = ref('')
   const images = ref([])
   const pets = ref([])
-  const selectedPet = ref(null)
+  const selectedPets = ref([])
   const isPetPickerVisible = ref(false)
   const isLeaveModalVisible = ref(false)
   const submissionStage = ref('idle')
   const uploadPosition = ref(0)
   const petLoadError = ref('')
   let draftTimer = null
-  let pendingPetId = ''
+  let pendingPetIds = []
   let hasConfirmedLeave = false
   let hasInitialized = false
 
@@ -48,7 +48,7 @@ export function useComposePost(config = {}) {
       Boolean(
         content.value.trim() ||
         images.value.length ||
-        selectedPet.value,
+        selectedPets.value.length,
       ),
   )
 
@@ -60,25 +60,20 @@ export function useComposePost(config = {}) {
     return '发布'
   })
 
-  const petActions = computed(() => [
-    ...pets.value.map(pet => ({
-      label: pet.name,
-      value: pet.id,
-      description: pet.category?.name || '分类待补充',
-    })),
-    {
-      label: '不关联宠物',
-      value: 'none',
-      description: '这条动态只记录自己的日常',
-    },
-  ])
+  const selectedPetIds = computed(
+    () => selectedPets.value.map(pet => pet.id),
+  )
 
   function restoreDraft() {
     const draft = storage.get(DRAFT_STORAGE_KEY, null)
     if (!draft) return
 
     content.value = draft.content || ''
-    pendingPetId = draft.petId || ''
+    pendingPetIds = Array.isArray(draft.petIds)
+      ? draft.petIds
+      : draft.petId
+        ? [draft.petId]
+        : []
   }
 
   function saveDraft() {
@@ -87,7 +82,7 @@ export function useComposePost(config = {}) {
       draftTimer = null
     }
 
-    if (!content.value.trim() && !selectedPet.value) {
+    if (!content.value.trim() && !selectedPets.value.length) {
       storage.remove(DRAFT_STORAGE_KEY)
       return
     }
@@ -96,7 +91,8 @@ export function useComposePost(config = {}) {
       DRAFT_STORAGE_KEY,
       {
         content: content.value,
-        petId: selectedPet.value?.id || '',
+        petIds: selectedPetIds.value,
+        petId: selectedPets.value[0]?.id || '',
       },
       DRAFT_TTL,
     )
@@ -107,11 +103,12 @@ export function useComposePost(config = {}) {
     draftTimer = setTimeout(saveDraft, 400)
   }
 
-  function selectPet(action) {
-    selectedPet.value =
-      action.value === 'none'
-        ? null
-        : pets.value.find(pet => pet.id === action.value) || null
+  function confirmPetSelection(petIds) {
+    const selectedIdSet = new Set(
+      Array.isArray(petIds) ? petIds : [],
+    )
+    selectedPets.value = pets.value.filter(pet => selectedIdSet.has(pet.id))
+    isPetPickerVisible.value = false
   }
 
   function openPetPicker() {
@@ -179,18 +176,28 @@ export function useComposePost(config = {}) {
       }
 
       submissionStage.value = 'publishing'
+      const petIds = selectedPetIds.value
+      const petCategoryL1Ids = [
+        ...new Set(
+          selectedPets.value
+            .map(pet => pet.category?.firstLevel?.id || '')
+            .filter(Boolean),
+        ),
+      ]
       await createPost({
         content: content.value.trim(),
         images: uploadedImages,
-        petId: selectedPet.value?.id || '',
-        petCategoryL1Id:
-          selectedPet.value?.category?.firstLevel?.id || '',
+        petIds,
+        petCategoryL1Ids,
+        // 兼容当前单宠字段，新接口以数组字段为准。
+        petId: petIds[0] || '',
+        petCategoryL1Id: petCategoryL1Ids[0] || '',
       })
 
       storage.remove(DRAFT_STORAGE_KEY)
       content.value = ''
       images.value = []
-      selectedPet.value = null
+      selectedPets.value = []
       uni.$emit(APP_EVENTS.FEED_CHANGED)
       uni.$showToast('发布成功，这个瞬间已经留下了')
       setTimeout(() => {
@@ -212,7 +219,7 @@ export function useComposePost(config = {}) {
   }
 
   watch(
-    [content, images, () => selectedPet.value?.id],
+    [content, images, () => selectedPetIds.value.join(',')],
     scheduleDraftSave,
   )
 
@@ -222,10 +229,8 @@ export function useComposePost(config = {}) {
     restoreDraft()
     try {
       pets.value = await fetchPets()
-      if (pendingPetId) {
-        selectedPet.value =
-          pets.value.find(pet => pet.id === pendingPetId) || null
-      }
+      const pendingIdSet = new Set(pendingPetIds)
+      selectedPets.value = pets.value.filter(pet => pendingIdSet.has(pet.id))
     } catch {
       petLoadError.value = '宠物列表暂时没有加载出来，不影响发布动态。'
     }
@@ -238,19 +243,21 @@ export function useComposePost(config = {}) {
   return {
     content,
     images,
-    selectedPet,
+    pets,
+    selectedPets,
+    selectedPetIds,
     isPetPickerVisible,
     isLeaveModalVisible,
     isSubmitting,
     hasUnsavedChanges,
     publishButtonText,
     petLoadError,
-    petActions,
     handleBack,
     confirmLeave,
     saveDraft,
     initialize,
     openPetPicker,
+    confirmPetSelection,
     submit,
   }
 }

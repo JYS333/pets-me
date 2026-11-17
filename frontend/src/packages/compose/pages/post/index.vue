@@ -12,7 +12,7 @@
         <compose-post-editor
           :content="content"
           :images="images"
-          :selected-pet="selectedPet"
+          :selected-pets="selectedPets"
           height="100%"
           :is-submitting="isSubmitting"
           :publish-button-text="publishButtonText"
@@ -27,11 +27,11 @@
         />
       </view>
 
-      <pm-action-sheet
+      <post-pet-picker
         v-model="isPetPickerVisible"
-        title="这是谁的日常"
-        :actions="petActions"
-        @select="selectPet"
+        :pets="pets"
+        :selected-ids="selectedPetIds"
+        @confirm="confirmPetSelection"
       />
 
       <pm-modal
@@ -50,23 +50,25 @@
 import { onBackPress } from '@dcloudio/uni-app'
 import AppShell from '@/components/business/app-shell/index.vue'
 import ComposePostEditor from '@/components/business/compose/post-editor/index.vue'
+import PostPetPicker from '@/components/business/compose/post-pet-picker/index.vue'
 import { useComposePost } from '@/composables/compose/useComposePost'
 
 const {
   content,
   images,
-  selectedPet,
+  pets,
+  selectedPets,
+  selectedPetIds,
   isPetPickerVisible,
   isLeaveModalVisible,
   isSubmitting,
   hasUnsavedChanges,
   publishButtonText,
   petLoadError,
-  petActions,
   handleBack,
   confirmLeave,
   openPetPicker,
-  selectPet,
+  confirmPetSelection,
   submit,
 } = useComposePost()
 

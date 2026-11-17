@@ -13,7 +13,13 @@ import com.ruoyi.api.wechat.model.WechatPhoneInfo;
 import com.ruoyi.api.wechat.model.WechatPhoneRequest;
 import com.ruoyi.api.wechat.model.WechatPhoneResponse;
 import com.ruoyi.api.wechat.model.WechatSessionResponse;
+import com.ruoyi.api.wechat.model.WechatMediaCheckAsyncRequest;
+import com.ruoyi.api.wechat.model.WechatMediaCheckResponse;
+import com.ruoyi.api.wechat.model.WechatSecCheckRequest;
+import com.ruoyi.api.wechat.model.WechatSecCheckResponse;
 import com.ruoyi.api.wechat.model.WechatStableTokenRequest;
+import com.ruoyi.api.wechat.model.WechatSubscribeMessageRequest;
+import com.ruoyi.api.wechat.model.WechatSubscribeSendResponse;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Collections;
@@ -112,6 +118,81 @@ public class ForestWechatMiniProgramApi implements WechatMiniProgramApi
             throw new WechatApiException(1202, "微信手机号服务返回异常");
         }
         return phoneInfo;
+    }
+
+    @Override
+    public String secCheck(String openId, String content, int scene)
+    {
+        WechatSecCheckResponse response = callWithToken(
+                accessToken -> client.msgSecCheck(accessToken,
+                        new WechatSecCheckRequest(content, 2, scene, openId)));
+        if (response == null || response.result() == null || isBlank(response.result().suggest()))
+        {
+            LOG.warn("微信文本安全检查返回异常, errCode={}", response == null ? null : response.errCode());
+            throw new WechatApiException(1301, "内容安全检查暂不可用");
+        }
+        return response.result().suggest();
+    }
+
+    @Override
+    public String mediaCheckAsync(String openId, String mediaUrl, int mediaType)
+    {
+        WechatMediaCheckResponse response = callWithToken(
+                accessToken -> client.mediaCheckAsync(accessToken,
+                        new WechatMediaCheckAsyncRequest(mediaUrl, mediaType, 2, 2, openId)));
+        if (response == null || isBlank(response.traceId()))
+        {
+            LOG.warn("微信图片安全检查返回异常, errCode={}", response == null ? null : response.errCode());
+            throw new WechatApiException(1302, "图片安全检查暂不可用");
+        }
+        return response.traceId();
+    }
+
+    @Override
+    public boolean sendSubscribeMessage(
+            String openId, String templateId, String page, java.util.Map<String, Object> data)
+    {
+        if (isBlank(openId) || isBlank(templateId))
+        {
+            return false;
+        }
+        try
+        {
+            WechatSubscribeSendResponse response = callWithToken(
+                    accessToken -> client.sendSubscribeMessage(accessToken,
+                            new WechatSubscribeMessageRequest(openId, templateId, page, "formal", "zh_CN", data)));
+            if (response != null && (response.errCode() == null || response.errCode() == 0))
+            {
+                return true;
+            }
+            LOG.warn("订阅消息发送失败, errCode={}, errMsg={}",
+                    response == null ? null : response.errCode(),
+                    response == null ? null : response.errMsg());
+            return false;
+        }
+        catch (RuntimeException e)
+        {
+            LOG.warn("订阅消息发送异常，已忽略", e);
+            return false;
+        }
+    }
+
+    /**
+     * 带 Access Token 的调用，遇到 token 失效时刷新并重试一次。
+     */
+    private <T> T callWithToken(java.util.function.Function<String, T> invoker)
+    {
+        WechatAccessToken accessToken = getAccessToken(false);
+        try
+        {
+            return invoker.apply(accessToken.value());
+        }
+        catch (Exception first)
+        {
+            evictAccessToken();
+            WechatAccessToken refreshed = getAccessToken(true);
+            return invoker.apply(refreshed.value());
+        }
     }
 
     private WechatPhoneResponse callPhoneNumber(String code, String accessToken)

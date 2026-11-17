@@ -78,16 +78,33 @@
     <select id="selectFeed" resultType="com.ruoyi.pets.domain.query.PostRow">
         SELECT
         <include refid="rowColumns"/>
+        <if test="viewerCategories != null and viewerCategories.size() > 0">
+        , CASE WHEN p.category_l1_id IN
+            <foreach collection="viewerCategories" item="viewerCategory" open="(" separator="," close=")">
+                #{viewerCategory}
+            </foreach>
+          THEN 1 ELSE 0 END AS match_boost
+        </if>
         FROM posts p
         <include refid="rowJoins"/>
         WHERE
         <include refid="feedFilters"/>
         <if test="sort == 'recommended'">
-            <!-- 已投过的投票不再重复推荐；时间衰减按小时计 -->
+            <!-- 已投过的投票不再重复推荐；时间衰减按小时计；同分类优先 -->
             AND (v.id IS NULL OR vb.option_id IS NULL OR v.status = 'closed')
-            ORDER BY ((p.like_count * 2 + COALESCE(v.total_votes, 0))
-                      / (TIMESTAMPDIFF(HOUR, COALESCE(p.published_at, p.created_at), NOW()) + 24)) DESC,
-                     p.id DESC
+            <choose>
+                <when test="viewerCategories != null and viewerCategories.size() > 0">
+                    ORDER BY match_boost DESC,
+                             ((p.like_count * 2 + COALESCE(v.total_votes, 0))
+                               / (TIMESTAMPDIFF(HOUR, COALESCE(p.published_at, p.created_at), NOW()) + 24)) DESC,
+                             p.id DESC
+                </when>
+                <otherwise>
+                    ORDER BY ((p.like_count * 2 + COALESCE(v.total_votes, 0))
+                              / (TIMESTAMPDIFF(HOUR, COALESCE(p.published_at, p.created_at), NOW()) + 24)) DESC,
+                             p.id DESC
+                </otherwise>
+            </choose>
         </if>
         <if test="sort == 'hot'">
             ORDER BY (p.like_count + COALESCE(v.total_votes, 0)) DESC, p.id DESC

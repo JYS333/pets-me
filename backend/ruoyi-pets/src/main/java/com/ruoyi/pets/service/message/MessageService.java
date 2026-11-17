@@ -8,6 +8,7 @@ import com.ruoyi.pets.mapper.CommunityMutationMapper;
 import com.ruoyi.pets.mapper.MessageMapper;
 import com.ruoyi.pets.support.TimeSupport;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -32,11 +33,16 @@ public class MessageService
 
     private final MessageMapper messageMapper;
     private final CommunityMutationMapper mutationMapper;
+    private final SubscribeMessagePort subscribeMessagePort;
 
-    public MessageService(MessageMapper messageMapper, CommunityMutationMapper mutationMapper)
+    public MessageService(
+            MessageMapper messageMapper,
+            CommunityMutationMapper mutationMapper,
+            SubscribeMessagePort subscribeMessagePort)
     {
         this.messageMapper = messageMapper;
         this.mutationMapper = mutationMapper;
+        this.subscribeMessagePort = subscribeMessagePort;
     }
 
     public List<MessageView> list(long userId, String type)
@@ -74,6 +80,25 @@ public class MessageService
             String payload,
             String dedupeKey)
     {
+        notify(userId, type, title, body, targetType, targetId, payload, dedupeKey, null);
+    }
+
+    /**
+     * 站内消息 + 可选订阅消息；订阅消息失败不影响站内消息。
+     *
+     * @param subscribeTemplateKey 订阅模板键，null 表示不发送订阅消息
+     */
+    public void notify(
+            long userId,
+            String type,
+            String title,
+            String body,
+            String targetType,
+            Long targetId,
+            String payload,
+            String dedupeKey,
+            String subscribeTemplateKey)
+    {
         if (type == null || !TYPES.contains(type))
         {
             LOG.warn("忽略未知消息类型 {}", type);
@@ -99,7 +124,33 @@ public class MessageService
         catch (DuplicateKeyException e)
         {
             LOG.debug("消息已存在，跳过重复写入：{}", dedupeKey);
+            return;
         }
+        if (subscribeTemplateKey != null)
+        {
+            boolean sent = subscribeMessagePort.send(
+                    userId,
+                    subscribeTemplateKey,
+                    subscribePage(normalizedTarget),
+                    Map.of("thing1", Map.of("value", truncate(title, 20)),
+                            "thing2", Map.of("value", truncate(body, 20))));
+            if (!sent)
+            {
+                LOG.debug("订阅消息未发送：{} {} {}", userId, subscribeTemplateKey, dedupeKey);
+            }
+        }
+    }
+
+    private String subscribePage(String targetType)
+    {
+        return switch (targetType)
+        {
+            case "post" -> "/packages/community/pages/post-detail/index";
+            case "vote" -> "/packages/community/pages/vote-detail/index";
+            case "pet" -> "/packages/pet/pages/detail/index";
+            case "user" -> "/packages/profile/pages/user/index";
+            default -> "";
+        };
     }
 
     private MessageView toView(Message message)

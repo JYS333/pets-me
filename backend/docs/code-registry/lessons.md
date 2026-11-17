@@ -17,6 +17,9 @@
 | 2026-11-12 | 存储决策 | 一期本地媒体并保留 OSS 配置 | 图片保存到服务端本地目录；OSS/CDN 和微信内容安全、订阅消息配置保留占位，后续切换存储实现 | `docs/2026/pets-me-community/2026-11-12-pets-me-community-design.md` |
 | 2026-11-12 | 数据决策 | 业务删除采用物理删除 | 事务内删除业务及关联数据，提交后清理本地图片；文件失败写入可重试清理任务 | `docs/2026/pets-me-community/2026-11-12-pets-me-community-design.md` |
 | 2026-11-12 | 开发规则 | 单表 CRUD 生成器优先 | 先建 DDL 并导入 `ruoyi-generator`，生成基础代码后手写业务；默认 ZIP 归位、关闭覆盖、禁用 `genValue` 造数 | `docs/2026/pets-me-community/2026-11-12-pets-me-community-plan.md` |
+| 2026-11-17 | 设计决策 | 微信能力端口化，领域层不依赖 SDK | 领域层定义 `ContentSecurityPort`/`SubscribeMessagePort`，`ruoyi-api` 与适配器放在 `ruoyi-front`，用 `@ConditionalOnProperty` 切换 Noop 与真实实现；既避免 pets 依赖微信客户端，也让测试默认不触发外呼 | `ruoyi-pets/service/audit`、`ruoyi-front/audit` |
+| 2026-11-17 | 踩坑 | MyBatis 共享 `<sql>` 片段不能引用未传参的数字 | `rowColumns` 里加入 `viewerCategories` 条件后，`selectPostRow` 因未传该参数直接 BindingException；条件列必须只放在真正传参的 select 里 | `CommunityQueryMapper.xml` |
+| 2026-11-17 | 设计决策 | OpenAPI 快照由测试生成而非手写 | 引入 springdoc，`ApiDocsSnapshotTest` 从 `/v3/api-docs` 生成 JSON 并注入 `x-*` 状态，避免文档与实现漂移；旧快照标记 `superseded` | `ruoyi-front`、`docs/2026/pets-me-community` |
 | 2026-11-17 | 踩坑 | `Set.of(...).contains(null)` 会抛 NPE | 用不可变集合做枚举白名单时，先判空再 `contains`；否则可选查询参数为 null 时直接 500 | `CommunityService#feed`、`MessageService#notify` |
 | 2026-11-17 | 踩坑 | 增量编译残留 class 导致模块编译失败 | 改动共享模块后若出现 `NoSuchFileException ...$Inner.class`，先 `mvn clean` 再构建，不要怀疑源码 | `ruoyi-common` 增量编译 |
 | 2026-11-17 | 踩坑 | 枚举列必须与 DDL CHECK 对齐 | `audit_tasks.source` 只允许 `publish/report/spot_check`，写 `machine` 会被约束拒绝；新增枚举值先改 DDL 或映射到既有值 | `AuditService#submit` |

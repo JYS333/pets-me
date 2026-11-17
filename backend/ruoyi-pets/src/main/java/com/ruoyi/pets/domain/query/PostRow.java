@@ -50,4 +50,7 @@ public class PostRow
     private LocalDateTime closedAt;
     private Integer totalVotes;
     private Long selectedOptionId;
+
+    /** 推荐排序用的分类匹配标记，1 表示命中当前用户宠物分类 */
+    private Integer matchBoost;
 }

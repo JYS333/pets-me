@@ -57,6 +57,14 @@ management:
       show-details: never
 
 front:
+  rate-limit:
+    enabled: ${RUOYI_FRONT_RATE_LIMIT_ENABLED:true}
+    window-seconds: ${RUOYI_FRONT_RATE_LIMIT_WINDOW_SECONDS:60}
+    limits:
+      login: ${RUOYI_FRONT_RATE_LIMIT_LOGIN:10}
+      post-create: ${RUOYI_FRONT_RATE_LIMIT_POST:10}
+      vote-create: ${RUOYI_FRONT_RATE_LIMIT_VOTE:10}
+      media-upload: ${RUOYI_FRONT_RATE_LIMIT_UPLOAD:30}
   token:
     header: Authorization
     secret: ${RUOYI_FRONT_TOKEN_SECRET}
@@ -79,8 +87,9 @@ wechat:
     read-timeout: 5s
     access-token-safety-seconds: 300
   content-security:
-    enabled: ${WECHAT_CONTENT_SECURITY_ENABLED:true}
+    enabled: ${WECHAT_CONTENT_SECURITY_ENABLED:false}
   subscribe:
+    enabled: ${WECHAT_SUBSCRIBE_ENABLED:false}
     templates:
       care-reminder: ${WECHAT_TEMPLATE_CARE_REMINDER:}
       vote-closed: ${WECHAT_TEMPLATE_VOTE_CLOSED:}

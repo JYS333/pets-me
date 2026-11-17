@@ -3,6 +3,7 @@ package com.ruoyi.pets.service.audit;
 import com.ruoyi.pets.config.PetsProperties;
 import com.ruoyi.pets.domain.entity.AuditTask;
 import com.ruoyi.pets.mapper.AuditTaskMapper;
+import java.util.List;
 import java.time.LocalDateTime;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,11 +28,16 @@ public class AuditService
 
     private final AuditTaskMapper auditTaskMapper;
     private final PetsProperties properties;
+    private final ContentSecurityPort contentSecurity;
 
-    public AuditService(AuditTaskMapper auditTaskMapper, PetsProperties properties)
+    public AuditService(
+            AuditTaskMapper auditTaskMapper,
+            PetsProperties properties,
+            ContentSecurityPort contentSecurity)
     {
         this.auditTaskMapper = auditTaskMapper;
         this.properties = properties;
+        this.contentSecurity = contentSecurity;
     }
 
     /**
@@ -45,7 +51,78 @@ public class AuditService
     @Transactional
     public String submit(String targetType, Long targetId, Long operatorId)
     {
-        return submit(targetType, targetId, operatorId, "publish");
+        return submit(targetType, targetId, operatorId, "publish", null, List.of());
+    }
+
+    /**
+     * 带文本与图片的提交：先机审文本/图片，再决定内容状态。
+     *
+     * @param text       待检查文本，可为空
+     * @param imageUrls  待异步检查的图片地址
+     */
+    @Transactional
+    public String submit(
+            String targetType,
+            Long targetId,
+            Long operatorId,
+            String source,
+            String text,
+            List<String> imageUrls)
+    {
+        String status = submit(targetType, targetId, operatorId, source);
+        if (text != null && !text.isBlank())
+        {
+            var result = contentSecurity.checkText(operatorId, text);
+            if (result.verdict() == ContentSecurityPort.Verdict.RISKY)
+            {
+                recordMachineVerdict(targetType, targetId, "rejected", result.label());
+                return "rejected";
+            }
+            if (result.verdict() == ContentSecurityPort.Verdict.REVIEW)
+            {
+                recordMachineVerdict(targetType, targetId, "pending", result.label());
+                return PENDING;
+            }
+        }
+        String traceId = contentSecurity.submitImages(operatorId, imageUrls);
+        if (traceId != null)
+        {
+            recordTrace(targetType, targetId, traceId);
+        }
+        return status;
+    }
+
+    private void recordMachineVerdict(String targetType, Long targetId, String machineStatus, String label)
+    {
+        AuditTask task = auditTaskMapper.selectOne(new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<AuditTask>()
+                .eq(AuditTask::getTargetType, targetType)
+                .eq(AuditTask::getTargetId, targetId)
+                .orderByDesc(AuditTask::getId)
+                .last("LIMIT 1"));
+        if (task == null)
+        {
+            return;
+        }
+        task.setMachineStatus(machineStatus);
+        task.setRejectReason(label);
+        task.setUpdatedAt(LocalDateTime.now());
+        auditTaskMapper.updateById(task);
+    }
+
+    private void recordTrace(String targetType, Long targetId, String traceId)
+    {
+        AuditTask task = auditTaskMapper.selectOne(new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<AuditTask>()
+                .eq(AuditTask::getTargetType, targetType)
+                .eq(AuditTask::getTargetId, targetId)
+                .orderByDesc(AuditTask::getId)
+                .last("LIMIT 1"));
+        if (task == null)
+        {
+            return;
+        }
+        task.setProviderTraceId(traceId);
+        task.setUpdatedAt(LocalDateTime.now());
+        auditTaskMapper.updateById(task);
     }
 
     /**

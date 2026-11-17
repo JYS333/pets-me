@@ -119,19 +119,24 @@
 
 - 前端提交配置 → 校验基底、颜色和花纹归属 → 入队 → worker 按版本化 manifest 叠图 → 写入本地媒体目录 → 回写 `pet_avatar_configs`。
 - 静态图导出 PNG；动画模板逐帧执行同一管线。失败重试 3 次，仍失败则返回可提示错误。
-- manifest 一期存本地只读配置目录并版本化，后续可迁移 OSS；新增品种优先通过美术目录和 manifest 完成，避免业务代码硬编码。
+- manifest 一期存 `ruoyi-pets/src/main/resources/pets/avatar-manifest.json` 并版本化，启动时加载、缺失时退回内置最小值；
+  静态图 + 动画帧（帧数与时长来自 `manifest.animation`）写入本地媒体目录，`frame_urls` 记录帧地址。
 
 ### 5.5 审核流
 
-- 发布同步机审：`msgSecCheck` 检查文本，`imgSecCheck/mediaCheckAsync` 检查图片。
+- 发布同步机审：文本走 `msgSecCheck`（`ContentSecurityPort`），图片走 `mediaCheckAsync` 异步提交并把
+  `trace_id` 写入 `audit_tasks.provider_trace_id`；未开启 `wechat.content-security.enabled` 时由
+  `NoopContentSecurity` 放行（本地与测试环境默认关闭）。
+- 机审 risky 直接落 `rejected` 并发站内消息，review 转人工队列；机审不可用时按 review 处理，避免漏审。
 - 机审通过置 `published`；不通过置 `rejected` 并通知原因。审核状态枚举与契约一致：`draft|pending|published|rejected`，管理端「下架」也落 `rejected` 并在 `audit_tasks.reject_reason` 记录原因。
 - 写入 `audit_tasks` 供后台抽查；人工驳回必须填写原因，站内系统消息通知作者。
 - 举报进入同一审核队列，不能绕过机器或人工审核直接发布。
 
 ### 5.6 消息
 
-- 互动、服务、系统三类消息统一入 `messages`，`payload` 保存类型化 JSON。
-- 服务事件发生时同时尝试发送微信订阅消息；模板由运营配置，发送失败不影响站内消息。
+- 互动、服务、系统三类消息统一入 `messages`，`payload` 保存类型化 JSON；`dedupe_key` 保证重复事件只落一条。
+- 服务事件同时尝试发送微信订阅消息（`SubscribeMessagePort`，模板键 `care-reminder`/`vote-closed`/`audit-result`）；
+  未开启 `wechat.subscribe.enabled` 时使用 `NoopSubscribeMessage`，发送失败不影响站内消息。
 
 ## 6. 定时任务清单
 
@@ -147,6 +152,8 @@
 ## 7. 代码风格与日志规范
 
 - 默认遵循团队标准规范；本项目现有命名、接口返回、权限注解、数据权限和日志写法详见 [项目特有规范](docs/code-registry/code-style.md)。
+- 管理端页面按业务域组织在 `ruoyi-ui/src/views/pets/`（内容、审核举报、分类、MBTI、榜单、媒体清理），
+  api 模块在 `ruoyi-ui/src/api/pets/index.js`；通用资源式 `/pet-admin/{resource}` 作为兜底与只读查询入口。
 - 新增普通业务表时先创建 DDL，再使用 `ruoyi-generator` 导入表结构并生成 Domain、VO、Query/Insert/Edit DTO、Mapper、Mapper XML、Service/Impl、管理端 Controller、菜单 SQL 和管理页面。生成代码必须按 [执行计划](docs/2026/pets-me-community/2026-11-12-pets-me-community-plan.md) 归入 `ruoyi-pets`、`ruoyi-admin` 或 `ruoyi-ui`。
 - 不手写生成器已覆盖的单表 CRUD。手写内容限定为小程序 `/api/v1` 聚合接口、复杂查询、状态机、事务、幂等、权限、审核、消息和外部调用。
 - 生成前必须配置字段查询、必填、控件和字典属性；DDL 变化后执行 `synchDb`。默认通过 ZIP 下载后归位，不开启自定义路径覆盖，不使用存在 SQL 拼接风险的 `genValue` 写种子数据。
@@ -191,7 +198,9 @@
 
 ## 12. 安全、合规与性能
 
-- 登录、手机号授权、发帖和投票按用户、IP 或会话限流，使用 Redis 计数并设置明确窗口。
+- 限流已实现：`FrontRateLimiter` 用 Redis 固定窗口计数，覆盖 `login`、`post-create`、`vote-create`、`media-upload`，
+  窗口与阈值由 `front.rate-limit.*` 配置，超限返回 `1004`；Redis 异常时放行并告警。
+- 删除宠物/帖子/投票后调用 `MediaStorageService#releaseIfUnreferenced`，按引用计数决定是否回收媒体文件。
 - 一期媒体保存在服务器本地目录，业务库保存 `fileId`、`object_key` 和访问地址；保留 OSS/CDN 配置结构，后续再切换对象存储。
 - 微信内容安全、订阅消息模板、本地媒体目录和未来 OSS 凭据必须保留配置项，具体值只允许来自环境变量或配置中心。
 - 疫苗、档案细节等隐私字段只在主人上下文返回；公开接口必须使用字段白名单。

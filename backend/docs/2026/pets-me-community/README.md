@@ -17,7 +17,8 @@
 | [当前接口实现快照](2026-11-12-pets-me-community-api-contract.md) | 后端现有接口、字段、响应和错误码，供差异分析 |
 | [字段映射规范](2026-11-12-pets-me-community-field-mapping.md) | Mock camelCase、数据库 snake_case、表列归属和派生字段规则 |
 | [执行计划](2026-11-12-pets-me-community-plan.md) | 分阶段任务、代码生成器流程、自动生成与手写边界 |
-| [当前 OpenAPI 快照](2026-11-12-pets-me-community-openapi.json) | 当前代码实现的机器可读快照，不代表已冻结的跨端契约 |
+| [**v3.0 OpenAPI 快照**](2026-11-17-pets-me-community-api-openapi.json) | 由 `ApiDocsSnapshotTest` 从运行中的接口定义生成，48 条路径 |
+| [历史 OpenAPI 快照](2026-11-12-pets-me-community-openapi.json) | v1 实现快照，已 `superseded`，仅保留追溯 |
 
 ## 输入与边界
 
@@ -51,8 +52,12 @@ pnpm --dir ..\frontend check:foundation
 旧 `pet_milestones`、`pet_timeline_items`、`species`、`breed` 已从目标模型移除。
 时间线使用 `pet_timeline_events + pet_timeline_photos`，宠物顺序由 `pets.sort_order` 持久化。
 
-管理端页面为 `ruoyi-ui/src/views/pets/community/index.vue`（通用资源 + 审核动作），
-接口为 `/pet-admin/{resource}` 与 `/pet-admin/moderation/**`；未按表生成独立 Vue 页面。
+管理端页面位于 `ruoyi-ui/src/views/pets/`：`content` 内容管理（宠物/帖子/投票）、`moderation` 审核与举报、
+`category` 分类维护、`mbti` 题库与 16 型文案、`ranking` 榜单与结算、`media/cleanup` 媒体清理，
+另有隐藏的 `community/index` 通用数据页兜底；接口模块在 `ruoyi-ui/src/api/pets/index.js`。
+
+部署：`backend/docker/` 提供 `docker-compose.yml`、`Dockerfile` 与按序初始化的 `mysql-init.sh`，
+复制 `.env.example` 为 `.env` 后 `docker compose up -d --build` 即可拉起 MySQL、Redis、小程序 API 与管理端。
 
 性格测试（MBTI）已确认进一期，`sql/pets-me-community-mbti.sql`（`mbti_questions`、`mbti_types`、
 `pet_mbti_results`）必须执行，放在社区 DDL 之后；内容由 `sql/pets-me-community-mbti-data.sql` 灌入

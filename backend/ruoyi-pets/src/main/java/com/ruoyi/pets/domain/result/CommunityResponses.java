@@ -421,6 +421,11 @@ public final class CommunityResponses
     {
     }
 
+    public record ManifestAnimation(int frameCount, int frameDurationMs)
+    {
+    }
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     public record Manifest(
             String version,
             List<ManifestBase> bases,
@@ -428,7 +433,8 @@ public final class CommunityResponses
             List<ManifestAsset> patterns,
             List<ManifestAsset> eyeColors,
             List<ManifestAsset> pawColors,
-            List<ManifestAsset> tails)
+            List<ManifestAsset> tails,
+            ManifestAnimation animation)
     {
     }
 

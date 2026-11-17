@@ -1,5 +1,6 @@
 package com.ruoyi.front.controller.community;
 
+import com.ruoyi.front.security.FrontRateLimiter;
 import com.ruoyi.front.security.FrontSecurityUtils;
 import com.ruoyi.front.web.MiniApiResponse;
 import com.ruoyi.pets.domain.command.CommunityCommands.CreateVoteCommand;
@@ -31,17 +32,23 @@ public class VoteController
 {
     private final VoteService voteService;
     private final CommunityService communityService;
+    private final FrontRateLimiter rateLimiter;
 
-    public VoteController(VoteService voteService, CommunityService communityService)
+    public VoteController(
+            VoteService voteService,
+            CommunityService communityService,
+            FrontRateLimiter rateLimiter)
     {
         this.voteService = voteService;
         this.communityService = communityService;
+        this.rateLimiter = rateLimiter;
     }
 
     @PostMapping
     public MiniApiResponse<VotePostView> create(@Valid @RequestBody CreateVoteCommand command)
     {
         long userId = FrontSecurityUtils.getLoginUser().getUserId();
+        rateLimiter.checkUser("vote-create", userId);
         return MiniApiResponse.success(voteService.create(userId, command));
     }
 

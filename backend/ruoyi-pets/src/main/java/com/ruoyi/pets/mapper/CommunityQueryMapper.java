@@ -19,6 +19,7 @@ public interface CommunityQueryMapper
             @Param("categoryL1Id") String categoryL1Id,
             @Param("sort") String sort,
             @Param("keyword") String keyword,
+            @Param("viewerCategories") List<String> viewerCategories,
             @Param("offset") int offset,
             @Param("limit") int limit);
 

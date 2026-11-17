@@ -179,6 +179,7 @@ public class ModerationService
                 "post",
                 postId,
                 null,
-                "audit-result:" + postId + ":" + (approved ? "ok" : "reject"));
+                "audit-result:" + postId + ":" + (approved ? "ok" : "reject"),
+                "audit-result");
     }
 }

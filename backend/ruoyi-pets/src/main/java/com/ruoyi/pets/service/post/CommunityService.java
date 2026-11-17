@@ -32,6 +32,7 @@ import com.ruoyi.pets.mapper.ReportMapper;
 import com.ruoyi.pets.mapper.VoteBallotMapper;
 import com.ruoyi.pets.mapper.VoteMapper;
 import com.ruoyi.pets.service.audit.AuditService;
+import com.ruoyi.pets.service.media.MediaStorageService;
 import com.ruoyi.pets.service.message.MessageService;
 import com.ruoyi.pets.service.support.ViewAssembler;
 import com.ruoyi.pets.support.TimeSupport;
@@ -69,6 +70,7 @@ public class CommunityService
     private final ReportMapper reportMapper;
     private final AuditService auditService;
     private final MessageService messageService;
+    private final MediaStorageService mediaStorageService;
     private final ViewAssembler assembler;
     private final ObjectMapper objectMapper;
 
@@ -85,6 +87,7 @@ public class CommunityService
             ReportMapper reportMapper,
             AuditService auditService,
             MessageService messageService,
+            MediaStorageService mediaStorageService,
             ViewAssembler assembler,
             ObjectMapper objectMapper)
     {
@@ -100,6 +103,7 @@ public class CommunityService
         this.reportMapper = reportMapper;
         this.auditService = auditService;
         this.messageService = messageService;
+        this.mediaStorageService = mediaStorageService;
         this.assembler = assembler;
         this.objectMapper = objectMapper;
     }
@@ -129,6 +133,7 @@ public class CommunityService
                 categoryL1Id,
                 safeSort,
                 normalizedKeyword,
+                viewerCategories(viewerId),
                 (safePage - 1) * safeSize,
                 safeSize);
         long total = queryMapper.countFeed(viewerId, safeType, categoryL1Id, normalizedKeyword);
@@ -141,6 +146,25 @@ public class CommunityService
                     : assembler.toVotePostView(row));
         }
         return PageResult.of(items, safePage, safeSize, total);
+    }
+
+    /**
+     * 当前用户参与养护的宠物一级分类，用于推荐排序加权（PRD §5.2）。
+     */
+    private List<String> viewerCategories(Long viewerId)
+    {
+        if (viewerId == null)
+        {
+            return List.of();
+        }
+        java.util.LinkedHashSet<String> categories = new java.util.LinkedHashSet<>();
+        petMapper.selectOwnedPets(viewerId)
+                .forEach(pet -> categories.add(pet.getCategoryL1Id()));
+        petMapper.selectCarePets(viewerId)
+                .forEach(pet -> categories.add(pet.getCategoryL1Id()));
+        categories.remove(null);
+        categories.remove("");
+        return List.copyOf(categories);
     }
 
     public Object detail(long postId, Long viewerId)
@@ -224,7 +248,13 @@ public class CommunityService
             mutationMapper.publishMedia(file.getId());
         }
 
-        String status = auditService.submit("post", post.getId(), userId);
+        String status = auditService.submit(
+                "post",
+                post.getId(),
+                userId,
+                "publish",
+                post.getContent(),
+                files.stream().map(MediaFile::getUrl).toList());
         post.setReviewStatus(status);
         if ("published".equals(status))
         {
@@ -234,6 +264,20 @@ public class CommunityService
         if ("published".equals(status))
         {
             mutationMapper.adjustProfileCounters(userId, 1, 0);
+        }
+        else if ("rejected".equals(status))
+        {
+            // 机审命中风险内容：内容保留为 rejected，作者通过站内消息获知原因。
+            messageService.notify(
+                    userId,
+                    "system",
+                    "内容未通过审核",
+                    "发布内容命中内容安全策略，已被拦截",
+                    "post",
+                    post.getId(),
+                    null,
+                    "audit-reject:" + post.getId(),
+                    "audit-result");
         }
 
         PostRow row = queryMapper.selectPostRow(post.getId(), userId);
@@ -248,8 +292,11 @@ public class CommunityService
         {
             throw new PetsBusinessException(PetsErrorCode.FORBIDDEN, "只能删除自己发布的内容");
         }
+        List<PostImage> images = postImageMapper.selectList(new LambdaQueryWrapper<PostImage>()
+                .eq(PostImage::getPostId, postId));
         postImageMapper.delete(new LambdaQueryWrapper<PostImage>()
                 .eq(PostImage::getPostId, postId));
+        images.forEach(image -> mediaStorageService.releaseIfUnreferenced(image.getMediaFileId()));
         if (post.getPetId() != null && "vote".equals(post.getCardType()))
         {
             ballotMapper.delete(new LambdaQueryWrapper<com.ruoyi.pets.domain.entity.VoteBallot>()

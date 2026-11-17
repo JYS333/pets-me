@@ -181,6 +181,34 @@ public class MediaStorageService
         enqueueCleanup(file.getStorageType(), file.getObjectKey());
     }
 
+    /**
+     * 业务解绑后按引用计数回收媒体：仍被其他业务引用时保留，不再被引用才登记清理。
+     *
+     * @return 是否进入清理流程
+     */
+    @Transactional
+    public boolean releaseIfUnreferenced(Long fileId)
+    {
+        if (fileId == null)
+        {
+            return false;
+        }
+        MediaFile file = mediaFileMapper.selectById(fileId);
+        if (file == null)
+        {
+            return false;
+        }
+        if (mediaFileMapper.countReferences(fileId) > 0)
+        {
+            return false;
+        }
+        file.setStatus("rejected");
+        file.setUpdatedAt(LocalDateTime.now());
+        mediaFileMapper.updateById(file);
+        enqueueCleanup(file.getStorageType(), file.getObjectKey());
+        return true;
+    }
+
     /** 清理过期临时文件，返回登记数量。 */
     @Transactional
     public int cleanupExpiredTemporary()

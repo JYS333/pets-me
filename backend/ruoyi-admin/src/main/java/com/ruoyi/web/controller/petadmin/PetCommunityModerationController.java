@@ -93,7 +93,7 @@ public class PetCommunityModerationController
         return AjaxResult.success(Map.of("processed", taskService.remindBirthdays()));
     }
 
-    @PreAuthorize("@ss.hasPermi('pets:audit:edit')")
+    @PreAuthorize("@ss.hasPermi('pets:ranking:edit') or @ss.hasPermi('pets:audit:edit')")
     @Log(title = "榜单结算", businessType = BusinessType.UPDATE)
     @PostMapping("/tasks/settle-ranking")
     public AjaxResult settleRanking(@RequestParam(required = false, defaultValue = "week") String period)

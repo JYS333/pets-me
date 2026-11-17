@@ -94,7 +94,8 @@ public class PetsTaskService
                     "pet",
                     pet.getId(),
                     null,
-                    "care-due:" + record.getId() + ":" + record.getNextDueAt());
+                    "care-due:" + record.getId() + ":" + record.getNextDueAt(),
+                    "care-reminder");
             sent++;
         }
         return sent;
@@ -114,7 +115,8 @@ public class PetsTaskService
                     "pet",
                     pet.getId(),
                     null,
-                    "pet-birthday:" + pet.getId() + ":" + LocalDate.now());
+                    "pet-birthday:" + pet.getId() + ":" + LocalDate.now(),
+                    "care-reminder");
         }
         return pets.size();
     }

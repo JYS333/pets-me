@@ -199,5 +199,13 @@
   - 形象：版本化 manifest、配置校验、异步程序化 PNG 合成、状态查询和失败状态回写。
   - 宠物分类：`PetCategoryService#listTree` 读取 `pm_pet_category`，停用项一起下发由端上过滤；内容由 `sql/pets-me-community-pet-categories.sql` 维护，代码不硬编码品种。
   - 性格测试：`MbtiService#listQuestions` 按物种下发 `mbti_questions` 当前版本题库；`saveResult` 校验归属、分类（仅 cat/dog）、四维得分、位键与决胜题一致性，写 `pet_mbti_results` 快照并同事务回写 `pets.mbti_type_code/mbti_bit_key/mbti_tested_at`；类型词与类型名以 `mbti_types` 为准。
-- 前端：26 个 Mock 方法已关闭，service 层统一解包 `{code,msg,data}` 并适配游标分页。
+- 内容安全/订阅消息：领域层定义 `ContentSecurityPort`、`SubscribeMessagePort`，`ruoyi-front` 用
+  `WechatContentSecurityAdapter`、`WechatSubscribeMessageAdapter` 对接 `ruoyi-api` 的 msgSecCheck/media_check_async/
+  subscribe/send；未开启开关时使用领域层 Noop 实现。
+- 限流：`ruoyi-front` 的 `FrontRateLimiter` 基于 Redis 固定窗口，覆盖登录、发帖、投票、上传。
+- 管理端页面：`ruoyi-ui/src/views/pets/{content,moderation,category,mbti,ranking,media,community}`，
+  api 模块 `ruoyi-ui/src/api/pets/index.js`；菜单见 `sql/pets-me-community-menus.sql`。
+- 文档：OpenAPI 快照由 `ApiDocsSnapshotTest` 从 `/v3/api-docs` 生成到
+  `docs/2026/pets-me-community/2026-11-17-pets-me-community-api-openapi.json`（48 条路径）。
+- 部署：`docker/docker-compose.yml` + `docker/Dockerfile` + `docker/mysql-init.sh`（按序初始化 10 个脚本）。
 - 文档：[OpenAPI](../2026/pets-me-community/2026-11-12-pets-me-community-openapi.json)、[执行计划](../2026/pets-me-community/2026-11-12-pets-me-community-plan.md)、[分类与 MBTI 内容落库差异评审](../2026/pets-me-community/2026-11-17-pets-me-category-mbti-content-review.md)。

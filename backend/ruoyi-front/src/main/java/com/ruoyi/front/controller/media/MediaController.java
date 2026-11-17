@@ -1,5 +1,6 @@
 package com.ruoyi.front.controller.media;
 
+import com.ruoyi.front.security.FrontRateLimiter;
 import com.ruoyi.front.security.FrontSecurityUtils;
 import com.ruoyi.front.web.MiniApiResponse;
 import com.ruoyi.pets.domain.result.CommunityResponses.MediaView;
@@ -18,16 +19,19 @@ import org.springframework.web.multipart.MultipartFile;
 public class MediaController
 {
     private final MediaStorageService mediaStorageService;
+    private final FrontRateLimiter rateLimiter;
 
-    public MediaController(MediaStorageService mediaStorageService)
+    public MediaController(MediaStorageService mediaStorageService, FrontRateLimiter rateLimiter)
     {
         this.mediaStorageService = mediaStorageService;
+        this.rateLimiter = rateLimiter;
     }
 
     @PostMapping("/images")
     public MiniApiResponse<MediaView> upload(@RequestParam("file") MultipartFile file)
     {
         long userId = FrontSecurityUtils.getLoginUser().getUserId();
+        rateLimiter.checkUser("media-upload", userId);
         return MiniApiResponse.success(mediaStorageService.upload(userId, file));
     }
 }

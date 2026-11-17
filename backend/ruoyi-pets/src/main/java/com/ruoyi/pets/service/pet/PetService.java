@@ -36,6 +36,7 @@ import com.ruoyi.pets.mapper.PetMapper;
 import com.ruoyi.pets.mapper.PetPhotoMapper;
 import com.ruoyi.pets.mapper.PetPhotoWallMapper;
 import com.ruoyi.pets.mapper.PmUserProfileMapper;
+import com.ruoyi.pets.service.media.MediaStorageService;
 import com.ruoyi.pets.service.profile.ProfileService;
 import com.ruoyi.pets.service.support.ViewAssembler;
 import com.ruoyi.pets.support.TimeSupport;
@@ -82,6 +83,7 @@ public class PetService
     private final PetAccess petAccess;
     private final PetTimelineService timelineService;
     private final ProfileService profileService;
+    private final MediaStorageService mediaStorageService;
     private final ViewAssembler assembler;
     private final ObjectMapper objectMapper;
 
@@ -98,6 +100,7 @@ public class PetService
             PetAccess petAccess,
             PetTimelineService timelineService,
             ProfileService profileService,
+            MediaStorageService mediaStorageService,
             ViewAssembler assembler,
             ObjectMapper objectMapper)
     {
@@ -113,6 +116,7 @@ public class PetService
         this.petAccess = petAccess;
         this.timelineService = timelineService;
         this.profileService = profileService;
+        this.mediaStorageService = mediaStorageService;
         this.assembler = assembler;
         this.objectMapper = objectMapper;
     }
@@ -353,11 +357,15 @@ public class PetService
         petAccess.requireAdmin(pet, userId);
 
         // 帖子与投票保留，关联宠物字段由查询侧过滤；宠物侧数据物理删除。
+        List<PetPhoto> photos = photoMapper.selectList(new LambdaQueryWrapper<PetPhoto>()
+                .eq(PetPhoto::getPetId, petId));
         photoMapper.delete(new LambdaQueryWrapper<PetPhoto>().eq(PetPhoto::getPetId, petId));
         wallMapper.deleteById(petId);
         careRecordMapper.delete(new LambdaQueryWrapper<PetCareRecord>()
                 .eq(PetCareRecord::getPetId, petId));
         petMapper.deleteById(petId);
+        photos.forEach(photo -> mediaStorageService.releaseIfUnreferenced(photo.getMediaFileId()));
+        mediaStorageService.releaseIfUnreferenced(pet.getAvatarFileId());
         profileService.syncPetCount(pet.getAdminUserId());
         return new DeleteResult(Long.toString(petId));
     }

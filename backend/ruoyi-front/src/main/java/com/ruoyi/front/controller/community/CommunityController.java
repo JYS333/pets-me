@@ -1,5 +1,6 @@
 package com.ruoyi.front.controller.community;
 
+import com.ruoyi.front.security.FrontRateLimiter;
 import com.ruoyi.front.security.FrontSecurityUtils;
 import com.ruoyi.front.web.MiniApiResponse;
 import com.ruoyi.pets.domain.command.CommunityCommands.CreatePostCommand;
@@ -29,10 +30,12 @@ import org.springframework.web.bind.annotation.RestController;
 public class CommunityController
 {
     private final CommunityService communityService;
+    private final FrontRateLimiter rateLimiter;
 
-    public CommunityController(CommunityService communityService)
+    public CommunityController(CommunityService communityService, FrontRateLimiter rateLimiter)
     {
         this.communityService = communityService;
+        this.rateLimiter = rateLimiter;
     }
 
     @GetMapping("/feed")
@@ -75,6 +78,7 @@ public class CommunityController
     public MiniApiResponse<PostView> create(@Valid @RequestBody CreatePostCommand command)
     {
         long userId = FrontSecurityUtils.getLoginUser().getUserId();
+        rateLimiter.checkUser("post-create", userId);
         return MiniApiResponse.success(communityService.create(userId, command));
     }
 

@@ -9,6 +9,7 @@ import com.ruoyi.pets.domain.result.CommunityResponses.AvatarConfig;
 import com.ruoyi.pets.domain.result.CommunityResponses.AvatarResult;
 import com.ruoyi.pets.domain.result.CommunityResponses.Manifest;
 import com.ruoyi.pets.domain.result.CommunityResponses.ManifestAsset;
+import com.ruoyi.pets.domain.result.CommunityResponses.ManifestAnimation;
 import com.ruoyi.pets.domain.result.CommunityResponses.ManifestBase;
 import com.ruoyi.pets.exception.PetsBusinessException;
 import com.ruoyi.pets.mapper.PetAvatarConfigMapper;
@@ -23,9 +24,14 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.LocalDateTime;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+import org.springframework.core.io.ClassPathResource;
 import javax.imageio.ImageIO;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -41,54 +47,85 @@ public class AvatarService
 {
     private static final int CANVAS = 640;
 
+    private static final String MANIFEST_RESOURCE = "pets/avatar-manifest.json";
+    private static final int DEFAULT_FRAME_COUNT = 6;
+
     private final PetMapper petMapper;
     private final PetAvatarConfigMapper configMapper;
     private final PetAccess petAccess;
     private final PetsProperties properties;
+    private final ObjectMapper objectMapper;
+    private volatile Manifest manifestCache;
 
     public AvatarService(
             PetMapper petMapper,
             PetAvatarConfigMapper configMapper,
             PetAccess petAccess,
-            PetsProperties properties)
+            PetsProperties properties,
+            ObjectMapper objectMapper)
     {
         this.petMapper = petMapper;
         this.configMapper = configMapper;
         this.petAccess = petAccess;
         this.properties = properties;
+        this.objectMapper = objectMapper;
     }
 
+    /**
+     * 版本化 manifest：优先读取 classpath 资源 `pets/avatar-manifest.json`，
+     * 缺失或损坏时退回内置最小值，保证接口不因配置缺失而不可用。
+     */
     public Manifest manifest()
     {
-        List<ManifestBase> bases = List.of(
-                new ManifestBase("cat", "猫咪", "cat", "", ""),
-                new ManifestBase("dog", "狗狗", "dog", "", ""));
+        Manifest cached = manifestCache;
+        if (cached != null)
+        {
+            return cached;
+        }
+        synchronized (this)
+        {
+            if (manifestCache == null)
+            {
+                manifestCache = loadManifest();
+            }
+            return manifestCache;
+        }
+    }
+
+    private Manifest loadManifest()
+    {
+        try (InputStream input = new ClassPathResource(MANIFEST_RESOURCE).getInputStream())
+        {
+            Manifest manifest = objectMapper.readValue(input, Manifest.class);
+            if (manifest.version() == null || manifest.bases() == null || manifest.bases().isEmpty())
+            {
+                return fallbackManifest();
+            }
+            return manifest;
+        }
+        catch (IOException | RuntimeException e)
+        {
+            return fallbackManifest();
+        }
+    }
+
+    private Manifest fallbackManifest()
+    {
         return new Manifest(
                 properties.getAvatar().getManifestVersion(),
-                bases,
-                List.of(
-                        asset("orange", "橘色", "cat", "#E8A15C"),
-                        asset("cream", "奶油", "cat", "#F5E2C8"),
-                        asset("gray", "灰色", "cat", "#9AA0A6"),
+                List.of(new ManifestBase("cat", "猫咪", "cat", "", ""),
+                        new ManifestBase("dog", "狗狗", "dog", "", "")),
+                List.of(asset("orange", "橘色", "cat", "#E8A15C"),
                         asset("black", "玄色", "cat", "#2F3237"),
-                        asset("brown", "棕色", "dog", "#8D5B3F"),
-                        asset("white", "白色", "dog", "#F2F1EE")),
-                List.of(
-                        asset("plain", "纯色", "cat", "plain"),
-                        asset("stripe", "条纹", "cat", "stripe"),
-                        asset("patch", "色块", "dog", "patch"),
-                        asset("spot", "斑点", "dog", "spot")),
-                List.of(
-                        asset("amber", "琥珀", "cat", "#C98A2B"),
-                        asset("green", "碧色", "cat", "#4E8A5A"),
+                        asset("brown", "棕色", "dog", "#8D5B3F")),
+                List.of(asset("plain", "纯色", "cat", "plain"),
+                        asset("stripe", "条纹", "cat", "stripe")),
+                List.of(asset("amber", "琥珀", "cat", "#C98A2B"),
                         asset("blue", "蓝色", "dog", "#4A6FA5")),
-                List.of(
-                        asset("pink", "粉色", "cat", "#E7B7B7"),
-                        asset("sand", "沙色", "cat", "#D7C3A5")),
-                List.of(
-                        asset("short", "短尾", "cat", "short"),
-                        asset("long", "长尾", "cat", "long"),
-                        asset("curl", "卷尾", "dog", "curl")));
+                List.of(asset("pink", "粉色", "cat", "#E7B7B7")),
+                List.of(asset("short", "短尾", "cat", "short"),
+                        asset("long", "长尾", "cat", "long")),
+                new ManifestAnimation(DEFAULT_FRAME_COUNT, 120));
     }
 
     public AvatarResult config(long petId, Long viewerId)
@@ -146,8 +183,9 @@ public class AvatarService
 
         try
         {
-            String url = render(petId, config);
-            config.setStaticImageUrl(url);
+            List<String> frames = render(petId, config);
+            config.setStaticImageUrl(frames.get(0));
+            config.setFrameUrls(objectMapper.writeValueAsString(frames));
             config.setRenderStatus("ready");
             config.setLastErrorCode(null);
         }
@@ -204,7 +242,30 @@ public class AvatarService
         }
     }
 
-    private String render(long petId, PetAvatarConfig config) throws IOException
+    /**
+     * 渲染静态首帧与动画帧序列。
+     *
+     * <p>一期动画用程序化位移（尾巴/眼睛）模拟，帧数与时长来自 manifest.animation。</p>
+     */
+    private List<String> render(long petId, PetAvatarConfig config) throws IOException
+    {
+        int frameCount = manifest().animation() == null
+                ? DEFAULT_FRAME_COUNT
+                : Math.max(1, manifest().animation().frameCount());
+        List<String> urls = new ArrayList<>(frameCount);
+        for (int frame = 0; frame < frameCount; frame++)
+        {
+            BufferedImage canvas = drawFrame(config, frame, frameCount);
+            Path target = rootPath().resolve("avatar").resolve(
+                    petId + "-" + properties.getAvatar().getRenderVersion() + "-f" + frame + ".png");
+            Files.createDirectories(target.getParent());
+            ImageIO.write(canvas, "png", target.toFile());
+            urls.add(properties.getMedia().getPublicBaseUrl() + "/media/avatar/" + target.getFileName());
+        }
+        return urls;
+    }
+
+    private BufferedImage drawFrame(PetAvatarConfig config, int frame, int frameCount) throws IOException
     {
         BufferedImage canvas = new BufferedImage(CANVAS, CANVAS, BufferedImage.TYPE_INT_ARGB);
         Graphics2D graphics = canvas.createGraphics();
@@ -235,9 +296,24 @@ public class AvatarService
                 graphics.fillOval(360, 300, 150, 150);
             }
 
+            // 尾巴随帧摆动，形成基础动画
+            graphics.setColor(coat);
+            int tailSwing = (int) Math.round(18 * Math.sin(2 * Math.PI * frame / frameCount));
+            graphics.fillRoundRect(470 + tailSwing, 330 - tailSwing / 2, 40, 120, 40, 40);
+
+            // 每帧闭眼一次，模拟眨眼
+            boolean blink = frame == frameCount / 2;
             graphics.setColor(Color.decode(config.getEyeColor()));
-            graphics.fillOval(250, 190, 34, 34);
-            graphics.fillOval(370, 190, 34, 34);
+            if (blink)
+            {
+                graphics.fillRoundRect(250, 205, 34, 6, 6, 6);
+                graphics.fillRoundRect(370, 205, 34, 6, 6, 6);
+            }
+            else
+            {
+                graphics.fillOval(250, 190, 34, 34);
+                graphics.fillOval(370, 190, 34, 34);
+            }
 
             graphics.setColor(Color.decode(config.getPawColor()));
             graphics.fillOval(200, 470, 70, 40);
@@ -248,11 +324,7 @@ public class AvatarService
             graphics.dispose();
         }
 
-        Path target = rootPath().resolve("avatar").resolve(petId + "-"
-                + properties.getAvatar().getRenderVersion() + ".png");
-        Files.createDirectories(target.getParent());
-        ImageIO.write(canvas, "png", target.toFile());
-        return properties.getMedia().getPublicBaseUrl() + "/media/avatar/" + target.getFileName();
+        return canvas;
     }
 
     private Path rootPath()
@@ -276,7 +348,7 @@ public class AvatarService
                 config.getRenderTaskId() == null ? "" : config.getRenderTaskId(),
                 config.getRenderStatus(),
                 config.getStaticImageUrl() == null ? "" : config.getStaticImageUrl(),
-                List.of(),
+                readFrames(config),
                 new AvatarConfig(
                         config.getBaseId(),
                         config.getCoatColor(),
@@ -285,6 +357,24 @@ public class AvatarService
                         config.getEyeColor(),
                         config.getPawColor(),
                         config.getTail()));
+    }
+
+    private List<String> readFrames(PetAvatarConfig config)
+    {
+        if (config.getFrameUrls() == null || config.getFrameUrls().isBlank())
+        {
+            return List.of();
+        }
+        try
+        {
+            return objectMapper.readValue(config.getFrameUrls(), new com.fasterxml.jackson.core.type.TypeReference<List<String>>()
+            {
+            });
+        }
+        catch (IOException e)
+        {
+            return List.of();
+        }
     }
 
     private ManifestAsset asset(String id, String name, String categoryId, String value)

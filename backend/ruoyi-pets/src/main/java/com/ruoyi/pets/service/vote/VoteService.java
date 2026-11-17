@@ -34,6 +34,7 @@ import com.ruoyi.pets.mapper.VoteImageMapper;
 import com.ruoyi.pets.mapper.VoteMapper;
 import com.ruoyi.pets.mapper.VoteOptionMapper;
 import com.ruoyi.pets.service.audit.AuditService;
+import com.ruoyi.pets.service.media.MediaStorageService;
 import com.ruoyi.pets.service.message.MessageService;
 import com.ruoyi.pets.service.support.ViewAssembler;
 import com.ruoyi.pets.support.TimeSupport;
@@ -76,6 +77,7 @@ public class VoteService
     private final CommunityMutationMapper mutationMapper;
     private final AuditService auditService;
     private final MessageService messageService;
+    private final MediaStorageService mediaStorageService;
     private final ViewAssembler assembler;
 
     public VoteService(
@@ -91,6 +93,7 @@ public class VoteService
             CommunityMutationMapper mutationMapper,
             AuditService auditService,
             MessageService messageService,
+            MediaStorageService mediaStorageService,
             ViewAssembler assembler)
     {
         this.voteMapper = voteMapper;
@@ -105,6 +108,7 @@ public class VoteService
         this.mutationMapper = mutationMapper;
         this.auditService = auditService;
         this.messageService = messageService;
+        this.mediaStorageService = mediaStorageService;
         this.assembler = assembler;
     }
 
@@ -190,7 +194,10 @@ public class VoteService
             mutationMapper.publishMedia(file.getId());
         }
 
-        String status = auditService.submit("vote", vote.getId(), userId);
+        java.util.List<String> pictureUrls = new java.util.ArrayList<>(
+                images.stream().map(MediaFile::getUrl).toList());
+        String status = auditService.submit(
+                "vote", vote.getId(), userId, "publish", command.question(), pictureUrls);
         post.setReviewStatus(status);
         if ("published".equals(status))
         {
@@ -200,6 +207,19 @@ public class VoteService
         if ("published".equals(status))
         {
             mutationMapper.adjustProfileCounters(userId, 1, 1);
+        }
+        else if ("rejected".equals(status))
+        {
+            messageService.notify(
+                    userId,
+                    "system",
+                    "投票未通过审核",
+                    "投票标题命中内容安全策略，已被拦截",
+                    "vote",
+                    vote.getId(),
+                    null,
+                    "audit-reject:vote:" + vote.getId(),
+                    "audit-result");
         }
         return detail(vote.getId(), userId);
     }
@@ -358,9 +378,15 @@ public class VoteService
         {
             throw new PetsBusinessException(PetsErrorCode.FORBIDDEN, "只能删除自己发起的投票");
         }
+        List<VoteImage> voteImages = imageMapper.selectList(
+                new LambdaQueryWrapper<VoteImage>().eq(VoteImage::getVoteId, voteId));
+        List<VoteOption> voteOptions = optionMapper.selectList(
+                new LambdaQueryWrapper<VoteOption>().eq(VoteOption::getVoteId, voteId));
         ballotMapper.delete(new LambdaQueryWrapper<VoteBallot>().eq(VoteBallot::getVoteId, voteId));
         optionMapper.delete(new LambdaQueryWrapper<VoteOption>().eq(VoteOption::getVoteId, voteId));
         imageMapper.delete(new LambdaQueryWrapper<VoteImage>().eq(VoteImage::getVoteId, voteId));
+        voteImages.forEach(image -> mediaStorageService.releaseIfUnreferenced(image.getMediaFileId()));
+        voteOptions.forEach(option -> mediaStorageService.releaseIfUnreferenced(option.getImageFileId()));
         voteMapper.deleteById(voteId);
         postMapper.deleteById(post.getId());
         if ("published".equals(post.getReviewStatus()))
@@ -391,7 +417,8 @@ public class VoteService
                             "vote",
                             vote.getId(),
                             null,
-                            "vote-closed:" + vote.getId());
+                            "vote-closed:" + vote.getId(),
+                            "vote-closed");
                 }
             }
         }

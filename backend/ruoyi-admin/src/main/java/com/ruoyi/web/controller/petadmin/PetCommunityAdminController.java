@@ -19,6 +19,8 @@ import com.ruoyi.pets.domain.entity.PetCareMember;
 import com.ruoyi.pets.domain.entity.PetCareMemberLog;
 import com.ruoyi.pets.domain.entity.PetCategory;
 import com.ruoyi.pets.domain.entity.PetLike;
+import com.ruoyi.pets.domain.entity.MbtiQuestion;
+import com.ruoyi.pets.domain.entity.MbtiType;
 import com.ruoyi.pets.domain.entity.PetMbtiResult;
 import com.ruoyi.pets.domain.entity.PetPhoto;
 import com.ruoyi.pets.domain.entity.PetPhotoWall;
@@ -48,6 +50,8 @@ import com.ruoyi.pets.mapper.PetCareMemberLogMapper;
 import com.ruoyi.pets.mapper.PetCareMemberMapper;
 import com.ruoyi.pets.mapper.PetCategoryMapper;
 import com.ruoyi.pets.mapper.PetLikeMapper;
+import com.ruoyi.pets.mapper.MbtiQuestionMapper;
+import com.ruoyi.pets.mapper.MbtiTypeMapper;
 import com.ruoyi.pets.mapper.PetMbtiResultMapper;
 import com.ruoyi.pets.mapper.PetPhotoMapper;
 import com.ruoyi.pets.mapper.PetPhotoWallMapper;
@@ -98,6 +102,8 @@ public class PetCommunityAdminController extends BaseController
             PetPhotoMapper photoMapper,
             PetPhotoWallMapper wallMapper,
             PetMbtiResultMapper mbtiResultMapper,
+            MbtiQuestionMapper mbtiQuestionMapper,
+            MbtiTypeMapper mbtiTypeMapper,
             PetLikeMapper petLikeMapper,
             PetWeeklyStatsMapper weeklyStatsMapper,
             PetRankingPeriodMapper rankingPeriodMapper,
@@ -133,6 +139,8 @@ public class PetCommunityAdminController extends BaseController
                 new Resource("pet-weekly-stats", PetWeeklyStats.class, weeklyStatsMapper, false),
                 new Resource("ranking-periods", PetRankingPeriod.class, rankingPeriodMapper, true),
                 new Resource("ranking-snapshots", PetRankingSnapshot.class, rankingSnapshotMapper, true),
+                new Resource("mbti-questions", MbtiQuestion.class, mbtiQuestionMapper, true),
+                new Resource("mbti-types", MbtiType.class, mbtiTypeMapper, true),
                 new Resource("mbti-results", PetMbtiResult.class, mbtiResultMapper, true),
                 new Resource("media", MediaFile.class, mediaMapper, true),
                 new Resource("media-cleanup", MediaCleanupTask.class, cleanupMapper, true),

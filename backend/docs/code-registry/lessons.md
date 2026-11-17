@@ -17,3 +17,7 @@
 | 2026-11-12 | 存储决策 | 一期本地媒体并保留 OSS 配置 | 图片保存到服务端本地目录；OSS/CDN 和微信内容安全、订阅消息配置保留占位，后续切换存储实现 | `docs/2026/pets-me-community/2026-11-12-pets-me-community-design.md` |
 | 2026-11-12 | 数据决策 | 业务删除采用物理删除 | 事务内删除业务及关联数据，提交后清理本地图片；文件失败写入可重试清理任务 | `docs/2026/pets-me-community/2026-11-12-pets-me-community-design.md` |
 | 2026-11-12 | 开发规则 | 单表 CRUD 生成器优先 | 先建 DDL 并导入 `ruoyi-generator`，生成基础代码后手写业务；默认 ZIP 归位、关闭覆盖、禁用 `genValue` 造数 | `docs/2026/pets-me-community/2026-11-12-pets-me-community-plan.md` |
+| 2026-11-17 | 踩坑 | v3 DDL 已切换但旧 Service 未同步 | `sql/pets-me-community.sql` 已是 v3.0，而 `ProfileService`/`PetService` 仍按 v1 列写入，`mvn test` 会因 `pm_user_profile.public_user_no` 等缺列直接失败；新增功能不要搭在这条链路上 | `docs/2026/pets-me-community/2026-11-17-pets-me-category-mbti-content-review.md` |
+| 2026-11-17 | 设计决策 | 新功能先用独立查询对象接 v3 列 | 性格测试需要 `pets.admin_user_id/category_l1_id/category_id/mbti_*`，用 `PetMbtiTarget` + 专用 Mapper 查询，避免为一个小功能提前重构 500 行的 `PetService` | `PetMbtiResultMapper`、`PetMbtiTarget` |
+| 2026-11-17 | 设计决策 | 内容类表用种子脚本而不是代码常量 | 分类树、题库、16 型文案由 `sql/pets-me-community-*.sql` 维护，Java 只读不写死；端上常量与脚本逐字对齐并用测试锁住 | `sql/pets-me-community-pet-categories.sql`、`constants/mbti.js` |
+| 2026-11-17 | 安全基线 | 端上计算结果必须服务端复核 | 性格测试由端上计算，服务端仍要校验四维得分、百分比、位键与决胜题一致性、题目快照非空，并以 `mbti_types` 的规范类型名落库，避免脏数据进历史记录 | `MbtiService#validateResult` |

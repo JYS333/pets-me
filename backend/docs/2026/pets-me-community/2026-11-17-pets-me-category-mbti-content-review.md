@@ -4,7 +4,7 @@
 >
 > 契约状态：in_review
 >
-> 实现状态：implemented（DDL + 种子脚本 + 前端代码已同步，Java 未同步）
+> 实现状态：implemented（DDL、种子脚本、前端代码与后端 Java 均已同步；宠物主流程的其余 v3 迁移仍未完成）
 >
 > 生效状态：active（数据准备与内容事实源已按本文收敛）
 >
@@ -129,6 +129,10 @@
 | 前端代码 | `frontend/src/mock/modules/mbtiQuestions.js`（22 处文案对齐）、`petCategories.js`（事实源注释） |
 | 前端校验 | `frontend/scripts/check-mocks.mjs`（分类 110/102/停用 7/别名/球蟒；每维 8+1 题；16 型位键与字段） |
 | 前端文档 | `frontend/PROJECT_STATUS.md`（本批次记录） |
+| 后端代码 | `ruoyi-pets`：`PetCategory`、`MbtiQuestion`、`MbtiType`、`PetMbtiResult` 实体，`PetCategoryMapper`、`MbtiQuestionMapper`、`MbtiTypeMapper`、`PetMbtiResultMapper` |
+| 后端代码 | `ruoyi-pets`：`PetCategoryService#listTree`、`MbtiService#listQuestions/saveResult/listResults`，错误码 `MBTI_RESULT_INVALID/MBTI_CATEGORY_UNSUPPORTED/MBTI_CONTENT_UNAVAILABLE` |
+| 后端代码 | `ruoyi-front`：`PetCategoryController`（`GET /api/v1/pet-categories`）、`MbtiController`（`GET /api/v1/mbti/questions`、`POST|GET /api/v1/pets/{petId}/mbti-results`）；分类树按契约放行未登录访问 |
+| 后端测试 | `MbtiServiceTest`（11 项单测）、`MbtiContentIntegrationTest`（4 项端到端，需本地 MySQL + Redis） |
 
 ## 6. 待确认项
 
@@ -149,9 +153,29 @@
 - 负例全部被拒绝：非法分类层级、父子层级不一致、非法 `bit_key`、非法 `species`、
   `pets.mbti_type_code` 与 `mbti_bit_key` 只填其一、非法 `mbti_bit_key` 格式。
 - 前端 `node --import ./scripts/register-asset-loader.mjs scripts/check-mocks.mjs` 通过。
+- 后端 `MbtiServiceTest` 11 项单测通过（题库下发、物种/分类/归属校验、位键与百分比一致性、决胜题规则、投影回写）。
+- 后端 `MbtiContentIntegrationTest` 4 项端到端通过：分类树匿名可读且带别名与停用项、题库需登录且仅猫狗、
+  保存结果写快照并回写宠物投影、非管理员/非猫狗/篡改类型词分别返回 4003、4005、4004。
 
-## 8. 后续
+## 8. 后端实现与后续
 
-- 后端需补 `MbtiType` 领域对象、题库读取、结果保存与 `pets.mbti_*` 投影维护，分类树接口改为读
-  `pm_pet_category`（停用项也返回，由前端过滤）。
-- Java 重构完成后重新做接口验收，再考虑把根目录契约中 MBTI / 分类相关条目标记实现状态。
+已实现（`ruoyi-pets` + `ruoyi-front`）：
+
+- 分类树：`PetCategoryService#listTree` 读 `pm_pet_category`（含停用项），别名 JSON 解析失败按空别名降级，不让脏数据拖垮整棵树。
+- 题库：`MbtiService#listQuestions` 取该物种 `enabled=1` 的最大 `version` 下发；选项不是两项的坏行跳过并告警。
+- 结果保存：`saveResult` 在同一事务内校验归属（`pets.admin_user_id`）、分类（仅 cat/dog）、
+  四维得分（各 4 题）、百分比（= 得分 × 25）、位键与结论一致、平局必须有决胜题作答、非平局不得带决胜题、
+  题目快照非空；类型词与位键必须与 `mbti_types` 对上，类型中文名一律以库为准后写快照；
+  随后写 `pet_mbti_results` 并同事务回写 `pets.mbti_type_code/mbti_bit_key/mbti_tested_at`。
+- 历史：`listResults` 私有主页仅主管理员可见，公开主页登录用户可见，按时间倒序。
+- 错误码：`4003` 非宠物管理员、`4004` 结果结构非法、`4005` 分类不支持、`4006` 题库不可用；
+  前两者映射 400，题库不可用映射 503。
+
+仍未完成（属宠物主流程 v3 迁移，不属于本次内容落地）：
+
+- `PetService`/`PetProfile` 仍是 v1 模型（`userId/species/breed`），尚未输出 `category_*` 与
+  `mbti` 摘要，宠物详情页的画像卡需等这次重构完成后才能读真实数据。
+- `ProfileService#ensureProfile` 仍按 v1 写 `pm_user_profile`（缺 `public_user_no`），需随 v3 一并修。
+- 已有 `CommunityFlowIntegrationTest` 面向 v1 表结构，跑全量测试会失败，属既有已知缺口；
+  本次新增的 `MbtiServiceTest` 与 `MbtiContentIntegrationTest` 单独通过。
+- 后台管理（`/pet-admin`）尚未提供分类与 16 型文案的维护界面，如需运营后台编辑，按代码生成器流程补 CRUD。

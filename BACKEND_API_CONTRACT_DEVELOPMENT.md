@@ -122,6 +122,12 @@ schema v3.0 已直接按目标契约设计：
 - `backend/sql/pets-me-community-pet-categories.sql`：宠物分类树种子（10 一级 / 110 二级，默认启用 102）。
 - `backend/docs/2026/pets-me-community/2026-11-17-pets-me-schema-v3-design.md`。
 - `backend/docs/2026/pets-me-community/2026-11-17-pets-me-category-mbti-content-review.md`：分类与 MBTI 内容差异评审。
+- 分类与性格测试的后端 Java：`ruoyi-pets` 的 `PetCategoryService`、`MbtiService` 与 4 个 Mapper，`ruoyi-front` 的
+  `PetCategoryController`、`MbtiController`（`/api/v1/pet-categories`、`/api/v1/mbti/questions`、
+  `/api/v1/pets/{petId}/mbti-results`），单测与端到端测试已通过。
+
+未同步：宠物主流程（`PetService`/`PetProfile` 的 `userId/species/breed`）、时间线、`ProfileService`
+的 `public_user_no` 等仍按 v1 模型，`CommunityFlowIntegrationTest` 在 v3 库上仍失败，属于既有缺口。
 
 已删除：
 

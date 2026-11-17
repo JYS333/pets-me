@@ -288,11 +288,16 @@ DDL 已切换为 v3.0，分类树与 MBTI 题库/16 型内容种子已生成；�
 - 前端 `src/constants/mbti.js` 16 型文案已按《宠物MBTI-16型结果.md》全量替换。
 - 前端 Mock 题库文案已与《宠物MBTI-题库与计分规则.md》逐题对齐。
 - `frontend/scripts/check-mocks.mjs` 已锁定分类总数/启停/别名与 MBTI 题量、16 型位键。
+- 后端分类与性格测试已按 v3.0 落地：`pm_pet_category`、`mbti_questions`、`mbti_types`、
+  `pet_mbti_results` 均有实体与 Mapper；接口为 `GET /api/v1/pet-categories`、
+  `GET /api/v1/mbti/questions`、`POST|GET /api/v1/pets/{petId}/mbti-results`，
+  保存结果时同事务回写 `pets.mbti_type_code/mbti_bit_key/mbti_tested_at`。
+  详见 [分类与 MBTI 内容落库差异评审](2026-11-17-pets-me-category-mbti-content-review.md) §8。
 
 代码侧（待办）：
 
-- 后端 Java 需补 `MbtiType`、题库读取、结果保存与 `pets.mbti_*` 投影维护。
-- 分类树接口需读 `pm_pet_category` 且返回停用项供前端过滤。
+- 宠物主流程仍是 v1 模型：`pets`（`userId/species/breed`）、`pet_timeline_items`、`pet_milestones`、
+  `pm_user_profile.public_user_no` 等尚未按 v3.0 重构，宠物详情暂不能输出 `category_*`/`mbti` 摘要。
 
 以下 Java 层仍需按新表名和字段重构：
 

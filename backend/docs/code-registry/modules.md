@@ -180,10 +180,11 @@
 ## 宠物社区
 
 - Controller：
-  - `ruoyi-front`：`UserController`、`MediaController`、`CommunityController`、`VoteController`、`PetController`、`AvatarController`、`MessageController`，统一位于 `/api/v1`。
+  - `ruoyi-front`：`UserController`、`MediaController`、`CommunityController`、`VoteController`、`PetController`、`PetCategoryController`、`MbtiController`、`AvatarController`、`MessageController`，统一位于 `/api/v1`。
   - `ruoyi-admin`：`PetCommunityAdminController` `/pet-admin/{resource}`、`PetCommunityModerationController` `/pet-admin/moderation`。
-- Service：`ruoyi-pets` 提供 `ProfileService`、`PetService`、`MediaStorageService`、`CommunityService`、`VoteService`、`MessageService`、`AuditService`、`ModerationService`、`AvatarService`、`PetsTaskService`。
+- Service：`ruoyi-pets` 提供 `ProfileService`、`PetService`、`PetCategoryService`、`MbtiService`、`MediaStorageService`、`CommunityService`、`VoteService`、`MessageService`、`AuditService`、`ModerationService`、`AvatarService`、`PetsTaskService`。
 - 持久化：18 张社区表、实体、MyBatis Plus Mapper 和 `CommunityQueryMapper.xml`；DDL 位于 `sql/pets-me-community.sql`。
+  v3.0 新增的 `pm_pet_category`、`mbti_questions`、`mbti_types`、`pet_mbti_results` 已有实体和 Mapper（`PetCategoryMapper`、`MbtiQuestionMapper`、`MbtiTypeMapper`、`PetMbtiResultMapper`）；其余 v1 表（`pets` 主流程、时间线、大事年表等）仍待按 v3.0 重构。
 - 核心流程：
   - Feed：公开 `online` 内容，推荐/最新/热门排序，游标分页，过滤本人已投、已叉掉和已截止投票。
   - 发帖：媒体归属回查 → `posts/post_images/audit_tasks` 事务 → 本地审核配置 → 多图详情和宠物公开卡片。
@@ -192,5 +193,7 @@
   - 宠物：锁定 `pm_user` 行实现并发下最多 3 只，公开/私有投影和主人权限在 Service 校验。
   - 消息与任务：点赞、投票、审核、健康提醒和生日事件创建站内消息；Quartz 入口为 `petsCommunityTask`。
   - 形象：版本化 manifest、配置校验、异步程序化 PNG 合成、状态查询和失败状态回写。
+  - 宠物分类：`PetCategoryService#listTree` 读取 `pm_pet_category`，停用项一起下发由端上过滤；内容由 `sql/pets-me-community-pet-categories.sql` 维护，代码不硬编码品种。
+  - 性格测试：`MbtiService#listQuestions` 按物种下发 `mbti_questions` 当前版本题库；`saveResult` 校验归属、分类（仅 cat/dog）、四维得分、位键与决胜题一致性，写 `pet_mbti_results` 快照并同事务回写 `pets.mbti_type_code/mbti_bit_key/mbti_tested_at`；类型词与类型名以 `mbti_types` 为准。
 - 前端：26 个 Mock 方法已关闭，service 层统一解包 `{code,msg,data}` 并适配游标分页。
-- 文档：[OpenAPI](../2026/pets-me-community/2026-11-12-pets-me-community-openapi.json)、[执行计划](../2026/pets-me-community/2026-11-12-pets-me-community-plan.md)。
+- 文档：[OpenAPI](../2026/pets-me-community/2026-11-12-pets-me-community-openapi.json)、[执行计划](../2026/pets-me-community/2026-11-12-pets-me-community-plan.md)、[分类与 MBTI 内容落库差异评审](../2026/pets-me-community/2026-11-17-pets-me-category-mbti-content-review.md)。

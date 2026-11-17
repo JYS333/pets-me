@@ -80,7 +80,9 @@
 - 媒体清理：`media_cleanup_tasks`
 - 性格测试（一期，2026-11-16 由二期移入）：`mbti_questions`、`mbti_types`、`pet_mbti_results`，建表脚本 `sql/pets-me-community-mbti.sql`，内容种子 `sql/pets-me-community-mbti-data.sql`（题库 72 题 + 16 型文案），必须与社区 DDL 一起执行；宠物列表的最新结果由 `pets.mbti_type_code` / `pets.mbti_bit_key` / `pets.mbti_tested_at` 投影，三列同生同灭。
 
-上述一期表由 `sql/pets-me-community.sql`（schema v3.0）和 `sql/pets-me-community-mbti.sql` 创建；分类树与 MBTI 内容分别由 `sql/pets-me-community-pet-categories.sql`（`docs/2026/宠物分类.md`）和 `sql/pets-me-community-mbti-data.sql`（`docs/2026/宠物MBTI-题库与计分规则.md`、`docs/2026/宠物MBTI-16型结果.md`）灌入，三份内容文档是唯一事实源，前端 `constants/mbti.js` 与 Mock 分类树/题库必须与其逐字一致。项目按全新库设计，不保留历史库迁移脚本；旧 `species/breed`、`pet_milestones`、`pet_timeline_items` 不得继续出现在新增代码中。当前 Java 实体、Mapper 和 Service 尚未完成 v3 同步。
+分类与性格测试已按 v3.0 落地代码：`PetCategoryService#listTree` 读 `pm_pet_category`，`MbtiService` 提供题库下发、结果校验保存（含 `pets.mbti_type_code/mbti_bit_key/mbti_tested_at` 投影回写）和历史查询，接口为 `GET /api/v1/pet-categories`、`GET /api/v1/mbti/questions`、`POST|GET /api/v1/pets/{petId}/mbti-results`；宠物主流程（`PetService`、时间线、`ProfileService` 等）仍是 v1 模型，尚未完成 v3 同步。
+
+上述一期表由 `sql/pets-me-community.sql`（schema v3.0）和 `sql/pets-me-community-mbti.sql` 创建；分类树与 MBTI 内容分别由 `sql/pets-me-community-pet-categories.sql`（`docs/2026/宠物分类.md`）和 `sql/pets-me-community-mbti-data.sql`（`docs/2026/宠物MBTI-题库与计分规则.md`、`docs/2026/宠物MBTI-16型结果.md`）灌入，三份内容文档是唯一事实源，前端 `constants/mbti.js` 与 Mock 分类树/题库必须与其逐字一致。项目按全新库设计，不保留历史库迁移脚本；旧 `species/breed`、`pet_milestones`、`pet_timeline_items` 不得继续出现在新增代码中。除分类与性格测试外，其余 Java 实体、Mapper 和 Service 尚未完成 v3 同步。
 
 数据库字段统一使用 snake_case，小程序接口 JSON 统一使用 camelCase。Mock 中存在且需要持久化的事实字段优先落表；`isLiked`、`hasVoted`、`selectedOptionId`、`reminder` 等用户态或聚合字段通过联表和计算返回，不建立全局同名列。完整映射见 [字段映射规范](docs/2026/pets-me-community/2026-11-12-pets-me-community-field-mapping.md)。
 

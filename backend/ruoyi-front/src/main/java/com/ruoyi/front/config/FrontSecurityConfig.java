@@ -58,6 +58,7 @@ public class FrontSecurityConfig
                                 "/api/v1/community/votes/{voteId}",
                                 "/api/v1/community/votes/{voteId}/reasons",
                                 "/api/v1/pets/{petId}",
+                                "/api/v1/pet-categories",
                                 "/api/v1/avatar/manifest").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/info", "/error").permitAll()
                         .requestMatchers("/media/**").permitAll()

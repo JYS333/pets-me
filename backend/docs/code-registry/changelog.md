@@ -20,6 +20,8 @@
 | 2026-11-12 | 接入 | 关闭前端全部 26 个 Mock 方法，补充响应解包、游标分页适配和本地 API 环境配置 | `frontend/src/service/`、`frontend/.env.development` |
 | 2026-11-12 | 生成 | 18 张表导入代码生成器，完成字段/字典/控件配置与 preview，批量 ZIP 校验得到 18 Domain、18 Mapper XML、18 Vue 和 18 菜单 SQL | `backend/bin/configure-pets-generator.ps1` |
 | 2026-11-12 | 安全 | 管理端数据库、Redis、token 和 Druid 控制台配置改为环境变量；管理端与小程序统一使用 `pets_me` | `ruoyi-admin/src/main/resources/`、`ruoyi-admin/.env.example` |
+| 2026-11-17 | 实现 | 宠物分类与 MBTI 内容的 Java 侧落地：`PetCategoryService`、`MbtiService`、3 张新表实体与 Mapper、`/api/v1/pet-categories` 与 `/api/v1/mbti/questions`、`/api/v1/pets/{petId}/mbti-results` 接口 | `ruoyi-pets/`、`ruoyi-front/` |
+| 2026-11-17 | 验证 | 新增 `MbtiServiceTest`，覆盖题库下发、归属与分类校验、位键一致性、决胜题校验和投影回写 | `ruoyi-pets/src/test/` |
 
 ## AI 生成代码待整理清单
 

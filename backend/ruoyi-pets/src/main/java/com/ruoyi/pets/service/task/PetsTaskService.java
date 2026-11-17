@@ -7,6 +7,7 @@ import com.ruoyi.pets.mapper.PetCareRecordMapper;
 import com.ruoyi.pets.mapper.PetMapper;
 import com.ruoyi.pets.service.media.MediaStorageService;
 import com.ruoyi.pets.service.message.MessageService;
+import com.ruoyi.pets.service.ranking.RankingService;
 import com.ruoyi.pets.service.vote.VoteService;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -32,19 +33,22 @@ public class PetsTaskService
     private final PetMapper petMapper;
     private final MediaStorageService mediaStorageService;
     private final MessageService messageService;
+    private final RankingService rankingService;
 
     public PetsTaskService(
             VoteService voteService,
             PetCareRecordMapper careRecordMapper,
             PetMapper petMapper,
             MediaStorageService mediaStorageService,
-            MessageService messageService)
+            MessageService messageService,
+            RankingService rankingService)
     {
         this.voteService = voteService;
         this.careRecordMapper = careRecordMapper;
         this.petMapper = petMapper;
         this.mediaStorageService = mediaStorageService;
         this.messageService = messageService;
+        this.rankingService = rankingService;
     }
 
     /**
@@ -122,6 +126,18 @@ public class PetsTaskService
         int done = mediaStorageService.retryCleanup();
         LOG.info("媒体清理：登记 {} 个过期文件，完成 {} 个物理删除", queued, done);
         return queued + done;
+    }
+
+    /**
+     * 结算上一周期榜单。
+     *
+     * @param periodType week 或 month
+     */
+    public int settleRanking(String periodType)
+    {
+        int published = rankingService.settlePreviousPeriod(periodType);
+        LOG.info("榜单结算完成：{} 个批次", published);
+        return published;
     }
 
     /** 统计聚合占位：一期实时计算，达到容量阈值后再物化。 */

@@ -150,7 +150,7 @@ public class PetCommunityAdminController extends BaseController
                 new Resource("avatar-configs", PetAvatarConfig.class, avatarMapper, false));
     }
 
-    @PreAuthorize("@ss.hasPermi('pets:' + #resource + ':list')")
+    @PreAuthorize("@ss.hasPermi('pets:data:list') or @ss.hasPermi('pets:' + #resource + ':list')")
     @GetMapping("/list")
     public TableDataInfo list(@PathVariable String resource)
     {
@@ -158,14 +158,14 @@ public class PetCommunityAdminController extends BaseController
         return getDataTable(requireResource(resource).mapper.selectList(null));
     }
 
-    @PreAuthorize("@ss.hasPermi('pets:' + #resource + ':query')")
+    @PreAuthorize("@ss.hasPermi('pets:data:list') or @ss.hasPermi('pets:' + #resource + ':query')")
     @GetMapping("/{id}")
     public AjaxResult getInfo(@PathVariable String resource, @PathVariable Serializable id)
     {
         return success(requireResource(resource).selectById(id));
     }
 
-    @PreAuthorize("@ss.hasPermi('pets:' + #resource + ':add')")
+    @PreAuthorize("@ss.hasPermi('pets:data:add') or @ss.hasPermi('pets:' + #resource + ':add')")
     @Log(title = "宠物社区数据", businessType = BusinessType.INSERT)
     @PostMapping
     public AjaxResult add(
@@ -176,7 +176,7 @@ public class PetCommunityAdminController extends BaseController
         return toAjax(target.mapper.insert(convert(target.entityType, body)));
     }
 
-    @PreAuthorize("@ss.hasPermi('pets:' + #resource + ':edit')")
+    @PreAuthorize("@ss.hasPermi('pets:data:edit') or @ss.hasPermi('pets:' + #resource + ':edit')")
     @Log(title = "宠物社区数据", businessType = BusinessType.UPDATE)
     @PutMapping
     public AjaxResult edit(
@@ -187,7 +187,7 @@ public class PetCommunityAdminController extends BaseController
         return toAjax(target.mapper.updateById(convert(target.entityType, body)));
     }
 
-    @PreAuthorize("@ss.hasPermi('pets:' + #resource + ':remove')")
+    @PreAuthorize("@ss.hasPermi('pets:data:remove') or @ss.hasPermi('pets:' + #resource + ':remove')")
     @Log(title = "宠物社区数据", businessType = BusinessType.DELETE)
     @DeleteMapping("/{ids}")
     public AjaxResult remove(

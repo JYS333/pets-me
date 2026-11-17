@@ -40,4 +40,14 @@ public class PetsCommunityTask
     {
         taskService.aggregateStats();
     }
+
+    public void settleWeeklyRanking()
+    {
+        taskService.settleRanking("week");
+    }
+
+    public void settleMonthlyRanking()
+    {
+        taskService.settleRanking("month");
+    }
 }

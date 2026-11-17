@@ -103,4 +103,37 @@ public interface PetMapper extends BaseMapper<Pet>
              ORDER BY p.period_start DESC, p.id DESC, s.rank_no
             """)
     List<PetRankingSnapshot> selectPublishedRanking(@Param("periodType") String periodType);
+
+    /** 榜单结算用的宠物周期获赞聚合行。 */
+    @Select("""
+            <script>
+            SELECT p.id AS pet_id,
+                   p.admin_user_id AS owner_id,
+                   p.name AS name_snapshot,
+                   p.category_id,
+                   p.category_name_snapshot,
+                   p.category_l1_id,
+                   l1.name AS category_l1_name,
+                   p.avatar_url AS photo_url,
+                   COALESCE(SUM(s.like_count), 0) AS like_count
+              FROM pets p
+              JOIN pet_weekly_stats s ON s.pet_id = p.id
+              LEFT JOIN pm_pet_category l1 ON l1.id = p.category_l1_id
+             WHERE p.status = 'normal'
+               AND p.visibility = 'public'
+               AND s.week_start BETWEEN #{start} AND #{end}
+               <if test="categoryL1Id != null and categoryL1Id != '' and categoryL1Id != 'all'">
+                   AND p.category_l1_id = #{categoryL1Id}
+               </if>
+             GROUP BY p.id
+             HAVING like_count > 0
+             ORDER BY like_count DESC, p.id ASC
+             LIMIT #{limit}
+            </script>
+            """)
+    java.util.List<com.ruoyi.pets.domain.query.PetRankRow> selectPeriodRank(
+            @org.apache.ibatis.annotations.Param("start") java.time.LocalDate start,
+            @org.apache.ibatis.annotations.Param("end") java.time.LocalDate end,
+            @org.apache.ibatis.annotations.Param("categoryL1Id") String categoryL1Id,
+            @org.apache.ibatis.annotations.Param("limit") int limit);
 }

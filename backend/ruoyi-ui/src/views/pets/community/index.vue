@@ -118,24 +118,36 @@
 import request from '@/utils/request'
 
 const RESOURCES = [
-  { label: '用户资料', value: 'profiles', permission: 'pets:profile', primaryKey: true, columns: [{ prop: 'userId', label: '用户ID' }, { prop: 'nickname', label: '昵称' }, { prop: 'postCount', label: '帖子数' }, { prop: 'likeCount', label: '获赞数' }] },
-  { label: '宠物档案', value: 'pets', permission: 'pets:pet', primaryKey: true, columns: [{ prop: 'id', label: 'ID' }, { prop: 'userId', label: '主人ID' }, { prop: 'name', label: '昵称' }, { prop: 'species', label: '物种' }, { prop: 'visibility', label: '可见性' }, { prop: 'status', label: '状态' }] },
-  { label: '健康记录', value: 'care-records', permission: 'pets:care', primaryKey: true, columns: [{ prop: 'id', label: 'ID' }, { prop: 'petId', label: '宠物ID' }, { prop: 'type', label: '类型' }, { prop: 'title', label: '标题' }, { prop: 'nextDueAt', label: '到期日' }] },
-  { label: '成长时间轴', value: 'timeline', permission: 'pets:timeline', primaryKey: true, columns: [{ prop: 'id', label: 'ID' }, { prop: 'petId', label: '宠物ID' }, { prop: 'content', label: '内容' }, { prop: 'happenedAt', label: '发生时间' }] },
-  { label: '大事年表', value: 'milestones', permission: 'pets:milestone', primaryKey: true, columns: [{ prop: 'id', label: 'ID' }, { prop: 'petId', label: '宠物ID' }, { prop: 'type', label: '类型' }, { prop: 'title', label: '标题' }, { prop: 'happenedAt', label: '日期' }] },
-  { label: '媒体文件', value: 'media', permission: 'pets:media', primaryKey: true, columns: [{ prop: 'id', label: 'ID' }, { prop: 'ownerUserId', label: '上传人' }, { prop: 'mime', label: '类型' }, { prop: 'size', label: '大小' }, { prop: 'status', label: '状态' }] },
-  { label: '帖子', value: 'posts', permission: 'pets:post', primaryKey: true, columns: [{ prop: 'id', label: 'ID' }, { prop: 'userId', label: '作者' }, { prop: 'cardType', label: '类型' }, { prop: 'content', label: '内容', width: 260 }, { prop: 'reviewStatus', label: '审核状态' }, { prop: 'likeCount', label: '点赞数' }] },
-  { label: '帖子图片', value: 'post-images', permission: 'pets:postImage', primaryKey: true, columns: [{ prop: 'id', label: 'ID' }, { prop: 'postId', label: '帖子ID' }, { prop: 'mediaFileId', label: '媒体ID' }, { prop: 'sortOrder', label: '顺序' }] },
-  { label: '点赞关系', value: 'post-likes', permission: 'pets:postLike', primaryKey: false, columns: [{ prop: 'postId', label: '帖子ID' }, { prop: 'userId', label: '用户ID' }, { prop: 'createdAt', label: '时间' }] },
-  { label: '推荐排除', value: 'feed-dismissals', permission: 'pets:dismissal', primaryKey: false, columns: [{ prop: 'postId', label: '帖子ID' }, { prop: 'userId', label: '用户ID' }, { prop: 'createdAt', label: '时间' }] },
-  { label: '投票', value: 'votes', permission: 'pets:vote', primaryKey: true, columns: [{ prop: 'id', label: 'ID' }, { prop: 'postId', label: '帖子ID' }, { prop: 'question', label: '问题', width: 260 }, { prop: 'status', label: '状态' }, { prop: 'totalVotes', label: '票数' }, { prop: 'deadlineAt', label: '截止时间' }] },
-  { label: '投票选项', value: 'vote-options', permission: 'pets:voteOption', primaryKey: true, columns: [{ prop: 'id', label: 'ID' }, { prop: 'voteId', label: '投票ID' }, { prop: 'text', label: '选项' }, { prop: 'voteCount', label: '票数' }] },
-  { label: '投票记录', value: 'vote-ballots', permission: 'pets:ballot', primaryKey: true, columns: [{ prop: 'id', label: 'ID' }, { prop: 'voteId', label: '投票ID' }, { prop: 'userId', label: '用户ID' }, { prop: 'reason', label: '理由', width: 260 }] },
-  { label: '站内消息', value: 'messages', permission: 'pets:message', primaryKey: true, columns: [{ prop: 'id', label: 'ID' }, { prop: 'userId', label: '接收人' }, { prop: 'messageType', label: '类型' }, { prop: 'title', label: '标题' }, { prop: 'isRead', label: '已读' }] },
-  { label: '审核任务', value: 'audit-tasks', permission: 'pets:audit', primaryKey: true, columns: [{ prop: 'id', label: 'ID' }, { prop: 'targetType', label: '目标类型' }, { prop: 'targetId', label: '目标ID' }, { prop: 'machineStatus', label: '机审' }, { prop: 'humanStatus', label: '人工' }] },
-  { label: '举报', value: 'reports', permission: 'pets:report', primaryKey: true, columns: [{ prop: 'id', label: 'ID' }, { prop: 'targetType', label: '目标类型' }, { prop: 'targetId', label: '目标ID' }, { prop: 'reason', label: '原因' }, { prop: 'status', label: '状态' }] },
-  { label: '形象配置', value: 'avatar-configs', permission: 'pets:avatar', primaryKey: false, columns: [{ prop: 'petId', label: '宠物ID' }, { prop: 'baseId', label: '基底' }, { prop: 'renderStatus', label: '渲染状态' }, { prop: 'renderTaskId', label: '任务ID' }] },
-  { label: '媒体清理', value: 'media-cleanup', permission: 'pets:mediaCleanup', primaryKey: true, columns: [{ prop: 'id', label: 'ID' }, { prop: 'objectKey', label: '对象键', width: 260 }, { prop: 'status', label: '状态' }, { prop: 'retryCount', label: '重试次数' }, { prop: 'lastError', label: '错误' }] }
+  { label: '用户资料', value: 'profiles', columns: [{ prop: 'userId', label: '用户ID' }, { prop: 'publicUserNo', label: '公开号' }, { prop: 'nickname', label: '昵称' }, { prop: 'followerCount', label: '粉丝' }, { prop: 'petCount', label: '宠物数' }, { prop: 'postCount', label: '帖子数' }] },
+  { label: '关注关系', value: 'user-follows', primaryKey: false, columns: [{ prop: 'followerId', label: '关注人' }, { prop: 'followeeId', label: '被关注人' }, { prop: 'createdAt', label: '时间' }] },
+  { label: '宠物分类', value: 'categories', columns: [{ prop: 'id', label: 'ID' }, { prop: 'parentId', label: '父级' }, { prop: 'level', label: '层级' }, { prop: 'name', label: '名称' }, { prop: 'enabled', label: '启用' }, { prop: 'sortOrder', label: '顺序' }] },
+  { label: '宠物档案', value: 'pets', columns: [{ prop: 'id', label: 'ID' }, { prop: 'adminUserId', label: '主管理员' }, { prop: 'name', label: '昵称' }, { prop: 'categoryNameSnapshot', label: '分类' }, { prop: 'visibility', label: '可见性' }, { prop: 'likeCount', label: '获赞' }] },
+  { label: '宠物照片', value: 'pet-photos', columns: [{ prop: 'id', label: 'ID' }, { prop: 'petId', label: '宠物ID' }, { prop: 'mediaFileId', label: '媒体ID' }, { prop: 'sortOrder', label: '顺序' }] },
+  { label: '照片墙', value: 'photo-walls', primaryKey: false, columns: [{ prop: 'petId', label: '宠物ID' }, { prop: 'layoutId', label: '模板' }, { prop: 'mode', label: '模式' }, { prop: 'gap', label: '间距' }] },
+  { label: '共同养护', value: 'care-members', columns: [{ prop: 'id', label: 'ID' }, { prop: 'petId', label: '宠物ID' }, { prop: 'userId', label: '成员' }, { prop: 'slotNo', label: '槽位' }, { prop: 'joinedAt', label: '加入时间' }] },
+  { label: '养护日志', value: 'care-member-logs', columns: [{ prop: 'id', label: 'ID' }, { prop: 'petId', label: '宠物ID' }, { prop: 'userId', label: '用户ID' }, { prop: 'action', label: '动作' }, { prop: 'operatorId', label: '操作人' }, { prop: 'createdAt', label: '时间' }] },
+  { label: '健康记录', value: 'care-records', columns: [{ prop: 'id', label: 'ID' }, { prop: 'petId', label: '宠物ID' }, { prop: 'type', label: '类型' }, { prop: 'title', label: '标题' }, { prop: 'nextDueAt', label: '到期日' }] },
+  { label: '时间线', value: 'timeline', columns: [{ prop: 'id', label: 'ID' }, { prop: 'petId', label: '宠物ID' }, { prop: 'title', label: '标题' }, { prop: 'occurredAt', label: '发生时间' }, { prop: 'visibility', label: '可见性' }, { prop: 'origin', label: '来源' }] },
+  { label: '时间线照片', value: 'timeline-photos', columns: [{ prop: 'id', label: 'ID' }, { prop: 'timelineEventId', label: '记录ID' }, { prop: 'mediaFileId', label: '媒体ID' }, { prop: 'sortOrder', label: '顺序' }] },
+  { label: '宠物点赞', value: 'pet-likes', primaryKey: false, columns: [{ prop: 'petId', label: '宠物ID' }, { prop: 'userId', label: '用户ID' }, { prop: 'createdAt', label: '时间' }] },
+  { label: '周获赞', value: 'pet-weekly-stats', primaryKey: false, columns: [{ prop: 'petId', label: '宠物ID' }, { prop: 'weekStart', label: '周起始' }, { prop: 'likeCount', label: '获赞' }] },
+  { label: '榜单批次', value: 'ranking-periods', columns: [{ prop: 'id', label: 'ID' }, { prop: 'periodType', label: '类型' }, { prop: 'periodStart', label: '开始' }, { prop: 'periodEnd', label: '结束' }, { prop: 'categoryL1Id', label: '一级分类' }, { prop: 'status', label: '状态' }] },
+  { label: '榜单条目', value: 'ranking-snapshots', columns: [{ prop: 'id', label: 'ID' }, { prop: 'periodId', label: '批次' }, { prop: 'rankNo', label: '名次' }, { prop: 'nameSnapshot', label: '宠物' }, { prop: 'likeCount', label: '获赞' }] },
+  { label: '媒体文件', value: 'media', columns: [{ prop: 'id', label: 'ID' }, { prop: 'ownerUserId', label: '上传人' }, { prop: 'mime', label: '类型' }, { prop: 'size', label: '大小' }, { prop: 'status', label: '状态' }] },
+  { label: '帖子', value: 'posts', columns: [{ prop: 'id', label: 'ID' }, { prop: 'userId', label: '作者' }, { prop: 'cardType', label: '类型' }, { prop: 'content', label: '内容', width: 260 }, { prop: 'reviewStatus', label: '审核状态' }, { prop: 'likeCount', label: '点赞数' }] },
+  { label: '帖子图片', value: 'post-images', columns: [{ prop: 'id', label: 'ID' }, { prop: 'postId', label: '帖子ID' }, { prop: 'mediaFileId', label: '媒体ID' }, { prop: 'sortOrder', label: '顺序' }] },
+  { label: '点赞关系', value: 'post-likes', primaryKey: false, columns: [{ prop: 'postId', label: '帖子ID' }, { prop: 'userId', label: '用户ID' }, { prop: 'createdAt', label: '时间' }] },
+  { label: '推荐排除', value: 'feed-dismissals', primaryKey: false, columns: [{ prop: 'postId', label: '帖子ID' }, { prop: 'userId', label: '用户ID' }, { prop: 'createdAt', label: '时间' }] },
+  { label: '投票', value: 'votes', columns: [{ prop: 'id', label: 'ID' }, { prop: 'postId', label: '帖子ID' }, { prop: 'question', label: '问题', width: 260 }, { prop: 'status', label: '状态' }, { prop: 'totalVotes', label: '票数' }, { prop: 'deadlineAt', label: '截止时间' }] },
+  { label: '投票选项', value: 'vote-options', columns: [{ prop: 'id', label: 'ID' }, { prop: 'voteId', label: '投票ID' }, { prop: 'text', label: '选项' }, { prop: 'voteCount', label: '票数' }] },
+  { label: '投票补充图', value: 'vote-images', columns: [{ prop: 'id', label: 'ID' }, { prop: 'voteId', label: '投票ID' }, { prop: 'mediaFileId', label: '媒体ID' }, { prop: 'sortOrder', label: '顺序' }] },
+  { label: '投票记录', value: 'vote-ballots', columns: [{ prop: 'id', label: 'ID' }, { prop: 'voteId', label: '投票ID' }, { prop: 'userId', label: '用户ID' }, { prop: 'reason', label: '理由', width: 260 }] },
+  { label: '站内消息', value: 'messages', columns: [{ prop: 'id', label: 'ID' }, { prop: 'userId', label: '接收人' }, { prop: 'messageType', label: '类型' }, { prop: 'title', label: '标题' }, { prop: 'isRead', label: '已读' }] },
+  { label: '审核任务', value: 'audit-tasks', columns: [{ prop: 'id', label: 'ID' }, { prop: 'targetType', label: '目标类型' }, { prop: 'targetId', label: '目标ID' }, { prop: 'source', label: '来源' }, { prop: 'machineStatus', label: '机审' }, { prop: 'humanStatus', label: '人工' }] },
+  { label: '举报', value: 'reports', columns: [{ prop: 'id', label: 'ID' }, { prop: 'targetType', label: '目标类型' }, { prop: 'targetId', label: '目标ID' }, { prop: 'reason', label: '原因' }, { prop: 'status', label: '状态' }] },
+  { label: '性格测试结果', value: 'mbti-results', columns: [{ prop: 'id', label: 'ID' }, { prop: 'petId', label: '宠物ID' }, { prop: 'bitKey', label: '位键' }, { prop: 'typeCode', label: '类型' }, { prop: 'typeName', label: '名称' }, { prop: 'testVersion', label: '题库版本' }] },
+  { label: '形象配置', value: 'avatar-configs', primaryKey: false, columns: [{ prop: 'petId', label: '宠物ID' }, { prop: 'baseId', label: '基底' }, { prop: 'renderStatus', label: '渲染状态' }, { prop: 'renderTaskId', label: '任务ID' }] },
+  { label: '媒体清理', value: 'media-cleanup', columns: [{ prop: 'id', label: 'ID' }, { prop: 'objectKey', label: '对象键', width: 260 }, { prop: 'status', label: '状态' }, { prop: 'retryCount', label: '重试次数' }, { prop: 'lastError', label: '错误' }] }
 ]
 
 export default {
@@ -221,7 +233,7 @@ export default {
       const reason = approved ? '' : window.prompt('请输入驳回原因')
       if (!approved && !reason) return
       request({
-        url: `/pet-admin/moderation/posts/${row.id}/review`,
+        url: `/pet-admin/moderation/audits/${row.id}/review`,
         method: 'post',
         data: { approved, reason }
       }).then(() => {

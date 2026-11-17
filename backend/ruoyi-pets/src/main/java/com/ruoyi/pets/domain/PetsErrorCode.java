@@ -25,7 +25,7 @@ public final class PetsErrorCode
     public static final int PET_MEMBER_LIMIT_REACHED = 4007;
     public static final int ADMIN_CANNOT_LEAVE = 4008;
     public static final int TIMELINE_EVENT_NOT_FOUND = 4009;
-    public static final int USER_NOT_FOUND = 1202;
+    public static final int USER_NOT_FOUND = 1203;
     public static final int INVALID_AVATAR_CONFIG = 5001;
     public static final int AVATAR_RENDER_UNAVAILABLE = 5002;
     public static final int INTERNAL_ERROR = 5000;

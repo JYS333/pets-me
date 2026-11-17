@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -90,6 +91,14 @@ public class PetCommunityModerationController
     public AjaxResult birthdays()
     {
         return AjaxResult.success(Map.of("processed", taskService.remindBirthdays()));
+    }
+
+    @PreAuthorize("@ss.hasPermi('pets:audit:edit')")
+    @Log(title = "榜单结算", businessType = BusinessType.UPDATE)
+    @PostMapping("/tasks/settle-ranking")
+    public AjaxResult settleRanking(@RequestParam(required = false, defaultValue = "week") String period)
+    {
+        return AjaxResult.success(Map.of("published", taskService.settleRanking(period)));
     }
 
     @PreAuthorize("@ss.hasPermi('pets:mediaCleanup:edit')")

@@ -21,7 +21,12 @@ VALUES
   ('审核目标', 'pets_review_target_type', '0', 'admin', CURRENT_TIMESTAMP, 'post/vote/image/profile'),
   ('举报状态', 'pets_report_status', '0', 'admin', CURRENT_TIMESTAMP, 'pending/accepted/rejected'),
   ('形象渲染状态', 'pets_avatar_render_status', '0', 'admin', CURRENT_TIMESTAMP, 'draft/processing/ready/failed'),
-  ('媒体清理状态', 'pets_cleanup_status', '0', 'admin', CURRENT_TIMESTAMP, 'pending/done/failed')
+  ('媒体清理状态', 'pets_cleanup_status', '0', 'admin', CURRENT_TIMESTAMP, 'pending/done/failed'),
+  ('审核来源', 'pets_audit_source', '0', 'admin', CURRENT_TIMESTAMP, 'publish/report/spot_check'),
+  ('榜单周期类型', 'pets_ranking_period_type', '0', 'admin', CURRENT_TIMESTAMP, 'week/month'),
+  ('榜单批次状态', 'pets_ranking_period_status', '0', 'admin', CURRENT_TIMESTAMP, 'draft/published'),
+  ('MBTI 物种', 'pets_mbti_species', '0', 'admin', CURRENT_TIMESTAMP, 'cat/dog'),
+  ('MBTI 维度', 'pets_mbti_dimension', '0', 'admin', CURRENT_TIMESTAMP, 'E/A/B/N')
 ON DUPLICATE KEY UPDATE
   dict_name = VALUES(dict_name),
   status = VALUES(status),
@@ -87,4 +92,17 @@ VALUES
   (4, '失败', 'failed', 'pets_avatar_render_status', 'N', '0', 'admin', CURRENT_TIMESTAMP),
   (1, '待清理', 'pending', 'pets_cleanup_status', 'Y', '0', 'admin', CURRENT_TIMESTAMP),
   (2, '完成', 'done', 'pets_cleanup_status', 'N', '0', 'admin', CURRENT_TIMESTAMP),
-  (3, '失败', 'failed', 'pets_cleanup_status', 'N', '0', 'admin', CURRENT_TIMESTAMP);
+  (3, '失败', 'failed', 'pets_cleanup_status', 'N', '0', 'admin', CURRENT_TIMESTAMP),
+  (1, '发布', 'publish', 'pets_audit_source', 'Y', '0', 'admin', CURRENT_TIMESTAMP),
+  (2, '举报', 'report', 'pets_audit_source', 'N', '0', 'admin', CURRENT_TIMESTAMP),
+  (3, '抽查', 'spot_check', 'pets_audit_source', 'N', '0', 'admin', CURRENT_TIMESTAMP),
+  (1, '周榜', 'week', 'pets_ranking_period_type', 'Y', '0', 'admin', CURRENT_TIMESTAMP),
+  (2, '月榜', 'month', 'pets_ranking_period_type', 'N', '0', 'admin', CURRENT_TIMESTAMP),
+  (1, '草稿', 'draft', 'pets_ranking_period_status', 'Y', '0', 'admin', CURRENT_TIMESTAMP),
+  (2, '已发布', 'published', 'pets_ranking_period_status', 'N', '0', 'admin', CURRENT_TIMESTAMP),
+  (1, '猫', 'cat', 'pets_mbti_species', 'Y', '0', 'admin', CURRENT_TIMESTAMP),
+  (2, '狗', 'dog', 'pets_mbti_species', 'N', '0', 'admin', CURRENT_TIMESTAMP),
+  (1, '精力', 'E', 'pets_mbti_dimension', 'Y', '0', 'admin', CURRENT_TIMESTAMP),
+  (2, '依恋', 'A', 'pets_mbti_dimension', 'N', '0', 'admin', CURRENT_TIMESTAMP),
+  (3, '胆量', 'B', 'pets_mbti_dimension', 'N', '0', 'admin', CURRENT_TIMESTAMP),
+  (4, '情绪', 'N', 'pets_mbti_dimension', 'N', '0', 'admin', CURRENT_TIMESTAMP);

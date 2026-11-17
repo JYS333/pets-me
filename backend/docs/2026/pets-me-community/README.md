@@ -51,6 +51,9 @@ pnpm --dir ..\frontend check:foundation
 旧 `pet_milestones`、`pet_timeline_items`、`species`、`breed` 已从目标模型移除。
 时间线使用 `pet_timeline_events + pet_timeline_photos`，宠物顺序由 `pets.sort_order` 持久化。
 
+管理端页面为 `ruoyi-ui/src/views/pets/community/index.vue`（通用资源 + 审核动作），
+接口为 `/pet-admin/{resource}` 与 `/pet-admin/moderation/**`；未按表生成独立 Vue 页面。
+
 性格测试（MBTI）已确认进一期，`sql/pets-me-community-mbti.sql`（`mbti_questions`、`mbti_types`、
 `pet_mbti_results`）必须执行，放在社区 DDL 之后；内容由 `sql/pets-me-community-mbti-data.sql` 灌入
 （题库 72 题 + 16 型），分类树由 `sql/pets-me-community-pet-categories.sql` 灌入（10 一级 / 110 二级）。

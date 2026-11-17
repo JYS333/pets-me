@@ -5,13 +5,16 @@ import com.ruoyi.pets.domain.PetsErrorCode;
 import com.ruoyi.pets.domain.entity.Pet;
 import com.ruoyi.pets.domain.entity.PetRankingPeriod;
 import com.ruoyi.pets.domain.entity.PetRankingSnapshot;
+import com.ruoyi.pets.domain.entity.PetCategory;
 import com.ruoyi.pets.domain.entity.PetWeeklyStats;
+import com.ruoyi.pets.domain.query.PetRankRow;
 import com.ruoyi.pets.domain.result.CommunityResponses.LikeState;
 import com.ruoyi.pets.domain.result.CommunityResponses.PetPopularity;
 import com.ruoyi.pets.domain.result.CommunityResponses.RankingItem;
 import com.ruoyi.pets.domain.result.CommunityResponses.RankingView;
 import com.ruoyi.pets.exception.PetsBusinessException;
 import com.ruoyi.pets.mapper.CommunityMutationMapper;
+import com.ruoyi.pets.mapper.PetCategoryMapper;
 import com.ruoyi.pets.mapper.PetMapper;
 import com.ruoyi.pets.mapper.PetRankingPeriodMapper;
 import com.ruoyi.pets.mapper.PetRankingSnapshotMapper;
@@ -20,7 +23,10 @@ import com.ruoyi.pets.service.message.MessageService;
 import com.ruoyi.pets.support.TimeSupport;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.time.temporal.TemporalAdjusters;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import org.springframework.stereotype.Service;
@@ -37,6 +43,7 @@ public class RankingService
     private static final Set<String> PERIOD_TYPES = Set.of("week", "month");
 
     private final PetMapper petMapper;
+    private final PetCategoryMapper categoryMapper;
     private final PetRankingPeriodMapper periodMapper;
     private final PetRankingSnapshotMapper snapshotMapper;
     private final PetWeeklyStatsMapper weeklyStatsMapper;
@@ -45,6 +52,7 @@ public class RankingService
 
     public RankingService(
             PetMapper petMapper,
+            PetCategoryMapper categoryMapper,
             PetRankingPeriodMapper periodMapper,
             PetRankingSnapshotMapper snapshotMapper,
             PetWeeklyStatsMapper weeklyStatsMapper,
@@ -52,6 +60,7 @@ public class RankingService
             MessageService messageService)
     {
         this.petMapper = petMapper;
+        this.categoryMapper = categoryMapper;
         this.periodMapper = periodMapper;
         this.snapshotMapper = snapshotMapper;
         this.weeklyStatsMapper = weeklyStatsMapper;
@@ -188,6 +197,134 @@ public class RankingService
                 .eq(PetWeeklyStats::getWeekStart, weekStart)
                 .last("LIMIT 1"));
         return stats == null || stats.getLikeCount() == null ? 0 : stats.getLikeCount();
+    }
+
+    /**
+     * 结算上一周期榜单。
+     *
+     * <p>按一级分类分别生成快照，并额外生成全站榜（category_l1_id=all）；
+     * 重复执行按 (period_type, period_start, category_l1_id) 覆盖快照，保证幂等。</p>
+     *
+     * @param periodType week 或 month
+     * @return 本次发布的榜单批次数量
+     */
+    @Transactional
+    public int settlePreviousPeriod(String periodType)
+    {
+        String safeType = PERIOD_TYPES.contains(periodType) ? periodType : "week";
+        LocalDate today = LocalDate.now();
+        LocalDate periodStart;
+        LocalDate periodEnd;
+        if ("week".equals(safeType))
+        {
+            LocalDate thisMonday = today.with(DayOfWeek.MONDAY);
+            periodStart = thisMonday.minusWeeks(1);
+            periodEnd = thisMonday.minusDays(1);
+        }
+        else
+        {
+            LocalDate firstOfThisMonth = today.withDayOfMonth(1);
+            periodStart = firstOfThisMonth.minusMonths(1);
+            periodEnd = firstOfThisMonth.minusDays(1);
+        }
+        if (!periodEnd.isBefore(periodStart))
+        {
+            // 有效窗口
+        }
+        else
+        {
+            throw new PetsBusinessException(PetsErrorCode.INVALID_ARGUMENT, "周期区间非法");
+        }
+
+        List<String> scope = new ArrayList<>();
+        scope.add("all");
+        categoryMapper.selectList(new LambdaQueryWrapper<PetCategory>()
+                        .eq(PetCategory::getLevel, 1)
+                        .eq(PetCategory::getEnabled, true)
+                        .orderByAsc(PetCategory::getSortOrder))
+                .forEach(category -> scope.add(category.getId()));
+
+        int published = 0;
+        for (String categoryL1Id : scope)
+        {
+            List<PetRankRow> rows = petMapper.selectPeriodRank(periodStart, periodEnd, categoryL1Id, 20);
+            PetRankingPeriod period = upsertPeriod(safeType, periodStart, periodEnd, categoryL1Id);
+            snapshotMapper.delete(new LambdaQueryWrapper<PetRankingSnapshot>()
+                    .eq(PetRankingSnapshot::getPeriodId, period.getId()));
+
+            int rankNo = 0;
+            int lastLike = Integer.MIN_VALUE;
+            int currentRank = 0;
+            LocalDateTime now = LocalDateTime.now();
+            for (PetRankRow row : rows)
+            {
+                rankNo++;
+                int likeCount = row.getLikeCount() == null ? 0 : row.getLikeCount();
+                if (likeCount != lastLike)
+                {
+                    currentRank = rankNo;
+                    lastLike = likeCount;
+                }
+                PetRankingSnapshot snapshot = new PetRankingSnapshot();
+                snapshot.setPeriodId(period.getId());
+                snapshot.setRankNo(currentRank);
+                snapshot.setPetId(row.getPetId());
+                snapshot.setOwnerId(row.getOwnerId());
+                snapshot.setNameSnapshot(row.getNameSnapshot());
+                snapshot.setCategoryId(row.getCategoryId());
+                snapshot.setCategoryNameSnapshot(row.getCategoryNameSnapshot());
+                snapshot.setCategoryL1Id(row.getCategoryL1Id());
+                snapshot.setCategoryL1NameSnapshot(row.getCategoryL1Name() == null
+                        ? row.getCategoryL1Id()
+                        : row.getCategoryL1Name());
+                snapshot.setPhotoUrl(row.getPhotoUrl() == null ? "" : row.getPhotoUrl());
+                snapshot.setLikeCount(likeCount);
+                snapshot.setCreatedAt(now);
+                snapshot.setUpdatedAt(now);
+                snapshotMapper.insert(snapshot);
+            }
+            period.setStatus("published");
+            period.setPublishedAt(now);
+            period.setUpdatedAt(now);
+            periodMapper.updateById(period);
+            published++;
+        }
+        return published;
+    }
+
+    private PetRankingPeriod upsertPeriod(
+            String periodType,
+            LocalDate periodStart,
+            LocalDate periodEnd,
+            String categoryL1Id)
+    {
+        PetRankingPeriod existing = periodMapper.selectOne(new LambdaQueryWrapper<PetRankingPeriod>()
+                .eq(PetRankingPeriod::getPeriodType, periodType)
+                .eq(PetRankingPeriod::getPeriodStart, periodStart)
+                .eq(PetRankingPeriod::getCategoryL1Id, categoryL1Id)
+                .last("LIMIT 1"));
+        String categoryName = "all".equals(categoryL1Id)
+                ? "全部"
+                : categoryMapper.selectById(categoryL1Id) == null
+                        ? categoryL1Id
+                        : categoryMapper.selectById(categoryL1Id).getName();
+        if (existing != null)
+        {
+            existing.setPeriodEnd(periodEnd);
+            existing.setCategoryL1NameSnapshot(categoryName);
+            return existing;
+        }
+        PetRankingPeriod period = new PetRankingPeriod();
+        period.setPeriodType(periodType);
+        period.setPeriodStart(periodStart);
+        period.setPeriodEnd(periodEnd);
+        period.setCategoryL1Id(categoryL1Id);
+        period.setCategoryL1NameSnapshot(categoryName);
+        period.setStatus("draft");
+        period.setCreatedAt(LocalDateTime.now());
+        period.setUpdatedAt(LocalDateTime.now());
+        periodMapper.insert(period);
+        return period;
     }
 
     /** 供任务服务生成周榜统计时使用。 */

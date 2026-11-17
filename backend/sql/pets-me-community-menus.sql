@@ -31,7 +31,15 @@ INSERT INTO sys_menu (
    'pets:report:edit', '#', 'admin', CURRENT_TIMESTAMP, '', NULL, ''),
   (21018, '媒体清理', 21000, 4, 'cleanup', 'pets/community/index', '', '',
    1, 0, 'C', '0', '0', 'pets:mediaCleanup:list', 'delete', 'admin',
-   CURRENT_TIMESTAMP, '', NULL, '媒体清理任务')
+   CURRENT_TIMESTAMP, '', NULL, '媒体清理任务'),
+  (21020, '数据查询', 21001, 10, '', '', '', '', 1, 0, 'F', '0', '0',
+   'pets:data:list', '#', 'admin', CURRENT_TIMESTAMP, '', NULL, '通用数据查询'),
+  (21021, '数据新增', 21001, 11, '', '', '', '', 1, 0, 'F', '0', '0',
+   'pets:data:add', '#', 'admin', CURRENT_TIMESTAMP, '', NULL, '通用数据新增'),
+  (21022, '数据修改', 21001, 12, '', '', '', '', 1, 0, 'F', '0', '0',
+   'pets:data:edit', '#', 'admin', CURRENT_TIMESTAMP, '', NULL, '通用数据修改'),
+  (21023, '数据删除', 21001, 13, '', '', '', '', 1, 0, 'F', '0', '0',
+   'pets:data:remove', '#', 'admin', CURRENT_TIMESTAMP, '', NULL, '通用数据删除')
 ON DUPLICATE KEY UPDATE
   menu_name = VALUES(menu_name),
   parent_id = VALUES(parent_id),

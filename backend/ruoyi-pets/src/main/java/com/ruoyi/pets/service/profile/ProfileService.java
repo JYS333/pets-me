@@ -211,11 +211,12 @@ public class ProfileService
 
     public PublicProfile getPublicProfile(long targetUserId, Long viewerId)
     {
-        PmUserProfile profile = ensureProfile(targetUserId);
-        if (!"0".equals(profile.getPublicUserNo()) && profile.getNickname() == null)
+        // 先确认是有效的小程序用户，避免为任意 ID 懒创建资料（数据污染与隐私问题）。
+        if (queryMapper.selectActiveUserId(targetUserId) == null)
         {
-            throw new PetsBusinessException(PetsErrorCode.PET_NOT_FOUND, "用户不存在");
+            throw new PetsBusinessException(PetsErrorCode.USER_NOT_FOUND, "用户不存在");
         }
+        PmUserProfile profile = ensureProfile(targetUserId);
         List<Pet> pets = petMapper.selectPublicOwnedPets(targetUserId, PUBLIC_PET_LIMIT);
         List<PostRow> postRows = queryMapper.selectPublicPostsOfUser(targetUserId, viewerId, PUBLIC_POST_LIMIT);
         List<PostRow> voteRows = queryMapper.selectPublicVotesOfUser(targetUserId, viewerId, PUBLIC_POST_LIMIT);

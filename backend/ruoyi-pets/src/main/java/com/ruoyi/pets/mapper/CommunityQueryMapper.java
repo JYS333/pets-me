@@ -71,6 +71,10 @@ public interface CommunityQueryMapper
             """)
     long countReasonEntries(@Param("voteId") Long voteId);
 
+    /** 校验 pm_user 是否存在且状态正常，避免为不存在的用户懒创建资料。 */
+    @Select("SELECT id FROM pm_user WHERE id = #{userId} AND status = 0")
+    Long selectActiveUserId(@Param("userId") Long userId);
+
     @Select("""
             SELECT COUNT(*)
               FROM posts

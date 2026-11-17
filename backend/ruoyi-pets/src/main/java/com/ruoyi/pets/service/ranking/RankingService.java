@@ -71,10 +71,14 @@ public class RankingService
     public RankingView rankings(String periodType, String categoryL1Id)
     {
         String safeType = PERIOD_TYPES.contains(periodType) ? periodType : "week";
-        PetRankingPeriod period = periodMapper.selectLatestPublished(safeType, categoryL1Id);
+        // 未指定分类时取全站榜（period.category_l1_id = all），避免取到任意分类的空榜批次。
+        String scope = categoryL1Id == null || categoryL1Id.isBlank() || "all".equals(categoryL1Id)
+                ? "all"
+                : categoryL1Id.trim();
+        PetRankingPeriod period = periodMapper.selectLatestPublished(safeType, scope);
         if (period == null)
         {
-            return new RankingView(safeType, categoryL1Id == null ? "" : categoryL1Id,
+            return new RankingView(safeType, "all".equals(scope) ? "" : scope,
                     "", "", "", List.of());
         }
         List<RankingItem> items = snapshotMapper.selectList(new LambdaQueryWrapper<PetRankingSnapshot>()

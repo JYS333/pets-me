@@ -20,6 +20,9 @@
 | 2026-11-17 | 设计决策 | 微信能力端口化，领域层不依赖 SDK | 领域层定义 `ContentSecurityPort`/`SubscribeMessagePort`，`ruoyi-api` 与适配器放在 `ruoyi-front`，用 `@ConditionalOnProperty` 切换 Noop 与真实实现；既避免 pets 依赖微信客户端，也让测试默认不触发外呼 | `ruoyi-pets/service/audit`、`ruoyi-front/audit` |
 | 2026-11-17 | 踩坑 | MyBatis 共享 `<sql>` 片段不能引用未传参的数字 | `rowColumns` 里加入 `viewerCategories` 条件后，`selectPostRow` 因未传该参数直接 BindingException；条件列必须只放在真正传参的 select 里 | `CommunityQueryMapper.xml` |
 | 2026-11-17 | 设计决策 | OpenAPI 快照由测试生成而非手写 | 引入 springdoc，`ApiDocsSnapshotTest` 从 `/v3/api-docs` 生成 JSON 并注入 `x-*` 状态，避免文档与实现漂移；旧快照标记 `superseded` | `ruoyi-front`、`docs/2026/pets-me-community` |
+| 2026-11-17 | 踩坑 | 公开主页不能无条件懒建资料 | `getPublicProfile` 先 `ensureProfile` 会给任意用户 ID 建 `pm_user_profile`，实测 `GET /users/1/profile` 直接造出脏行；必须先校验 `pm_user` 存在（`selectActiveUserId`），不存在返回 `1203` | `ProfileService#getPublicProfile` |
+| 2026-11-17 | 踩坑 | 榜单“全站榜”不能用空分类查最近批次 | `selectLatestPublished(type, null)` 会命中最后插入的任意分类批次（可能为空榜）；接口未指定分类时必须显式按 `category_l1_id='all'` 取批次 | `RankingService#rankings` |
+| 2026-11-17 | 踩坑 | 本机 8080 被 nginx 占用，Spring 只拿到 IPv6 | 两者分别绑定 IPv4/IPv6 的 `*:8080`，`curl 127.0.0.1` 会打到 nginx；本机验证管理端要用 `http://[::1]:8080`，部署时给管理端换端口 | 本地联调 |
 | 2026-11-17 | 踩坑 | `Set.of(...).contains(null)` 会抛 NPE | 用不可变集合做枚举白名单时，先判空再 `contains`；否则可选查询参数为 null 时直接 500 | `CommunityService#feed`、`MessageService#notify` |
 | 2026-11-17 | 踩坑 | 增量编译残留 class 导致模块编译失败 | 改动共享模块后若出现 `NoSuchFileException ...$Inner.class`，先 `mvn clean` 再构建，不要怀疑源码 | `ruoyi-common` 增量编译 |
 | 2026-11-17 | 踩坑 | 枚举列必须与 DDL CHECK 对齐 | `audit_tasks.source` 只允许 `publish/report/spot_check`，写 `machine` 会被约束拒绝；新增枚举值先改 DDL 或映射到既有值 | `AuditService#submit` |

@@ -56,6 +56,10 @@ pnpm --dir ..\frontend check:foundation
 `category` 分类维护、`mbti` 题库与 16 型文案、`ranking` 榜单与结算、`media/cleanup` 媒体清理，
 另有隐藏的 `community/index` 通用数据页兜底；接口模块在 `ruoyi-ui/src/api/pets/index.js`。
 
+本地部署验证（2026-11-17）：`ruoyi-front.jar` 与 `ruoyi-admin.jar` 均以真实 MySQL/Redis 启动成功；
+前端 API 匿名/鉴权/OpenAPI 端点、管理端登录、6 个 `/pet-admin` 资源列表与榜单结算全部实测通过；
+`ruoyi-ui` 生产构建成功（144 个 chunk，6 个新页面路由均产出）。
+
 部署：`backend/docker/` 提供 `docker-compose.yml`、`Dockerfile` 与按序初始化的 `mysql-init.sh`，
 复制 `.env.example` 为 `.env` 后 `docker compose up -d --build` 即可拉起 MySQL、Redis、小程序 API 与管理端。
 

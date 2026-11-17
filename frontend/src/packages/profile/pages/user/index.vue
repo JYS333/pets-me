@@ -31,7 +31,9 @@
           class="public-profile__state pm-container"
         >
           <pm-empty title="个人主页加载失败" :description="errorMessage">
-            <pm-button @click="loadProfile">重新加载</pm-button>
+            <pm-button icon="retry" @click="loadProfile">
+              重新加载
+            </pm-button>
           </pm-empty>
         </view>
 
@@ -50,7 +52,9 @@
             />
             <view class="public-profile__identity">
               <view class="public-profile__name-row">
-                <text class="public-profile__name">{{ person.nickname }}</text>
+                <text class="public-profile__name pm-type-subheading">
+                  {{ person.nickname }}
+                </text>
                 <pm-icon
                   v-if="genderIcon"
                   class="public-profile__gender"
@@ -73,7 +77,9 @@
             </view>
           </view>
 
-          <text class="public-profile__bio">{{ person.bio }}</text>
+          <text class="public-profile__bio pm-type-body-relaxed">
+            {{ person.bio }}
+          </text>
 
           <view class="public-profile__section">
             <view class="public-profile__section-heading">

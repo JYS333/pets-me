@@ -37,10 +37,19 @@
     <template #footer>
       <view class="pm-filter-sheet__actions">
         <view class="pm-filter-sheet__reset">
-          <pm-button variant="ghost" block @click="reset">重置</pm-button>
+          <pm-button
+            variant="ghost"
+            block
+            icon="eraser"
+            @click="reset"
+          >
+            重置
+          </pm-button>
         </view>
         <view class="pm-filter-sheet__confirm">
-          <pm-button block @click="confirm">查看结果</pm-button>
+          <pm-button block icon="filter" @click="confirm">
+            查看结果
+          </pm-button>
         </view>
       </view>
     </template>

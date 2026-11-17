@@ -91,7 +91,7 @@ const emit = defineEmits(['test', 'result'])
   &__code {
     color: var(--pm-color-primary-strong);
     font-family: Georgia, serif;
-    font-size: 50rpx;
+    font-size: 40rpx;
     font-weight: 600;
     line-height: 1;
   }
@@ -99,9 +99,9 @@ const emit = defineEmits(['test', 'result'])
   &__name,
   &__title {
     margin-top: var(--pm-space-2);
-    font-size: 31rpx;
+    font-size: var(--pm-font-size-control);
     font-weight: 720;
-    line-height: 1.35;
+    line-height: 36rpx;
   }
 
   &__name {
@@ -113,7 +113,7 @@ const emit = defineEmits(['test', 'result'])
   &__meta {
     margin-top: var(--pm-space-2);
     color: var(--pm-color-text-muted);
-    font-size: 21rpx;
+    font-size: var(--pm-font-size-caption);
     line-height: 1.55;
   }
 

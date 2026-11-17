@@ -25,9 +25,9 @@
     margin-top: var(--pm-space-4);
     color: var(--pm-color-text);
     font-family: 'Songti SC', 'STSong', serif;
-    font-size: 58rpx;
+    font-size: 48rpx;
     font-weight: 600;
-    line-height: 1.35;
+    line-height: 64rpx;
   }
 
   &__description {
@@ -35,7 +35,7 @@
     margin-top: var(--pm-space-4);
     color: var(--pm-color-text-secondary);
     font-size: var(--pm-font-size-body);
-    line-height: 1.85;
+    line-height: var(--pm-line-height-body);
   }
 
   &__facts {
@@ -116,9 +116,9 @@
     margin-top: var(--pm-space-8);
     color: var(--pm-color-text);
     font-family: 'Songti SC', 'STSong', serif;
-    font-size: 54rpx;
+    font-size: 40rpx;
     font-weight: 600;
-    line-height: 1.45;
+    line-height: 56rpx;
   }
 
   &__options {

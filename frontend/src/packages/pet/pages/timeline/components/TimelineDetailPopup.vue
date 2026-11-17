@@ -14,11 +14,14 @@
         />
         <text>{{ sourceLabel }}</text>
       </view>
-      <text class="timeline-detail__title">{{ event.title }}</text>
+      <text class="timeline-detail__title pm-type-title">{{ event.title }}</text>
       <text class="timeline-detail__time">
         {{ formattedTime }} · {{ petName }}
       </text>
-      <text v-if="event.body" class="timeline-detail__body">
+      <text
+        v-if="event.body"
+        class="timeline-detail__body pm-type-body-relaxed"
+      >
         {{ event.body }}
       </text>
 
@@ -51,19 +54,18 @@
           <pm-button
             block
             variant="ghost"
+            :icon="event.origin === 'care' ? 'vaccine' : 'delete'"
             :style="{
               '--pm-button-color': 'var(--pm-color-danger)',
               '--pm-button-background': 'var(--pm-color-danger-soft)',
             }"
             @click="removeOrManage"
           >
-            <pm-icon name="delete" :size="26" />
             <text>{{ removeLabel }}</text>
           </pm-button>
         </view>
         <view class="timeline-detail__action">
-          <pm-button block @click="emit('edit', event)">
-            <pm-icon name="edit" :size="26" />
+          <pm-button block icon="edit" @click="emit('edit', event)">
             <text>重新编辑</text>
           </pm-button>
         </view>
@@ -140,9 +142,7 @@ function previewPhoto(index) {
     display: block;
     margin-top: var(--pm-space-3);
     color: var(--pm-color-text);
-    font-size: 42rpx;
     font-weight: 700;
-    line-height: 1.35;
   }
 
   &__time {
@@ -154,10 +154,8 @@ function previewPhoto(index) {
 
   &__body {
     display: block;
-    margin-top: var(--pm-space-5);
+    margin-top: var(--pm-space-4);
     color: var(--pm-color-text-secondary);
-    font-size: 28rpx;
-    line-height: 1.85;
     white-space: pre-line;
   }
 

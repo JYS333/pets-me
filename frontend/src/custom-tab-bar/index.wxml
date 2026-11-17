@@ -5,6 +5,16 @@
   >
     <view class="tabbar__nav" aria-role="tablist" aria-label="主导航">
       <view
+        class="tabbar__indicator-slot {{indicatorSliding ? 'tabbar__indicator-slot--sliding' : ''}}"
+        style="{{indicatorStyle}}"
+        aria-hidden="true"
+      >
+        <view
+          class="tabbar__indicator {{indicatorBouncing ? 'tabbar__indicator--bouncing' : ''}}"
+          bindanimationend="onIndicatorAnimationEnd"
+        />
+      </view>
+      <view
         wx:for="{{list}}"
         wx:key="pagePath"
         class="tab-item {{selected == index ? 'tab-item--active' : ''}}"
@@ -16,13 +26,11 @@
         hover-stay-time="80"
         bindtap="switchTab"
       >
-        <view class="tab-item__mark">
-          <image
-            class="tab-item__icon"
-            src="{{selected == index ? item.activeIcon : item.icon}}"
-            mode="aspectFit"
-          />
-        </view>
+        <image
+          class="tab-item__icon"
+          src="{{selected == index ? item.activeIcon : item.icon}}"
+          mode="aspectFit"
+        />
         <text class="tab-item__label">{{item.text}}</text>
       </view>
     </view>
@@ -46,11 +54,19 @@
       class="compose-actions__submit {{composeMode == 'vote' ? 'compose-actions__submit--vote' : ''}} {{composeSubmitting ? 'compose-actions__submit--loading' : ''}}"
       aria-role="button"
       aria-label="{{composeActionText}}"
+      aria-disabled="{{composeSubmitting}}"
       hover-class="compose-actions__submit--pressed"
       hover-stay-time="80"
       bindtap="submitComposePanel"
     >
-      {{composeActionText}}
+      <image
+        wx:if="{{!composeSubmitting}}"
+        class="compose-actions__submit-icon"
+        src="{{composeActionIcon}}"
+        mode="aspectFit"
+      />
+      <view wx:else class="compose-actions__spinner" aria-hidden="true" />
+      <text>{{composeActionText}}</text>
     </view>
     <view
       class="compose-actions__close"

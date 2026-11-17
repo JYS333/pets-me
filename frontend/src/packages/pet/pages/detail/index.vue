@@ -31,7 +31,7 @@
           class="pet-detail__state pm-container"
         >
           <pm-empty title="个宠空间加载失败" :description="errorMessage">
-            <pm-button @click="loadPet">重新加载</pm-button>
+            <pm-button icon="retry" @click="loadPet">重新加载</pm-button>
           </pm-empty>
         </view>
 
@@ -44,7 +44,9 @@
           <view class="pet-detail__identity">
             <view class="pet-detail__identity-copy">
               <view class="pet-detail__name-row">
-                <text class="pet-detail__name">{{ pet.name }}</text>
+                <text class="pet-detail__name pm-fs-40 pm-lh-48">
+                  {{ pet.name }}
+                </text>
                 <pm-icon
                   v-if="genderIcon"
                   class="pet-detail__gender"
@@ -71,7 +73,10 @@
             </view>
           </view>
 
-          <text v-if="pet.intro" class="pet-detail__intro">
+          <text
+            v-if="pet.intro"
+            class="pet-detail__intro pm-type-body-relaxed"
+          >
             {{ pet.intro }}
           </text>
 
@@ -95,7 +100,9 @@
 
           <view v-if="companionDays" class="pet-detail__companionship">
             <text>{{ isOwner ? '我们' : `和${ownerName}` }}一起生活的第</text>
-            <text class="pet-detail__companion-days">{{ companionDays }}</text>
+            <text class="pet-detail__companion-days pm-fs-36 pm-lh-36">
+              {{ companionDays }}
+            </text>
             <text>天</text>
           </view>
 
@@ -105,7 +112,12 @@
 
           <view v-else-if="popularityError" class="pet-detail__stats-error">
             <text>{{ popularityError }}</text>
-            <pm-button size="small" variant="secondary" @click="loadPopularity">
+            <pm-button
+              size="small"
+              variant="secondary"
+              icon="retry"
+              @click="loadPopularity"
+            >
               重新加载
             </pm-button>
           </view>
@@ -113,13 +125,13 @@
           <template v-else-if="popularity">
             <view class="pet-detail__likes-stats" aria-label="获赞统计">
               <view>
-                <text class="pet-detail__stats-value">
+                <text class="pet-detail__stats-value pm-fs-40 pm-lh-40">
                   {{ popularity.like.weeklyCount }}
                 </text>
                 <text>本周统计</text>
               </view>
               <view>
-                <text class="pet-detail__stats-value">
+                <text class="pet-detail__stats-value pm-fs-40 pm-lh-40">
                   {{ popularity.like.totalCount }}
                 </text>
                 <text>累计获赞</text>
@@ -160,6 +172,7 @@
               v-if="isOwner"
               size="small"
               variant="ghost"
+              icon="image"
               @click="openWall"
             >
               布置照片墙
@@ -181,7 +194,12 @@
               ? '慢慢收集，只属于它的小碎片。'
               : '主人还没有公开照片。'"
           >
-            <pm-button v-if="isOwner" size="small" @click="openWall">
+            <pm-button
+              v-if="isOwner"
+              size="small"
+              icon="image"
+              @click="openWall"
+            >
               开始布置
             </pm-button>
           </pm-empty>

@@ -22,10 +22,10 @@
             <pm-button
               size="small"
               variant="ghost"
+              :icon="isFormVisible ? 'arrow-left' : 'calendar'"
+              :icon-rotate="isFormVisible ? 270 : 0"
               @click="toggleForm"
-            >
-              {{ isFormVisible ? '收起' : '添加记录' }}
-            </pm-button>
+            >{{ isFormVisible ? '收起' : '添加记录' }}</pm-button>
           </view>
 
           <view v-if="isFormVisible" class="care-form">
@@ -75,7 +75,7 @@
               <text>{{ saveError }}</text>
             </view>
 
-            <pm-button block :loading="isSaving" @click="saveRecord">
+            <pm-button block icon="download" :loading="isSaving" @click="saveRecord">
               保存记录
             </pm-button>
           </view>
@@ -90,7 +90,7 @@
             class="care-page__state"
           >
             <pm-empty title="健康记录加载失败" :description="errorMessage">
-              <pm-button @click="loadData">重新加载</pm-button>
+              <pm-button icon="retry" @click="loadData">重新加载</pm-button>
             </pm-empty>
           </view>
 
@@ -99,7 +99,7 @@
             title="还没有健康记录"
             description="记录一次疫苗或驱虫，让下次照顾更从容。"
           >
-            <pm-button @click="toggleForm">添加第一条记录</pm-button>
+            <pm-button icon="calendar" @click="toggleForm">添加第一条记录</pm-button>
           </pm-empty>
 
           <view v-else class="care-list">

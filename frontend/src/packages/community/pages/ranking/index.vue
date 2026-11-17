@@ -50,7 +50,7 @@
             title="偏爱暂时没送到"
             :description="errorMessage"
           >
-            <pm-button @click="loadRanking">重新加载</pm-button>
+            <pm-button icon="retry" @click="loadRanking">重新加载</pm-button>
           </pm-empty>
 
           <pm-empty
@@ -59,9 +59,12 @@
             title="这一期，等它们登场"
             description="当前分类还没有这期已发布的排行，换一种小伙伴看看吧。"
           >
-            <pm-button variant="secondary" @click="activeCategory = 'all'; loadRanking()">
-              查看全部
-            </pm-button>
+            <pm-button
+              variant="secondary"
+              icon="arrow-left"
+              :icon-rotate="180"
+              @click="activeCategory = 'all'; loadRanking()"
+            >查看全部</pm-button>
           </pm-empty>
 
           <template v-else>
@@ -247,6 +250,7 @@
         content="榜单统计宠物个体，按完整周期获赞数降序排列，同赞并列。榜单由后台定期生成并发布，发布后的名次和获赞数固定。"
         confirm-text="知道了"
         :show-cancel="false"
+        @confirm="isRulesVisible = false"
       />
     </view>
   </app-shell>

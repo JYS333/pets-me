@@ -96,7 +96,7 @@
   &__stats {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    margin-top: var(--pm-space-3);
+    margin-top: var(--pm-space-4);
   }
 
   &__stat {
@@ -110,9 +110,9 @@
   &__stat-value {
     color: var(--pm-color-text);
     font-family: Georgia, 'Songti SC', 'STSong', serif;
-    font-size: 36rpx;
+    font-size: var(--pm-font-size-title);
     font-weight: 400;
-    line-height: 1.1;
+    line-height: 40rpx;
   }
 
   &__stat-label {
@@ -121,11 +121,11 @@
   }
 
   &__section {
-    margin-top: var(--pm-space-6);
+    margin-top: var(--pm-space-7);
   }
 
   &__section--menu {
-    margin-top: var(--pm-space-6);
+    margin-top: var(--pm-space-7);
   }
 
   &__section-heading {
@@ -137,21 +137,19 @@
 
   &__section-title {
     color: var(--pm-color-text);
-    font-size: var(--pm-font-size-heading);
-    font-weight: 700;
-    line-height: var(--pm-line-height-tight);
+    font-weight: 680;
   }
 
   &__menu {
-    margin-top: var(--pm-space-2);
+    margin-top: var(--pm-space-3);
   }
 
   &__menu-item {
     display: flex;
-    min-height: 96rpx;
+    min-height: calc(var(--pm-control-height) + var(--pm-space-2));
     align-items: center;
     gap: var(--pm-space-2);
-    padding: var(--pm-space-2) 0;
+    padding: var(--pm-space-3) 0;
     transition: opacity var(--pm-duration-fast) ease;
 
     &--pressed {
@@ -176,7 +174,7 @@
     min-width: 0;
     flex: 1;
     flex-direction: column;
-    gap: 4rpx;
+    gap: var(--pm-space-1);
   }
 
   &__menu-title {

@@ -3,7 +3,7 @@ page {
   color: var(--pm-color-text);
   background: var(--pm-color-background);
   font-family: var(--pm-font-family);
-  font-size: 28rpx;
+  font-size: var(--pm-font-size-body);
   line-height: 1.5;
 }
 

@@ -25,7 +25,7 @@
           class="mbti-test__state pm-container"
         >
           <pm-empty title="测试暂时无法开始" :description="errorMessage">
-            <pm-button @click="loadPage">重新加载</pm-button>
+            <pm-button icon="retry" @click="loadPage">重新加载</pm-button>
           </pm-empty>
         </view>
 
@@ -116,14 +116,16 @@
             title="结果上传失败"
             :description="submitError"
           >
-            <pm-button @click="retrySave">重新上传</pm-button>
+            <pm-button icon="upload" @click="retrySave">重新上传</pm-button>
           </pm-empty>
         </view>
       </scroll-view>
 
       <pm-footer v-if="stage === 'intro'">
         <view class="mbti-test__footer-action">
-          <pm-button block @click="startTest">开始测试</pm-button>
+          <pm-button block icon="badge-check" @click="startTest">
+            开始测试
+          </pm-button>
         </view>
       </pm-footer>
 

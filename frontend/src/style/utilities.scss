@@ -41,13 +41,13 @@
 }
 
 .pm-text-xs {
-  font-size: 20rpx;
-  line-height: 28rpx;
+  font-size: var(--pm-font-size-micro);
+  line-height: 24rpx;
 }
 
 .pm-text-sm {
   font-size: var(--pm-font-size-caption);
-  line-height: 32rpx;
+  line-height: 28rpx;
 }
 
 .pm-text-md {
@@ -57,7 +57,7 @@
 
 .pm-text-lg {
   font-size: var(--pm-font-size-title);
-  line-height: 44rpx;
+  line-height: 40rpx;
 }
 
 .pm-inline-text {
@@ -68,13 +68,13 @@
   vertical-align: middle;
 
   &--xs {
-    font-size: 20rpx;
-    line-height: 28rpx;
+    font-size: var(--pm-font-size-micro);
+    line-height: 24rpx;
   }
 
   &--sm {
     font-size: var(--pm-font-size-caption);
-    line-height: 32rpx;
+    line-height: 28rpx;
   }
 
   &--md {
@@ -84,8 +84,144 @@
 
   &--lg {
     font-size: var(--pm-font-size-title);
-    line-height: 44rpx;
+    line-height: 40rpx;
   }
+}
+
+/* 常用排版组合；局部差异优先生成类，再通过字号和行高基础类覆盖。 */
+.pm-type-micro {
+  font-size: var(--pm-font-size-micro);
+  line-height: 24rpx;
+}
+
+.pm-type-caption {
+  font-size: var(--pm-font-size-caption);
+  line-height: 24rpx;
+}
+
+.pm-type-caption-relaxed {
+  font-size: var(--pm-font-size-caption);
+  line-height: 32rpx;
+}
+
+.pm-type-body-small {
+  font-size: var(--pm-font-size-body-small);
+  line-height: 32rpx;
+}
+
+.pm-type-body {
+  font-size: var(--pm-font-size-body);
+  line-height: 40rpx;
+}
+
+.pm-type-body-relaxed {
+  font-size: var(--pm-font-size-body);
+  line-height: 44rpx;
+}
+
+.pm-type-label {
+  font-size: var(--pm-font-size-control);
+  line-height: 36rpx;
+}
+
+.pm-type-title {
+  font-size: var(--pm-font-size-title);
+  line-height: 40rpx;
+}
+
+.pm-type-title-relaxed {
+  font-size: var(--pm-font-size-title);
+  line-height: 48rpx;
+}
+
+.pm-type-subheading {
+  font-size: var(--pm-font-size-subheading);
+  line-height: 44rpx;
+}
+
+/* 自定义组合使用 pm-fs-* 设置字号，使用 pm-lh-* 设置行高。 */
+.pm-fs-20 {
+  font-size: 20rpx;
+}
+
+.pm-fs-22 {
+  font-size: 22rpx;
+}
+
+.pm-fs-24 {
+  font-size: 24rpx;
+}
+
+.pm-fs-26 {
+  font-size: 26rpx;
+}
+
+.pm-fs-28 {
+  font-size: 28rpx;
+}
+
+.pm-fs-32 {
+  font-size: 32rpx;
+}
+
+.pm-fs-36 {
+  font-size: 36rpx;
+}
+
+.pm-fs-40 {
+  font-size: 40rpx;
+}
+
+.pm-fs-48 {
+  font-size: 48rpx;
+}
+
+.pm-fs-52 {
+  font-size: 52rpx;
+}
+
+.pm-fs-58 {
+  font-size: 58rpx;
+}
+
+.pm-fs-64 {
+  font-size: 64rpx;
+}
+
+.pm-lh-24 {
+  line-height: 24rpx;
+}
+
+.pm-lh-28 {
+  line-height: 28rpx;
+}
+
+.pm-lh-32 {
+  line-height: 32rpx;
+}
+
+.pm-lh-36 {
+  line-height: 36rpx;
+}
+
+.pm-lh-40 {
+  line-height: 40rpx;
+}
+
+.pm-lh-44 {
+  line-height: 44rpx;
+}
+
+.pm-lh-48 {
+  line-height: 48rpx;
+}
+
+.pm-lh-56 {
+  line-height: 56rpx;
+}
+
+.pm-lh-64 {
+  line-height: 64rpx;
 }
 
 .pm-font-gothic {

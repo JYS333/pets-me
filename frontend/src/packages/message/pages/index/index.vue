@@ -19,7 +19,13 @@
               aria-label="全部标为已读"
               @tap="markAllRead"
             >
-              {{ isMarkingRead ? '处理中' : '全部已读' }}
+              <pm-icon
+                v-if="!isMarkingRead"
+                name="checked-fill"
+                :size="24"
+              />
+              <pm-loading v-else :size="24" :text="''" />
+              <text>{{ isMarkingRead ? '处理中' : '全部已读' }}</text>
             </view>
           </view>
 
@@ -48,7 +54,9 @@
             class="message-page__state pm-container"
           >
             <pm-empty title="消息加载失败" :description="errorMessage">
-              <pm-button @click="loadMessages()">重新加载</pm-button>
+              <pm-button icon="retry" @click="loadMessages()">
+                重新加载
+              </pm-button>
             </pm-empty>
           </view>
 
@@ -160,6 +168,7 @@ const {
     min-height: 88rpx;
     align-items: center;
     justify-content: center;
+    gap: var(--pm-space-1);
     flex: 0 0 auto;
     color: var(--pm-color-secondary-strong);
     font-size: 21rpx;
@@ -240,14 +249,14 @@ const {
 
   &__title {
     color: var(--pm-color-text);
-    font-size: 27rpx;
+    font-size: var(--pm-font-size-body);
     font-weight: 650;
   }
 
   &__unread {
     padding: 2rpx 8rpx;
     color: var(--pm-color-primary-strong);
-    font-size: 19rpx;
+    font-size: var(--pm-font-size-micro);
     background: var(--pm-color-primary-soft);
     border-radius: var(--pm-radius-tag);
   }
@@ -255,7 +264,7 @@ const {
   &__body {
     margin-top: var(--pm-space-1);
     color: var(--pm-color-text-secondary);
-    font-size: 24rpx;
+    font-size: var(--pm-font-size-body-small);
     line-height: 1.7;
   }
 

@@ -168,7 +168,7 @@ frontend/
 | 操作面板 | `src/components/common/pm-action-sheet/index.vue` | 底部操作选项和危险动作入口 | `v-model` 控制，传 `title`、`actions`，监听 `select`；动作支持 `icon`、`rotate`、`tone`、`openType` |
 | 头像 | `src/components/common/pm-avatar/index.vue` | 用户/宠物头像、爪印默认态和加载失败兜底 | 传 `src`、`name`、`size`、`shape` |
 | 品牌字标 | `src/components/common/pm-brand/index.vue` | 首页导航和登录场景的 `Pets Me.` 文字品牌 | 传 `size`，默认 `42rpx`；文字黑色、句点主题红 |
-| 按钮 | `src/components/common/pm-button/index.vue` | 统一按钮、加载态与重复提交保护 | 传 `variant`、`size`、`loading`、`iconOnly`、`pill`；紧凑胶囊用 `size="compact"`，危险操作用 `variant="danger"`，导航图标用 `variant="bare"`；可通过 `--pm-button-color`、`--pm-button-background` 覆盖页面级语义色 |
+| 按钮 | `src/components/common/pm-button/index.vue` | 统一按钮、前置图标、加载态与重复提交保护 | 传 `variant`、`size`、`icon`、`iconSize`、`iconRotate`、`loading`、`iconOnly`、`pill`；加载时前置图标原位替换为 Spinner 并禁用；紧凑胶囊用 `size="compact"`，危险操作用 `variant="danger"`，导航图标用 `variant="bare"` |
 | 空态 | `src/components/common/pm-empty/index.vue` | 统一空态、可选品牌爪印和动作入口 | 传 `title`、`description`、`compact`、`showIcon`，使用默认插槽放动作 |
 | 筛选面板 | `src/components/common/pm-filter-sheet/index.vue` | 统一收纳分类、排序和扩展条件 | 用 `v-model` 控制显示，传 `groups`、`value`，监听 `confirm` |
 | 图片 | `src/components/common/pm-image/index.vue` | 懒加载、比例容器、骨架、失败和重试 | 传 `src`、`width`、`height`、`radius`、`mode`、`retryable` |
@@ -203,7 +203,7 @@ frontend/
 | 虚拟列表 | `src/components/business/virtual-feed/index.vue` | 帖子/投票双列、通栏或混合虚拟渲染 | 传 `items`、`height`、`layoutMode`，监听 `open`、`like`、`author`、`load-more`、`refresh`、`scroll`；只开放 Footer 插槽 |
 | 发布编辑器 | `src/components/business/compose/` | 发帖、投票表单和共用宠物关联入口 | 独立发布页与社区全屏创作层共用，不复制表单 |
 | 发布面板 | `src/components/common/pm-compose-panel/` | 全 Tab 共用的全屏发布动效、模式切换和未保存保护 | 由应用壳挂载，监听 TabBar 发布事件并复用发布编辑器 |
-| 自定义 TabBar | `src/custom-tab-bar/` | 双 Tab、发布动作、选中态同步和创作态原位变形 | 由 `pages.json` 的 custom TabBar 自动加载；社区使用 `paw.svg`，我的使用 `profile.svg`；发布动作触发创作层，创作态显示发布与关闭操作条 |
+| 自定义 TabBar | `src/custom-tab-bar/` | 双 Tab、滑动选中态、发布动作和创作态原位变形 | 由 `pages.json` 的 custom TabBar 自动加载；`manager.js` 保存跨页起点以播放滑动回弹，`tab-icon.js` 为原生 image 注入图标颜色；发布动作触发创作层 |
 | Tab 选中同步 | `src/composables/useTabbar.js` | Tab 页面显示时同步 TabBar 选中态 | Tab 页面调用 `useTabbar()` |
 | 发布事件 | `src/custom-tab-bar/event-bus.js` | 原生 TabBar 与页面创作层通信 | 通过 App 全局存储传递发布打开、状态和强制关闭事件 |
 | 分享参数 | `src/utils/share.js` | 解析 query/scene、生成站内分享路径 | `parseQueryString`、`parseScene`、`createSharePath` |
@@ -490,7 +490,7 @@ Review 环境：
 | `src/utils/share.js` | query/scene 解析与分享路径生成 |
 | `src/utils/subscribe.js` | 订阅消息授权封装 |
 | `src/config/subscriptions.js` | 订阅消息模板 ID 登记 |
-| `src/style/utilities.scss` | 全局字号、行高、图标文字对齐和必填标识工具类 |
+| `src/style/utilities.scss` | 全局排版预置、字号行高组合、图标文字对齐和必填标识工具类 |
 | `src/static/icons/` | 单色 SVG 公共图标；文件和用法见目录内 `README.md` |
 | `src/mock/images/` | 个宠空间和社区 Mock 照片；通过 `imageAssets.js` 引用 |
 | `src/mock/modules/communityGalleries.js` | 按宠物物种组织的动态详情 Mock Gallery |

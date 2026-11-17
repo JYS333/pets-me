@@ -16,7 +16,7 @@
               :size="52"
               :show-skeleton="false"
             />
-            <text class="post-detail__nav-author-name">
+            <text class="post-detail__nav-author-name pm-fs-26 pm-lh-36">
               {{ post.author?.nickname }}
             </text>
           </view>
@@ -37,7 +37,7 @@
 
         <view v-else-if="errorMessage" class="post-detail__state pm-container">
           <pm-empty title="动态加载失败" :description="errorMessage">
-            <pm-button @click="loadPost">重新加载</pm-button>
+            <pm-button icon="retry" @click="loadPost">重新加载</pm-button>
           </pm-empty>
         </view>
 
@@ -83,8 +83,8 @@
           </view>
 
           <view class="post-detail__content">
-            <text class="post-detail__title">{{ post.content }}</text>
-            <text v-if="post.body" class="post-detail__body">{{ post.body }}</text>
+            <text class="post-detail__title pm-type-title">{{ post.content }}</text>
+            <text v-if="post.body" class="post-detail__body pm-type-body-relaxed">{{ post.body }}</text>
 
             <view v-if="post.tags?.length" class="post-detail__tags">
               <pm-tag
@@ -141,11 +141,11 @@
             <view class="post-detail__like-action">
               <pm-button
                 block
+                icon="thumbs-up"
                 :loading="isLikePending"
                 :style="likeButtonStyle"
                 @click="handleLike"
               >
-                <pm-icon name="thumbs-up" :size="30" />
                 <text>
                   {{ post.isLiked ? '已点赞' : '点赞' }}
                   {{ formatCompactNumber(post.likeCount) }}

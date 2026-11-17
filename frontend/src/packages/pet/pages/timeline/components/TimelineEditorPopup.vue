@@ -113,7 +113,12 @@
             </pm-button>
           </view>
           <view class="timeline-editor__action timeline-editor__action--main">
-            <pm-button block :loading="isSaving" @click="submit">
+            <pm-button
+              block
+              icon="download"
+              :loading="isSaving"
+              @click="submit"
+            >
               {{ submitLabel }}
             </pm-button>
           </view>

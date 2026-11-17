@@ -24,7 +24,7 @@
           title="照片墙加载失败"
           :description="errorMessage"
         >
-          <pm-button @click="loadWall">重新加载</pm-button>
+          <pm-button icon="retry" @click="loadWall">重新加载</pm-button>
         </pm-empty>
 
         <pm-empty
@@ -33,7 +33,9 @@
           title="这里由主人维护"
           description="只有宠物主人可以调整照片墙布局。"
         >
-          <pm-button @click="handleBack">返回个宠空间</pm-button>
+          <pm-button icon="arrow-left" @click="handleBack">
+            返回个宠空间
+          </pm-button>
         </pm-empty>
 
         <view
@@ -128,8 +130,11 @@
           </scroll-view>
 
           <view class="pet-wall-page__tools">
-            <pm-button variant="secondary" @click="openPhotoPicker">
-              <pm-icon name="image" :size="30" />
+            <pm-button
+              icon="image"
+              variant="secondary"
+              @click="openPhotoPicker"
+            >
               {{ draft.mode === 'single' ? '选择切割照片' : '挑选照片' }}
             </pm-button>
           </view>
@@ -156,6 +161,7 @@
           <view class="pet-wall-page__footer-action">
             <pm-button
               block
+              icon="download"
               :loading="isSaving"
               @click="saveWall"
             >
@@ -213,6 +219,7 @@
           </text>
           <pm-button
             block
+            icon="image"
             :disabled="pickerSelection.length !== pickerLimit"
             @click="confirmPickerSelection"
           >

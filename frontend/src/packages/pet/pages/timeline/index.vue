@@ -51,7 +51,9 @@
                 title="小日常，暂时没送到"
                 :description="errorMessage"
               >
-                <pm-button @click="loadData()">重新加载</pm-button>
+                <pm-button icon="retry" @click="loadData()">
+                  重新加载
+                </pm-button>
               </pm-empty>
             </view>
 
@@ -68,7 +70,11 @@
                 ? '写写它来到家的那一天，或留住今天的一个小瞬间。'
                 : '主人还没有留下记录，往后的日常会慢慢丰富。'"
             >
-              <pm-button v-if="isOwner" @click="openEditor()">
+              <pm-button
+                v-if="isOwner"
+                icon="edit"
+                @click="openEditor()"
+              >
                 记下第一件小事
               </pm-button>
             </pm-empty>

@@ -79,7 +79,7 @@
     display: block;
     padding: var(--pm-space-6) var(--pm-space-5) 0;
     color: var(--pm-color-text-muted);
-    font-size: 21rpx;
+    font-size: var(--pm-font-size-caption);
     line-height: 1.8;
     text-align: center;
     white-space: pre-line;
@@ -113,7 +113,7 @@
     height: 64rpx;
     color: var(--pm-color-rank-gold);
     font-family: Georgia, serif;
-    font-size: 38rpx;
+    font-size: var(--pm-font-size-title);
     font-weight: 700;
     line-height: 64rpx;
     text-align: center;
@@ -142,9 +142,9 @@
   &__name {
     color: var(--pm-color-text);
     font-family: Georgia, "Songti SC", serif;
-    font-size: 40rpx;
+    font-size: var(--pm-font-size-title);
     font-weight: 700;
-    line-height: 1.2;
+    line-height: 40rpx;
   }
 
   &__breed {
@@ -161,7 +161,7 @@
 
     text:first-child {
       font-family: Georgia, serif;
-      font-size: 40rpx;
+      font-size: var(--pm-font-size-title);
       line-height: 1;
     }
 
@@ -300,7 +300,7 @@
 
   &__score-value {
     font-family: Georgia, serif;
-    font-size: 34rpx;
+    font-size: var(--pm-font-size-title);
     font-weight: 500;
   }
 }
@@ -320,7 +320,7 @@
     width: 48rpx;
     color: var(--pm-color-primary-strong);
     font-family: Georgia, serif;
-    font-size: 34rpx;
+    font-size: var(--pm-font-size-title);
     text-align: center;
   }
 

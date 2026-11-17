@@ -25,7 +25,9 @@
           class="profile-edit__state pm-container"
         >
           <pm-empty title="资料加载失败" :description="errorMessage">
-            <pm-button @click="loadProfile">重新加载</pm-button>
+            <pm-button icon="retry" @click="loadProfile">
+              重新加载
+            </pm-button>
           </pm-empty>
         </view>
 
@@ -144,6 +146,7 @@
           <view class="profile-edit__footer-action">
             <pm-button
               block
+              icon="download"
               :loading="isSubmitting"
               @click="submit"
             >

@@ -103,7 +103,9 @@
 
           <view class="mine__section mine__section--menu">
             <view class="mine__section-heading">
-              <text class="mine__section-title">内容与设置</text>
+              <text class="mine__section-title pm-type-title-relaxed">
+                内容与设置
+              </text>
             </view>
 
             <view class="mine__menu">

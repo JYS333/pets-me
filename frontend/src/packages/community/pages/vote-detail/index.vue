@@ -16,7 +16,7 @@
               :size="52"
               :show-skeleton="false"
             />
-            <text class="vote-detail__nav-author-name">
+            <text class="vote-detail__nav-author-name pm-fs-26 pm-lh-36">
               {{ vote.author?.nickname }}
             </text>
           </view>
@@ -40,13 +40,15 @@
 
         <view v-else-if="errorMessage" class="vote-detail__state pm-container">
           <pm-empty title="投票加载失败" :description="errorMessage">
-            <pm-button @click="loadVote">重新加载</pm-button>
+            <pm-button icon="retry" @click="loadVote">重新加载</pm-button>
           </pm-empty>
         </view>
         <template v-else-if="vote">
           <view class="vote-detail__content pm-container pm-animate-fade-in">
             <view class="vote-detail__intro">
-              <text class="vote-detail__question">{{ vote.vote.question }}</text>
+              <text class="vote-detail__question pm-type-title-relaxed">
+                {{ vote.vote.question }}
+              </text>
 
               <view class="vote-detail__meta">
                 <view class="vote-detail__meta-left">
@@ -129,7 +131,7 @@
                   />
                 </view>
 
-                <text class="vote-option__text">{{ option.text }}</text>
+                <text class="vote-option__text pm-type-body">{{ option.text }}</text>
                 <text v-if="showResults" class="vote-option__percent">
                   {{ getOptionPercent(option) }}%
                 </text>
@@ -190,9 +192,12 @@
                 class="vote-detail__reason-error"
               >
                 <text>理由暂时加载失败，投票结果已保留。</text>
-                <pm-button size="small" variant="secondary" @click="loadMoreReasons">
-                  重新加载理由
-                </pm-button>
+                <pm-button
+                  size="small"
+                  variant="secondary"
+                  icon="retry"
+                  @click="loadMoreReasons"
+                >重新加载理由</pm-button>
               </view>
 
               <pm-empty
@@ -218,7 +223,7 @@
                       {{ reasonItem.user?.nickname }}
                     </text>
                   </view>
-                  <text class="reason-item__text">
+                  <text class="reason-item__text pm-type-body-relaxed">
                     {{ reasonItem.reason }}
                   </text>
                   <text class="reason-item__option">
@@ -238,6 +243,7 @@
             <view class="vote-detail__submit-wrap">
               <pm-button
                 block
+                :icon="!isExpired && !showResults ? 'vote' : ''"
                 :loading="isSubmitting"
                 :disabled="showResults"
                 @click="submit"

@@ -198,9 +198,9 @@ function handleMaskTap() {
 
   &__title {
     color: var(--pm-color-text);
-    font-size: 40rpx;
+    font-size: var(--pm-font-size-title);
     font-weight: 700;
-    line-height: 1.3;
+    line-height: 40rpx;
     text-align: left;
   }
 }

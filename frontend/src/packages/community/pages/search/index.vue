@@ -39,7 +39,10 @@
               :description="errorMessage"
               :show-icon="false"
             >
-              <pm-button @click="loadResults({ reset: true })">
+              <pm-button
+                icon="search"
+                @click="loadResults({ reset: true })"
+              >
                 重新搜索
               </pm-button>
             </pm-empty>

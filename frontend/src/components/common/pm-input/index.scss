@@ -110,9 +110,9 @@
   &--plain &__textarea {
     min-height: 200rpx;
     padding: 0;
-    font-size: 38rpx;
+    font-size: var(--pm-font-size-title);
     font-weight: 650;
-    line-height: 1.55;
+    line-height: 48rpx;
   }
 
   &--plain.pm-field--focused &__control,

@@ -45,7 +45,9 @@
             class="profile-posts__state"
           >
             <pm-empty title="帖子加载失败" :description="errorMessage">
-              <pm-button @click="loadPosts()">重新加载</pm-button>
+              <pm-button icon="retry" @click="loadPosts()">
+                重新加载
+              </pm-button>
             </pm-empty>
           </view>
 
@@ -54,7 +56,9 @@
             title="还没有留下日常"
             description="它的每个小瞬间，都值得拥有一张照片。"
           >
-            <pm-button @click="createPost">发布第一条动态</pm-button>
+            <pm-button icon="publish" @click="createPost">
+              发布第一条动态
+            </pm-button>
           </pm-empty>
 
           <view v-else-if="hasLoaded" class="profile-posts__grid">

@@ -208,13 +208,13 @@ function clearCache() {
 
   &__title {
     color: var(--pm-color-text);
-    font-size: 27rpx;
+    font-size: var(--pm-font-size-body);
     font-weight: 650;
   }
 
   &__description {
     color: var(--pm-color-text-muted);
-    font-size: 21rpx;
+    font-size: var(--pm-font-size-caption);
     line-height: 1.55;
   }
 

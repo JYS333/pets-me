@@ -47,7 +47,7 @@
   &__name {
     margin-top: var(--pm-space-3);
     font-family: 'Songti SC', 'STSong', serif;
-    font-size: 48rpx;
+    font-size: 40rpx;
     font-weight: 600;
   }
 
@@ -129,7 +129,7 @@
     margin-top: var(--pm-space-3);
     color: var(--pm-color-text-secondary);
     font-size: var(--pm-font-size-body);
-    line-height: 1.85;
+    line-height: var(--pm-line-height-body);
   }
 
   &__advice {

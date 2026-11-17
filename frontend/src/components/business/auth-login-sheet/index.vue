@@ -85,9 +85,9 @@ function close() {
 
   &__title {
     color: var(--pm-color-text);
-    font-size: 40rpx;
+    font-size: var(--pm-font-size-title);
     font-weight: 700;
-    line-height: 1.3;
+    line-height: 40rpx;
   }
 
   &__brand {
@@ -98,7 +98,7 @@ function close() {
     max-width: 560rpx;
     margin-top: var(--pm-space-3);
     color: var(--pm-color-text-secondary);
-    font-size: 25rpx;
+    font-size: var(--pm-font-size-body);
     line-height: var(--pm-line-height-body);
   }
 
@@ -112,7 +112,7 @@ function close() {
   &__agreement {
     margin-top: var(--pm-space-4);
     color: var(--pm-color-text-muted);
-    font-size: 21rpx;
+    font-size: var(--pm-font-size-caption);
     line-height: 1.5;
   }
 

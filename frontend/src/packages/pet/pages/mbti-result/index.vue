@@ -20,7 +20,7 @@
           class="mbti-result__state pm-container"
         >
           <pm-empty title="画像加载失败" :description="errorMessage">
-            <pm-button @click="loadPage">重新加载</pm-button>
+            <pm-button icon="retry" @click="loadPage">重新加载</pm-button>
           </pm-empty>
         </view>
 
@@ -104,7 +104,11 @@
 
       <pm-footer v-if="!isLoading && !errorMessage && isOwner && isMbtiSupported">
         <view class="mbti-result__footer-action">
-          <pm-button block @click="openRetest">
+          <pm-button
+            block
+            :icon="result ? 'retry' : 'badge-check'"
+            @click="openRetest"
+          >
             {{ result ? '重新测试' : '开始测试' }}
           </pm-button>
         </view>

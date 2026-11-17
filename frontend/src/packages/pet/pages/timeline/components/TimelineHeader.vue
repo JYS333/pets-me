@@ -78,7 +78,7 @@ const petMeta = computed(() => {
 
   &__name {
     color: var(--pm-color-text);
-    font-size: 28rpx;
+    font-size: var(--pm-font-size-body);
     font-weight: 680;
   }
 

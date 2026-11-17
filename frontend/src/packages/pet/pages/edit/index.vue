@@ -24,7 +24,7 @@
           class="pet-edit__state pm-container"
         >
           <pm-empty title="档案加载失败" :description="errorMessage">
-            <pm-button @click="loadPage">重新加载</pm-button>
+            <pm-button icon="retry" @click="loadPage">重新加载</pm-button>
           </pm-empty>
         </view>
 

@@ -89,7 +89,9 @@
                 title="社区内容加载失败"
                 :description="postStream.initialError"
               >
-                <pm-button @click="retryActiveStream">重新加载</pm-button>
+                <pm-button icon="retry" @click="retryActiveStream">
+                  重新加载
+                </pm-button>
               </pm-empty>
             </view>
 
@@ -143,7 +145,9 @@
                 title="投票加载失败"
                 :description="voteStream.initialError"
               >
-                <pm-button @click="retryActiveStream">重新加载</pm-button>
+                <pm-button icon="retry" @click="retryActiveStream">
+                  重新加载
+                </pm-button>
               </pm-empty>
             </view>
 

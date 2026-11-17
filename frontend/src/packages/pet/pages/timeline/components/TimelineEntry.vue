@@ -223,7 +223,7 @@ const dateText = computed(() => timelineDateText(props.event))
   &__date-value {
     color: var(--pm-color-text);
     font-family: Georgia, 'Songti SC', 'STSong', serif;
-    font-size: 28rpx;
+    font-size: var(--pm-font-size-body);
     line-height: 1.3;
   }
 

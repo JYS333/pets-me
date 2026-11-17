@@ -136,6 +136,13 @@ Controller 规则：
 
 ## 4. 数据模型
 
+> 本章是 v1 数据模型记录。字段级最新设计、索引方案、DDL 与迁移以
+> [数据库结构设计方案（v2）](2026-11-16-pets-me-community-schema-design.md) 为准。
+> v2 新增 `pm_pet_category`、`pet_photos`、`pet_photo_walls`、`pet_likes`、`pet_weekly_stats`、
+> `pet_ranking_periods`、`pet_ranking_snapshots`、`vote_images` 共 8 张一期表，
+> 并给 `pm_user_profile`、`pets`、`posts`、`messages`、`audit_tasks`、`votes` 等表补列；
+> 本章未列出的字段不代表仍未设计。
+
 所有业务表使用 `utf8mb4`、毫秒时间字段、逻辑状态和必要的唯一约束。物理删除只用于运营明确要求的删除；普通下架使用状态字段。
 
 ### 4.1 用户资料

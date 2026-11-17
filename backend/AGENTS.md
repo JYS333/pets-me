@@ -66,16 +66,20 @@
 
 ### 4.2 后续宠物业务表
 
-宠物社区的完整字段、索引、状态机和约束只维护在 [系统设计](docs/2026/pets-me-community/2026-11-12-pets-me-community-design.md) 的“数据模型”章节。当前规划的业务域包括：
+宠物社区的完整字段、索引、状态机和约束只维护在 [数据库结构设计方案（v2）](docs/2026/pets-me-community/2026-11-16-pets-me-community-schema-design.md) 和 [系统设计](docs/2026/pets-me-community/2026-11-12-pets-me-community-design.md) 的“数据模型”章节。当前规划的业务域包括：
 
 - 用户资料与统计：`pm_user_profile`
-- 宠物与成长记录：`pets`、`pet_care_records`、`pet_timeline_items`、`pet_milestones`
+- 关注关系：`pm_user_follow`（粉丝数/关注数计数在 `pm_user_profile`，同一事务维护）
+- 分类树：`pm_pet_category`
+- 宠物与成长记录：`pets`、`pet_photos`、`pet_photo_walls`、`pet_care_records`、`pet_timeline_items`、`pet_milestones`
+- 宠物人气与榜单：`pet_likes`、`pet_weekly_stats`、`pet_ranking_periods`、`pet_ranking_snapshots`
 - 内容与互动：`media_files`、`posts`、`post_images`、`post_likes`、`feed_dismissals`
-- 投票：`votes`、`vote_options`、`vote_ballots`
+- 投票：`votes`、`vote_options`、`vote_images`、`vote_ballots`
 - 消息、审核与举报：`messages`、`audit_tasks`、`reports`
 - 媒体清理：`media_cleanup_tasks`
+- 性格测试（一期，2026-11-16 由二期移入）：`mbti_questions`、`pet_mbti_results`，脚本 `sql/pets-me-community-mbti.sql`，必须与社区 DDL 一起执行；宠物列表的最新结果由 `pets.mbti_type_code` / `pets.mbti_tested_at` 投影。
 
-上述表已由 `sql/pets-me-community.sql` 创建，并由 `ruoyi-pets` 提供实体、Mapper 与领域服务。代码生成器导入、逐列配置和 ZIP 回填仍未执行。
+上述一期表已由 `sql/pets-me-community.sql`（schema v2.1）和 `sql/pets-me-community-mbti.sql` 创建，并由 `ruoyi-pets` 提供实体、Mapper 与领域服务；v2 新增表尚未生成实体与 Mapper，代码生成器导入、逐列配置和 ZIP 回填仍未执行。已执行过 v1 的库按 `sql/migration/2026-11-16-pm-schema-v2.sql` 幂等升级，不要重跑主文件。
 
 数据库字段统一使用 snake_case，小程序接口 JSON 统一使用 camelCase。Mock 中存在且需要持久化的事实字段优先落表；`isLiked`、`hasVoted`、`selectedOptionId`、`reminder` 等用户态或聚合字段通过联表和计算返回，不建立全局同名列。完整映射见 [字段映射规范](docs/2026/pets-me-community/2026-11-12-pets-me-community-field-mapping.md)。
 
@@ -87,21 +91,21 @@
 
 - 小程序接口前缀为 `/api/v1`，REST 风格；统一响应 `{code,msg,data}`，`code=0` 成功；业务错误码分段规划为 1xxx 通用、2xxx 社区、3xxx 投票、4xxx 个宠。
 - 鉴权：除登录和明确声明的浏览接口外全部需要小程序 token；Header 使用 `Authorization: Bearer <token>`。
-- 分页：统一使用项目游标规范 `cursor + limit`，默认 20、上限 50；返回 `list`、`nextCursor`、`hasMore`。Mock 中的 `page/pageSize` 不作为正式接口规范。
+- 分页：按根目录接口契约统一页码分页 `page + pageSize`，默认 10、上限 50；返回 `list`、`page`、`pageSize`、`total`、`hasMore`。游标 `cursor + limit` 是历史实现，2026-11-16 拍板后不再是目标规范；迁移期间保持排序键稳定（如推荐分 + `id`、`created_at` + `id`），两种分页可复用同一批索引。
 - 浏览放行接口仅限 feed 列表/详情/宠物主页公开信息，不得返回隐私字段。
 - HTTP 状态表达传输和认证语义，业务码表达具体原因；不要统一返回 HTTP 200 掩盖 401、403 或 429。
 - Mock 只提供接口业务字段名和层级；列表形态、状态值、分页、路径、鉴权、数据归属和隐私边界按项目规范执行。
 
 ### 5.2 feed 流
 
-- 输入：`category`、`sort(recommend|new|hot)`、`search`、`cursor`、`limit`。
+- 输入：`contentType`、`category`、`sort(recommended|latest|hot)`、`query`、`page`、`pageSize`。
 - recommend：时间衰减 + 用户宠物标签匹配（物种/品种），权重可配置；过滤用户已投 vote、已 dismiss 和已截止 vote。
 - hot：`like_count` + 投票参与度加权 / 时间衰减。
 - 返回项包含 `cardType`、`coverUrl`、`imageWidth` 和 `imageHeight`，供前端布局占位。
 
 ### 5.3 投票
 
-- 投票与发放同一事务：校验未截止、未投过（唯一约束兜底）、理由非空，插入选票并原子递增选项票数和总票数。
+- 投票与发放同一事务：校验未截止、未投过（唯一约束兜底），插入选票并原子递增选项票数和总票数；理由为非必填（≤200 字），NULL 与空串等价，`reasonCount` 只统计非空理由。
 - 定时任务每分钟扫描 `votes.deadline_at`，关闭到期投票并通知发起人。
 - 投票提交同时递增 `vote_options.vote_count` 和 `votes.total_votes`；`reasonCount` 由 `vote_ballots` 聚合。
 - 理由列表按 `vote_id` 分页，返回投票者展示信息、选项、理由和时间。
@@ -115,7 +119,7 @@
 ### 5.5 审核流
 
 - 发布同步机审：`msgSecCheck` 检查文本，`imgSecCheck/mediaCheckAsync` 检查图片。
-- 机审通过置 `online`；不通过置 `rejected` 并通知原因。
+- 机审通过置 `published`；不通过置 `rejected` 并通知原因。审核状态枚举与契约一致：`draft|pending|published|rejected`，管理端「下架」也落 `rejected` 并在 `audit_tasks.reject_reason` 记录原因。
 - 写入 `audit_tasks` 供后台抽查；人工驳回必须填写原因，站内系统消息通知作者。
 - 举报进入同一审核队列，不能绕过机器或人工审核直接发布。
 
@@ -190,5 +194,5 @@
 - 删除业务数据使用物理删除；删除事务提交后清理关联本地图片，失败任务进入 `media_cleanup_tasks` 重试。
 - 小程序前端服务配置见 `ruoyi-front/src/main/resources/application.yml`，环境变量模板见 `ruoyi-front/.env.example`；敏感值不得提交。
 - 小程序建表脚本为 `sql/pets-me-front-auth.sql`，执行前必须确认目标库。
-- 高频索引：`posts(review_status, created_at)`、`posts(user_id, created_at)`、`votes(status, deadline_at)`、`vote_ballots(vote_id)`、`vote_ballots(vote_id, user_id 唯一)`、`pet_timeline_items(pet_id, happened_at)`、`messages(user_id, is_read, created_at)`。
-- 计数列（`posts.like_count`、`votes.total_votes`、`vote_options.vote_count`）落库并配合缓存；`reasonCount` 从 `vote_ballots` 聚合。Feed 一期实时计算，达到容量阈值前不做预生成。
+- 高频索引：`posts(review_status, published_at DESC, id DESC)`、`posts(review_status, like_count DESC, published_at DESC)`、`posts(user_id, created_at DESC)`、`votes(status, deadline_at)`、`vote_ballots(vote_id)`、`vote_ballots(vote_id, user_id 唯一)`、`pet_timeline_items(pet_id, happened_at)`、`messages(user_id, created_at DESC, id DESC)`、`messages(user_id, message_type, is_read)`；完整清单见 [数据库结构设计方案（v2）](docs/2026/pets-me-community/2026-11-16-pets-me-community-schema-design.md) §8。
+- 计数列（`posts.like_count`、`pets.like_count`、`votes.total_votes`、`vote_options.vote_count`、`pm_user_profile.post_count/like_count/created_vote_count/pet_count/follower_count/following_count`）落库并配合缓存；`reasonCount` 从 `vote_ballots` 聚合（只统计非空理由），读查询必须走 `vote_id` 索引子查询，禁止全表 `GROUP BY`。Feed 一期实时计算，达到容量阈值前不做预生成。

@@ -3,13 +3,13 @@
 INSERT INTO sys_dict_type
   (dict_name, dict_type, status, create_by, create_time, remark)
 VALUES
-  ('宠物物种', 'pets_species', '0', 'admin', CURRENT_TIMESTAMP, 'cat/dog/other'),
+  ('宠物物种', 'pets_species', '0', 'admin', CURRENT_TIMESTAMP, '一级分类ID；正式清单以 pm_pet_category 为准'),
   ('宠物性别', 'pets_gender', '0', 'admin', CURRENT_TIMESTAMP, 'male/female/unknown'),
   ('宠物可见性', 'pets_visibility', '0', 'admin', CURRENT_TIMESTAMP, 'public/private'),
   ('宠物状态', 'pets_pet_status', '0', 'admin', CURRENT_TIMESTAMP, 'normal/disabled'),
   ('健康记录类型', 'pets_care_type', '0', 'admin', CURRENT_TIMESTAMP, 'vaccine/deworm'),
   ('卡片类型', 'pets_card_type', '0', 'admin', CURRENT_TIMESTAMP, 'image/vote'),
-  ('审核状态', 'pets_review_status', '0', 'admin', CURRENT_TIMESTAMP, 'pending/online/offline/rejected'),
+  ('审核状态', 'pets_review_status', '0', 'admin', CURRENT_TIMESTAMP, 'draft/pending/published/rejected'),
   ('媒体状态', 'pets_media_status', '0', 'admin', CURRENT_TIMESTAMP, 'temporary/published/rejected'),
   ('存储类型', 'pets_storage_type', '0', 'admin', CURRENT_TIMESTAMP, 'local/oss'),
   ('投票状态', 'pets_vote_status', '0', 'admin', CURRENT_TIMESTAMP, 'open/closed/cancelled'),
@@ -46,9 +46,9 @@ VALUES
   (1, '晒图', 'image', 'pets_card_type', 'Y', '0', 'admin', CURRENT_TIMESTAMP),
   (2, '投票', 'vote', 'pets_card_type', 'N', '0', 'admin', CURRENT_TIMESTAMP),
   (1, '待审核', 'pending', 'pets_review_status', 'Y', '0', 'admin', CURRENT_TIMESTAMP),
-  (2, '已上线', 'online', 'pets_review_status', 'N', '0', 'admin', CURRENT_TIMESTAMP),
-  (3, '已下架', 'offline', 'pets_review_status', 'N', '0', 'admin', CURRENT_TIMESTAMP),
-  (4, '已驳回', 'rejected', 'pets_review_status', 'N', '0', 'admin', CURRENT_TIMESTAMP),
+  (2, '草稿', 'draft', 'pets_review_status', 'N', '0', 'admin', CURRENT_TIMESTAMP),
+  (3, '已发布', 'published', 'pets_review_status', 'N', '0', 'admin', CURRENT_TIMESTAMP),
+  (4, '已驳回/已下架', 'rejected', 'pets_review_status', 'N', '0', 'admin', CURRENT_TIMESTAMP),
   (1, '临时', 'temporary', 'pets_media_status', 'Y', '0', 'admin', CURRENT_TIMESTAMP),
   (2, '已发布', 'published', 'pets_media_status', 'N', '0', 'admin', CURRENT_TIMESTAMP),
   (3, '已拒绝', 'rejected', 'pets_media_status', 'N', '0', 'admin', CURRENT_TIMESTAMP),

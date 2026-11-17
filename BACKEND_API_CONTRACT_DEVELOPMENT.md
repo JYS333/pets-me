@@ -627,6 +627,41 @@ pet_photo_walls
 9. 删除宠物后，历史帖子和投票的展示与统计如何处理。
 10. 页码分页的 `total` 在大数据量下的性能和缓存策略。
 
+### 10.1 数据库结构校验补充项（2026-11-16 已拍板）
+
+后端完成一次结构校验并输出版本化 DDL（v2.1），细节见
+[数据库结构设计方案（v2）](backend/docs/2026/pets-me-community/2026-11-16-pets-me-community-schema-design.md)。
+以下 7 条已由产品与前后端在 2026-11-16 拍板，结论如下（DDL 已按结论落地）：
+
+11. 一级分类范围 —— **按分类树**。PRD §5.2 只写“猫/狗/其他”，草案 §4.9/§5.7 与前端 Mock 是 10 个一级分类、117 个二级分类。
+    结论：分类数量属于数据问题，不影响表结构；结构固定为 `pm_pet_category`，正式清单由产品给，PRD 已改为“按宠物一级分类，正式清单由后台分类树维护”。
+12. 投票理由是否必填 —— **非必填**。原 PRD §5.3/§7.3 要求必填，草案 §5.18 写“可为空字符串”。
+    结论：按草案，`vote_ballots.reason` 改为可空，NULL 与空串等价，`reasonCount` 只统计非空理由；PRD 已同步改为“可选填写，≤200 字”。
+13. 投票选项配图 —— **维持现状**。PRD §5.3 要求每项可选 1 张图，草案 §4.13 `VoteOption` 没有图片字段。
+    结论：数据库保留 `vote_options.image_file_id/image_url`，草案与前端暂不改动。
+14. 用户统计口径 —— **做关注**。草案 §4.2 的 `followerCount` 在一期没有关注关系表。
+    结论：新增关注能力（PRD §5.10、§2.1），落 `pm_user_follow` 关系表 + `pm_user_profile.follower_count/following_count` 计数；
+    草案需补关注接口（见 10.2），`followerCount` 语义确定为“粉丝数”。
+15. 审核状态 —— **按契约，改数据库枚举**。原实现与数据库为 `online/offline`，草案 §4.12 为 `draft/pending/published/rejected`。
+    结论：数据库枚举改为契约值，存量 `online→published`、`offline→rejected`；管理端“下架”统一落 `rejected` 并记录原因。
+    注意：这是**破坏性变更**，必须与代码改造同批上线（10.2 列出受影响代码位）。
+16. MBTI 是否进一期 —— **进一期**。PRD §2.3 原列为二期，草案 §5.35-§5.37 已列接口。
+    结论：`mbti_questions`、`pet_mbti_results` 与社区 DDL 同批执行，PRD §2.1/§2.3 已同步调整。
+17. 照片墙与宠物保存 —— **按契约**。草案 §5.26 用 `PUT` 但允许只提交 `photos/wall`。
+    结论：保持 `PUT /pets/{petId}`，后端按“字段缺失即不修改”实现部分更新语义；表结构用 JSON 整存，无需改动。
+
+同时确认两条原待确认项：
+
+- 时间轴/大事年表匿名访问：**按契约**，随宠物主页可见性生效；PRD §4 隐私规则已同步。
+- 分页模型：**按契约页码分页** `page/pageSize`（默认 10、上限 50，返回 `total`），`backend/AGENTS.md` §5.1 已同步；游标分页不再是目标规范。
+
+### 10.2 拍板后仍需补齐的接口与代码（阻塞验收）
+
+1. 关注接口草案缺失，需补：`POST /users/{userId}/follow`、`DELETE /users/{userId}/follow`、`GET /users/{me|userId}/followers|following`（分页），以及 `UserProfile` 增加 `followingCount`、`isFollowing`（他人主页）。
+2. 审核状态改库后，以下代码位必须同批改为新枚举：`CommunityQueryMapper.xml`（feed 过滤）、`CommunityQueryMapper.java`（我的帖子/投票）、`CommunityMutationMapper.java`（点赞可用性 + `published_at` 赋值）、`CommunityService.java`（6 处可见性判断与状态写入）、`AuditService.java`、`ModerationService.java`（下架动作）、`CommunityFlowIntegrationTest.java`，以及 `sql/pets-me-community-dicts.sql` 字典（已改）。
+3. 理由可空后，投票提交校验需从“非空”改为“可选 + ≤200 字”，`reasonCount` 聚合加 `reason <> ''` 条件。
+4. 分页改页码后，Feed、我的帖子/投票、理由、时间轴、年表、消息需补 `total` 计数查询，并与排序键共用同一过滤条件。
+
 ## 11. 结论
 
 当前后端已具备较完整的认证和社区基础能力，但它实现的是旧版“游标分页 + `online` 状态 + `species/breed` 宠物模型”契约；新草案要求的是“页码分页 + `published` 状态 + 动态分类/照片墙/完整个人主页”契约。差异不只是路径和字段重命名，涉及数据库、DTO、Service、前端 service 和页面消费模型。

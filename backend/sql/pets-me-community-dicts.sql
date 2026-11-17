@@ -3,11 +3,13 @@
 INSERT INTO sys_dict_type
   (dict_name, dict_type, status, create_by, create_time, remark)
 VALUES
-  ('宠物物种', 'pets_species', '0', 'admin', CURRENT_TIMESTAMP, '一级分类ID；正式清单以 pm_pet_category 为准'),
   ('宠物性别', 'pets_gender', '0', 'admin', CURRENT_TIMESTAMP, 'male/female/unknown'),
   ('宠物可见性', 'pets_visibility', '0', 'admin', CURRENT_TIMESTAMP, 'public/private'),
   ('宠物状态', 'pets_pet_status', '0', 'admin', CURRENT_TIMESTAMP, 'normal/disabled'),
   ('健康记录类型', 'pets_care_type', '0', 'admin', CURRENT_TIMESTAMP, 'vaccine/deworm'),
+  ('时间线节点可见性', 'pets_timeline_visibility', '0', 'admin', CURRENT_TIMESTAMP, 'public/private'),
+  ('共同养护操作', 'pets_care_member_action', '0', 'admin', CURRENT_TIMESTAMP, 'bound/removed/left'),
+  ('宠物访问角色', 'pets_viewer_role', '0', 'admin', CURRENT_TIMESTAMP, 'admin/member/visitor'),
   ('卡片类型', 'pets_card_type', '0', 'admin', CURRENT_TIMESTAMP, 'image/vote'),
   ('审核状态', 'pets_review_status', '0', 'admin', CURRENT_TIMESTAMP, 'draft/pending/published/rejected'),
   ('媒体状态', 'pets_media_status', '0', 'admin', CURRENT_TIMESTAMP, 'temporary/published/rejected'),
@@ -31,9 +33,6 @@ WHERE dict_type LIKE 'pets_%';
 INSERT INTO sys_dict_data
   (dict_sort, dict_label, dict_value, dict_type, is_default, status, create_by, create_time)
 VALUES
-  (1, '猫', 'cat', 'pets_species', 'N', '0', 'admin', CURRENT_TIMESTAMP),
-  (2, '狗', 'dog', 'pets_species', 'Y', '0', 'admin', CURRENT_TIMESTAMP),
-  (3, '其他', 'other', 'pets_species', 'N', '0', 'admin', CURRENT_TIMESTAMP),
   (1, '公', 'male', 'pets_gender', 'N', '0', 'admin', CURRENT_TIMESTAMP),
   (2, '母', 'female', 'pets_gender', 'N', '0', 'admin', CURRENT_TIMESTAMP),
   (3, '未知', 'unknown', 'pets_gender', 'Y', '0', 'admin', CURRENT_TIMESTAMP),
@@ -43,6 +42,14 @@ VALUES
   (2, '禁用', 'disabled', 'pets_pet_status', 'N', '0', 'admin', CURRENT_TIMESTAMP),
   (1, '疫苗', 'vaccine', 'pets_care_type', 'Y', '0', 'admin', CURRENT_TIMESTAMP),
   (2, '驱虫', 'deworm', 'pets_care_type', 'N', '0', 'admin', CURRENT_TIMESTAMP),
+  (1, '公开', 'public', 'pets_timeline_visibility', 'N', '0', 'admin', CURRENT_TIMESTAMP),
+  (2, '养护人可见', 'private', 'pets_timeline_visibility', 'Y', '0', 'admin', CURRENT_TIMESTAMP),
+  (1, '绑定', 'bound', 'pets_care_member_action', 'Y', '0', 'admin', CURRENT_TIMESTAMP),
+  (2, '管理员移除', 'removed', 'pets_care_member_action', 'N', '0', 'admin', CURRENT_TIMESTAMP),
+  (3, '主动退出', 'left', 'pets_care_member_action', 'N', '0', 'admin', CURRENT_TIMESTAMP),
+  (1, '主管理员', 'admin', 'pets_viewer_role', 'Y', '0', 'admin', CURRENT_TIMESTAMP),
+  (2, '共同养护成员', 'member', 'pets_viewer_role', 'N', '0', 'admin', CURRENT_TIMESTAMP),
+  (3, '访客', 'visitor', 'pets_viewer_role', 'N', '0', 'admin', CURRENT_TIMESTAMP),
   (1, '晒图', 'image', 'pets_card_type', 'Y', '0', 'admin', CURRENT_TIMESTAMP),
   (2, '投票', 'vote', 'pets_card_type', 'N', '0', 'admin', CURRENT_TIMESTAMP),
   (1, '待审核', 'pending', 'pets_review_status', 'Y', '0', 'admin', CURRENT_TIMESTAMP),

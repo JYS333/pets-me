@@ -1,0 +1,270 @@
+# Pets Me 数据库结构设计（schema v3.0）
+
+> 文档类型：backend-design
+>
+> 设计状态：v3.0 目标模型
+>
+> 实现状态：DDL 已在 MySQL 8.0.18 临时空库实测；Java 代码未同步
+>
+> 生效状态：active（新项目仅使用本版本，不保留历史库迁移）
+>
+> 更新日期：2026-11-17
+>
+> 负责人：后端
+>
+> 替代关系：替代 `2026-11-16-pets-me-community-schema-design.md`
+
+## 1. 目标与边界
+
+本项目按全新库建设，只维护一套目标结构。
+
+本版删除以下历史兼容设计：
+
+- 不再考虑 v1/v2 数据迁移。
+- 不再保留 `pet_milestones` 大事年表。
+- 不再保留 `species`、`breed` 等语义含混字段。
+- 不再用 `PUT /pets` 同时承担档案和照片墙更新。
+- 不再把时间线照片压缩成单个 `image_url`。
+
+权威关系：
+
+1. 根目录 `PRD.md` 定义产品范围与业务规则。
+2. 根目录 `BACKEND_API_CONTRACT_DRAFT.md` v0.5 定义接口结构。
+3. 本文件定义数据库落地模型。
+4. 现有 Java 代码只作为改造输入，不代表目标结构。
+
+## 2. DDL 与执行顺序
+
+主 DDL：
+
+- `backend/sql/pets-me-front-auth.sql`
+- `backend/sql/pets-me-community.sql`（schema v3.0）
+- `backend/sql/pets-me-community-mbti.sql`
+- `backend/sql/pets-me-community-dicts.sql`
+- `backend/sql/pets-me-community-menus.sql`
+- `backend/sql/pets-me-community-jobs.sql`
+
+全新库按上述顺序执行，不提供迁移脚本。
+
+## 3. 表清单
+
+### 3.1 认证与用户
+
+| 表 | 职责 |
+| --- | --- |
+| `pm_user` | 微信用户身份 |
+| `pm_user_phone` | 加密手机号 |
+| `pm_user_profile` | 公开用户号、昵称、头像、性别、生日、统计计数 |
+| `pm_user_follow` | 关注关系，联合主键保证幂等和防自关注 |
+
+### 3.2 分类与宠物
+
+| 表 | 职责 |
+| --- | --- |
+| `pm_pet_category` | 一二级分类树 |
+| `pets` | 宠物档案、主管理员、主页可见性、时间线总开关、成员上限、排序位、MBTI 投影 |
+| `pet_care_members` | 当前有效共同养护成员，主管理员不入表 |
+| `pet_care_member_logs` | 绑定、移除、退出操作日志 |
+| `pet_photos` | 宠物照片，最多 9 张 |
+| `pet_photo_walls` | 一宠一墙的布局配置 |
+
+`pets` 使用以下明确字段：
+
+- `admin_user_id`
+- `category_l1_id`
+- `category_id`
+- `category_name_snapshot`
+- `sort_order`
+- `visibility`
+- `timeline_public`
+- `member_limit`
+
+`sort_order` 有 `0~2` 校验和 `UNIQUE(admin_user_id, sort_order)`，直接满足“用户设定宠物顺序”。
+
+共同养护关系约束：
+
+- `UNIQUE(pet_id, user_id)` 保证当前有效关系不重复。
+- `UNIQUE(pet_id, slot_no)` 保证并发绑定最多占满配置槽位。
+- `member_limit` 一期为 `1`，结构支持后续改为 `2`，客户端不能修改。
+- 主管理员身份只存于 `pets.admin_user_id`，不占用普通成员名额。
+
+`pet_photo_walls.photo_ids` 保存 `pet_photos.id`，不是媒体文件 ID；接口 `PetWall.photoIds` 与数据库同义。
+
+### 3.3 健康与时间线
+
+| 表 | 职责 |
+| --- | --- |
+| `pet_care_records` | 疫苗、驱虫记录与到期日期 |
+| `pet_timeline_events` | 时间线事件 |
+| `pet_timeline_photos` | 时间线事件照片，最多 3 张 |
+
+时间线事件字段：
+
+- `title`
+- `body`
+- `occurred_at`
+- `visibility=public|private`
+- `origin=manual|care`
+- `care_type`
+- `source_care_record_id`
+- `created_by`
+- `updated_by`
+- `created_at`
+- `updated_at`
+
+约束：
+
+- 手动事件不得携带 `care_type` 和来源记录。
+- 照顾事件必须有 `care_type` 和 `source_care_record_id`。
+- `source_care_record_id` 唯一，防止同一照顾记录重复投影。
+- `pets.timeline_public` 控制整条时间线对外开关，默认 `false`。
+- 单条节点 `visibility` 默认 `private`；关闭总开关不批量修改节点设置。
+- 主管理员和当前有效成员可读取全部节点；外部访客仅在总开关开启时读取公开节点。
+- `created_by` 是原作者，普通编辑不得修改；`updated_by` 是最后成功修改人。
+
+### 3.4 社区与投票
+
+| 表 | 职责 |
+| --- | --- |
+| `posts` | 晒图帖和投票帖 |
+| `post_images` | 帖子图片，最多 9 张 |
+| `post_likes` | 帖子点赞关系 |
+| `feed_dismissals` | 推荐流排除 |
+| `votes` | 投票主体 |
+| `vote_options` | 2~4 个选项及可选配图 |
+| `vote_images` | 投票补充图片，最多 3 张 |
+| `vote_ballots` | 选票与可选理由 |
+
+关键约束：
+
+- `posts.review_status=draft|pending|published|rejected`。
+- `vote_ballots.reason` 可空，NULL 与空串等价。
+- 每个选项最多一张图，图片元数据整体为空或整体存在。
+- 选项配图直接落在 `vote_options`，不再只存在于 Mock。
+
+### 3.5 人气、榜单与 MBTI
+
+| 表 | 职责 |
+| --- | --- |
+| `pet_likes` | 宠物点赞关系 |
+| `pet_weekly_stats` | 周获赞统计 |
+| `pet_ranking_periods` | 周/月榜单批次 |
+| `pet_ranking_snapshots` | 已发布榜单条目 |
+| `mbti_questions` | 猫狗 MBTI 题库 |
+| `pet_mbti_results` | 完整结果快照和历史 |
+
+榜单快照同时保存：
+
+- 宠物名
+- 二级分类 ID 和名称
+- 一级分类 ID 和名称
+- 头像
+- 本周期获赞数
+
+发布后排行榜展示不依赖分类表和宠物表的实时值。
+
+### 3.6 消息、审核与媒体
+
+| 表 | 职责 |
+| --- | --- |
+| `messages` | `interaction/service/system` 三类消息 |
+| `audit_tasks` | 机审、人审、举报和抽查任务 |
+| `reports` | 帖子/投票举报 |
+| `media_files` | 上传媒体的可信关联键 |
+| `pet_avatar_configs` | 形象配置与渲染状态 |
+| `media_cleanup_tasks` | 媒体物理清理重试 |
+
+`media_files.status=temporary|published|rejected` 是正式接口枚举。
+
+### 3.7 空库验证
+
+验证环境：MySQL 8.0.18 临时空库。
+
+| 指标 | 结果 |
+| --- | ---: |
+| 总表数 | 33 |
+| 总列数 | 398 |
+| 索引数 | 93 |
+| CHECK 约束数 | 48 |
+| 旧表 `pet_milestones/pet_timeline_items` | 0 |
+
+已实测的失败场景：
+
+- 时间线事件写入第 4 张照片。
+- 手动时间线携带照顾来源字段。
+- 同一用户重复宠物排序位。
+- 宠物排序位大于 2。
+- 用户关注自己。
+- 投票选项只填写部分图片元数据。
+- 帖子写入旧审核状态 `online`。
+- 公开用户号重复。
+- 同一宠物重复占用共同养护槽位。
+- 共同养护槽位写出 `1-2` 范围。
+- 时间线节点写入非法 `visibility`。
+
+以上写入均被数据库约束拒绝。
+
+## 4. 接口映射
+
+| 契约能力 | 主表 |
+| --- | --- |
+| 登录、会话、资料、关注 | `pm_user`、`pm_user_profile`、`pm_user_follow` |
+| 用户搜索 | `pm_user_profile.public_user_no/nickname` + `pm_user.status` |
+| 分类树 | `pm_pet_category` |
+| 宠物列表、详情、档案、照片墙 | `pets`、`pet_photos`、`pet_photo_walls` |
+| 共同养护 | `pets.admin_user_id`、`pet_care_members`、`pet_care_member_logs` |
+| 健康记录 | `pet_care_records` |
+| 时间线 | `pet_timeline_events`、`pet_timeline_photos` |
+| Feed、帖子、点赞 | `posts`、`post_images`、`post_likes`、`feed_dismissals` |
+| 投票、理由、选项配图 | `votes`、`vote_options`、`vote_images`、`vote_ballots` |
+| 举报 | `reports` |
+| 人气榜 | `pet_likes`、`pet_weekly_stats`、`pet_ranking_periods`、`pet_ranking_snapshots` |
+| MBTI | `mbti_questions`、`pet_mbti_results` |
+| 消息 | `messages` |
+| 审核 | `audit_tasks` |
+| 媒体 | `media_files`、`media_cleanup_tasks` |
+
+## 5. 一致性策略
+
+- 不建数据库外键，沿用 RuoYi 基线。
+- 所有关系列由 Service 校验归属。
+- 点赞、投票、关注使用联合唯一键保证幂等。
+- 帖子点赞数、宠物点赞数、投票总数、选项票数、粉丝/关注数均由事务维护。
+- `reasonCount` 从 `vote_ballots` 聚合，只统计非空理由。
+- 媒体 URL、宽高是可重建展示快照；可信关联键始终是 `media_file_id`。
+- 所有业务表的 `created_by/updated_by` 记录实际用户；系统自动操作允许为空。
+- 共同养护绑定、移除和退出必须与成员权限缓存失效处于同一业务事务。
+
+## 6. 索引基线
+
+- Feed：`(review_status, published_at, id)`、`(review_status, like_count, published_at, id)`。
+- 分类：`(category_l1_id, review_status)`。
+- 我的内容：`(user_id, created_at, id)`。
+- 投票理由：`(vote_id, created_at, id)`。
+- 时间线：`(pet_id, occurred_at, created_at, id)`。
+- 消息：`(user_id, created_at, id)`、`(user_id, message_type, is_read)`。
+- 关注：粉丝列表、关注列表各一个按时间排序的覆盖索引。
+- 用户搜索：公开用户号唯一索引、昵称普通索引和 ngram 全文索引。
+- 共同养护：当前关系按 `(pet_id,user_id)` 与 `(pet_id,slot_no)` 唯一，成员列表按 `user_id,joined_at` 查询。
+- 宠物列表：`UNIQUE(user_id, sort_order)`。
+
+## 7. 数据初始化
+
+分类树、MBTI 题库和形象 manifest 属于运营/业务数据，不在 DDL 中硬编码。
+
+正式分类清单未提供前，`pm_pet_category` 保持空表；接口和宠物创建会因无可用分类而不可用，这是数据准备项，不是表结构缺失。
+
+## 8. 代码同步状态
+
+DDL 已切换为 v3.0，以下 Java 层仍需按新表名和字段重构：
+
+- 删除 `PetMilestone`、`PetMilestoneMapper`、`/milestones` 和生日大事记任务。
+- 将时间线实体改为 `pet_timeline_events`，补 `pet_timeline_photos`。
+- 将 `species/breed` 引用改为 `category_l1_id/category_id/category_name_snapshot`。
+- 将审核状态从 `online/offline` 改为契约枚举。
+- 将宠物更新改为 `PATCH`，照片墙改为独立 `PUT /pets/{petId}/wall`。
+- 增加关注、举报契约对应接口和消息 `service` 类型。
+- 增加用户搜索、共同养护成员和节点详情/可见性接口。
+- 所有新增、修改 SQL 必须显式写入 `created_by/updated_by`。
+
+DDL 已完成全量空库和关键约束验证；Java 代码必须在后续阶段重构完成并重新做接口验收后才能连接生产库。

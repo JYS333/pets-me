@@ -48,7 +48,17 @@
               </view>
 
               <view class="mine__identity">
-                <text class="mine__name">{{ displayName }}</text>
+                <view
+                  v-if="isLoggedIn"
+                  class="mine__identity-entry"
+                  aria-role="button"
+                  aria-label="查看我的公开主页"
+                  hover-class="mine__identity-entry--pressed"
+                  @tap="openPublicProfile"
+                >
+                  <text class="mine__name">{{ displayName }}</text>
+                </view>
+                <text v-else class="mine__name">{{ displayName }}</text>
               </view>
 
               <view
@@ -103,7 +113,9 @@
 
           <view class="mine__section mine__section--menu">
             <view class="mine__section-heading">
-              <text class="mine__section-title">内容与设置</text>
+              <text class="mine__section-title pm-type-title-relaxed">
+                内容与设置
+              </text>
             </view>
 
             <view class="mine__menu">
@@ -114,7 +126,7 @@
                 aria-role="button"
                 :aria-label="entry.label"
                 hover-class="mine__menu-item--pressed"
-                @tap="openEntry(entry.path)"
+                @tap="openEntry(entry)"
               >
                 <view class="mine__menu-icon" aria-hidden="true">
                   <pm-icon :name="entry.icon" :size="32" />

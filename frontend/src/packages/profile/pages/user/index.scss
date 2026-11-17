@@ -21,6 +21,31 @@
     margin-top: var(--pm-space-5);
   }
 
+  &__avatar-entry {
+    position: relative;
+    flex: 0 0 auto;
+    transition: opacity var(--pm-duration-fast) ease;
+
+    &--pressed {
+      opacity: 0.7;
+    }
+  }
+
+  &__avatar-edit {
+    position: absolute;
+    right: 2rpx;
+    bottom: 2rpx;
+    display: flex;
+    width: 40rpx;
+    height: 40rpx;
+    align-items: center;
+    justify-content: center;
+    color: var(--pm-color-surface);
+    background: var(--pm-color-secondary);
+    border-radius: 50%;
+    box-shadow: var(--pm-shadow-card);
+  }
+
   &__identity {
     display: flex;
     min-width: 0;
@@ -40,9 +65,7 @@
     overflow: hidden;
     min-width: 0;
     color: var(--pm-color-text);
-    font-size: 40rpx;
     font-weight: 720;
-    line-height: 1.3;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -55,8 +78,6 @@
     display: block;
     margin-top: var(--pm-space-5);
     color: var(--pm-color-text-secondary);
-    font-size: 27rpx;
-    line-height: 1.8;
     white-space: pre-line;
   }
 
@@ -105,7 +126,7 @@
     align-items: baseline;
     justify-content: space-between;
     gap: var(--pm-space-3);
-    margin-bottom: var(--pm-space-3);
+    margin-bottom: var(--pm-section-title-gap);
     color: var(--pm-color-text);
     font-size: var(--pm-font-size-heading);
     font-weight: 700;
@@ -150,7 +171,7 @@
   &__name {
     margin-top: var(--pm-space-2);
     color: var(--pm-color-text);
-    font-size: 30rpx;
+    font-size: var(--pm-font-size-control);
     font-weight: 650;
   }
 

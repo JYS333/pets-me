@@ -1,225 +1,195 @@
 <template>
   <app-shell>
     <view class="timeline-page pm-page">
-      <pm-navbar title="时间轴" />
+      <pm-navbar title="时间线">
+        <template #right>
+          <pm-button
+            v-if="isOwner"
+            icon-only
+            variant="bare"
+            :disabled="isVisibilitySaving"
+            :aria-label="visibility === 'public'
+              ? '关闭其他用户可见'
+              : '设置其他用户可见'"
+            @click="toggleVisibility"
+          >
+            <pm-icon
+              :name="visibility === 'public' ? 'visible' : 'invisible'"
+              :size="32"
+            />
+          </pm-button>
+        </template>
+      </pm-navbar>
 
       <scroll-view
         class="timeline-page__scroll"
         scroll-y
+        scroll-with-animation
+        :scroll-into-view="focusedEventId"
         :show-scrollbar="false"
         :style="{ height: contentHeight }"
       >
         <view class="timeline-page__content pm-container pm-animate-fade-in">
-          <pm-page-heading
-            embedded
-            eyebrow="LITTLE BY LITTLE"
-            title="一起长大的日子"
-          />
-
-          <view v-if="isLoading" class="timeline-page__loading">
-            <pm-skeleton width="100%" height="420" :radius="28" />
-            <pm-skeleton width="100%" height="420" :radius="28" />
+          <view v-if="!hasLoaded && isLoading" class="timeline-page__loading">
+            <pm-skeleton width="100%" height="280" :radius="32" />
+            <pm-skeleton width="100%" height="260" :radius="32" />
+            <pm-skeleton width="100%" height="260" :radius="32" />
           </view>
 
-          <view v-else-if="errorMessage" class="timeline-page__state">
-            <pm-empty title="时间轴加载失败" :description="errorMessage">
-              <pm-button @click="loadData">重新加载</pm-button>
-            </pm-empty>
-          </view>
+          <template v-else>
+            <timeline-header
+              :pet="pet"
+              :is-owner="isOwner"
+              @write="openEditor()"
+            />
 
-          <pm-empty
-            v-else-if="!groups.length"
-            title="故事从陪伴开始"
-            description="关联这只宠物发布动态，它的成长就会慢慢出现在这里。"
-          />
-
-          <view v-else class="timeline-groups">
             <view
-              v-for="group in groups"
-              :key="group.key"
-              class="timeline-group"
+              v-if="!hasLoaded && errorMessage"
+              class="timeline-page__state"
             >
-              <view class="timeline-group__heading">
-                <text class="timeline-group__month">{{ group.month }}</text>
-                <text class="timeline-group__year">{{ group.year }}</text>
+              <pm-empty
+                title="小日常，暂时没送到"
+                :description="errorMessage"
+              >
+                <pm-button icon="retry" @click="loadData()">
+                  重新加载
+                </pm-button>
+              </pm-empty>
+            </view>
+
+            <pm-empty
+              v-else-if="hasLoaded && isPrivateForVisitor"
+              title="这些日子，主人先收好了"
+              :description="`${pet?.name || '它'}的时间线暂未公开，主人允许查看后会在这里展示。`"
+            />
+
+            <pm-empty
+              v-else-if="hasLoaded && !events.length"
+              title="第一件小事，也值得记下"
+              :description="isOwner
+                ? '写写它来到家的那一天，或留住今天的一个小瞬间。'
+                : '主人还没有留下记录，往后的日常会慢慢丰富。'"
+            >
+              <pm-button
+                v-if="isOwner"
+                icon="edit"
+                @click="openEditor()"
+              >
+                记下第一件小事
+              </pm-button>
+            </pm-empty>
+
+            <view v-else-if="hasLoaded" class="timeline-chronicle">
+              <view
+                class="timeline-chronicle__line"
+                aria-hidden="true"
+              />
+              <view
+                v-for="group in groups"
+                :key="group.key"
+                class="timeline-month"
+              >
+                <view class="timeline-month__heading">
+                  <text>{{ group.label }}</text>
+                </view>
+
+                <view
+                  v-for="(event, index) in group.items"
+                  :id="`timeline-event-${event.id}`"
+                  :key="event.id"
+                  class="timeline-month__event"
+                >
+                  <timeline-entry
+                    :event="event"
+                    :index="index"
+                    @open="openDetail"
+                  />
+                </view>
               </view>
 
-              <view
-                v-for="item in group.items"
-                :key="item.id"
-                class="timeline-item"
-              >
-                <view class="timeline-item__dot" aria-hidden="true"></view>
-                <text class="timeline-item__date">
-                  {{ formatDate(item.happenedAt, 'MM月DD日') }}
-                </text>
-                <text class="timeline-item__content">{{ item.content }}</text>
-                <pm-image
-                  v-if="item.imageUrl"
-                  class="timeline-item__image"
-                  :src="item.imageUrl"
-                  width="100%"
-                  height="432rpx"
-                  :radius="24"
-                  :image-label="item.content"
-                  :retryable="true"
-                />
+              <view class="timeline-chronicle__end">
+                <text>从这里，开始一起长大。</text>
               </view>
             </view>
-          </view>
+          </template>
         </view>
       </scroll-view>
+
+      <timeline-detail-popup
+        v-model="isDetailVisible"
+        :event="detailEvent"
+        :pet-name="pet?.name"
+        :is-owner="isOwner"
+        @edit="editDetailEvent"
+        @remove="removeDetailEvent"
+        @manage="manageSourceEvent"
+      />
+
+      <timeline-editor-popup
+        v-model="isEditorVisible"
+        :event="editorEvent"
+        :pet-name="pet?.name"
+        :is-saving="isSaving"
+        :error="saveError"
+        @submit="saveEvent"
+      />
+
+      <pm-modal
+        v-model="isDeleteModalVisible"
+        title="删除这段日常？"
+        :content="deleteModalContent"
+        confirm-text="确认删除"
+        cancel-text="保留"
+        danger
+        :loading="isDeleting"
+        @confirm="confirmDelete"
+      />
     </view>
   </app-shell>
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
-import { onLoad } from '@dcloudio/uni-app'
 import AppShell from '@/components/business/app-shell/index.vue'
-import { useNavbar } from '@/composables/useNavbar'
-import { fetchTimeline } from '@/service/pet'
-import { formatDate } from '@/utils/format'
+import TimelineHeader from './components/TimelineHeader.vue'
+import TimelineEntry from './components/TimelineEntry.vue'
+import TimelineDetailPopup from './components/TimelineDetailPopup.vue'
+import TimelineEditorPopup from './components/TimelineEditorPopup.vue'
+import { usePetTimeline } from './usePetTimeline'
 
-const { totalHeight } = useNavbar()
-const petId = ref('')
-const records = ref([])
-const isLoading = ref(true)
-const errorMessage = ref('')
-
-const contentHeight = computed(
-  () => `calc(100vh - ${totalHeight}rpx)`,
-)
-
-const groups = computed(() => {
-  const map = new Map()
-  ;[...records.value]
-    .sort(
-      (left, right) =>
-        new Date(right.happenedAt).getTime() -
-        new Date(left.happenedAt).getTime(),
-    )
-    .forEach(item => {
-      const key = formatDate(item.happenedAt, 'YYYY-MM')
-      if (!map.has(key)) map.set(key, [])
-      map.get(key).push(item)
-    })
-
-  return [...map.entries()].map(([key, items]) => ({
-    key,
-    month: formatDate(items[0].happenedAt, 'MM'),
-    year: formatDate(items[0].happenedAt, 'YYYY 年'),
-    items,
-  }))
-})
-
-async function loadData() {
-  isLoading.value = true
-  errorMessage.value = ''
-  try {
-    records.value = await fetchTimeline(petId.value)
-  } catch {
-    errorMessage.value = '时间轴暂时没有加载出来。'
-  } finally {
-    isLoading.value = false
-  }
-}
-
-onLoad(options => {
-  petId.value = options.petId || ''
-  loadData()
-})
+const {
+  pet,
+  events,
+  groups,
+  isLoading,
+  hasLoaded,
+  errorMessage,
+  visibility,
+  isOwner,
+  isPrivateForVisitor,
+  isVisibilitySaving,
+  detailEvent,
+  isDetailVisible,
+  editorEvent,
+  isEditorVisible,
+  isSaving,
+  saveError,
+  isDeleteModalVisible,
+  isDeleting,
+  deleteModalContent,
+  contentHeight,
+  focusedEventId,
+  loadData,
+  openEditor,
+  saveEvent,
+  openDetail,
+  editDetailEvent,
+  removeDetailEvent,
+  manageSourceEvent,
+  confirmDelete,
+  toggleVisibility,
+} = usePetTimeline()
 </script>
 
 <style lang="scss" scoped>
-.timeline-page {
-  height: 100vh;
-  overflow: hidden;
-
-  &__content {
-    padding-top: var(--pm-space-5);
-    padding-bottom: var(--pm-space-8);
-  }
-
-  &__loading,
-  &__state {
-    margin-top: var(--pm-space-5);
-  }
-
-  &__loading {
-    display: flex;
-    flex-direction: column;
-    gap: var(--pm-space-4);
-  }
-}
-
-.timeline-groups {
-  display: flex;
-  flex-direction: column;
-  gap: var(--pm-space-6);
-  margin-top: var(--pm-space-6);
-}
-
-.timeline-group {
-  &__heading {
-    display: flex;
-    align-items: baseline;
-    gap: var(--pm-space-2);
-    margin-bottom: var(--pm-space-3);
-  }
-
-  &__month {
-    color: var(--pm-color-text);
-    font-family: Georgia, 'Songti SC', 'STSong', serif;
-    font-size: 46rpx;
-  }
-
-  &__year {
-    color: var(--pm-color-text-muted);
-    font-size: 22rpx;
-  }
-}
-
-.timeline-item {
-  position: relative;
-  margin-left: 8rpx;
-  padding: 0 0 var(--pm-space-6) var(--pm-space-5);
-  border-left: 2rpx solid var(--pm-color-border);
-
-  &:last-child {
-    padding-bottom: 0;
-    border-left-color: transparent;
-  }
-
-  &__dot {
-    position: absolute;
-    top: 10rpx;
-    left: -10rpx;
-    width: 18rpx;
-    height: 18rpx;
-    background: var(--pm-color-secondary);
-    border: 8rpx solid var(--pm-color-background);
-    border-radius: 50%;
-    box-sizing: content-box;
-  }
-
-  &__date {
-    color: var(--pm-color-text-muted);
-    font-size: 21rpx;
-  }
-
-  &__content {
-    display: block;
-    margin-top: var(--pm-space-2);
-    color: var(--pm-color-text);
-    font-size: 27rpx;
-    line-height: 1.8;
-    white-space: pre-line;
-  }
-
-  &__image {
-    display: block;
-    margin-top: var(--pm-space-3);
-  }
-}
+@import './index.scss';
 </style>

@@ -20,10 +20,10 @@
         />
 
         <view class="compose-editor__section">
-          <view class="compose-editor__section-heading">
+          <view class="compose-editor__section-heading pm-type-title-relaxed">
             <view class="compose-editor__heading-title">
               <text>留住这一刻</text>
-              <text class="compose-editor__required">REQUIRED</text>
+              <text class="pm-required-label compose-editor__required">REQUIRED</text>
             </view>
             <text class="compose-editor__meta">1～9 张</text>
           </view>
@@ -41,7 +41,7 @@
         <view class="compose-editor__divider" aria-hidden="true" />
 
         <view class="compose-editor__section">
-          <view class="compose-editor__section-heading">
+          <view class="compose-editor__section-heading pm-type-title-relaxed">
             <text>这是谁的日常</text>
           </view>
           <compose-pet-link
@@ -68,6 +68,7 @@
           <view class="compose-footer__submit">
             <pm-button
               block
+              icon="publish"
               pill
               size="compact"
               :loading="isSubmitting"

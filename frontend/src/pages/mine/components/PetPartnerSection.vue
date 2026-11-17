@@ -1,7 +1,9 @@
 <template>
   <view class="mine-pets">
     <view class="mine-pets__heading">
-      <text class="mine-pets__title">我的宠物伙伴</text>
+      <text class="mine-pets__title pm-type-title-relaxed">
+        我的宠物伙伴
+      </text>
       <text v-if="isLoggedIn" class="mine-pets__meta">
         {{ pets.length }} / 3
       </text>
@@ -52,12 +54,15 @@
       />
     </view>
 
-    <view v-else-if="errorMessage" class="mine-pets__error">
+    <view
+      v-else-if="errorMessage && !hasLoaded"
+      class="mine-pets__error"
+    >
       <view class="mine-pets__error-copy">
         <pm-icon name="alert-circle" :size="30" />
         <text>{{ errorMessage }}</text>
       </view>
-      <pm-button size="small" variant="secondary" @click="emit('reload')">
+      <pm-button size="small" variant="secondary" icon="retry" @click="emit('reload')">
         重新加载
       </pm-button>
     </view>
@@ -128,7 +133,7 @@
       title="你的小伙伴，还没登场"
       description="添加它的名字，让记录从今天开始。"
     >
-      <pm-button size="small" @click="emit('create')">
+      <pm-button size="small" icon="paw" @click="emit('create')">
         添加第一只宠物
       </pm-button>
     </pm-empty>
@@ -184,7 +189,7 @@ function petGenderColor(gender) {
 
 <style lang="scss" scoped>
 .mine-pets {
-  margin-top: var(--pm-space-6);
+  margin-top: var(--pm-space-7);
 
   &__heading {
     display: flex;
@@ -195,9 +200,7 @@ function petGenderColor(gender) {
 
   &__title {
     color: var(--pm-color-text);
-    font-size: var(--pm-font-size-heading);
-    font-weight: 700;
-    line-height: var(--pm-line-height-tight);
+    font-weight: 680;
   }
 
   &__meta {
@@ -206,13 +209,13 @@ function petGenderColor(gender) {
   }
 
   &__loading {
-    margin-top: var(--pm-space-3);
+    margin-top: var(--pm-section-title-gap);
   }
 
   &__login,
   &__error {
-    margin-top: var(--pm-space-3);
-    padding: var(--pm-space-3);
+    margin-top: var(--pm-section-title-gap);
+    padding: var(--pm-space-4);
     border-radius: var(--pm-radius-md);
   }
 
@@ -277,7 +280,7 @@ function petGenderColor(gender) {
 
   &__scroll {
     width: 100%;
-    margin-top: var(--pm-space-3);
+    margin-top: var(--pm-section-title-gap);
     scroll-snap-type: x mandatory;
     white-space: nowrap;
   }
@@ -285,7 +288,7 @@ function petGenderColor(gender) {
   &__track {
     display: inline-flex;
     align-items: stretch;
-    gap: var(--pm-space-2);
+    gap: var(--pm-space-3);
     padding-right: var(--pm-page-gutter);
     scroll-snap-type: x mandatory;
   }

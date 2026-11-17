@@ -4,7 +4,7 @@
   bottom: calc(8rpx + env(safe-area-inset-bottom));
   left: 50%;
   width: 568rpx;
-  height: 104rpx;
+  height: 88rpx;
   z-index: 200;
   transform: translate(-50%, 0);
   transition:
@@ -14,14 +14,12 @@
 .tabbar {
   display: flex;
   align-items: center;
+  gap: 16rpx;
   box-sizing: border-box;
   width: 100%;
   height: 100%;
-  padding: 8rpx;
-  overflow: hidden;
-  background: #fffdf8;
-  border-radius: 999rpx;
-  box-shadow: 0 16rpx 48rpx rgba(48, 46, 40, 0.16);
+  padding: 0;
+  background: transparent;
   transition:
     opacity 180ms ease,
     transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -34,37 +32,62 @@
 }
 
 .tabbar__nav {
+  position: relative;
   display: flex;
   min-width: 0;
   flex: 1;
   height: 100%;
+  overflow: hidden;
+  background: #fffdf8;
+  border-radius: 999rpx;
+  box-shadow: 0 16rpx 48rpx rgba(48, 46, 40, 0.16);
+}
+
+.tabbar__indicator-slot {
+  position: absolute;
+  top: 4rpx;
+  left: 0;
+  width: 50%;
+  height: calc(100% - 8rpx);
+  box-sizing: border-box;
+  padding: 4rpx;
+  will-change: transform;
+}
+
+.tabbar__indicator-slot--sliding {
+  transition: transform 320ms cubic-bezier(0.34, 1.35, 0.5, 1);
+}
+
+.tabbar__indicator {
+  width: 100%;
+  height: 100%;
+  background: #e8ede3;
+  border-radius: 999rpx;
+  transform-origin: center;
+}
+
+.tabbar__indicator--bouncing {
+  animation: tabbar-indicator-bounce 300ms cubic-bezier(0.34, 1.35, 0.5, 1) both;
 }
 
 .tab-item {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex: 1;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 12rpx;
   box-sizing: border-box;
   min-width: 0;
   height: 88rpx;
   color: #716e63;
   font-size: 24rpx;
   font-weight: 500;
-  border-radius: 44rpx;
   transition:
     color 160ms ease,
-    background-color 160ms ease,
+    opacity 160ms ease,
     transform 160ms ease;
-}
-
-.tab-item__mark {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 36rpx;
-  height: 36rpx;
 }
 
 .tab-item:not(.tab-item--active) .tab-item__icon {
@@ -73,26 +96,30 @@
 
 .tab-item__icon {
   display: block;
-  width: 34rpx;
-  height: 34rpx;
+  width: 32rpx;
+  height: 32rpx;
+  transition: transform 220ms cubic-bezier(0.34, 1.35, 0.5, 1);
 }
 
 .tab-item__label {
-  margin-top: 4rpx;
   font-size: 24rpx;
   font-weight: inherit;
-  line-height: 1.2;
+  line-height: 1;
+  white-space: nowrap;
 }
 
 .tab-item--active {
   color: #52664e;
   font-weight: 650;
-  background: #e8ede3;
+}
+
+.tab-item--active .tab-item__icon {
+  transform: scale(1.08);
 }
 
 .tab-item--pressed {
-  background: #efeee8;
-  transform: scale(0.97);
+  opacity: 0.76;
+  transform: scale(0.98);
 }
 
 .tabbar__create {
@@ -102,7 +129,6 @@
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
-  margin-left: 8rpx;
   color: #ffffff;
   background: #bd4d37;
   border-radius: 50%;
@@ -149,13 +175,13 @@
 .compose-actions {
   position: absolute;
   right: 0;
-  bottom: 8rpx;
+  bottom: 0;
   left: 0;
   display: flex;
   height: 88rpx;
   align-items: center;
   gap: 16rpx;
-  padding-right: 8rpx;
+  padding-right: 0;
   box-sizing: border-box;
   opacity: 0;
   pointer-events: none;
@@ -185,10 +211,27 @@
 }
 
 .compose-actions__submit {
+  gap: 24rpx;
   min-width: 0;
   flex: 1;
   font-size: 28rpx;
   font-weight: 650;
+}
+
+.compose-actions__submit-icon {
+  display: block;
+  width: 30rpx;
+  height: 30rpx;
+}
+
+.compose-actions__spinner {
+  width: 28rpx;
+  height: 28rpx;
+  box-sizing: border-box;
+  border: 4rpx solid rgba(255, 255, 255, 0.4);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  animation: compose-spinner-spin 720ms linear infinite;
 }
 
 .compose-actions__submit--pressed,
@@ -199,6 +242,7 @@
 
 .compose-actions__submit--loading {
   opacity: 0.6;
+  pointer-events: none;
 }
 
 .compose-actions__submit--vote {
@@ -260,5 +304,41 @@
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes tabbar-indicator-bounce {
+  from {
+    transform: scale3d(1, 1, 1);
+  }
+
+  42% {
+    transform: scale3d(1.06, 1.06, 1.06);
+  }
+
+  72% {
+    transform: scale3d(0.98, 0.98, 0.98);
+  }
+
+  to {
+    transform: scale3d(1, 1, 1);
+  }
+}
+
+@keyframes compose-spinner-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tabbar__indicator-slot--sliding,
+  .tab-item,
+  .tab-item__icon {
+    transition: none;
+  }
+
+  .tabbar__indicator--bouncing {
+    animation: none;
   }
 }

@@ -45,9 +45,6 @@
           <text>待添加</text>
         </view>
 
-        <text v-if="editing" class="pet-photo-wall__index">
-          {{ cell.index + 1 }}
-        </text>
       </template>
     </view>
   </view>
@@ -60,7 +57,6 @@ import { buildLayoutCells, getPetWallLayout } from './layouts'
 const props = defineProps({
   photos: { type: Array, default: () => [] },
   wall: { type: Object, default: () => ({}) },
-  editing: { type: Boolean, default: false },
   schematic: { type: Boolean, default: false },
   imageLabel: { type: String, default: '宠物' },
 })
@@ -157,20 +153,5 @@ function handleTileTap(cell) {
     background: var(--pm-color-surface-muted);
   }
 
-  &__index {
-    position: absolute;
-    right: 10rpx;
-    bottom: 10rpx;
-    width: 38rpx;
-    height: 38rpx;
-    padding: 0;
-    color: var(--pm-color-text);
-    font-family: Georgia, serif;
-    font-size: 20rpx;
-    line-height: 38rpx;
-    text-align: center;
-    background: var(--pm-color-surface);
-    border-radius: var(--pm-radius-tag);
-  }
 }
 </style>

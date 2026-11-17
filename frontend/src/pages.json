@@ -94,12 +94,6 @@
           }
         },
         {
-          "path": "pages/milestones/index",
-          "style": {
-            "navigationStyle": "custom"
-          }
-        },
-        {
           "path": "pages/card/index",
           "style": {
             "navigationStyle": "custom"
@@ -166,6 +160,27 @@
       ]
     }
   ],
+  "preloadRule": {
+    "pages/community/index": {
+      "network": "all",
+      "packages": [
+        "packages/community",
+        "packages/pet",
+        "packages/profile",
+        "packages/compose"
+      ]
+    },
+    "pages/mine/index": {
+      "network": "all",
+      "packages": [
+        "packages/profile",
+        "packages/pet",
+        "packages/message",
+        "packages/compose",
+        "packages/community"
+      ]
+    }
+  },
   "globalStyle": {
     "navigationStyle": "custom",
     "navigationBarTextStyle": "black",

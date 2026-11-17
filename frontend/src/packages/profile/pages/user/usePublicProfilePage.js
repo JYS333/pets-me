@@ -107,27 +107,37 @@ export function usePublicProfilePage() {
     imageUrl: person.value?.avatarUrl || '',
   }))
 
-  async function loadProfile() {
+  async function loadProfile({ silent = false } = {}) {
     if (!userId.value) {
       errorMessage.value = '缺少用户信息。'
       isLoading.value = false
       return
     }
 
-    isLoading.value = true
+    const shouldShowLoading = !silent || !person.value
+    if (shouldShowLoading) isLoading.value = true
     errorMessage.value = ''
     try {
       person.value = await fetchPublicProfile(userId.value)
     } catch {
-      errorMessage.value = '用户主页暂时没有加载出来。'
+      if (shouldShowLoading) {
+        errorMessage.value = '用户主页暂时没有加载出来。'
+      }
     } finally {
-      isLoading.value = false
+      if (shouldShowLoading) isLoading.value = false
     }
   }
 
   function openPet(pet) {
     uni.$router.navigateTo({
       url: `/packages/pet/pages/detail/index?petId=${pet.id}`,
+    })
+  }
+
+  function openProfileEdit() {
+    if (!isSelf.value) return
+    uni.$router.navigateTo({
+      url: '/packages/profile/pages/edit/index',
     })
   }
 
@@ -155,10 +165,12 @@ export function usePublicProfilePage() {
       withShareTicket: true,
       menus: ['shareAppMessage', 'shareTimeline'],
     })
+    if (person.value) loadProfile({ silent: true })
   })
 
   return {
     person,
+    isSelf,
     isLoading,
     errorMessage,
     activeContentType,
@@ -175,6 +187,7 @@ export function usePublicProfilePage() {
     genderLabel,
     contentTabs,
     loadProfile,
+    openProfileEdit,
     openPet,
     openPost,
     openVote,

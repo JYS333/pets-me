@@ -36,11 +36,11 @@
           }
           : undefined"
         block
+        icon="support"
         :loading="isLikeSubmitting"
         :aria-label="isLiked ? '取消点赞' : '点赞'"
         @click="emit('like')"
       >
-        <pm-icon name="unlike" :size="34" />
         <text>{{ isLiked ? '已喜欢' : '喜欢它' }}</text>
       </pm-button>
     </view>

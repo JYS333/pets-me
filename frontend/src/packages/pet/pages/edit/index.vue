@@ -24,7 +24,7 @@
           class="pet-edit__state pm-container"
         >
           <pm-empty title="档案加载失败" :description="errorMessage">
-            <pm-button @click="loadPage">重新加载</pm-button>
+            <pm-button icon="retry" @click="loadPage">重新加载</pm-button>
           </pm-empty>
         </view>
 
@@ -83,16 +83,8 @@
                   aria-label="选择宠物一级和二级分类"
                   @tap="isCategoryVisible = true"
                 >
-                  <view class="pet-select-row__copy">
-                    <text class="pet-select-row__label">分类</text>
-                    <text class="pet-select-row__value">{{ categoryLabel }}</text>
-                    <text
-                      v-if="selectedCategory?.firstLevel"
-                      class="pet-select-row__hint"
-                    >
-                      {{ selectedCategory.firstLevel.name }} · 点击更换
-                    </text>
-                  </view>
+                  <text class="pet-select-row__label">分类</text>
+                  <text class="pet-select-row__value">{{ categoryLabel }}</text>
                   <pm-icon name="arrow-left" :size="24" :rotate="180" />
                 </view>
                 <text v-if="categoryError" class="pet-edit__field-error">
@@ -105,10 +97,8 @@
                   aria-label="选择性别"
                   @tap="isGenderVisible = true"
                 >
-                  <view class="pet-select-row__copy">
-                    <text class="pet-select-row__label">性别</text>
-                    <text class="pet-select-row__value">{{ genderLabel }}</text>
-                  </view>
+                  <text class="pet-select-row__label">性别</text>
+                  <text class="pet-select-row__value">{{ genderLabel }}</text>
                   <pm-icon name="arrow-left" :size="24" :rotate="180" />
                 </view>
 
@@ -258,7 +248,6 @@ const {
   genderActions,
   personalityOptions,
   categoryLabel,
-  selectedCategory,
   genderLabel,
   isCategoryVisible,
   isGenderVisible,

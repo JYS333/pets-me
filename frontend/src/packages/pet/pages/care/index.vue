@@ -1,7 +1,7 @@
 <template>
   <app-shell>
     <view class="care-page pm-page">
-      <pm-navbar title="疫苗驱虫" />
+      <pm-navbar title="健康管理" />
 
       <scroll-view
         class="care-page__scroll"
@@ -10,74 +10,38 @@
         :style="{ height: contentHeight }"
       >
         <view class="care-page__content pm-container pm-animate-fade-in">
-          <pm-page-heading
-            embedded
-            eyebrow="A LITTLE CARE, EVERY DAY"
-            title="照顾好每个明天"
-          />
-          <view class="care-page__heading">
-            <text class="care-page__subtitle">
-              {{ pet?.name || '它' }}的疫苗与驱虫记录
-            </text>
-            <pm-button
-              size="small"
-              variant="ghost"
-              @click="toggleForm"
-            >
-              {{ isFormVisible ? '收起' : '添加记录' }}
-            </pm-button>
-          </view>
+          <pm-page-heading embedded eyebrow="A LITTLE CARE, EVERY DAY" title="照顾好，" accent="每个明天。" />
 
-          <view v-if="isFormVisible" class="care-form">
-            <view
-              class="care-form__type"
-              aria-role="button"
-              aria-label="选择记录类型"
-              @tap="isTypeVisible = true"
+          <view
+            v-if="!errorMessage && (hasPetSwitcher || records.length)"
+            class="care-page__controls"
+          >
+            <picker
+              v-if="hasPetSwitcher"
+              mode="selector"
+              :range="petLabels"
+              :value="petIndex"
+              @change="selectPet"
             >
-              <text>记录类型</text>
-              <view>
-                <text>{{ typeLabel }}</text>
-                <pm-icon name="arrow-left" :size="22" :rotate="180" />
+              <view class="care-page__pet-switch">
+                <pm-icon name="paw" :size="24" />
+                <text class="care-page__pet-switch-label">切换宠物</text>
+                <text class="care-page__pet-switch-value">{{ pet?.name }}</text>
               </view>
-            </view>
-
-            <pm-input
-              v-model="form.title"
-              label="记录名称"
-              placeholder="例如狂犬疫苗"
-              :required="true"
-              :error="titleError"
-              :maxlength="40"
-            />
-            <pm-input
-              v-model="form.productName"
-              label="药品或产品"
-              placeholder="可选"
-              :maxlength="60"
-            />
-
-            <view class="care-form__dates">
-              <picker
-                mode="date"
-                :value="form.happenedAt"
-                @change="form.happenedAt = $event.detail.value"
-              >
-                <view class="care-form__date">
-                  <text>记录日期</text>
-                  <text>{{ form.happenedAt || '请选择' }}</text>
-                </view>
-              </picker>
-            </view>
-
-            <view v-if="saveError" class="care-page__notice" role="alert">
-              <pm-icon name="alert-circle" :size="28" />
-              <text>{{ saveError }}</text>
-            </view>
-
-            <pm-button block :loading="isSaving" @click="saveRecord">
-              保存记录
-            </pm-button>
+            </picker>
+            <picker
+              v-if="records.length"
+              class="care-page__filter-row"
+              mode="selector"
+              :range="filterLabels"
+              :value="filterIndex"
+              @change="selectFilter"
+            >
+              <view class="care-page__filter">
+                <pm-icon name="filter" :size="24" />
+                <text>{{ filterLabel }}</text>
+              </view>
+            </picker>
           </view>
 
           <view v-if="isLoading" class="care-page__loading">
@@ -90,154 +54,164 @@
             class="care-page__state"
           >
             <pm-empty title="健康记录加载失败" :description="errorMessage">
-              <pm-button @click="loadData">重新加载</pm-button>
+              <pm-button icon="retry" @click="loadData">重新加载</pm-button>
             </pm-empty>
           </view>
 
-          <pm-empty
-            v-else-if="!records.length"
-            title="还没有健康记录"
-            description="记录一次疫苗或驱虫，让下次照顾更从容。"
-          >
-            <pm-button @click="toggleForm">添加第一条记录</pm-button>
-          </pm-empty>
-
-          <view v-else class="care-list">
-            <view
-              v-for="record in records"
-              :key="record.id"
-              class="health-record"
-            >
-              <view class="health-record__head">
-                <pm-tag
-                  :label="record.type === 'deworm' ? '驱虫' : '疫苗'"
-                  :tone="record.type === 'deworm' ? 'sage' : 'primary'"
-                  size="small"
-                />
-              </view>
-              <text class="health-record__title">{{ record.title }}</text>
-              <text class="health-record__product">
-                {{ record.productName || '未填写产品' }}
-              </text>
-              <view class="health-record__dates">
-                <view>
-                  <text>记录日期</text>
-                  <text>{{ record.happenedAt || '未设置' }}</text>
-                </view>
-              </view>
+          <template v-else-if="records.length">
+            <view v-if="visibleRecords.length" class="care-list">
+              <care-record-card
+                v-for="record in visibleRecords"
+                :key="record.id"
+                :record="record"
+                @edit="openEdit"
+                @delete="openDelete"
+              />
             </view>
-          </view>
+            <pm-empty
+              v-else
+              title="没有这个类型的记录"
+              description="调整筛选条件后再看看。"
+            />
+          </template>
+          <pm-empty
+            v-else
+            title="还没有健康记录"
+            description="记录一次健康照顾，让下次照顾更从容。"
+          />
         </view>
+
+        <pm-footer v-if="!isLoading && !errorMessage">
+          <view class="care-page__footer-action">
+            <pm-button block @click="openForm">
+              <view class="care-page__add-label">
+                <text class="care-page__plus" aria-hidden="true">+</text>
+                <text>添加记录</text>
+              </view>
+            </pm-button>
+          </view>
+        </pm-footer>
       </scroll-view>
 
-      <pm-action-sheet
-        v-model="isTypeVisible"
-        title="选择记录类型"
-        :actions="typeActions"
-        @select="selectType"
+      <pm-popup
+        v-model="isFormVisible"
+        mode="bottom"
+        :title="formPopupTitle"
+        max-height="80vh"
+      >
+        <view class="care-form">
+          <picker
+            mode="selector"
+            :range="typeLabels"
+            :value="typeIndex"
+            @change="selectType"
+          >
+            <view class="care-form__type">
+              <text>记录类型</text>
+              <view>
+                <text>{{ typeLabel }}</text>
+                <pm-icon name="arrow-left" :size="22" :rotate="180" />
+              </view>
+            </view>
+          </picker>
+
+          <pm-input
+            v-model="form.title"
+            label="记录名称"
+            placeholder="例如狂犬疫苗"
+            :required="true"
+            :error="titleError"
+            :maxlength="40"
+          />
+          <pm-input
+            v-model="form.productName"
+            label="药品或产品"
+            placeholder="可选"
+            :maxlength="60"
+          />
+          <picker
+            mode="date"
+            :value="form.happenedAt"
+            @change="form.happenedAt = $event.detail.value"
+          >
+            <view class="care-form__date">
+              <text>记录日期</text>
+              <text>{{ form.happenedAt || '请选择' }}</text>
+            </view>
+          </picker>
+
+          <view v-if="saveError" class="care-page__notice" role="alert">
+            <pm-icon name="alert-circle" :size="28" />
+            <text>{{ saveError }}</text>
+          </view>
+        </view>
+        <template #footer>
+          <pm-button
+            block
+            icon="checked"
+            :loading="isSaving"
+            @click="saveRecord"
+          >
+            {{ editingRecord ? '保存修改' : '保存记录' }}
+          </pm-button>
+        </template>
+      </pm-popup>
+
+      <pm-modal
+        v-model="isDeleteModalVisible"
+        title="删除这条照顾记录？"
+        :content="deleteModalContent"
+        confirm-text="确认删除"
+        cancel-text="保留"
+        danger
+        :loading="isDeleting"
+        @confirm="confirmDelete"
       />
     </view>
   </app-shell>
 </template>
 
 <script setup>
-import { computed, reactive, ref } from 'vue'
-import { onLoad } from '@dcloudio/uni-app'
 import AppShell from '@/components/business/app-shell/index.vue'
-import { useNavbar } from '@/composables/useNavbar'
-import { APP_EVENTS } from '@/constants'
-import { addCareRecord, fetchCareRecords, fetchPetDetail } from '@/service/pet'
+import CareRecordCard from './components/CareRecordCard.vue'
+import { useCareRecords } from './useCareRecords'
 
-const { totalHeight } = useNavbar()
-const petId = ref('')
-const pet = ref(null)
-const records = ref([])
-const isLoading = ref(true)
-const isSaving = ref(false)
-const isFormVisible = ref(false)
-const isTypeVisible = ref(false)
-const errorMessage = ref('')
-const titleError = ref('')
-const saveError = ref('')
-const typeActions = [
-  { label: '疫苗', value: 'vaccine' },
-  { label: '驱虫', value: 'deworm' },
-]
-const form = reactive({
-  type: 'vaccine',
-  title: '',
-  productName: '',
-  happenedAt: '',
-})
-
-const contentHeight = computed(
-  () => `calc(100vh - ${totalHeight}rpx)`,
-)
-
-const typeLabel = computed(
-  () => typeActions.find(item => item.value === form.type)?.label || '疫苗',
-)
-
-function toggleForm() {
-  isFormVisible.value = !isFormVisible.value
-  saveError.value = ''
-}
-
-function selectType(action) {
-  form.type = action.value
-}
-
-async function loadData() {
-  isLoading.value = true
-  errorMessage.value = ''
-  try {
-    const [petDetail, careRecords] = await Promise.all([
-      fetchPetDetail(petId.value),
-      fetchCareRecords(petId.value),
-    ])
-    pet.value = petDetail
-    records.value = careRecords
-  } catch {
-    errorMessage.value = '健康记录暂时没有加载出来。'
-  } finally {
-    isLoading.value = false
-  }
-}
-
-async function saveRecord() {
-  if (isSaving.value) return
-  titleError.value = form.title.trim() ? '' : '填写记录名称。'
-  if (titleError.value) return
-
-  isSaving.value = true
-  saveError.value = ''
-  try {
-    await addCareRecord(petId.value, {
-      ...form,
-      title: form.title.trim(),
-      productName: form.productName.trim(),
-    })
-    Object.assign(form, {
-      type: 'vaccine',
-      title: '',
-      productName: '',
-      happenedAt: '',
-    })
-    isFormVisible.value = false
-    await loadData()
-    uni.$emit(APP_EVENTS.PET_CHANGED)
-    uni.$showToast('健康记录已保存')
-  } catch {
-    saveError.value = '保存没有成功，填写内容仍然保留。请再试一次。'
-  } finally {
-    isSaving.value = false
-  }
-}
-
-onLoad(options => {
-  petId.value = options.petId || ''
-  loadData()
-})
+const {
+  pet,
+  records,
+  isLoading,
+  isSaving,
+  isDeleting,
+  isFormVisible,
+  editingRecord,
+  isDeleteModalVisible,
+  errorMessage,
+  titleError,
+  saveError,
+  typeLabels,
+  form,
+  contentHeight,
+  typeLabel,
+  typeIndex,
+  formPopupTitle,
+  filterLabels,
+  filterIndex,
+  filterLabel,
+  petLabels,
+  petIndex,
+  hasPetSwitcher,
+  visibleRecords,
+  deleteModalContent,
+  loadData,
+  openForm,
+  openEdit,
+  selectType,
+  selectFilter,
+  selectPet,
+  saveRecord,
+  openDelete,
+  confirmDelete,
+} = useCareRecords()
 </script>
 
 <style lang="scss" scoped>

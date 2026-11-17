@@ -37,10 +37,19 @@
     <template #footer>
       <view class="pm-filter-sheet__actions">
         <view class="pm-filter-sheet__reset">
-          <pm-button variant="ghost" block @click="reset">重置</pm-button>
+          <pm-button
+            variant="ghost"
+            block
+            icon="eraser"
+            @click="reset"
+          >
+            重置
+          </pm-button>
         </view>
         <view class="pm-filter-sheet__confirm">
-          <pm-button block @click="confirm">查看结果</pm-button>
+          <pm-button block icon="checked" @click="confirm">
+            查看结果
+          </pm-button>
         </view>
       </view>
     </template>
@@ -161,7 +170,7 @@ watch(
 
   &__actions {
     display: grid;
-    grid-template-columns: 160rpx minmax(0, 1fr);
+    grid-template-columns: 220rpx minmax(0, 1fr);
     gap: var(--pm-space-2);
     margin-top: var(--pm-space-2);
   }

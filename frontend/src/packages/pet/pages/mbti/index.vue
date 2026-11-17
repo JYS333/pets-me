@@ -25,7 +25,7 @@
           class="mbti-test__state pm-container"
         >
           <pm-empty title="测试暂时无法开始" :description="errorMessage">
-            <pm-button @click="loadPage">重新加载</pm-button>
+            <pm-button icon="retry" @click="loadPage">重新加载</pm-button>
           </pm-empty>
         </view>
 
@@ -33,10 +33,12 @@
           v-else-if="stage === 'intro'"
           class="mbti-test__content pm-container pm-animate-fade-in"
         >
-          <text class="pm-eyebrow">A SMALL PORTRAIT, MADE BY YOU</text>
-          <text class="mbti-test__title">
-            从日常里，读懂 {{ pet?.name }} 的小性格
-          </text>
+          <pm-page-heading
+            embedded
+            eyebrow="A SMALL PORTRAIT, MADE BY YOU"
+            title="小性格，"
+            accent="更了解"
+          />
           <text class="mbti-test__description">
             通过 16 道行为观察题，从精力、依恋、胆量和情绪四个维度，生成一份专属性格画像。
           </text>
@@ -57,7 +59,7 @@
           </view>
 
           <view class="mbti-test__notice">
-            <pm-icon name="eye" :size="28" />
+            <pm-icon name="tips" :size="28" />
             <text>
               请按它平时的真实表现作答。退出后本次进度不会保留，但可以随时重新测试。
             </text>
@@ -89,10 +91,15 @@
           <view class="mbti-test__options">
             <view
               v-for="(option, index) in currentQuestion.options"
-              :key="option.key"
+              :key="option.optionId"
               class="mbti-test__option"
-              aria-role="button"
+              :class="{
+                'mbti-test__option--selected':
+                  currentAnswer?.optionId === option.optionId,
+              }"
+              aria-role="radio"
               :aria-label="option.text"
+              :aria-checked="currentAnswer?.optionId === option.optionId"
               @tap="answerQuestion(option)"
             >
               <text class="mbti-test__option-index">
@@ -104,26 +111,55 @@
         </view>
 
         <view
-          v-else-if="stage === 'saving' || stage === 'save-error'"
+          v-else-if="stage === 'saving'"
+          class="mbti-test__saving pm-container"
+          :style="{ minHeight: contentHeight }"
+        >
+          <pm-loading text="正在生成专属画像" />
+        </view>
+
+        <view
+          v-else-if="stage === 'save-error'"
           class="mbti-test__state pm-container"
         >
-          <pm-loading
-            v-if="stage === 'saving'"
-            text="正在生成专属画像"
-          />
           <pm-empty
-            v-else
             title="结果上传失败"
             :description="submitError"
           >
-            <pm-button @click="retrySave">重新上传</pm-button>
+            <pm-button icon="upload" @click="retrySave">重新上传</pm-button>
           </pm-empty>
         </view>
       </scroll-view>
 
-      <pm-footer v-if="stage === 'intro'">
-        <view class="mbti-test__footer-action">
-          <pm-button block @click="startTest">开始测试</pm-button>
+      <pm-footer v-if="stage === 'intro' || stage === 'question'">
+        <view v-if="stage === 'intro'" class="mbti-test__footer-action">
+          <pm-button block icon="badge-check" @click="startTest">
+            开始测试
+          </pm-button>
+        </view>
+        <view v-else class="mbti-test__step-actions">
+          <view class="mbti-test__step-action">
+            <pm-button
+              block
+              variant="ghost"
+              icon="arrow-left"
+              :disabled="questionNumber === 1 || isAdvancing"
+              @click="goPrevious"
+            >
+              上一题
+            </pm-button>
+          </view>
+          <view class="mbti-test__step-action">
+            <pm-button
+              block
+              icon="arrow-left"
+              :icon-rotate="180"
+              :disabled="!currentAnswer || isAdvancing"
+              @click="goNext"
+            >
+              下一题
+            </pm-button>
+          </view>
         </view>
       </pm-footer>
 
@@ -149,15 +185,19 @@ const {
   errorMessage,
   submitError,
   currentQuestion,
+  currentAnswer,
   progress,
   isTieBreaker,
   questionNumber,
   questionTotal,
   contentHeight,
+  isAdvancing,
   isLeaveModalVisible,
   loadPage,
   startTest,
   answerQuestion,
+  goNext,
+  goPrevious,
   retrySave,
   handleBack,
   confirmLeave,

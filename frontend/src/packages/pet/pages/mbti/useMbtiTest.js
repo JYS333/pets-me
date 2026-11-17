@@ -16,7 +16,7 @@ import {
 import {
   calculateMbtiResult,
   createMbtiTrial,
-  getNextMbtiTieBreaker,
+  getRequiredMbtiTieBreakers,
 } from '@/utils/mbtiScoring'
 
 export function useMbtiTest() {
@@ -30,9 +30,9 @@ export function useMbtiTest() {
   const trial = ref(null)
   const questions = ref([])
   const currentIndex = ref(0)
-  const answers = ref([])
+  const answersByQuestionId = ref({})
   const calculatedResult = ref(null)
-  const isTransitioning = ref(false)
+  const isAdvancing = ref(false)
   const isLeaveModalVisible = ref(false)
 
   const contentHeight = computed(
@@ -41,6 +41,15 @@ export function useMbtiTest() {
   const currentQuestion = computed(
     () => questions.value[currentIndex.value] || null,
   )
+  const currentAnswer = computed(() => {
+    const questionId = currentQuestion.value?.id
+    return questionId
+      ? answersByQuestionId.value[questionId] || null
+      : null
+  })
+  const answerList = computed(() => (
+    Object.values(answersByQuestionId.value)
+  ))
   const progress = computed(() => {
     if (stage.value !== 'question' || !questions.value.length) return 0
     return Math.round(
@@ -88,7 +97,7 @@ export function useMbtiTest() {
       )
       trial.value = createMbtiTrial(questionBank)
       questions.value = [...trial.value.baseQuestions]
-      answers.value = []
+      answersByQuestionId.value = {}
       currentIndex.value = 0
       calculatedResult.value = null
       stage.value = 'question'
@@ -100,52 +109,69 @@ export function useMbtiTest() {
 
   function answerQuestion(option) {
     if (
-      isTransitioning.value ||
+      isAdvancing.value ||
       stage.value !== 'question' ||
       !currentQuestion.value
     ) {
       return
     }
 
-    isTransitioning.value = true
     const question = currentQuestion.value
-    answers.value.push({
+    const answer = {
       questionId: question.id,
       dimension: question.dimension,
       question: question.question,
       pole: option.pole,
       text: option.text,
+      optionId: option.optionId,
       isTiebreaker: question.isTiebreaker,
-    })
-
-    const nextTieBreaker = getNextMbtiTieBreaker(
-      trial.value,
-      answers.value,
-    )
-    if (nextTieBreaker) {
-      questions.value.push(nextTieBreaker)
     }
+    answersByQuestionId.value = {
+      ...answersByQuestionId.value,
+      [question.id]: answer,
+    }
+    syncQuestionSequence()
+    isAdvancing.value = true
+    setTimeout(() => {
+      advanceAfterAnswer()
+      isAdvancing.value = false
+    }, 120)
+  }
 
+  function syncQuestionSequence() {
+    const tieBreakers = getRequiredMbtiTieBreakers(
+      trial.value,
+      answerList.value,
+    )
+    questions.value = [...trial.value.baseQuestions, ...tieBreakers]
+  }
+
+  function goNext() {
+    if (!currentAnswer.value || isAdvancing.value) return
+    advanceAfterAnswer()
+  }
+
+  function advanceAfterAnswer() {
     if (currentIndex.value < questions.value.length - 1) {
       currentIndex.value += 1
-      setTimeout(() => {
-        isTransitioning.value = false
-      }, 120)
       return
     }
-
     finishTest()
+  }
+
+  function goPrevious() {
+    if (isAdvancing.value || currentIndex.value <= 0) return
+    currentIndex.value -= 1
   }
 
   async function finishTest() {
     calculatedResult.value = calculateMbtiResult(
       trial.value,
-      answers.value,
+      answerList.value,
     )
     if (!calculatedResult.value) {
       submitError.value = '答题结果不完整，请重新测试。'
       stage.value = 'question'
-      isTransitioning.value = false
       return
     }
     await uploadResult()
@@ -159,7 +185,6 @@ export function useMbtiTest() {
         petId: petId.value,
         result: calculatedResult.value,
       })
-      uni.$showToast('性格画像已生成')
       setTimeout(() => {
         uni.$router.redirectTo({
           url: `/packages/pet/pages/mbti-result/index?petId=${petId.value}`,
@@ -169,8 +194,6 @@ export function useMbtiTest() {
       submitError.value =
         error?.message || '结果上传失败，请再试一次。'
       stage.value = 'save-error'
-    } finally {
-      isTransitioning.value = false
     }
   }
 
@@ -212,16 +235,20 @@ export function useMbtiTest() {
     errorMessage,
     submitError,
     currentQuestion,
+    currentAnswer,
     progress,
     isTieBreaker,
     questionNumber,
     questionTotal,
     contentHeight,
     isSaving,
+    isAdvancing,
     isLeaveModalVisible,
     loadPage,
     startTest,
     answerQuestion,
+    goNext,
+    goPrevious,
     retrySave,
     handleBack,
     confirmLeave,

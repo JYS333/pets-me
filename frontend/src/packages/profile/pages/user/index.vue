@@ -31,7 +31,9 @@
           class="public-profile__state pm-container"
         >
           <pm-empty title="个人主页加载失败" :description="errorMessage">
-            <pm-button @click="loadProfile">重新加载</pm-button>
+            <pm-button icon="retry" @click="loadProfile">
+              重新加载
+            </pm-button>
           </pm-empty>
         </view>
 
@@ -42,15 +44,34 @@
           <text class="pm-eyebrow">THE PERSON BEHIND THE PAWS</text>
 
           <view class="public-profile__header">
-            <pm-avatar
-              :src="person.avatarUrl"
-              :name="person.nickname"
-              :size="132"
-              :image-label="`${person.nickname}的头像`"
-            />
+            <view
+              class="public-profile__avatar-entry"
+              :aria-role="isSelf ? 'button' : undefined"
+              :aria-label="isSelf ? '编辑个人资料' : ''"
+              :hover-class="
+                isSelf ? 'public-profile__avatar-entry--pressed' : 'none'
+              "
+              @tap="openProfileEdit"
+            >
+              <pm-avatar
+                :src="person.avatarUrl"
+                :name="person.nickname"
+                :size="132"
+                :image-label="`${person.nickname}的头像`"
+              />
+              <view
+                v-if="isSelf"
+                class="public-profile__avatar-edit"
+                aria-hidden="true"
+              >
+                <pm-icon name="edit" :size="16" />
+              </view>
+            </view>
             <view class="public-profile__identity">
               <view class="public-profile__name-row">
-                <text class="public-profile__name">{{ person.nickname }}</text>
+                <text class="public-profile__name pm-type-subheading">
+                  {{ person.nickname }}
+                </text>
                 <pm-icon
                   v-if="genderIcon"
                   class="public-profile__gender"
@@ -73,11 +94,13 @@
             </view>
           </view>
 
-          <text class="public-profile__bio">{{ person.bio }}</text>
+          <text class="public-profile__bio pm-type-body-relaxed">
+            {{ person.bio }}
+          </text>
 
           <view class="public-profile__section">
             <view class="public-profile__section-heading">
-              <text>一起生活的小伙伴</text>
+              <text>一起生活的小宠</text>
               <text>{{ person.pets.length }} 位</text>
             </view>
 
@@ -183,6 +206,7 @@ import { usePublicProfilePage } from './usePublicProfilePage'
 
 const {
   person,
+  isSelf,
   isLoading,
   errorMessage,
   activeContentType,
@@ -199,6 +223,7 @@ const {
   isDeleteModalVisible,
   isDeleting,
   loadProfile,
+  openProfileEdit,
   openPet,
   openPost,
   openVote,

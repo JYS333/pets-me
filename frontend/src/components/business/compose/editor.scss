@@ -31,9 +31,8 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--pm-space-3);
-    margin-bottom: var(--pm-space-3);
+    margin-bottom: var(--pm-section-title-gap);
     color: var(--pm-color-text);
-    font-size: var(--pm-font-size-heading);
     font-weight: 680;
 
   }
@@ -49,15 +48,6 @@
     display: inline-flex;
     align-items: center;
     gap: var(--pm-space-2);
-  }
-
-  &__required {
-    color: var(--pm-color-primary);
-    font-size: 20rpx;
-    font-weight: 650;
-    letter-spacing: 1rpx;
-    line-height: 1;
-    white-space: nowrap;
   }
 
   &__helper {

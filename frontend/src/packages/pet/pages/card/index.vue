@@ -19,7 +19,7 @@
           class="card-page__state pm-container"
         >
           <pm-empty title="名片生成失败" :description="errorMessage">
-            <pm-button @click="loadCard">重新生成</pm-button>
+            <pm-button icon="retry" @click="loadCard">重新生成</pm-button>
           </pm-empty>
         </view>
 
@@ -85,7 +85,12 @@
 
         <pm-footer v-if="!isLoading && !errorMessage">
           <view class="card-page__footer-action">
-            <pm-button block :loading="isSaving" @click="saveCard">
+            <pm-button
+              block
+              icon="checked"
+              :loading="isSaving"
+              @click="saveCard"
+            >
               保存到相册
             </pm-button>
           </view>

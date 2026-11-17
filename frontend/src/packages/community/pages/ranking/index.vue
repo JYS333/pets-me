@@ -10,16 +10,21 @@
           :items="periodTabs"
           @change="selectPeriod($event.value)"
         />
-        <view
-          class="pet-ranking__filter pm-inline-text pm-inline-text--sm"
-          :class="{ 'pet-ranking__filter--active': activeCategory !== 'all' }"
-          aria-role="button"
-          aria-label="筛选榜单一级分类"
-          @tap="isFilterVisible = true"
+        <picker
+          class="pet-ranking__filter-picker"
+          mode="selector"
+          :range="categoryLabels"
+          :value="categoryIndex"
+          @change="selectCategory"
         >
-          <pm-icon name="filter" :size="30" />
-          <text>筛选</text>
-        </view>
+          <view
+            class="pet-ranking__filter pm-inline-text pm-inline-text--sm"
+            :class="{ 'pet-ranking__filter--active': activeCategory !== 'all' }"
+          >
+            <pm-icon name="filter" :size="30" />
+            <text>{{ activeCategoryLabel }}</text>
+          </view>
+        </picker>
       </view>
 
       <scroll-view
@@ -50,7 +55,7 @@
             title="偏爱暂时没送到"
             :description="errorMessage"
           >
-            <pm-button @click="loadRanking">重新加载</pm-button>
+            <pm-button icon="retry" @click="loadRanking">重新加载</pm-button>
           </pm-empty>
 
           <pm-empty
@@ -59,9 +64,12 @@
             title="这一期，等它们登场"
             description="当前分类还没有这期已发布的排行，换一种小伙伴看看吧。"
           >
-            <pm-button variant="secondary" @click="activeCategory = 'all'; loadRanking()">
-              查看全部
-            </pm-button>
+            <pm-button
+              variant="secondary"
+              icon="arrow-left"
+              :icon-rotate="180"
+              @click="activeCategory = 'all'; loadRanking()"
+            >查看全部</pm-button>
           </pm-empty>
 
           <template v-else>
@@ -234,19 +242,13 @@
         </pm-footer>
       </scroll-view>
 
-      <pm-filter-sheet
-        v-model="isFilterVisible"
-        :groups="filterGroups"
-        :value="activeFilterValue"
-        @confirm="applyFilters"
-      />
-
       <pm-modal
         v-model="isRulesVisible"
         title="每个喜欢，都算数"
         content="榜单统计宠物个体，按完整周期获赞数降序排列，同赞并列。榜单由后台定期生成并发布，发布后的名次和获赞数固定。"
         confirm-text="知道了"
         :show-cancel="false"
+        @confirm="isRulesVisible = false"
       />
     </view>
   </app-shell>
@@ -268,14 +270,14 @@ const {
   contentHeight,
   isLoading,
   errorMessage,
-  isFilterVisible,
   isRulesVisible,
-  filterGroups,
-  activeFilterValue,
+  categoryLabels,
+  categoryIndex,
+  activeCategoryLabel,
   dateRange,
   loadRanking,
   selectPeriod,
-  applyFilters,
+  selectCategory,
   openPet,
   handleMyPetChange,
   formatLikes,

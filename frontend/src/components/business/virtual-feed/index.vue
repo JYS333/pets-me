@@ -43,6 +43,8 @@
             @author="emit('author', $event)"
             @menu="emit('menu', $event)"
             @vote="emit('vote', $event)"
+            @image-gesture-start="emit('image-gesture-start')"
+            @image-gesture-end="emit('image-gesture-end')"
           />
         </view>
       </view>
@@ -121,6 +123,8 @@ const emit = defineEmits([
   'author',
   'menu',
   'vote',
+  'image-gesture-start',
+  'image-gesture-end',
 ])
 const instance = getCurrentInstance()
 const viewWidth = ref(0)

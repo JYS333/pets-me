@@ -19,7 +19,13 @@
               aria-label="全部标为已读"
               @tap="markAllRead"
             >
-              {{ isMarkingRead ? '处理中' : '全部已读' }}
+              <pm-icon
+                v-if="!isMarkingRead"
+                name="checked-fill"
+                :size="24"
+              />
+              <pm-loading v-else :size="24" :text="''" />
+              <text>{{ isMarkingRead ? '处理中' : '全部已读' }}</text>
             </view>
           </view>
 
@@ -35,14 +41,22 @@
             </pm-empty>
           </view>
 
-          <view v-else-if="isLoading" class="message-page__loading pm-container">
+          <view
+            v-else-if="!hasLoaded && isLoading"
+            class="message-page__loading pm-container"
+          >
             <pm-skeleton width="100%" height="112" :radius="20" />
             <pm-skeleton width="100%" height="112" :radius="20" />
           </view>
 
-          <view v-else-if="errorMessage" class="message-page__state pm-container">
+          <view
+            v-else-if="!hasLoaded && errorMessage"
+            class="message-page__state pm-container"
+          >
             <pm-empty title="消息加载失败" :description="errorMessage">
-              <pm-button @click="loadMessages">重新加载</pm-button>
+              <pm-button icon="retry" @click="loadMessages()">
+                重新加载
+              </pm-button>
             </pm-empty>
           </view>
 
@@ -52,13 +66,13 @@
           </view>
 
           <pm-empty
-            v-if="hasAccess && !isLoading && !errorMessage && !filteredMessages.length"
+            v-if="hasAccess && hasLoaded && !filteredMessages.length"
             title="这里暂时很安静"
             description="新的互动和系统通知会出现在这里。"
           />
 
           <view
-            v-else-if="hasAccess && !isLoading && !errorMessage"
+            v-else-if="hasAccess && hasLoaded"
             class="message-list pm-container"
           >
             <view
@@ -112,6 +126,7 @@ const {
   activeType,
   hasAccess,
   isLoading,
+  hasLoaded,
   isMarkingRead,
   errorMessage,
   actionError,
@@ -153,6 +168,7 @@ const {
     min-height: 88rpx;
     align-items: center;
     justify-content: center;
+    gap: var(--pm-space-1);
     flex: 0 0 auto;
     color: var(--pm-color-secondary-strong);
     font-size: 21rpx;
@@ -233,14 +249,14 @@ const {
 
   &__title {
     color: var(--pm-color-text);
-    font-size: 27rpx;
+    font-size: var(--pm-font-size-body);
     font-weight: 650;
   }
 
   &__unread {
     padding: 2rpx 8rpx;
     color: var(--pm-color-primary-strong);
-    font-size: 19rpx;
+    font-size: var(--pm-font-size-micro);
     background: var(--pm-color-primary-soft);
     border-radius: var(--pm-radius-tag);
   }
@@ -248,7 +264,7 @@ const {
   &__body {
     margin-top: var(--pm-space-1);
     color: var(--pm-color-text-secondary);
-    font-size: 24rpx;
+    font-size: var(--pm-font-size-body-small);
     line-height: 1.7;
   }
 

@@ -6,3 +6,5 @@ dist/
 .env.*.local
 project.private.config.json
 review-artifacts/
+.playwright-mcp/
+/page-loading-tab.png

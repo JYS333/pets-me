@@ -8,6 +8,10 @@ const {
   offComposePanelEvent,
   onComposePanelEvent,
 } = require('./event-bus')
+const tabbarManager = require('./manager')
+const tabIcon = require('./tab-icon')
+
+const INDICATOR_SLIDE_START_DELAY_MS = 32
 
 const tabList = [
   {
@@ -24,12 +28,44 @@ const tabList = [
   },
 ]
 
+function getCurrentPage() {
+  const pages = getCurrentPages()
+  return pages[pages.length - 1] || null
+}
+
+function getCurrentTabIndex(list) {
+  const currentPage = getCurrentPage()
+  if (!currentPage?.route) return 0
+
+  const index = list.findIndex(item => currentPage.route.includes(item.pagePath))
+  return index >= 0 ? index : 0
+}
+
+function findTabIndexByPath(list, path) {
+  return list.findIndex(item => path?.includes(item.pagePath))
+}
+
+function buildIndicatorStyle(index) {
+  return `transform: translateX(${index * 100}%);`
+}
+
+function buildComposeActionIcon(mode) {
+  const iconPath = mode === 'vote'
+    ? '/static/icons/vote.svg'
+    : '/static/icons/publish.svg'
+  return tabIcon.loadIconDataUrl(iconPath, '#ffffff')
+}
+
 Component({
   data: {
     selected: 0,
     list: tabList,
+    indicatorStyle: buildIndicatorStyle(0),
+    indicatorSliding: false,
+    indicatorBouncing: false,
     isComposeOpen: false,
     composeActionText: '发布',
+    composeActionIcon: buildComposeActionIcon('post'),
     composeSubmitting: false,
     contentMode: 'post',
     composeMode: 'post',
@@ -37,17 +73,52 @@ Component({
 
   attached() {
     this.composeStateListener = payload => {
-      const currentPage = getCurrentPages().slice(-1)[0]
+      const currentPage = getCurrentPage()
       if (!currentPage?.route || payload?.route !== currentPage.route) return
 
       this.setData({
         isComposeOpen: Boolean(payload.open),
         composeActionText: payload.actionText || '发布',
+        composeActionIcon: buildComposeActionIcon(payload.mode),
         composeSubmitting: Boolean(payload.isSubmitting),
         composeMode: payload.mode === 'vote' ? 'vote' : 'post',
       })
     }
     onComposePanelEvent(COMPOSE_PANEL_STATE, this.composeStateListener)
+
+    const cachedIndex = tabbarManager.getSelectedIndex()
+    const targetIndex = Number.isInteger(cachedIndex) &&
+      cachedIndex >= 0 &&
+      cachedIndex < this.data.list.length
+      ? cachedIndex
+      : getCurrentTabIndex(this.data.list)
+    const switchMode = tabbarManager.consumeSwitchMode()
+    const previousIndex = tabbarManager.getPreviousIndex()
+    const shouldSlide = switchMode === tabbarManager.SWITCH_MODE_TAP &&
+      Number.isInteger(previousIndex) &&
+      previousIndex >= 0 &&
+      previousIndex < this.data.list.length &&
+      previousIndex !== targetIndex
+
+    tabbarManager.setSelectedIndex(targetIndex)
+    this.setData({
+      selected: targetIndex,
+      indicatorStyle: buildIndicatorStyle(
+        shouldSlide ? previousIndex : targetIndex,
+      ),
+      indicatorSliding: false,
+      indicatorBouncing: false,
+    }, () => {
+      if (!shouldSlide) return
+
+      setTimeout(() => {
+        this.setData({
+          indicatorSliding: true,
+          indicatorBouncing: true,
+          indicatorStyle: buildIndicatorStyle(targetIndex),
+        })
+      }, INDICATOR_SLIDE_START_DELAY_MS)
+    })
   },
 
   detached() {
@@ -62,17 +133,55 @@ Component({
 
   methods: {
     active() {
-      const pages = getCurrentPages()
-      const currentPage = pages[pages.length - 1]
-      const selected = this.data.list.findIndex(item =>
-        currentPage?.route?.includes(item.pagePath),
-      )
+      const currentPage = getCurrentPage()
+      const selected = getCurrentTabIndex(this.data.list)
+      tabbarManager.setSelectedIndex(selected)
+      const switchMode = tabbarManager.consumeSwitchMode()
+
+      if (switchMode) {
+        this.playSwitchFeedback(selected)
+        return
+      }
+
+      if (this.data.selected === selected) {
+        if (currentPage?.route === 'pages/mine/index') {
+          this.setData({ contentMode: 'post' })
+        }
+        return
+      }
 
       this.setData({
-        selected: selected >= 0 ? selected : 0,
+        selected,
+        indicatorStyle: buildIndicatorStyle(selected),
         ...(currentPage?.route === 'pages/mine/index'
           ? { contentMode: 'post' }
           : {}),
+      })
+    },
+
+    playSwitchFeedback(targetIndex) {
+      const previousIndex = tabbarManager.getPreviousIndex()
+      tabbarManager.setPreviousIndex(null)
+      const shouldSlide = Number.isInteger(previousIndex) &&
+        previousIndex >= 0 &&
+        previousIndex < this.data.list.length &&
+        previousIndex !== targetIndex
+
+      this.setData({
+        selected: targetIndex,
+        indicatorSliding: false,
+        indicatorBouncing: false,
+        indicatorStyle: buildIndicatorStyle(
+          shouldSlide ? previousIndex : targetIndex,
+        ),
+      }, () => {
+        setTimeout(() => {
+          this.setData({
+            indicatorSliding: shouldSlide,
+            indicatorBouncing: true,
+            indicatorStyle: buildIndicatorStyle(targetIndex),
+          })
+        }, INDICATOR_SLIDE_START_DELAY_MS)
       })
     },
 
@@ -86,14 +195,16 @@ Component({
       if (this.data.isComposeOpen) return
 
       const path = event.currentTarget.dataset.path
-      const pages = getCurrentPages()
-      const currentPage = pages[pages.length - 1]
+      const currentPage = getCurrentPage()
 
       if (!path || currentPage?.route === path) return
 
       if (wx.vibrateShort) {
         wx.vibrateShort({ type: 'light' })
       }
+      tabbarManager.setPreviousIndex(this.data.selected)
+      tabbarManager.setSelectedIndex(findTabIndexByPath(this.data.list, path))
+      tabbarManager.setSwitchMode(tabbarManager.SWITCH_MODE_TAP)
       wx.switchTab({ url: `/${path}` })
     },
 
@@ -109,6 +220,7 @@ Component({
       this.setData({
         isComposeOpen: true,
         composeActionText: '发布',
+        composeActionIcon: buildComposeActionIcon(this.data.contentMode),
         composeSubmitting: false,
       })
       const listenerCount = emitComposePanelEvent(COMPOSE_PANEL_OPEN, {
@@ -148,6 +260,11 @@ Component({
       emitComposePanelEvent(COMPOSE_PANEL_SUBMIT, {
         route: currentPage?.route || '',
       })
+    },
+
+    onIndicatorAnimationEnd() {
+      if (!this.data.indicatorBouncing) return
+      this.setData({ indicatorBouncing: false })
     },
 
   },

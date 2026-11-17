@@ -1,10 +1,7 @@
 import { computed, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { onLoad, onShow } from '@dcloudio/uni-app'
-import {
-  createDefaultWall,
-  getPetWallLayout,
-} from '@/components/business/pet-photo-wall/layouts'
+import { createDefaultWall } from '@/components/business/pet-photo-wall/layouts'
 import { requireAuthentication } from '@/composables/useAuthGuard'
 import { useNavbar } from '@/composables/useNavbar'
 import { usePageShare } from '@/composables/usePageShare'
@@ -83,7 +80,6 @@ export function usePetDetail() {
   const wall = computed(
     () => pet.value?.wall || createDefaultWall(pet.value?.photos || []),
   )
-  const wallLayout = computed(() => getPetWallLayout(wall.value.layoutId))
   const weeklyRank = computed(() => popularity.value?.weeklyRank)
   const {
     categoryLabel,
@@ -112,28 +108,30 @@ export function usePetDetail() {
     imageUrl: pet.value?.avatarUrl || '',
   }))
 
-  async function loadPopularity() {
-    isPopularityLoading.value = true
+  async function loadPopularity({ silent = false } = {}) {
+    const shouldShowLoading = !silent || !popularity.value
+    if (shouldShowLoading) isPopularityLoading.value = true
     popularityError.value = ''
     try {
       popularity.value = await fetchPetPopularity(petId.value)
     } catch {
-      popularity.value = null
-      popularityError.value = '获赞统计暂时没有加载出来。'
+      if (shouldShowLoading) popularity.value = null
+      if (shouldShowLoading) popularityError.value = '获赞统计暂时没有加载出来。'
     } finally {
       isPopularityLoading.value = false
     }
   }
 
-  async function loadPet() {
+  async function loadPet({ silent = false } = {}) {
     if (!petId.value) return
-    isLoading.value = true
+    const shouldShowLoading = !silent || !pet.value
+    if (shouldShowLoading) isLoading.value = true
     errorMessage.value = ''
     try {
       pet.value = await fetchPetDetail(petId.value)
-      await loadPopularity()
+      await loadPopularity({ silent })
     } catch {
-      errorMessage.value = '个宠空间暂时没有加载出来。'
+      if (!pet.value) errorMessage.value = '个宠空间暂时没有加载出来。'
     } finally {
       isLoading.value = false
     }
@@ -239,17 +237,15 @@ export function usePetDetail() {
       isDeleting.value = false
     }
   }
-
   onLoad(options => {
     petId.value = options.petId || ''
     loadPet()
   })
 
   onShow(() => {
-    if (pet.value) loadPet()
+    if (pet.value) loadPet({ silent: true })
     uni.showShareMenu?.({
-      withShareTicket: true,
-      menus: ['shareAppMessage', 'shareTimeline'],
+      withShareTicket: true, menus: ['shareAppMessage', 'shareTimeline'],
     })
   })
 
@@ -272,7 +268,6 @@ export function usePetDetail() {
     ageText,
     companionDays,
     wall,
-    wallLayout,
     weeklyRank,
     mbtiProfile,
     isMbtiSupported,

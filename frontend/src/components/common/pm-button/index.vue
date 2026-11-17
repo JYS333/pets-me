@@ -12,8 +12,15 @@
     <pm-loading
       v-if="loading"
       class="pm-button__loading"
-      :size="28"
+      :size="resolvedIconSize"
       :text="''"
+    />
+    <pm-icon
+      v-else-if="icon"
+      class="pm-button__icon"
+      :name="icon"
+      :size="resolvedIconSize"
+      :rotate="iconRotate"
     />
     <slot>{{ label }}</slot>
   </button>
@@ -26,6 +33,18 @@ const props = defineProps({
   label: {
     type: String,
     default: '',
+  },
+  icon: {
+    type: String,
+    default: '',
+  },
+  iconSize: {
+    type: [Number, String],
+    default: 0,
+  },
+  iconRotate: {
+    type: [Number, String],
+    default: 0,
   },
   variant: {
     type: String,
@@ -74,6 +93,11 @@ const emit = defineEmits(['click'])
 const resolvedAriaLabel = computed(
   () => props.ariaLabel || props.label || undefined,
 )
+const resolvedIconSize = computed(() => {
+  if (props.iconSize) return props.iconSize
+  if (!props.icon) return 28
+  return props.size === 'small' || props.size === 'compact' ? 26 : 30
+})
 
 const buttonClasses = computed(() => [
   `pm-button--${props.variant}`,
@@ -98,14 +122,14 @@ function handleTap(event) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--pm-space-2);
+  gap: var(--pm-space-3);
   height: var(--pm-control-height);
   padding: 0 40rpx;
-  color: var(--pm-button-color, #fff);
+  color: var(--pm-button-color, var(--pm-color-text));
   font-size: 28rpx;
   font-weight: 650;
   line-height: 1;
-  background: var(--pm-button-background, var(--pm-color-primary));
+  background: transparent;
   box-shadow: var(--pm-button-shadow, none);
   transition:
     opacity var(--pm-duration-fast) ease,
@@ -138,6 +162,11 @@ function handleTap(event) {
   &--large {
     height: 96rpx;
     font-size: 30rpx;
+  }
+
+  &--primary {
+    color: var(--pm-button-color, #fff);
+    background: var(--pm-button-background, var(--pm-color-primary));
   }
 
   &--secondary {
@@ -191,9 +220,9 @@ function handleTap(event) {
     box-shadow: none;
   }
 
-  &__loading {
-    width: 28rpx;
-    height: 28rpx;
+  &__loading,
+  &__icon {
+    flex: 0 0 auto;
   }
 }
 </style>

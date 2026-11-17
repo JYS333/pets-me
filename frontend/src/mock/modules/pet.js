@@ -6,7 +6,6 @@ import {
 import {
   careRecords,
   currentOwner,
-  milestones,
   pets,
   timeline,
 } from './petData.js'
@@ -16,6 +15,10 @@ import {
   createWall,
   getMockRankingPet,
 } from './petRanking.js'
+import {
+  assertTimelineOwner,
+  createCareTimelineEvent,
+} from './petTimeline.js'
 
 let petSequence = 5
 
@@ -36,6 +39,7 @@ function attachPetCategory(pet) {
       : null,
   }
 }
+
 export async function mockFetchPets() {
   await waitForMock()
   throwIfMockError('Mock 宠物列表加载失败')
@@ -134,17 +138,64 @@ export async function mockAddCareRecord(petId, payload) {
     happenedAt: payload.happenedAt || '',
   }
   careRecords.unshift(record)
+  timeline.unshift(createCareTimelineEvent(record))
   return clone(record)
 }
 
-export async function mockFetchTimeline(petId) {
+export async function mockUpdateCareRecord(petId, recordId, payload) {
   await waitForMock()
-  throwIfMockError('Mock 时间轴加载失败')
-  return clone(timeline.filter(item => item.petId === petId))
+  throwIfMockError('Mock 疫苗记录更新失败')
+  assertTimelineOwner(petId)
+  if (!payload.title?.trim()) {
+    throw new MockError('请填写记录名称')
+  }
+
+  const index = careRecords.findIndex(
+    item => item.id === recordId && item.petId === petId,
+  )
+  if (index < 0) throw new MockError('这条照顾记录不存在')
+
+  const next = {
+    ...careRecords[index],
+    type: payload.type || careRecords[index].type,
+    title: payload.title.trim(),
+    productName: payload.productName?.trim() || '',
+    happenedAt: payload.happenedAt || '',
+  }
+  careRecords[index] = next
+
+  const timelineRecord = timeline.find(
+    item => item.petId === petId && item.sourceId === recordId,
+  )
+  if (timelineRecord) {
+    Object.assign(timelineRecord, {
+      title: next.title,
+      body: next.productName
+        ? `已完成这次照顾，使用：${next.productName}。`
+        : '这次照顾已经完成，记录一下。',
+      occurredAt: next.happenedAt
+        ? `${next.happenedAt}T12:00:00+08:00`
+        : timelineRecord.occurredAt,
+      updatedAt: new Date().toISOString(),
+      careType: next.type,
+    })
+  }
+  return clone(next)
 }
 
-export async function mockFetchMilestones(petId) {
+export async function mockDeleteCareRecord(petId, recordId) {
   await waitForMock()
-  throwIfMockError('Mock 大事年表加载失败')
-  return clone(milestones.filter(item => item.petId === petId))
+  throwIfMockError('Mock 疫苗记录删除失败')
+  assertTimelineOwner(petId)
+  const index = careRecords.findIndex(
+    item => item.id === recordId && item.petId === petId,
+  )
+  if (index < 0) throw new MockError('这条照顾记录不存在')
+
+  careRecords.splice(index, 1)
+  const timelineIndex = timeline.findIndex(
+    item => item.petId === petId && item.sourceId === recordId,
+  )
+  if (timelineIndex >= 0) timeline.splice(timelineIndex, 1)
+  return { id: recordId }
 }

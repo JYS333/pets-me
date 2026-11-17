@@ -3,7 +3,6 @@ import {
   nextTick,
   onBeforeUnmount,
   onMounted,
-  reactive,
   ref,
 } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
@@ -36,12 +35,13 @@ export function useCommunityFeed() {
   const { isPageLoading, finishPageLoading } = useTabPageLoading()
   const { isHeaderCompact, syncHeader } = useCommunityHeader(isPageLoading)
   const activeContentType = ref('post')
+  const activeContentIndex = ref(0)
+  const isSwiperTouchDisabled = ref(false)
   const isFilterVisible = ref(false)
   const postViewport = ref(null)
   const voteViewport = ref(null)
   const postStream = createCommunityStream('post')
   const voteStream = createCommunityStream('vote')
-  const touchStart = reactive({ x: 0, y: 0 })
   const categoryTree = ref([])
 
   const activeStream = computed(() =>
@@ -118,10 +118,30 @@ export function useCommunityFeed() {
 
   async function selectContentType(type) {
     if (type === activeContentType.value) return
+    activeContentIndex.value = type === 'vote' ? 1 : 0
+    await activateContentType(type)
+  }
+
+  async function activateContentType(type) {
     activeContentType.value = type
+    activeContentIndex.value = type === 'vote' ? 1 : 0
     setTabBarContentMode(type)
     syncHeader((type === 'post' ? postStream : voteStream).scrollTop)
     await ensureStreamLoaded(type)
+  }
+
+  async function handleSwiperChange(event) {
+    const type = Number(event.detail.current) === 1 ? 'vote' : 'post'
+    if (type === activeContentType.value) return
+    await activateContentType(type)
+  }
+
+  function handleImageGestureStart() {
+    isSwiperTouchDisabled.value = true
+  }
+
+  function handleImageGestureEnd() {
+    isSwiperTouchDisabled.value = false
   }
 
   function handleFeedScroll(type, event) {
@@ -129,27 +149,6 @@ export function useCommunityFeed() {
     const stream = type === 'post' ? postStream : voteStream
     stream.scrollTop = Number(event.detail.scrollTop) || 0
     syncHeader(stream.scrollTop)
-  }
-
-  function handleTouchStart(event) {
-    const touch = event.touches?.[0]
-    if (!touch) return
-    touchStart.x = touch.clientX
-    touchStart.y = touch.clientY
-  }
-
-  function handleTouchEnd(event) {
-    const touch = event.changedTouches?.[0]
-    if (!touch) return
-    const deltaX = touch.clientX - touchStart.x
-    const deltaY = touch.clientY - touchStart.y
-    if (Math.abs(deltaX) < 56 || Math.abs(deltaX) < Math.abs(deltaY) * 1.25) return
-
-    if (deltaX < 0 && activeContentType.value === 'post') {
-      selectContentType('vote')
-    } else if (deltaX > 0 && activeContentType.value === 'vote') {
-      selectContentType('post')
-    }
   }
 
   async function applyFilters(values) {
@@ -265,6 +264,8 @@ export function useCommunityFeed() {
     voteStream,
     voteLayoutItems,
     activeContentType,
+    activeContentIndex,
+    isSwiperTouchDisabled,
     isPageLoading,
     activeStream,
     activeFilterValue,
@@ -279,9 +280,10 @@ export function useCommunityFeed() {
     voteMenuActions,
     votingItemId,
     selectContentType,
+    handleSwiperChange,
+    handleImageGestureStart,
+    handleImageGestureEnd,
     handleFeedScroll,
-    handleTouchStart,
-    handleTouchEnd,
     applyFilters,
     retryActiveStream,
     loadMore,

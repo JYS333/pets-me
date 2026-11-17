@@ -60,7 +60,7 @@ const emit = defineEmits(['open', 'longpress'])
 
   &__question {
     color: var(--pm-color-text);
-    font-size: 28rpx;
+    font-size: var(--pm-font-size-body);
     font-weight: 650;
     line-height: 1.6;
   }

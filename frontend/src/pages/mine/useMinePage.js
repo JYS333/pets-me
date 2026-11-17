@@ -26,6 +26,13 @@ const ACCOUNT_ENTRIES = [
     path: '/packages/profile/pages/votes/index',
   },
   {
+    label: '健康管理',
+    description: '疫苗、驱虫与就诊记录',
+    icon: 'vaccine',
+    path: '/packages/pet/pages/care/index',
+    requiresPet: true,
+  },
+  {
     label: '消息',
     description: '互动与照顾提醒',
     icon: 'bell',
@@ -132,8 +139,31 @@ export function useMinePage() {
     })
   }
 
-  function openEntry(path) {
-    uni.$router.navigateTo({ url: path })
+  async function openEntry(entry) {
+    if (!entry.requiresPet) {
+      uni.$router.navigateTo({ url: entry.path })
+      return
+    }
+    if (!(await userStore.waitForAuthentication())) return
+
+    let firstPet = pets.value[0]
+    if (!firstPet) {
+      try {
+        pets.value = await fetchPets()
+        hasLoadedPets.value = true
+        firstPet = pets.value[0]
+      } catch {
+        uni.$showToast('宠物列表暂时没有加载出来')
+        return
+      }
+    }
+    if (!firstPet) {
+      uni.$showToast('请先添加宠物伙伴')
+      return
+    }
+    uni.$router.navigateTo({
+      url: `${entry.path}?petId=${firstPet.id}`,
+    })
   }
 
   function openPublicProfile() {

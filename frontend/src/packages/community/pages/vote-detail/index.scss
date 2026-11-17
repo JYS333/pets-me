@@ -25,9 +25,7 @@
   &__question {
     display: block;
     color: var(--pm-color-text);
-    font-size: 52rpx;
     font-weight: 720;
-    line-height: 1.42;
     letter-spacing: -1rpx;
     overflow-wrap: anywhere;
   }
@@ -43,7 +41,6 @@
     overflow: hidden;
     min-width: 0;
     color: var(--pm-color-text);
-    font-size: 28rpx;
     font-weight: 650;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -147,7 +144,7 @@
     align-items: baseline;
     justify-content: space-between;
     gap: var(--pm-space-3);
-    margin: var(--pm-space-7) 0 var(--pm-space-2);
+    margin: var(--pm-space-7) 0 var(--pm-section-title-gap);
     color: var(--pm-color-text);
     font-size: var(--pm-font-size-heading);
     font-weight: 700;
@@ -171,7 +168,7 @@
     align-items: flex-start;
     flex-direction: column;
     gap: var(--pm-space-4);
-    margin-top: var(--pm-space-4);
+    margin-top: 0;
     padding: var(--pm-space-5);
     color: var(--pm-color-danger);
     font-size: var(--pm-font-size-caption);
@@ -184,7 +181,7 @@
     display: flex;
     flex-direction: column;
     gap: var(--pm-space-3);
-    margin-top: var(--pm-space-3);
+    margin-top: 0;
   }
 
   &__submit-wrap {
@@ -244,9 +241,7 @@
   &__text {
     min-width: 0;
     flex: 1;
-    font-size: 28rpx;
     font-weight: 560;
-    line-height: 1.55;
   }
 
   &__letter {
@@ -282,8 +277,6 @@
     display: block;
     margin-top: var(--pm-space-3);
     color: var(--pm-color-text-secondary);
-    font-size: 27rpx;
-    line-height: 1.75;
     overflow-wrap: anywhere;
   }
 

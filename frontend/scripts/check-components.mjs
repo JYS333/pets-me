@@ -19,6 +19,26 @@ const vueFiles = findVueFiles(sourceRoot)
 
 for (const filename of vueFiles) {
   const source = readFileSync(filename, 'utf8')
+  const label = relative(process.cwd(), filename)
+
+  if (source.includes('必填')) {
+    hasFailure = true
+    console.error(`FAIL ${label}`)
+    console.error('必填标识应使用 REQUIRED 和 pm-required-label。')
+  }
+
+  const requiredLabelPattern = /<text\b([^>]*)>\s*REQUIRED\s*<\/text>/g
+  for (const match of source.matchAll(requiredLabelPattern)) {
+    if (!/\bpm-required-label\b/.test(match[1])) {
+      hasFailure = true
+      console.error(`FAIL ${label}`)
+      console.error('REQUIRED 标识必须复用 pm-required-label。')
+    }
+  }
+}
+
+for (const filename of vueFiles) {
+  const source = readFileSync(filename, 'utf8')
   const { descriptor, errors } = parse(source, { filename })
   const label = relative(process.cwd(), filename)
 

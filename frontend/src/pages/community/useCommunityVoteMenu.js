@@ -24,7 +24,7 @@ export function useCommunityVoteMenu() {
     {
       label: '不感兴趣',
       value: 'dismiss',
-      icon: 'unlike',
+      icon: 'thumbs-down',
       tone: 'muted',
     },
   ]

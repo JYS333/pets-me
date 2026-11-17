@@ -4,26 +4,72 @@
     mode="bottom"
     title="选择宠物分类"
     :safe-area="true"
-    max-height="82vh"
+    panel-height="60vh"
+    max-height="60vh"
     @update:model-value="emit('update:modelValue', $event)"
   >
     <view class="category-picker">
       <pm-search-bar
         v-model="query"
+        class="category-picker__search"
         placeholder="搜索二级分类或别名，例如泰迪、大橘"
         aria-label="搜索宠物分类"
       />
 
       <template v-if="query.trim()">
-        <view
-          v-for="group in searchGroups"
-          :key="group.id"
-          class="category-picker__group"
+        <scroll-view
+          class="category-picker__results"
+          scroll-y
+          :show-scrollbar="false"
         >
-          <text class="category-picker__group-title">{{ group.name }}</text>
+          <view class="category-picker__content">
+            <view
+              v-for="group in searchGroups"
+              :key="group.id"
+              class="category-picker__group"
+            >
+              <text class="category-picker__group-title">{{ group.name }}</text>
+              <view class="category-picker__grid">
+                <view
+                  v-for="category in group.children"
+                  :key="category.id"
+                  class="category-picker__option"
+                  :class="{
+                    'category-picker__option--active': selectedId === category.id,
+                  }"
+                  aria-role="radio"
+                  :aria-checked="selectedId === category.id"
+                  @tap="selectCategory(category)"
+                >
+                  {{ category.name }}
+                </view>
+              </view>
+            </view>
+
+            <pm-empty
+              v-if="!searchGroups.length"
+              compact
+              title="没有找到这个分类"
+              description="换个名称或别名试试。"
+            />
+          </view>
+        </scroll-view>
+      </template>
+
+      <template v-else>
+        <pm-tabs
+          v-model="activeFirstLevelId"
+          class="category-picker__tabs"
+          :items="firstLevelTabs"
+        />
+        <scroll-view
+          class="category-picker__results"
+          scroll-y
+          :show-scrollbar="false"
+        >
           <view class="category-picker__grid">
             <view
-              v-for="category in group.children"
+              v-for="category in activeCategories"
               :key="category.id"
               class="category-picker__option"
               :class="{
@@ -36,36 +82,7 @@
               {{ category.name }}
             </view>
           </view>
-        </view>
-
-        <pm-empty
-          v-if="!searchGroups.length"
-          compact
-          title="没有找到这个分类"
-          description="换个名称或别名试试。"
-        />
-      </template>
-
-      <template v-else>
-        <pm-tabs
-          v-model="activeFirstLevelId"
-          :items="firstLevelTabs"
-        />
-        <view class="category-picker__grid category-picker__grid--standalone">
-          <view
-            v-for="category in activeCategories"
-            :key="category.id"
-            class="category-picker__option"
-            :class="{
-              'category-picker__option--active': selectedId === category.id,
-            }"
-            aria-role="radio"
-            :aria-checked="selectedId === category.id"
-            @tap="selectCategory(category)"
-          >
-            {{ category.name }}
-          </view>
-        </view>
+        </scroll-view>
       </template>
     </view>
   </pm-popup>
@@ -150,9 +167,31 @@ watch(
 <style lang="scss" scoped>
 .category-picker {
   display: flex;
+  min-height: 0;
+  flex: 1;
   flex-direction: column;
   gap: var(--pm-space-4);
   padding-top: var(--pm-space-2);
+  box-sizing: border-box;
+
+  &__search,
+  &__tabs {
+    flex: 0 0 auto;
+  }
+
+  &__results {
+    height: 0;
+    min-height: 0;
+    padding-bottom: var(--pm-space-4);
+    flex: 1;
+    box-sizing: border-box;
+  }
+
+  &__content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pm-space-4);
+  }
 
   &__group {
     display: flex;
@@ -171,9 +210,6 @@ watch(
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--pm-space-2);
 
-    &--standalone {
-      margin-top: calc(var(--pm-space-2) * -1);
-    }
   }
 
   &__option {

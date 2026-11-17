@@ -35,13 +35,17 @@
       </view>
     </view>
 
-    <text class="feed-vote-card__question">{{ item.vote.question }}</text>
+    <text class="feed-vote-card__question pm-type-title">
+      {{ item.vote.question }}
+    </text>
 
     <view class="feed-vote-card__options-layout">
       <vote-image-deck
         v-if="item.vote.images?.length"
         :images="item.vote.images"
         :height="optionLayoutHeight"
+        @gesture-start="emit('image-gesture-start')"
+        @gesture-end="emit('image-gesture-end')"
       />
       <view class="feed-vote-card__options">
         <view
@@ -64,7 +68,9 @@
             color="var(--pm-color-secondary-strong)"
           />
           <view v-else class="feed-vote-card__option-radio" />
-          <text class="feed-vote-card__option-text">{{ option.text }}</text>
+          <text class="feed-vote-card__option-text pm-type-body-small">
+            {{ option.text }}
+          </text>
         </view>
       </view>
     </view>
@@ -94,7 +100,14 @@ const props = defineProps({
   },
 })
 
-const emit = defineEmits(['open', 'author', 'menu', 'vote'])
+const emit = defineEmits([
+  'open',
+  'author',
+  'menu',
+  'vote',
+  'image-gesture-start',
+  'image-gesture-end',
+])
 const selectedOptionId = computed(
   () => props.item.vote.selectedOptionId || '',
 )
@@ -171,9 +184,7 @@ function toggleOption(option) {
   &__question {
     margin-top: 12rpx;
     color: var(--pm-color-text);
-    font-size: 38rpx;
     font-weight: 650;
-    line-height: 1.5;
     letter-spacing: -1rpx;
   }
 
@@ -232,7 +243,6 @@ function toggleOption(option) {
     overflow: hidden;
     flex: 1;
     color: var(--pm-color-text);
-    font-size: 24rpx;
     text-overflow: ellipsis;
     white-space: nowrap;
   }

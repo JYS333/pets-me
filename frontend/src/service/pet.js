@@ -1,20 +1,62 @@
 import { isMockEnabled } from '@/mock/config'
 import {
   mockAddCareRecord,
+  mockDeleteCareRecord,
   mockFetchCareRecords,
-  mockFetchMilestones,
+  mockUpdateCareRecord,
   mockDeletePet,
   mockFetchPetDetail,
   mockFetchPets,
-  mockFetchTimeline,
   mockSavePet,
 } from '@/mock/modules/pet'
+import {
+  mockCreateTimelineEvent,
+  mockDeleteTimelineEvent,
+  mockFetchTimeline,
+  mockUpdateTimelineEvent,
+  mockUpdateTimelineVisibility,
+} from '@/mock/modules/petTimeline'
 import {
   mockFetchPetPopularity as loadMockPetPopularity,
   mockFetchPetRanking as loadMockPetRanking,
   mockTogglePetLike as toggleMockPetLike,
 } from '@/mock/modules/petRanking'
 import request from '@/utils/request'
+import { unwrapApiResponse } from './response'
+
+function normalizeTimeline(response, petId) {
+  const payload = unwrapApiResponse(response)
+  if (Array.isArray(payload)) {
+    return {
+      petId,
+      visibility: 'private',
+      events: payload.map(item => {
+        const photos = item.photos || (item.imageUrl ? [item.imageUrl] : [])
+        return {
+          ...item,
+          title:
+            item.title ||
+            item.content ||
+            (photos.length ? '一张照片' : '一段日常'),
+          body: item.body || '',
+          occurredAt: item.occurredAt || item.happenedAt,
+          createdAt: item.createdAt || item.happenedAt,
+          updatedAt: item.updatedAt || item.happenedAt,
+          photos,
+          origin: item.origin || 'manual',
+          careType: item.careType || '',
+          sourceId: item.sourceId || '',
+        }
+      }),
+    }
+  }
+
+  return {
+    petId: payload?.petId || petId,
+    visibility: payload?.visibility || 'private',
+    events: payload?.events || [],
+  }
+}
 
 export function fetchPets() {
   if (isMockEnabled('pet.list')) return mockFetchPets()
@@ -88,12 +130,56 @@ export function addCareRecord(petId, payload) {
   })
 }
 
-export function fetchTimeline(petId) {
-  if (isMockEnabled('pet.timeline')) return mockFetchTimeline(petId)
-  return request({ url: `/pets/${petId}/timeline`, method: 'GET' })
+export function updateCareRecord(petId, recordId, payload) {
+  if (isMockEnabled('pet.care-update')) {
+    return mockUpdateCareRecord(petId, recordId, payload)
+  }
+  throw new Error('编辑照顾记录接口待接入')
 }
 
-export function fetchMilestones(petId) {
-  if (isMockEnabled('pet.milestones')) return mockFetchMilestones(petId)
-  return request({ url: `/pets/${petId}/milestones`, method: 'GET' })
+export function deleteCareRecord(petId, recordId) {
+  if (isMockEnabled('pet.care-delete')) {
+    return mockDeleteCareRecord(petId, recordId)
+  }
+  throw new Error('删除照顾记录接口待接入')
+}
+
+export function fetchTimeline(petId) {
+  if (isMockEnabled('pet.timeline')) {
+    return mockFetchTimeline(petId).then(response =>
+      normalizeTimeline(response, petId),
+    )
+  }
+  return request({
+    url: `/pets/${petId}/timeline`,
+    method: 'GET',
+  }).then(response => normalizeTimeline(response, petId))
+}
+
+export function createTimelineEvent(petId, payload) {
+  if (isMockEnabled('pet.timeline-save')) {
+    return mockCreateTimelineEvent(petId, payload)
+  }
+  throw new Error('新增时间线记录接口待接入')
+}
+
+export function updateTimelineEvent(petId, eventId, payload) {
+  if (isMockEnabled('pet.timeline-update')) {
+    return mockUpdateTimelineEvent(petId, eventId, payload)
+  }
+  throw new Error('修改时间线记录接口待接入')
+}
+
+export function deleteTimelineEvent(petId, eventId) {
+  if (isMockEnabled('pet.timeline-delete')) {
+    return mockDeleteTimelineEvent(petId, eventId)
+  }
+  throw new Error('删除时间线记录接口待接入')
+}
+
+export function updateTimelineVisibility(petId, visibility) {
+  if (isMockEnabled('pet.timeline-visibility')) {
+    return mockUpdateTimelineVisibility(petId, visibility)
+  }
+  throw new Error('时间线可见性接口待接入')
 }

@@ -1,6 +1,6 @@
 # MASTER.md — Pets Me 前端结构与复用资产
 
-> 版本：1.13
+> 版本：1.15
 >
 > 更新日期：2026-11-16
 
@@ -94,9 +94,8 @@ frontend/
 | 宠物 | `/packages/pet/pages/detail/index` | 个宠空间 |
 | 宠物 | `/packages/pet/pages/wall/index` | 17 套照片墙模板编辑、单图切割和保存 |
 | 宠物 | `/packages/pet/pages/edit/index` | 添加或编辑宠物档案 |
-| 宠物 | `/packages/pet/pages/care/index` | 疫苗与驱虫记录 |
-| 宠物 | `/packages/pet/pages/timeline/index` | 时间轴 |
-| 宠物 | `/packages/pet/pages/milestones/index` | 大事年表 |
+| 宠物 | `/packages/pet/pages/care/index` | 健康管理与照顾记录 |
+| 宠物 | `/packages/pet/pages/timeline/index` | 时间线读写和可见性切换 |
 | 宠物 | `/packages/pet/pages/card/index` | Canvas 分享名片 |
 | 宠物 | `/packages/pet/pages/mbti/index` | 猫狗专属 MBTI 答题、平局决胜与结果上传 |
 | 宠物 | `/packages/pet/pages/mbti-result/index` | 性格画像、四维百分比与历史结果 |
@@ -116,6 +115,7 @@ frontend/
 - 后续新增页面时同时更新本表、`src/pages.json` 和相关导航入口。
 - 未知页面统一回到 `DEFAULT_HOME_PAGE`。
 - 页面内跳转统一使用 `uni.$router`，禁止散落拼接跳转逻辑。
+- `preloadRule` 在社区首页预加载社区、宠物、个人和发布分包；在“我的”页预加载个人、宠物、消息、发布和社区分包，网络条件为 `all`。
 
 ## 四、命名规范
 
@@ -169,7 +169,7 @@ frontend/
 | 操作面板 | `src/components/common/pm-action-sheet/index.vue` | 底部操作选项和危险动作入口 | `v-model` 控制，传 `title`、`actions`，监听 `select`；动作支持 `icon`、`rotate`、`tone`、`openType` |
 | 头像 | `src/components/common/pm-avatar/index.vue` | 用户/宠物头像、爪印默认态和加载失败兜底 | 传 `src`、`name`、`size`、`shape` |
 | 品牌字标 | `src/components/common/pm-brand/index.vue` | 首页导航和登录场景的 `Pets Me.` 文字品牌 | 传 `size`，默认 `42rpx`；文字黑色、句点主题红 |
-| 按钮 | `src/components/common/pm-button/index.vue` | 统一按钮、加载态与重复提交保护 | 传 `variant`、`size`、`loading`、`iconOnly`、`pill`；紧凑胶囊用 `size="compact"`，危险操作用 `variant="danger"`，导航图标用 `variant="bare"`；可通过 `--pm-button-color`、`--pm-button-background` 覆盖页面级语义色 |
+| 按钮 | `src/components/common/pm-button/index.vue` | 统一按钮、前置图标、加载态与重复提交保护 | 传 `variant`、`size`、`icon`、`iconSize`、`iconRotate`、`loading`、`iconOnly`、`pill`；加载时前置图标原位替换为 Spinner 并禁用；紧凑胶囊用 `size="compact"`，危险操作用 `variant="danger"`，导航图标用 `variant="bare"` |
 | 空态 | `src/components/common/pm-empty/index.vue` | 统一空态、可选品牌爪印和动作入口 | 传 `title`、`description`、`compact`、`showIcon`，使用默认插槽放动作 |
 | 筛选面板 | `src/components/common/pm-filter-sheet/index.vue` | 统一收纳分类、排序和扩展条件 | 用 `v-model` 控制显示，传 `groups`、`value`，监听 `confirm` |
 | 图片 | `src/components/common/pm-image/index.vue` | 懒加载、比例容器、骨架、失败和重试 | 传 `src`、`width`、`height`、`radius`、`mode`、`retryable` |
@@ -177,34 +177,34 @@ frontend/
 | 图标 | `src/components/common/pm-icon/index.vue` | 单色 SVG 图标渲染、统一染色和方向复用 | 传 `name`、`size`、`color`、`rotate`；图标文件放 `src/static/icons/<name>.svg` |
 | Footer | `src/components/common/pm-footer/index.vue` | 页面透明悬浮操作区、悬浮发布胶囊与等高占位 | 默认插槽放操作；创作场景传 `variant="floating"`；页面不得覆写尺寸、定位、背景或安全区 |
 | Loading | `src/components/common/pm-loading/index.vue` | 页面级或内联加载指示 | 传 `visible`、`text`、`fullscreen`、`size` |
-| Tab 首屏 Loading | `src/components/common/pm-page-loading/index.vue` | Tab 页面首次进入的全屏品牌加载 | 传 `visible`；仅 Tab 页面使用，调用方在结束前不得挂载页面正文 |
+| Tab 首屏 Loading | `src/components/common/pm-page-loading/index.vue` | Tab 页面首次进入的正文区品牌加载 | 传 `visible`；仅 Tab 页面使用，不覆盖 TabBar，调用方在结束前不得挂载页面正文 |
 | 页面内 Loading | `src/components/common/pm-inline-loading/index.vue` | 瀑布流、宠物列表等内容区的局部等待占位 | 传 `visible`、`text`、`minHeight`；不得作为全屏遮罩 |
 | 加载更多 | `src/components/common/pm-load-more/index.vue` | 信息流分页的加载、失败和到底状态 | 传 `status`，监听 `retry` |
 | Modal | `src/components/common/pm-modal/index.vue` | 确认类双按钮弹窗和异步提交 | `v-model` 控制，传 `danger`、`loading`、`showFooter`，监听 `confirm`、`cancel`；内容区与 Footer 分区布局 |
 | Navbar | `src/components/common/pm-navbar/index.vue` | 自定义导航栏、状态栏与胶囊避让 | 传 `title`、`align`（默认 `start`），按需关闭 `show-back`；传 `intercept-back` 后监听 `back` 接管返回 |
 | 页头 | `src/components/common/pm-page-heading/index.vue` | 透明叙事式页头、主题色花漾尾句与胶囊避让 | 传 `eyebrow`、`title`、`accent`；导航栏下方内容区传 `embedded`，页面负责左右边距和后续内容 |
-| Popup | `src/components/common/pm-popup/index.vue` | 底部或居中浮层容器、统一内容页头与可选 Footer | `v-model` 控制，传 `title`、`mode`、`maxHeight`；底部操作通过 `footer` 具名插槽提供；Bottom 模式固定遮罩关闭且不显示右上关闭键，Center 模式保留 `closeable`、`closeOnMask` |
+| Popup | `src/components/common/pm-popup/index.vue` | 底部或居中浮层容器、统一内容页头与可选 Footer | `v-model` 控制，传 `title`、`mode`、`maxHeight`、`panelHeight`；底部操作通过 `footer` 具名插槽提供；Bottom 模式固定遮罩关闭且不显示右上关闭键，Center 模式保留 `closeable`、`closeOnMask` |
 | 搜索 | `src/components/common/pm-search-bar/index.vue` | 统一胶囊搜索输入、类型入口、清除和键盘搜索 | `v-model` 控制，传 `scopeLabel`、`scopeAriaLabel`；监听 `search`、`clear`、`scope-click`；固定使用 `999rpx` 控制圆角 |
 | Skeleton | `src/components/common/pm-skeleton/index.vue` | 内容占位和异步加载骨架 | 传 `width`、`height`、`radius`、`animated` |
 | 开关 | `src/components/common/pm-switch/index.vue` | 布尔状态切换 | `v-model` 控制，传 `disabled`、`ariaLabel` |
 | Tabs | `src/components/common/pm-tabs/index.vue` | 横向分类、筛选和计数 | `v-model` 控制，传 `items`，监听 `change` |
 | 标签 | `src/components/common/pm-tag/index.vue` | 状态、分类和轻量元信息 | 传 `label`、`tone`、`variant`、`size`、`dot` |
 | 应用壳 | `src/components/business/app-shell/index.vue` | 页面内容容器和全局登录半屏 | 页面根节点包裹内容，不需要显式传参 |
-| 登录半屏 | `src/components/business/auth-login-sheet/index.vue` | 登录引导和暂不登录动作 | `v-model` 控制，监听 `login` |
+| 登录半屏 | `src/components/business/auth-login-sheet/index.vue` | 登录引导、隐私协议确认和暂不登录动作 | `v-model` 控制，监听 `login`；登录前必须勾选隐私协议 |
 | 晒图卡 | `src/components/business/feed-post-card/index.vue` | Feed 双列晒图卡与点赞 | 传 `item`，监听 `open`、`like` |
 | 投票卡 | `src/components/business/feed-vote-card/index.vue` | Feed 通栏投票概览 | 传 `item`，监听 `open` |
 | 图片选择 | `src/components/business/image-picker/index.vue` | 选图、压缩、预览和删除 | `v-model` 控制，传 `max`、`disabled` |
-| 宠物照片墙 | `src/components/business/pet-photo-wall/index.vue` | 按 3/4/6/8/9 图模板显示的宠物照片墙 | 传 `photos`、`wall`、`editing`、`schematic`；监听 `preview`；`schematic` 只画宫格结构 |
+| 宠物照片墙 | `src/components/business/pet-photo-wall/index.vue` | 按 3/4/6/8/9 图模板显示的宠物照片墙 | 传 `photos`、`wall`、`schematic`；监听 `preview`；`schematic` 只画宫格结构 |
 | 个人主页帖子流 | `src/components/business/profile-post-grid/index.vue` | 公开主页与我的帖子共用的双列瀑布流 | 传 `items`，监听 `open`、`longpress` |
 | 个人主页投票流 | `src/components/business/profile-vote-list/index.vue` | 公开主页与我的投票共用的纵向列表 | 传 `items`，监听 `open`、`longpress` |
 | 宠物性格卡 | `src/packages/pet/pages/detail/components/PetMbtiCard.vue` | 个宠页展示最新性格画像或测试入口 | 传 `petName`、`profile`、`canTest`；监听 `test`、`result` |
-| 宠物分类选择 | `src/packages/pet/pages/edit/components/PetCategoryPicker.vue` | 一级分类 Tab、二级分类选择和别名搜索 | 传 `tree`、`selectedId`；监听 `select` |
+| 宠物分类选择 | `src/packages/pet/pages/edit/components/PetCategoryPicker.vue` | 一级分类 Tab、二级分类选择和别名搜索 | 传 `tree`、`selectedId`；监听 `select`；弹层固定 `60vh`，选项区独立滚动 |
 | 照片墙模板 | `src/components/business/pet-photo-wall/layouts.js` | 17 套模板、数量、比例、窗口合并和默认布局 | 页面通过 `getPetWallLayout`、`getLayoutsByCount`、`buildLayoutCells` 复用 |
 | 投票图片卡组 | `src/components/business/vote-image-deck/index.vue` | 投票列表和详情中最多 3 张图片的折叠展示与左滑切换 | 传 `images`，图片须包含 `url` 或 `tempFilePath` |
 | 虚拟列表 | `src/components/business/virtual-feed/index.vue` | 帖子/投票双列、通栏或混合虚拟渲染 | 传 `items`、`height`、`layoutMode`，监听 `open`、`like`、`author`、`load-more`、`refresh`、`scroll`；只开放 Footer 插槽 |
 | 发布编辑器 | `src/components/business/compose/` | 发帖、投票表单和共用宠物关联入口 | 独立发布页与社区全屏创作层共用，不复制表单 |
 | 发布面板 | `src/components/common/pm-compose-panel/` | 全 Tab 共用的全屏发布动效、模式切换和未保存保护 | 由应用壳挂载，监听 TabBar 发布事件并复用发布编辑器 |
-| 自定义 TabBar | `src/custom-tab-bar/` | 双 Tab、发布动作、选中态同步和创作态原位变形 | 由 `pages.json` 的 custom TabBar 自动加载；社区使用 `paw.svg`，我的使用 `profile.svg`；发布动作触发创作层，创作态显示发布与关闭操作条 |
+| 自定义 TabBar | `src/custom-tab-bar/` | 双 Tab、滑动选中态、发布动作和创作态原位变形 | 由 `pages.json` 的 custom TabBar 自动加载；`manager.js` 保存跨页起点以播放滑动回弹，`tab-icon.js` 为原生 image 注入图标颜色；发布动作触发创作层 |
 | Tab 选中同步 | `src/composables/useTabbar.js` | Tab 页面显示时同步 TabBar 选中态 | Tab 页面调用 `useTabbar()` |
 | 发布事件 | `src/custom-tab-bar/event-bus.js` | 原生 TabBar 与页面创作层通信 | 通过 App 全局存储传递发布打开、状态和强制关闭事件 |
 | 分享参数 | `src/utils/share.js` | 解析 query/scene、生成站内分享路径 | `parseQueryString`、`parseScene`、`createSharePath` |
@@ -356,7 +356,7 @@ request({
 | `src/service/auth.js` | 登录、会话校验和当前用户 |
 | `src/service/community.js` | Feed（帖子/投票内容类型）、帖子、点赞、删除、隐藏投票和发布 |
 | `src/service/vote.js` | 投票详情、提交、理由、我的投票和删除 |
-| `src/service/pet.js` | 宠物、独立点赞、获赞统计、已结算排行、照片墙、健康记录和时间轴 |
+| `src/service/pet.js` | 宠物、独立点赞、获赞统计、已结算排行、照片墙、健康记录和时间线读写 |
 | `src/service/petCategory.js` | 动态宠物分类树、二级分类解析和猫狗测试能力判断 |
 | `src/service/petMbti.js` | MBTI 题库、结果上传和历史结果 |
 | `src/service/profile.js` | 个人公开主页、用户公开资料更新及公开内容 |
@@ -393,6 +393,16 @@ request({
 - 仅宠物主人可删除；成功返回 `{ id }`。
 - 删除成功后页面发送 `APP_EVENTS.PET_CHANGED` 并返回上一页。
 - `pet.delete` 当前使用 Mock；失败时保留当前个宠主页内容。
+
+宠物时间线契约：
+
+- `GET /pets/:petId/timeline` 返回 `{ petId, visibility, events }`；`visibility` 为 `private/public`，私密且非主人时 `events` 为空。
+- 手动记录支持 `createTimelineEvent`、`updateTimelineEvent` 和 `deleteTimelineEvent`；自动照顾记录只能编辑，删除入口进入 `/packages/pet/pages/care/index?petId=:petId`。
+- `updateTimelineVisibility(petId, visibility)` 仅允许主人调用；`deleteCareRecord` 删除来源事项时同步移除对应时间线投影。
+- 照顾记录支持 `updateCareRecord(petId, recordId, payload)`；修改类型、名称、产品和日期后同步更新对应时间线投影。
+- 事件包含 `title`、`body`、`photos`、`occurredAt`、`createdAt`、`updatedAt`、`origin`、`careType` 和 `sourceId`；同一发生时间再按创建时间和 ID 稳定排序。
+- 手动时间线记录要求文字和照片至少存在一项；纯图片记录允许空标题、空正文，展示层使用“一张照片”兜底。
+- 正式新增、修改、删除和可见性接口尚未冻结；`pet.timeline-*`、`pet.care-update` 与 `pet.care-delete` 当前使用 Mock。
 
 宠物分类前端契约：
 
@@ -483,11 +493,12 @@ Review 环境：
 | `src/utils/share.js` | query/scene 解析与分享路径生成 |
 | `src/utils/subscribe.js` | 订阅消息授权封装 |
 | `src/config/subscriptions.js` | 订阅消息模板 ID 登记 |
-| `src/style/utilities.scss` | 全局字号、行高与图标文字对齐工具类 |
+| `src/style/utilities.scss` | 全局排版预置、字号行高组合、图标文字对齐和必填标识工具类 |
 | `src/static/icons/` | 单色 SVG 公共图标；文件和用法见目录内 `README.md` |
 | `src/mock/images/` | 个宠空间和社区 Mock 照片；通过 `imageAssets.js` 引用 |
 | `src/mock/modules/communityGalleries.js` | 按宠物物种组织的动态详情 Mock Gallery |
 | `src/mock/modules/petCategories.js` | 动态一、二级宠物分类 Mock，含别名和停用分类 |
+| `src/mock/modules/petTimeline.js` | 时间线读取、写入、删除、可见性和来源记录投影 Mock |
 | `src/mock/modules/mbtiQuestions.js` | 猫狗 MBTI 基础题与决胜题 Mock |
 | `src/mock/modules/mbti.js` | MBTI 结果上传、最新画像和历史记录 Mock |
 

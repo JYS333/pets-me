@@ -39,8 +39,13 @@ Mock 数据不得直接拼接 `/static/images`；删除 Mock 场景时同步清�
 | `pet.ranking` | `modules/petRanking.js` | Mock |
 | `pet.care` | `modules/pet.js` | Mock |
 | `pet.care-save` | `modules/pet.js` | Mock |
-| `pet.timeline` | `modules/pet.js` | Mock |
-| `pet.milestones` | `modules/pet.js` | Mock |
+| `pet.care-update` | `modules/pet.js` | Mock |
+| `pet.care-delete` | `modules/pet.js` | Mock |
+| `pet.timeline` | `modules/petTimeline.js` | Mock |
+| `pet.timeline-save` | `modules/petTimeline.js` | Mock |
+| `pet.timeline-update` | `modules/petTimeline.js` | Mock |
+| `pet.timeline-delete` | `modules/petTimeline.js` | Mock |
+| `pet.timeline-visibility` | `modules/petTimeline.js` | Mock |
 | `pet.categories` | `modules/petCategories.js` | Mock |
 | `pet.mbti-questions` | `modules/mbtiQuestions.js` | Mock |
 | `pet.mbti-result-save` | `modules/mbti.js` | Mock |

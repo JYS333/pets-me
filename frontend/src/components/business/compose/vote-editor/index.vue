@@ -19,10 +19,10 @@
         />
 
         <view class="compose-editor__section">
-          <view class="compose-editor__section-heading">
+          <view class="compose-editor__section-heading pm-type-title-relaxed">
             <view class="compose-editor__heading-title">
               <text>投票选项</text>
-              <text class="compose-editor__required">REQUIRED</text>
+              <text class="pm-required-label compose-editor__required">REQUIRED</text>
             </view>
             <text class="compose-editor__meta">2～4 个</text>
           </view>
@@ -72,7 +72,7 @@
         </view>
 
         <view class="compose-editor__section">
-          <view class="compose-editor__section-heading">
+          <view class="compose-editor__section-heading pm-type-title-relaxed">
             <text>补充照片</text>
             <text class="compose-editor__meta">
               {{ images.length }}/3
@@ -90,7 +90,7 @@
         </view>
 
         <view class="compose-editor__section">
-          <view class="compose-editor__section-heading">
+          <view class="compose-editor__section-heading pm-type-title-relaxed">
             <text>开放多久</text>
             <text class="compose-editor__meta">提交后不可改</text>
           </view>
@@ -125,7 +125,7 @@
         </view>
 
         <view class="compose-editor__section">
-          <view class="compose-editor__section-heading">
+          <view class="compose-editor__section-heading pm-type-title-relaxed">
             <text>这是谁的日常</text>
           </view>
           <compose-pet-link
@@ -152,6 +152,7 @@
           <view class="compose-footer__submit">
             <pm-button
               block
+              icon="vote"
               pill
               size="compact"
               :loading="isSubmitting"

@@ -17,9 +17,16 @@ function shuffle(items, random) {
 }
 
 function createQuestionFromBank(item, random) {
+  const options = item.options.map((option, index) => ({
+    ...option,
+    optionId:
+      option.optionId ||
+      `${item.id}:${option.key ?? option.id ?? index}`,
+  }))
+
   return {
     ...item,
-    options: shuffle(item.options, random),
+    options: shuffle(options, random),
   }
 }
 
@@ -74,20 +81,23 @@ function getBaseScores(baseQuestions, answerMap) {
   return scores
 }
 
-export function getNextMbtiTieBreaker(trial, answers) {
-  if (answers.length < trial.baseQuestions.length) return null
+export function getRequiredMbtiTieBreakers(trial, answers) {
+  if (answers.length < trial.baseQuestions.length) return []
   const answerMap = getAnswerMap(answers)
   const scores = getBaseScores(trial.baseQuestions, answerMap)
 
-  for (const dimension of MBTI_DIMENSIONS) {
+  return MBTI_DIMENSIONS.flatMap(dimension => {
     const score = scores[dimension.key]
-    if (score.high !== score.low) continue
+    if (score.high !== score.low) return []
     const tieBreaker = trial.tieBreakers[dimension.key]
-    if (tieBreaker && !answerMap.has(tieBreaker.id)) {
-      return tieBreaker
-    }
-  }
-  return null
+    return tieBreaker ? [tieBreaker] : []
+  })
+}
+
+export function getNextMbtiTieBreaker(trial, answers) {
+  const answerMap = getAnswerMap(answers)
+  return getRequiredMbtiTieBreakers(trial, answers)
+    .find(tieBreaker => !answerMap.has(tieBreaker.id)) || null
 }
 
 export function calculateMbtiResult(trial, answers) {
@@ -160,6 +170,7 @@ export function calculateMbtiResult(trial, answers) {
     questionSnapshot,
     answers: answers.map(answer => ({
       questionId: answer.questionId,
+      optionId: answer.optionId,
       dimension: answer.dimension,
       question: answer.question,
       pole: answer.pole,

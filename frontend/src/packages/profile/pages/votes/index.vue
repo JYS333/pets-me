@@ -32,26 +32,34 @@
             </pm-empty>
           </view>
 
-          <view v-else-if="isLoading" class="profile-votes__loading">
+          <view
+            v-else-if="!hasLoaded && isLoading"
+            class="profile-votes__loading"
+          >
             <pm-skeleton width="100%" height="200" :radius="24" />
             <pm-skeleton width="100%" height="200" :radius="24" />
           </view>
 
-          <view v-else-if="errorMessage" class="profile-votes__state">
+          <view
+            v-else-if="!hasLoaded && errorMessage"
+            class="profile-votes__state"
+          >
             <pm-empty title="投票加载失败" :description="errorMessage">
-              <pm-button @click="loadVotes">重新加载</pm-button>
+              <pm-button icon="retry" @click="loadVotes()">
+                重新加载
+              </pm-button>
             </pm-empty>
           </view>
 
           <pm-empty
-            v-else-if="!votes.length"
+            v-else-if="hasLoaded && !votes.length"
             title="还没有投票记录"
             description="去社区看看，或发起一个想听大家意见的问题。"
           >
-            <pm-button @click="createVote">发起投票</pm-button>
+            <pm-button icon="vote" @click="createVote">发起投票</pm-button>
           </pm-empty>
 
-          <view v-else class="profile-votes__list">
+          <view v-else-if="hasLoaded" class="profile-votes__list">
             <profile-vote-list
               :items="votes"
               @open="openVote"
@@ -124,15 +132,19 @@ async function requestAccess() {
   await loadVotes()
 }
 
-async function loadVotes() {
+async function loadVotes(options = {}) {
   if (!hasAccess.value) return
-  isLoading.value = true
+  const { silent = false } = options
+  const shouldShowLoading = !silent || !hasLoaded.value
+  if (shouldShowLoading) isLoading.value = true
   errorMessage.value = ''
   try {
     votes.value = await fetchMyVotes()
     hasLoaded.value = true
   } catch {
-    errorMessage.value = '投票暂时没有加载出来。'
+    if (!hasLoaded.value) {
+      errorMessage.value = '投票暂时没有加载出来。'
+    }
   } finally {
     isLoading.value = false
   }
@@ -165,7 +177,7 @@ watch(
 )
 
 onShow(() => {
-  if (isLoggedIn.value && hasLoaded.value) loadVotes()
+  if (isLoggedIn.value && hasLoaded.value) loadVotes({ silent: true })
 })
 </script>
 

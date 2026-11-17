@@ -126,8 +126,9 @@ schema v3.0 已直接按目标契约设计：
   `PetCategoryController`、`MbtiController`（`/api/v1/pet-categories`、`/api/v1/mbti/questions`、
   `/api/v1/pets/{petId}/mbti-results`），单测与端到端测试已通过。
 
-未同步：宠物主流程（`PetService`/`PetProfile` 的 `userId/species/breed`）、时间线、`ProfileService`
-的 `public_user_no` 等仍按 v1 模型，`CommunityFlowIntegrationTest` 在 v3 库上仍失败，属于既有缺口。
+全量实现（2026-11-17）：宠物主流程、时间线、共同养护、关注与用户搜索、榜单与宠物点赞、帖子/Feed、
+投票、消息、审核与举报、媒体、形象、性格测试均已按 v3.0 与本文契约路径实现；`CommunityFlowIntegrationTest`
+已重写为 v3 端到端用例并通过。
 
 已删除：
 

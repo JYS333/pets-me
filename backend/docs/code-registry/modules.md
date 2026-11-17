@@ -180,17 +180,21 @@
 ## 宠物社区
 
 - Controller：
-  - `ruoyi-front`：`UserController`、`MediaController`、`CommunityController`、`VoteController`、`PetController`、`PetCategoryController`、`MbtiController`、`AvatarController`、`MessageController`，统一位于 `/api/v1`。
+  - `ruoyi-front`：`UserController`、`MediaController`、`CommunityController`、`VoteController`、`PetController`、`PetCategoryController`、`RankingController`、`MbtiController`、`AvatarController`、`MessageController`，统一位于 `/api/v1`。
   - `ruoyi-admin`：`PetCommunityAdminController` `/pet-admin/{resource}`、`PetCommunityModerationController` `/pet-admin/moderation`。
-- Service：`ruoyi-pets` 提供 `ProfileService`、`PetService`、`PetCategoryService`、`MbtiService`、`MediaStorageService`、`CommunityService`、`VoteService`、`MessageService`、`AuditService`、`ModerationService`、`AvatarService`、`PetsTaskService`。
-- 持久化：18 张社区表、实体、MyBatis Plus Mapper 和 `CommunityQueryMapper.xml`；DDL 位于 `sql/pets-me-community.sql`。
-  v3.0 新增的 `pm_pet_category`、`mbti_questions`、`mbti_types`、`pet_mbti_results` 已有实体和 Mapper（`PetCategoryMapper`、`MbtiQuestionMapper`、`MbtiTypeMapper`、`PetMbtiResultMapper`）；其余 v1 表（`pets` 主流程、时间线、大事年表等）仍待按 v3.0 重构。
+- Service：`ruoyi-pets` 提供 `ProfileService`、`FollowService`、`PetService`、`PetAccess`、`PetCoCareService`、`PetTimelineService`、`PetCategoryService`、`RankingService`、`MbtiService`、`MediaStorageService`、`CommunityService`、`VoteService`、`MessageService`、`AuditService`、`ModerationService`、`AvatarService`、`PetsTaskService`、`ViewAssembler`。
+- 持久化：schema v3.0 全量 34 张表均有实体与 Mapper；聚合查询集中在 `CommunityQueryMapper.xml`，
+  互动写入集中在 `CommunityMutationMapper`。DDL 位于 `sql/pets-me-community.sql` 与 `sql/pets-me-community-mbti.sql`，
+  分类/MBTI 内容种子在 `sql/pets-me-community-pet-categories.sql`、`sql/pets-me-community-mbti-data.sql`。
 - 核心流程：
   - Feed：公开 `online` 内容，推荐/最新/热门排序，游标分页，过滤本人已投、已叉掉和已截止投票。
   - 发帖：媒体归属回查 → `posts/post_images/audit_tasks` 事务 → 本地审核配置 → 多图详情和宠物公开卡片。
   - 点赞：联合主键幂等写入，事务同步计数，重复请求返回数据库当前状态。
   - 投票：行锁 + 唯一约束 + 选项/总票事务递增；理由从 `vote_ballots` 聚合。
-  - 宠物：锁定 `pm_user` 行实现并发下最多 3 只，公开/私有投影和主人权限在 Service 校验。
+  - 宠物：`PetService` 按 `admin_user_id` 管理档案与照片墙，`PetAccess` 统一判定 admin/member/visitor 与权限矩阵；主管理员最多 3 只，`sort_order` 唯一键兜底。
+  - 共同养护：`PetCoCareService` 绑定/移除/退出，先锁宠物行再校验名额与槽位，写 `pet_care_member_logs`。
+  - 时间线：`PetTimelineService` 事件 + 照片，双层可见性（`pets.timeline_public` × 节点 `visibility`），成员只能改自己创建的节点。
+  - 人气与榜单：`RankingService` 维护 `pet_likes`、`pet_weekly_stats` 与已发布快照读取。
   - 消息与任务：点赞、投票、审核、健康提醒和生日事件创建站内消息；Quartz 入口为 `petsCommunityTask`。
   - 形象：版本化 manifest、配置校验、异步程序化 PNG 合成、状态查询和失败状态回写。
   - 宠物分类：`PetCategoryService#listTree` 读取 `pm_pet_category`，停用项一起下发由端上过滤；内容由 `sql/pets-me-community-pet-categories.sql` 维护，代码不硬编码品种。

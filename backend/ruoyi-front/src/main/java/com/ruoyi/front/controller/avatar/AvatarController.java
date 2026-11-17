@@ -14,42 +14,39 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+/**
+ * 形象 manifest、配置与渲染结果。
+ */
 @RestController
-@RequestMapping("/api/v1")
+@RequestMapping("/api/v1/avatar")
 public class AvatarController
 {
     private final AvatarService avatarService;
-    private final AvatarRenderCoordinator renderCoordinator;
 
-    public AvatarController(
-            AvatarService avatarService,
-            AvatarRenderCoordinator renderCoordinator)
+    public AvatarController(AvatarService avatarService)
     {
         this.avatarService = avatarService;
-        this.renderCoordinator = renderCoordinator;
     }
 
-    @GetMapping("/avatar/manifest")
+    @GetMapping("/manifest")
     public MiniApiResponse<Manifest> manifest()
     {
         return MiniApiResponse.success(avatarService.manifest());
     }
 
-    @PostMapping("/pets/{petId}/avatar")
+    @GetMapping("/pets/{petId}/config")
+    public MiniApiResponse<AvatarResult> config(@PathVariable long petId)
+    {
+        return MiniApiResponse.success(
+                avatarService.config(petId, FrontSecurityUtils.getUserIdOrNull()));
+    }
+
+    @PostMapping("/pets/{petId}")
     public MiniApiResponse<AvatarResult> save(
             @PathVariable long petId,
             @Valid @RequestBody SaveAvatarCommand command)
     {
         long userId = FrontSecurityUtils.getLoginUser().getUserId();
-        AvatarResult result = avatarService.save(userId, petId, command);
-        renderCoordinator.render(petId);
-        return MiniApiResponse.success(result);
-    }
-
-    @GetMapping("/pets/{petId}/avatar")
-    public MiniApiResponse<AvatarResult> get(@PathVariable long petId)
-    {
-        long userId = FrontSecurityUtils.getLoginUser().getUserId();
-        return MiniApiResponse.success(avatarService.get(userId, petId));
+        return MiniApiResponse.success(avatarService.save(userId, petId, command));
     }
 }

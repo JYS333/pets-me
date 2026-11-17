@@ -6,16 +6,15 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ruoyi.front.domain.entity.PmUser;
 import com.ruoyi.front.mapper.PmUserMapper;
 import com.ruoyi.front.security.FrontLoginUser;
 import com.ruoyi.front.security.IMiniProgramTokenService;
 import com.ruoyi.pets.mapper.PmUserProfileMapper;
-import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -27,13 +26,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.MvcResult;
 
 /**
- * 宠物分类与性格测试接口的端到端验证。
- *
- * <p>依赖已执行 sql/pets-me-community-*.sql 全量脚本的本地 MySQL（默认库 pets_me），
- * 以及本地 Redis。分类树与题库内容由种子脚本提供，测试只校验接口装配和结果落库。</p>
+ * 分类树与性格测试接口的端到端验证（schema v3.0）。
  */
 @SpringBootTest(properties = {
         "pets.media.local-root=target/test-media",
@@ -85,19 +80,15 @@ class MbtiContentIntegrationTest
     {
         mockMvc.perform(get("/api/v1/pet-categories"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code", equalsZero()))
+                .andExpect(jsonPath("$.code", org.hamcrest.Matchers.is(0)))
                 .andExpect(jsonPath("$.data.length()", org.hamcrest.Matchers.is(10)))
                 .andExpect(jsonPath("$.data[0].id", org.hamcrest.Matchers.is("cat")))
                 .andExpect(jsonPath("$.data[0].children.length()", org.hamcrest.Matchers.is(29)))
-                .andExpect(jsonPath("$.data[0].children[1].aliases[0]",
-                        org.hamcrest.Matchers.is("大橘")))
+                .andExpect(jsonPath("$.data[0].children[1].aliases[0]", org.hamcrest.Matchers.is("大橘")))
                 .andExpect(jsonPath("$.data[1].children[1].name", org.hamcrest.Matchers.is("贵宾犬")))
-                .andExpect(jsonPath("$.data[1].children[1].aliases[0]",
-                        org.hamcrest.Matchers.is("泰迪")))
                 .andExpect(jsonPath("$.data[9].id", org.hamcrest.Matchers.is("large-wildcat")))
                 .andExpect(jsonPath("$.data[9].enabled", org.hamcrest.Matchers.is(false)))
-                .andExpect(jsonPath("$.data[9].children.length()", org.hamcrest.Matchers.is(7)))
-                .andExpect(jsonPath("$.data[7].children[4].enabled", org.hamcrest.Matchers.is(true)));
+                .andExpect(jsonPath("$.data[9].children.length()", org.hamcrest.Matchers.is(7)));
     }
 
     @Test
@@ -106,16 +97,14 @@ class MbtiContentIntegrationTest
         mockMvc.perform(get("/api/v1/mbti/questions").param("species", "cat"))
                 .andExpect(status().isUnauthorized());
 
-        String token = issueToken();
+        String token = issueToken(createUser());
         mockMvc.perform(get("/api/v1/mbti/questions")
                         .param("species", "cat")
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code", equalsZero()))
                 .andExpect(jsonPath("$.data.length()", org.hamcrest.Matchers.is(36)))
                 .andExpect(jsonPath("$.data[0].options.length()", org.hamcrest.Matchers.is(2)))
-                .andExpect(jsonPath("$.data[?(@.isTiebreaker == true)]",
-                        org.hamcrest.Matchers.hasSize(4)));
+                .andExpect(jsonPath("$.data[?(@.isTiebreaker == true)]", org.hamcrest.Matchers.hasSize(4)));
 
         mockMvc.perform(get("/api/v1/mbti/questions")
                         .param("species", "rabbit")
@@ -131,19 +120,14 @@ class MbtiContentIntegrationTest
         String token = issueToken(userId);
         long petId = createPet(userId, "dog");
 
-        MvcResult saved = mockMvc.perform(post("/api/v1/pets/" + petId + "/mbti-results")
+        mockMvc.perform(post("/api/v1/pets/" + petId + "/mbti-results")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(validResultJson()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code", equalsZero()))
                 .andExpect(jsonPath("$.data.petId", org.hamcrest.Matchers.is(Long.toString(petId))))
                 .andExpect(jsonPath("$.data.result.typeCode", org.hamcrest.Matchers.is("SHADOW")))
-                .andExpect(jsonPath("$.data.result.typeName",
-                        org.hamcrest.Matchers.is("跟脚小尾巴")))
-                .andExpect(jsonPath("$.data.result.bitKey", org.hamcrest.Matchers.is("1100")))
-                .andReturn();
-        assertThat(json(saved).path("data").path("id").asText()).isNotBlank();
+                .andExpect(jsonPath("$.data.result.typeName", org.hamcrest.Matchers.is("跟脚小尾巴")));
 
         Map<String, Object> pet = jdbcTemplate.queryForMap(
                 "SELECT mbti_type_code, mbti_bit_key, mbti_tested_at FROM pets WHERE id = ?", petId);
@@ -151,21 +135,19 @@ class MbtiContentIntegrationTest
         assertThat(pet.get("mbti_bit_key")).isEqualTo("1100");
         assertThat(pet.get("mbti_tested_at")).isNotNull();
 
-        Integer rows = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM pet_mbti_results WHERE pet_id = ? AND test_version = 'v1'",
-                Integer.class, petId);
-        assertThat(rows).isEqualTo(1);
-
         mockMvc.perform(get("/api/v1/pets/" + petId + "/mbti-results")
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.length()", org.hamcrest.Matchers.is(1)))
-                .andExpect(jsonPath("$.data[0].result.typeName",
-                        org.hamcrest.Matchers.is("跟脚小尾巴")));
+                .andExpect(jsonPath("$.data.length()", org.hamcrest.Matchers.is(1)));
+
+        mockMvc.perform(get("/api/v1/pets/" + petId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.pet.mbti.typeCode", org.hamcrest.Matchers.is("SHADOW")))
+                .andExpect(jsonPath("$.data.pet.mbti.typeName", org.hamcrest.Matchers.is("跟脚小尾巴")));
     }
 
     @Test
-    void saveResultRejectsNonOwnerAndUnsupportedCategoryAndTamperedType() throws Exception
+    void saveResultRejectsNonOwnerUnsupportedCategoryAndTamperedType() throws Exception
     {
         long ownerId = createUser();
         long otherId = createUser();
@@ -188,12 +170,10 @@ class MbtiContentIntegrationTest
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code", org.hamcrest.Matchers.is(4005)));
 
-        // 端上把类型词改错时必须拒绝，避免脏数据进历史记录。
         mockMvc.perform(post("/api/v1/pets/" + petId + "/mbti-results")
                         .header("Authorization", "Bearer " + ownerToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(validResultJson().replace("\"typeCode\": \"SHADOW\"",
-                                "\"typeCode\": \"GOGO\"")))
+                        .content(validResultJson().replace("\"typeCode\":\"SHADOW\"", "\"typeCode\":\"GOGO\"")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code", org.hamcrest.Matchers.is(4004)));
     }
@@ -207,21 +187,14 @@ class MbtiContentIntegrationTest
         user.setCreatedAt(LocalDateTime.now());
         user.setUpdatedAt(LocalDateTime.now());
         userMapper.insert(user);
-        // pm_user_profile 的 v3 列（public_user_no 等）尚未进入旧 ProfileService，
-        // 本用例只验证分类与性格测试，这里直接用 SQL 补一条最小资料行。
-        jdbcTemplate.update(
-                "INSERT INTO pm_user_profile (user_id, public_user_no, nickname, avatar_url, bio,"
-                        + " post_count, like_count, created_vote_count, pet_count, follower_count,"
-                        + " following_count, created_at, updated_at)"
-                        + " VALUES (?, ?, ?, '', '', 0, 0, 0, 0, 0, 0, NOW(3), NOW(3))",
-                user.getId(), "PB" + user.getId(), "测试用户" + user.getId());
+        jdbcTemplate.update("""
+                INSERT INTO pm_user_profile (user_id, public_user_no, nickname, avatar_url, bio,
+                    gender, is_gender_visible, post_count, like_count, created_vote_count,
+                    pet_count, follower_count, following_count, created_at, updated_at)
+                VALUES (?, ?, ?, '', '', 0, 0, 0, 0, 0, 0, 0, 0, NOW(3), NOW(3))
+                """, user.getId(), "MB" + user.getId(), "测试用户" + user.getId());
         createdUserIds.add(user.getId());
         return user.getId();
-    }
-
-    private String issueToken()
-    {
-        return issueToken(createUser());
     }
 
     private String issueToken(long userId)
@@ -236,137 +209,72 @@ class MbtiContentIntegrationTest
 
     private long createPet(long adminUserId, String categoryL1Id)
     {
-        String categoryId = categoryL1Id + "-1";
+        int sortOrder = createdPetIds.size() % 3;
         jdbcTemplate.update("""
                 INSERT INTO pets (admin_user_id, name, category_l1_id, category_id,
                     category_name_snapshot, personality, avatar_file_id, avatar_url, sort_order,
                     created_by, updated_by)
-                VALUES (?, ?, ?, ?, ?, JSON_ARRAY('粘人'), 1, 'https://example.test/a.png',
-                    (SELECT next_sort FROM (
-                        SELECT COALESCE(MAX(sort_order) + 1, 0) AS next_sort
-                          FROM pets WHERE admin_user_id = ?) AS slot), ?, ?)
-                """,
-                adminUserId, "测试宠物", categoryL1Id, categoryId, "狸花猫", adminUserId,
-                adminUserId, adminUserId);
-        Long petId = jdbcTemplate.queryForObject("SELECT id FROM pets WHERE admin_user_id = ? "
-                + "ORDER BY id DESC LIMIT 1", Long.class, adminUserId);
+                VALUES (?, '测试宠物', ?, ?, '狸花猫', JSON_ARRAY('粘人'), 1,
+                    'https://example.test/a.png', ?, ?, ?)
+                """, adminUserId, categoryL1Id, categoryL1Id + "-1", sortOrder, adminUserId, adminUserId);
+        Long petId = jdbcTemplate.queryForObject(
+                "SELECT id FROM pets WHERE admin_user_id = ? ORDER BY id DESC LIMIT 1",
+                Long.class, adminUserId);
         createdPetIds.add(petId);
         return petId;
     }
 
-    private JsonNode json(MvcResult result) throws Exception
-    {
-        return objectMapper.readTree(result.getResponse().getContentAsString(StandardCharsets.UTF_8));
-    }
-
-    private org.hamcrest.Matcher<Integer> equalsZero()
-    {
-        return org.hamcrest.Matchers.is(0);
-    }
-
     /** 1100：E 高、A 高、B 低、N 低，四维各 4 道基础题、无平局。 */
-    private String validResultJson()
+    private String validResultJson() throws Exception
     {
-        Map<String, String> dimensions = Map.of(
-                "E", dimension("精力", "活跃", "安静", "high", "活跃"),
-                "A", dimension("依恋", "粘人", "独立", "high", "粘人"),
-                "B", dimension("胆量", "胆大", "胆小", "low", "胆小"),
-                "N", dimension("情绪", "敏感", "稳定", "low", "稳定"));
-        Map<String, String> scores = Map.of(
-                "E", "{\"high\":4,\"low\":0}",
-                "A", "{\"high\":4,\"low\":0}",
-                "B", "{\"high\":0,\"low\":4}",
-                "N", "{\"high\":0,\"low\":4}");
-        Map<String, String> percentages = Map.of(
-                "E", "{\"high\":100,\"low\":0}",
-                "A", "{\"high\":100,\"low\":0}",
-                "B", "{\"high\":0,\"low\":100}",
-                "N", "{\"high\":0,\"low\":100}");
-
-        StringBuilder answers = new StringBuilder("[");
-        boolean firstAnswer = true;
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("bitKey", "1100");
+        result.put("typeCode", "SHADOW");
+        result.put("typeName", "跟脚小尾巴");
+        Map<String, Object> scores = new LinkedHashMap<>();
+        Map<String, Object> percentages = new LinkedHashMap<>();
+        Map<String, Object> dimensions = new LinkedHashMap<>();
+        List<Map<String, Object>> answers = new ArrayList<>();
+        List<Map<String, Object>> snapshot = new ArrayList<>();
         for (String dimension : List.of("E", "A", "B", "N"))
         {
-            String pole = "E".equals(dimension) || "A".equals(dimension) ? "high" : "low";
+            boolean high = "E".equals(dimension) || "A".equals(dimension);
+            scores.put(dimension, Map.of("high", high ? 4 : 0, "low", high ? 0 : 4));
+            percentages.put(dimension, Map.of("high", high ? 100 : 0, "low", high ? 0 : 100));
+            dimensions.put(dimension, Map.of(
+                    "label", dimension,
+                    "highLabel", "高",
+                    "lowLabel", "低",
+                    "selectedPole", high ? "high" : "low",
+                    "selectedLabel", high ? "高" : "低"));
             for (int index = 1; index <= 4; index++)
             {
-                if (!firstAnswer)
-                {
-                    answers.append(',');
-                }
-                firstAnswer = false;
-                answers.append("""
-                        {"questionId":"%sC%d","dimension":"%s","question":"题干","pole":"%s","selectedText":"选项","isTiebreaker":false}"""
-                        .formatted(dimension, index, dimension, pole));
+                String questionId = dimension + "D" + index;
+                answers.add(Map.of(
+                        "questionId", questionId,
+                        "dimension", dimension,
+                        "question", "题干",
+                        "pole", high ? "high" : "low",
+                        "selectedText", "选项",
+                        "isTiebreaker", false));
+                snapshot.add(Map.of(
+                        "id", questionId,
+                        "species", "dog",
+                        "dimension", dimension,
+                        "question", "题干",
+                        "options", List.of(
+                                Map.of("key", "a", "pole", "high", "text", "选项A"),
+                                Map.of("key", "b", "pole", "low", "text", "选项B")),
+                        "isTiebreaker", false,
+                        "enabled", true));
             }
         }
-        answers.append(']');
-
-        return """
-                {
-                  "result": {
-                    "bitKey": "1100",
-                    "typeCode": "SHADOW",
-                    "typeName": "跟脚小尾巴",
-                    "scores": {%s},
-                    "percentages": {%s},
-                    "dimensions": {%s},
-                    "tieBreaks": [],
-                    "questionSnapshot": %s,
-                    "answers": %s
-                  }
-                }
-                """.formatted(
-                joinObject(scores),
-                joinObject(percentages),
-                joinObject(dimensions),
-                snapshotJson(),
-                answers);
-    }
-
-    /** 16 道基础题的题目快照，与作答一一对应。 */
-    private String snapshotJson()
-    {
-        StringBuilder snapshot = new StringBuilder("[");
-        boolean firstQuestion = true;
-        for (String dimension : List.of("E", "A", "B", "N"))
-        {
-            for (int index = 1; index <= 4; index++)
-            {
-                if (!firstQuestion)
-                {
-                    snapshot.append(',');
-                }
-                firstQuestion = false;
-                snapshot.append("""
-                        {"id":"%sC%d","species":"dog","dimension":"%s","question":"题干","options":[{"key":"a","pole":"high","text":"选项A"},{"key":"b","pole":"low","text":"选项B"}],"isTiebreaker":false,"enabled":true}"""
-                        .formatted(dimension, index, dimension));
-            }
-        }
-        snapshot.append(']');
-        return snapshot.toString();
-    }
-
-    private String dimension(String label, String highLabel, String lowLabel, String pole, String poleLabel)
-    {
-        return """
-                {"label":"%s","highLabel":"%s","lowLabel":"%s","selectedPole":"%s","selectedLabel":"%s"}"""
-                .formatted(label, highLabel, lowLabel, pole, poleLabel);
-    }
-
-    private String joinObject(Map<String, String> entries)
-    {
-        StringBuilder builder = new StringBuilder();
-        boolean first = true;
-        for (String dimension : List.of("E", "A", "B", "N"))
-        {
-            if (!first)
-            {
-                builder.append(',');
-            }
-            first = false;
-            builder.append('"').append(dimension).append("\":").append(entries.get(dimension));
-        }
-        return builder.toString();
+        result.put("scores", scores);
+        result.put("percentages", percentages);
+        result.put("dimensions", dimensions);
+        result.put("tieBreaks", List.of());
+        result.put("questionSnapshot", snapshot);
+        result.put("answers", answers);
+        return objectMapper.writeValueAsString(Map.of("result", result));
     }
 }

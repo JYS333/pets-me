@@ -4,7 +4,7 @@
 >
 > 契约状态：in_review
 >
-> 实现状态：implemented（DDL、种子脚本、前端代码与后端 Java 均已同步；宠物主流程的其余 v3 迁移仍未完成）
+> 实现状态：implemented（DDL、种子脚本、前端代码与全部后端 Java 均已同步）
 >
 > 生效状态：active（数据准备与内容事实源已按本文收敛）
 >
@@ -183,11 +183,10 @@ mvn -pl ruoyi-front -am test -Dtest='MbtiServiceTest,MbtiContentIntegrationTest'
 - 错误码：`4003` 非宠物管理员、`4004` 结果结构非法、`4005` 分类不支持、`4006` 题库不可用；
   前两者映射 400，题库不可用映射 503。
 
-仍未完成（属宠物主流程 v3 迁移，不属于本次内容落地）：
+后续同步（2026-11-17 已完成）：
 
-- `PetService`/`PetProfile` 仍是 v1 模型（`userId/species/breed`），尚未输出 `category_*` 与
-  `mbti` 摘要，宠物详情页的画像卡需等这次重构完成后才能读真实数据。
-- `ProfileService#ensureProfile` 仍按 v1 写 `pm_user_profile`（缺 `public_user_no`），需随 v3 一并修。
-- 已有 `CommunityFlowIntegrationTest` 面向 v1 表结构，跑全量测试会失败，属既有已知缺口；
-  本次新增的 `MbtiServiceTest` 与 `MbtiContentIntegrationTest` 单独通过。
-- 后台管理（`/pet-admin`）尚未提供分类与 16 型文案的维护界面，如需运营后台编辑，按代码生成器流程补 CRUD。
+- `PetService` 已迁到 v3 模型（`admin_user_id`/`category_*`/`mbti_*`），宠物详情与列表输出 `category` 与 `mbti` 摘要。
+- `ProfileService#ensureProfile` 已生成 `public_user_no`，并补 `pet_count`/关注计数维护。
+- `CommunityFlowIntegrationTest` 已重写为 v3 端到端用例；`MbtiServiceTest`、`MbtiContentIntegrationTest` 一并通过。
+- 后台管理仍只提供通用 `/pet-admin/{resource}` CRUD（已含 `categories`、`mbti-results` 等资源），
+  题库与 16 型文案的专用编辑页按代码生成器流程另行补齐。

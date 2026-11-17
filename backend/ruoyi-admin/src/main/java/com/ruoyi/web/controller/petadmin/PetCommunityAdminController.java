@@ -15,8 +15,19 @@ import com.ruoyi.pets.domain.entity.Message;
 import com.ruoyi.pets.domain.entity.Pet;
 import com.ruoyi.pets.domain.entity.PetAvatarConfig;
 import com.ruoyi.pets.domain.entity.PetCareRecord;
-import com.ruoyi.pets.domain.entity.PetMilestone;
-import com.ruoyi.pets.domain.entity.PetTimelineItem;
+import com.ruoyi.pets.domain.entity.PetCareMember;
+import com.ruoyi.pets.domain.entity.PetCareMemberLog;
+import com.ruoyi.pets.domain.entity.PetCategory;
+import com.ruoyi.pets.domain.entity.PetLike;
+import com.ruoyi.pets.domain.entity.PetMbtiResult;
+import com.ruoyi.pets.domain.entity.PetPhoto;
+import com.ruoyi.pets.domain.entity.PetPhotoWall;
+import com.ruoyi.pets.domain.entity.PetRankingPeriod;
+import com.ruoyi.pets.domain.entity.PetRankingSnapshot;
+import com.ruoyi.pets.domain.entity.PetTimelineEvent;
+import com.ruoyi.pets.domain.entity.PetTimelinePhoto;
+import com.ruoyi.pets.domain.entity.PetWeeklyStats;
+import com.ruoyi.pets.domain.entity.VoteImage;
 import com.ruoyi.pets.domain.entity.PmUserProfile;
 import com.ruoyi.pets.domain.entity.Post;
 import com.ruoyi.pets.domain.entity.PostImage;
@@ -33,8 +44,19 @@ import com.ruoyi.pets.mapper.MessageMapper;
 import com.ruoyi.pets.mapper.PetAvatarConfigMapper;
 import com.ruoyi.pets.mapper.PetCareRecordMapper;
 import com.ruoyi.pets.mapper.PetMapper;
-import com.ruoyi.pets.mapper.PetMilestoneMapper;
-import com.ruoyi.pets.mapper.PetTimelineItemMapper;
+import com.ruoyi.pets.mapper.PetCareMemberLogMapper;
+import com.ruoyi.pets.mapper.PetCareMemberMapper;
+import com.ruoyi.pets.mapper.PetCategoryMapper;
+import com.ruoyi.pets.mapper.PetLikeMapper;
+import com.ruoyi.pets.mapper.PetMbtiResultMapper;
+import com.ruoyi.pets.mapper.PetPhotoMapper;
+import com.ruoyi.pets.mapper.PetPhotoWallMapper;
+import com.ruoyi.pets.mapper.PetRankingPeriodMapper;
+import com.ruoyi.pets.mapper.PetRankingSnapshotMapper;
+import com.ruoyi.pets.mapper.PetTimelineEventMapper;
+import com.ruoyi.pets.mapper.PetTimelinePhotoMapper;
+import com.ruoyi.pets.mapper.PetWeeklyStatsMapper;
+import com.ruoyi.pets.mapper.VoteImageMapper;
 import com.ruoyi.pets.mapper.PmUserProfileMapper;
 import com.ruoyi.pets.mapper.PostImageMapper;
 import com.ruoyi.pets.mapper.PostLikeMapper;
@@ -68,8 +90,19 @@ public class PetCommunityAdminController extends BaseController
             PmUserProfileMapper profileMapper,
             PetMapper petMapper,
             PetCareRecordMapper careMapper,
-            PetTimelineItemMapper timelineMapper,
-            PetMilestoneMapper milestoneMapper,
+            PetTimelineEventMapper timelineMapper,
+            PetTimelinePhotoMapper timelinePhotoMapper,
+            PetCareMemberMapper memberMapper,
+            PetCareMemberLogMapper memberLogMapper,
+            PetCategoryMapper categoryMapper,
+            PetPhotoMapper photoMapper,
+            PetPhotoWallMapper wallMapper,
+            PetMbtiResultMapper mbtiResultMapper,
+            PetLikeMapper petLikeMapper,
+            PetWeeklyStatsMapper weeklyStatsMapper,
+            PetRankingPeriodMapper rankingPeriodMapper,
+            PetRankingSnapshotMapper rankingSnapshotMapper,
+            VoteImageMapper voteImageMapper,
             MediaFileMapper mediaMapper,
             MediaCleanupTaskMapper cleanupMapper,
             PostMapper postMapper,
@@ -88,9 +121,19 @@ public class PetCommunityAdminController extends BaseController
         this.resources = Arrays.asList(
                 new Resource("profiles", PmUserProfile.class, profileMapper, true),
                 new Resource("pets", Pet.class, petMapper, true),
+                new Resource("categories", PetCategory.class, categoryMapper, true),
                 new Resource("care-records", PetCareRecord.class, careMapper, true),
-                new Resource("timeline", PetTimelineItem.class, timelineMapper, true),
-                new Resource("milestones", PetMilestone.class, milestoneMapper, true),
+                new Resource("timeline", PetTimelineEvent.class, timelineMapper, true),
+                new Resource("timeline-photos", PetTimelinePhoto.class, timelinePhotoMapper, true),
+                new Resource("care-members", PetCareMember.class, memberMapper, true),
+                new Resource("care-member-logs", PetCareMemberLog.class, memberLogMapper, true),
+                new Resource("pet-photos", PetPhoto.class, photoMapper, true),
+                new Resource("photo-walls", PetPhotoWall.class, wallMapper, false),
+                new Resource("pet-likes", PetLike.class, petLikeMapper, false),
+                new Resource("pet-weekly-stats", PetWeeklyStats.class, weeklyStatsMapper, false),
+                new Resource("ranking-periods", PetRankingPeriod.class, rankingPeriodMapper, true),
+                new Resource("ranking-snapshots", PetRankingSnapshot.class, rankingSnapshotMapper, true),
+                new Resource("mbti-results", PetMbtiResult.class, mbtiResultMapper, true),
                 new Resource("media", MediaFile.class, mediaMapper, true),
                 new Resource("media-cleanup", MediaCleanupTask.class, cleanupMapper, true),
                 new Resource("posts", Post.class, postMapper, true),
@@ -100,6 +143,7 @@ public class PetCommunityAdminController extends BaseController
                 new Resource("votes", Vote.class, voteMapper, true),
                 new Resource("vote-options", VoteOption.class, voteOptionMapper, true),
                 new Resource("vote-ballots", VoteBallot.class, voteBallotMapper, true),
+                new Resource("vote-images", VoteImage.class, voteImageMapper, true),
                 new Resource("messages", Message.class, messageMapper, true),
                 new Resource("audit-tasks", AuditTask.class, auditTaskMapper, true),
                 new Resource("reports", Report.class, reportMapper, true),

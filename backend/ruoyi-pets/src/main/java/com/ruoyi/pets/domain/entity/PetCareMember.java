@@ -4,25 +4,27 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import java.io.Serializable;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
+
 import lombok.Data;
 
+/**
+ * 当前有效共同养护成员，主管理员不入表。
+ */
 @Data
-@TableName("pet_milestones")
-public class PetMilestone implements Serializable
+@TableName("pet_care_members")
+public class PetCareMember implements Serializable
 {
     private static final long serialVersionUID = 1L;
-
     @TableId(type = IdType.AUTO)
     private Long id;
     private Long petId;
-    private String type;
-    private LocalDate happenedAt;
-    private String title;
-    private String description;
-    private String imageUrl;
-    private String sourceType;
-    private Long sourceId;
+    private Long userId;
+    private Integer slotNo;
+    private Long boundBy;
+    private LocalDateTime joinedAt;
+    private Long createdBy;
+    private Long updatedBy;
     private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
 }

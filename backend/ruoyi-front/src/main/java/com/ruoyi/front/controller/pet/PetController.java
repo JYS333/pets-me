@@ -2,19 +2,34 @@ package com.ruoyi.front.controller.pet;
 
 import com.ruoyi.front.security.FrontSecurityUtils;
 import com.ruoyi.front.web.MiniApiResponse;
+import com.ruoyi.pets.domain.command.CommunityCommands.BindMemberCommand;
 import com.ruoyi.pets.domain.command.CommunityCommands.CreateCareRecordCommand;
-import com.ruoyi.pets.domain.command.CommunityCommands.SavePetCommand;
-import com.ruoyi.pets.domain.result.CommunityResponses.CareRecord;
-import com.ruoyi.pets.domain.result.CommunityResponses.CursorPage;
+import com.ruoyi.pets.domain.command.CommunityCommands.CreatePetCommand;
+import com.ruoyi.pets.domain.command.CommunityCommands.CreateTimelineEventCommand;
+import com.ruoyi.pets.domain.command.CommunityCommands.PatchPetCommand;
+import com.ruoyi.pets.domain.command.CommunityCommands.PatchTimelineEventCommand;
+import com.ruoyi.pets.domain.command.CommunityCommands.UpdateTimelineSettingsCommand;
+import com.ruoyi.pets.domain.command.CommunityCommands.UpdateVisibilityCommand;
+import com.ruoyi.pets.domain.command.CommunityCommands.WallCommand;
+import com.ruoyi.pets.domain.result.CommunityResponses.BindMemberResult;
+import com.ruoyi.pets.domain.result.CommunityResponses.CareRecordView;
+import com.ruoyi.pets.domain.result.CommunityResponses.CoCareView;
 import com.ruoyi.pets.domain.result.CommunityResponses.DeleteResult;
-import com.ruoyi.pets.domain.result.CommunityResponses.Milestone;
-import com.ruoyi.pets.domain.result.CommunityResponses.PetProfile;
-import com.ruoyi.pets.domain.result.CommunityResponses.TimelineItem;
+import com.ruoyi.pets.domain.result.CommunityResponses.PetDetail;
+import com.ruoyi.pets.domain.result.CommunityResponses.PetSummary;
+import com.ruoyi.pets.domain.result.CommunityResponses.PetTimeline;
+import com.ruoyi.pets.domain.result.CommunityResponses.PetWallView;
+import com.ruoyi.pets.domain.result.CommunityResponses.TimelineEventView;
+import com.ruoyi.pets.service.pet.PetCoCareService;
 import com.ruoyi.pets.service.pet.PetService;
+import com.ruoyi.pets.service.pet.PetTimelineService;
 import jakarta.validation.Valid;
 import java.util.List;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -23,87 +38,219 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+/**
+ * 宠物档案、照片墙、共同养护、健康记录与时间线，契约 §5.23–5.34。
+ */
 @RestController
 @RequestMapping("/api/v1/pets")
 public class PetController
 {
     private final PetService petService;
+    private final PetCoCareService coCareService;
+    private final PetTimelineService timelineService;
 
-    public PetController(PetService petService)
+    public PetController(
+            PetService petService,
+            PetCoCareService coCareService,
+            PetTimelineService timelineService)
     {
         this.petService = petService;
+        this.coCareService = coCareService;
+        this.timelineService = timelineService;
     }
 
-    @GetMapping("/mine")
-    public MiniApiResponse<List<PetProfile>> mine()
+    // ------------------------------------------------------------------ 档案
+
+    @GetMapping
+    public MiniApiResponse<List<PetSummary>> mine(
+            @RequestParam(required = false, defaultValue = "owned") String scope)
     {
         long userId = FrontSecurityUtils.getLoginUser().getUserId();
-        return MiniApiResponse.success(petService.listMine(userId));
+        return MiniApiResponse.success(petService.listMine(userId, scope));
     }
 
     @GetMapping("/{petId}")
-    public MiniApiResponse<PetProfile> detail(@PathVariable long petId)
+    public MiniApiResponse<PetDetail> detail(@PathVariable long petId)
     {
         return MiniApiResponse.success(petService.getPet(
                 petId, FrontSecurityUtils.getUserIdOrNull()));
     }
 
     @PostMapping
-    public MiniApiResponse<PetProfile> create(@Valid @RequestBody SavePetCommand command)
+    public MiniApiResponse<PetDetail> create(@Valid @RequestBody CreatePetCommand command)
     {
         long userId = FrontSecurityUtils.getLoginUser().getUserId();
-        return MiniApiResponse.success(petService.createPet(userId, command));
+        return MiniApiResponse.success(petService.create(userId, command));
     }
 
-    @PutMapping("/{petId}")
-    public MiniApiResponse<PetProfile> update(
+    @PatchMapping("/{petId}")
+    public MiniApiResponse<PetDetail> patch(
             @PathVariable long petId,
-            @Valid @RequestBody SavePetCommand command)
+            @Valid @RequestBody PatchPetCommand command)
     {
         long userId = FrontSecurityUtils.getLoginUser().getUserId();
-        return MiniApiResponse.success(petService.updatePet(userId, petId, command));
+        return MiniApiResponse.success(petService.patch(userId, petId, command));
+    }
+
+    @PutMapping("/{petId}/wall")
+    public MiniApiResponse<PetWallView> updateWall(
+            @PathVariable long petId,
+            @Valid @RequestBody WallCommand command)
+    {
+        long userId = FrontSecurityUtils.getLoginUser().getUserId();
+        return MiniApiResponse.success(petService.updateWall(userId, petId, command));
     }
 
     @DeleteMapping("/{petId}")
     public MiniApiResponse<DeleteResult> delete(@PathVariable long petId)
     {
         long userId = FrontSecurityUtils.getLoginUser().getUserId();
-        return MiniApiResponse.success(petService.deletePet(userId, petId));
+        return MiniApiResponse.success(petService.delete(userId, petId));
     }
 
+    // ------------------------------------------------------------------ 共同养护
+
+    @GetMapping("/{petId}/co-care")
+    public MiniApiResponse<CoCareView> coCare(@PathVariable long petId)
+    {
+        long userId = FrontSecurityUtils.getLoginUser().getUserId();
+        return MiniApiResponse.success(coCareService.view(userId, petId));
+    }
+
+    @PostMapping("/{petId}/members")
+    public ResponseEntity<MiniApiResponse<BindMemberResult>> bindMember(
+            @PathVariable long petId,
+            @Valid @RequestBody BindMemberCommand command)
+    {
+        long userId = FrontSecurityUtils.getLoginUser().getUserId();
+        BindMemberResult result = coCareService.bind(userId, petId, command);
+        return ResponseEntity
+                .status(result.created() ? HttpStatus.CREATED : HttpStatus.OK)
+                .body(MiniApiResponse.success(result));
+    }
+
+    @DeleteMapping("/{petId}/members/{memberUserId}")
+    public ResponseEntity<Void> removeMember(
+            @PathVariable long petId,
+            @PathVariable long memberUserId)
+    {
+        long userId = FrontSecurityUtils.getLoginUser().getUserId();
+        coCareService.remove(userId, petId, memberUserId);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{petId}/co-care/leave")
+    public ResponseEntity<Void> leave(@PathVariable long petId)
+    {
+        long userId = FrontSecurityUtils.getLoginUser().getUserId();
+        coCareService.leave(userId, petId);
+        return ResponseEntity.noContent().build();
+    }
+
+    // ------------------------------------------------------------------ 健康记录
+
     @GetMapping("/{petId}/care-records")
-    public MiniApiResponse<List<CareRecord>> careRecords(@PathVariable long petId)
+    public MiniApiResponse<List<CareRecordView>> careRecords(@PathVariable long petId)
     {
         long userId = FrontSecurityUtils.getLoginUser().getUserId();
         return MiniApiResponse.success(petService.listCareRecords(userId, petId));
     }
 
     @PostMapping("/{petId}/care-records")
-    public MiniApiResponse<CareRecord> addCareRecord(
+    public MiniApiResponse<CareRecordView> addCareRecord(
             @PathVariable long petId,
             @Valid @RequestBody CreateCareRecordCommand command)
     {
         long userId = FrontSecurityUtils.getLoginUser().getUserId();
-        return MiniApiResponse.success(petService.addCareRecord(userId, petId, command));
+        return MiniApiResponse.success(petService.createCareRecord(userId, petId, command));
     }
+
+    @PutMapping("/{petId}/care-records/{recordId}")
+    public MiniApiResponse<CareRecordView> updateCareRecord(
+            @PathVariable long petId,
+            @PathVariable long recordId,
+            @Valid @RequestBody CreateCareRecordCommand command)
+    {
+        long userId = FrontSecurityUtils.getLoginUser().getUserId();
+        return MiniApiResponse.success(
+                petService.updateCareRecord(userId, petId, recordId, command));
+    }
+
+    @DeleteMapping("/{petId}/care-records/{recordId}")
+    public MiniApiResponse<DeleteResult> deleteCareRecord(
+            @PathVariable long petId,
+            @PathVariable long recordId)
+    {
+        long userId = FrontSecurityUtils.getLoginUser().getUserId();
+        petService.deleteCareRecord(userId, petId, recordId);
+        return MiniApiResponse.success(new DeleteResult(Long.toString(recordId)));
+    }
+
+    // ------------------------------------------------------------------ 时间线
 
     @GetMapping("/{petId}/timeline")
-    public MiniApiResponse<CursorPage<TimelineItem>> timeline(
-            @PathVariable long petId,
-            @RequestParam(required = false) String cursor,
-            @RequestParam(required = false) Integer limit)
+    public MiniApiResponse<PetTimeline> timeline(@PathVariable long petId)
     {
-        long userId = FrontSecurityUtils.getLoginUser().getUserId();
-        return MiniApiResponse.success(petService.listTimeline(userId, petId, cursor, limit));
+        return MiniApiResponse.success(
+                timelineService.list(petId, FrontSecurityUtils.getUserIdOrNull()));
     }
 
-    @GetMapping("/{petId}/milestones")
-    public MiniApiResponse<CursorPage<Milestone>> milestones(
+    @GetMapping("/{petId}/timeline/nodes/{nodeId}")
+    public MiniApiResponse<TimelineEventView> timelineNode(
             @PathVariable long petId,
-            @RequestParam(required = false) String cursor,
-            @RequestParam(required = false) Integer limit)
+            @PathVariable long nodeId)
+    {
+        return MiniApiResponse.success(
+                timelineService.node(petId, nodeId, FrontSecurityUtils.getUserIdOrNull()));
+    }
+
+    @PostMapping("/{petId}/timeline/nodes")
+    public MiniApiResponse<TimelineEventView> createTimelineNode(
+            @PathVariable long petId,
+            @Valid @RequestBody CreateTimelineEventCommand command)
     {
         long userId = FrontSecurityUtils.getLoginUser().getUserId();
-        return MiniApiResponse.success(petService.listMilestones(userId, petId, cursor, limit));
+        return MiniApiResponse.success(timelineService.create(userId, petId, command));
+    }
+
+    @PatchMapping("/{petId}/timeline/nodes/{nodeId}")
+    public MiniApiResponse<TimelineEventView> patchTimelineNode(
+            @PathVariable long petId,
+            @PathVariable long nodeId,
+            @Valid @RequestBody PatchTimelineEventCommand command)
+    {
+        long userId = FrontSecurityUtils.getLoginUser().getUserId();
+        return MiniApiResponse.success(timelineService.patch(userId, petId, nodeId, command));
+    }
+
+    @PatchMapping("/{petId}/timeline/nodes/{nodeId}/visibility")
+    public MiniApiResponse<TimelineEventView> updateNodeVisibility(
+            @PathVariable long petId,
+            @PathVariable long nodeId,
+            @Valid @RequestBody UpdateVisibilityCommand command)
+    {
+        long userId = FrontSecurityUtils.getLoginUser().getUserId();
+        return MiniApiResponse.success(
+                timelineService.updateVisibility(userId, petId, nodeId, command.visibility()));
+    }
+
+    @DeleteMapping("/{petId}/timeline/nodes/{nodeId}")
+    public MiniApiResponse<DeleteResult> deleteTimelineNode(
+            @PathVariable long petId,
+            @PathVariable long nodeId)
+    {
+        long userId = FrontSecurityUtils.getLoginUser().getUserId();
+        timelineService.delete(userId, petId, nodeId);
+        return MiniApiResponse.success(new DeleteResult(Long.toString(nodeId)));
+    }
+
+    @PatchMapping("/{petId}/timeline/settings")
+    public MiniApiResponse<DeleteResult> updateTimelineSettings(
+            @PathVariable long petId,
+            @Valid @RequestBody UpdateTimelineSettingsCommand command)
+    {
+        long userId = FrontSecurityUtils.getLoginUser().getUserId();
+        timelineService.updateSettings(userId, petId, command.timelinePublic());
+        return MiniApiResponse.success(new DeleteResult(Long.toString(petId)));
     }
 }

@@ -2,7 +2,7 @@ package com.ruoyi.front.controller.media;
 
 import com.ruoyi.front.security.FrontSecurityUtils;
 import com.ruoyi.front.web.MiniApiResponse;
-import com.ruoyi.pets.domain.result.CommunityResponses.Media;
+import com.ruoyi.pets.domain.result.CommunityResponses.MediaView;
 import com.ruoyi.pets.service.media.MediaStorageService;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -10,6 +10,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+/**
+ * 图片上传，契约 §5.6。
+ */
 @RestController
 @RequestMapping("/api/v1/media")
 public class MediaController
@@ -22,10 +25,7 @@ public class MediaController
     }
 
     @PostMapping("/images")
-    public MiniApiResponse<Media> upload(
-            @RequestParam("file") MultipartFile file,
-            @RequestParam(value = "width", required = false) Integer width,
-            @RequestParam(value = "height", required = false) Integer height)
+    public MiniApiResponse<MediaView> upload(@RequestParam("file") MultipartFile file)
     {
         long userId = FrontSecurityUtils.getLoginUser().getUserId();
         return MiniApiResponse.success(mediaStorageService.upload(userId, file));

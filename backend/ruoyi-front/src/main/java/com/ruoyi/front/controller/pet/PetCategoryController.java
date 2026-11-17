@@ -1,7 +1,7 @@
 package com.ruoyi.front.controller.pet;
 
 import com.ruoyi.front.web.MiniApiResponse;
-import com.ruoyi.pets.domain.result.MbtiResponses.CategoryFirstLevel;
+import com.ruoyi.pets.domain.result.CommunityResponses.CategoryFirstLevel;
 import com.ruoyi.pets.service.category.PetCategoryService;
 import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;

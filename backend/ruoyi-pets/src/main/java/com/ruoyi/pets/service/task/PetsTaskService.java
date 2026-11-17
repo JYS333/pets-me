@@ -1,32 +1,35 @@
 package com.ruoyi.pets.service.task;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.ruoyi.pets.domain.entity.MediaFile;
 import com.ruoyi.pets.domain.entity.Pet;
 import com.ruoyi.pets.domain.entity.PetCareRecord;
-import com.ruoyi.pets.domain.entity.PetMilestone;
-import com.ruoyi.pets.mapper.MediaFileMapper;
 import com.ruoyi.pets.mapper.PetCareRecordMapper;
 import com.ruoyi.pets.mapper.PetMapper;
-import com.ruoyi.pets.mapper.PetMilestoneMapper;
 import com.ruoyi.pets.service.media.MediaStorageService;
 import com.ruoyi.pets.service.message.MessageService;
 import com.ruoyi.pets.service.vote.VoteService;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
-import org.springframework.dao.DuplicateKeyException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * 定时任务入口集合：投票截止、疫苗/驱虫提醒、媒体清理和统计聚合。
+ *
+ * <p>所有任务必须幂等：提醒类任务用 dedupeKey 去重，清理类任务用状态位推进。</p>
+ */
 @Service
 public class PetsTaskService
 {
+    private static final Logger LOG = LoggerFactory.getLogger(PetsTaskService.class);
+
+    private static final int REMIND_DAYS_BEFORE = 7;
+
     private final VoteService voteService;
     private final PetCareRecordMapper careRecordMapper;
     private final PetMapper petMapper;
-    private final PetMilestoneMapper milestoneMapper;
-    private final MediaFileMapper mediaFileMapper;
     private final MediaStorageService mediaStorageService;
     private final MessageService messageService;
 
@@ -34,111 +37,101 @@ public class PetsTaskService
             VoteService voteService,
             PetCareRecordMapper careRecordMapper,
             PetMapper petMapper,
-            PetMilestoneMapper milestoneMapper,
-            MediaFileMapper mediaFileMapper,
             MediaStorageService mediaStorageService,
             MessageService messageService)
     {
         this.voteService = voteService;
         this.careRecordMapper = careRecordMapper;
         this.petMapper = petMapper;
-        this.milestoneMapper = milestoneMapper;
-        this.mediaFileMapper = mediaFileMapper;
         this.mediaStorageService = mediaStorageService;
         this.messageService = messageService;
     }
 
+    /**
+     * 关闭到期投票并通知发起人。
+     *
+     * @return 本次关闭数量
+     */
     public int closeExpiredVotes()
     {
-        return voteService.closeExpired(200);
+        int closed = voteService.closeExpired(LocalDateTime.now());
+        if (closed > 0)
+        {
+            LOG.info("本次关闭 {} 个到期投票", closed);
+        }
+        return closed;
     }
 
-    public int sendCareReminders()
+    /**
+     * 疫苗/驱虫到期提醒：到期前 7 天内提醒宠物主管理员，按记录 + 日期去重。
+     */
+    public int remindCareDue()
     {
-        LocalDate today = LocalDate.now();
-        List<PetCareRecord> records = careRecordMapper.selectDueBefore(today.plusDays(7));
+        LocalDate until = LocalDate.now().plusDays(REMIND_DAYS_BEFORE);
+        List<PetCareRecord> due = careRecordMapper.selectList(new LambdaQueryWrapper<PetCareRecord>()
+                .isNotNull(PetCareRecord::getNextDueAt)
+                .le(PetCareRecord::getNextDueAt, until)
+                .orderByAsc(PetCareRecord::getNextDueAt)
+                .last("LIMIT 200"));
         int sent = 0;
-        for (PetCareRecord record : records)
+        for (PetCareRecord record : due)
         {
             Pet pet = petMapper.selectById(record.getPetId());
             if (pet == null || !"normal".equals(pet.getStatus()))
             {
                 continue;
             }
-            long days = java.time.temporal.ChronoUnit.DAYS.between(
-                    today, record.getNextDueAt());
-            String when = days < 0 ? "已逾期 " + Math.abs(days) + " 天"
-                    : days == 0 ? "今天到期" : days + " 天后到期";
-            messageService.createService(
-                    pet.getUserId(),
+            messageService.notify(
+                    pet.getAdminUserId(),
+                    "service",
                     "健康提醒",
-                    pet.getName() + "的" + record.getTitle() + when + "。",
-                    "{\"type\":\"care\",\"petId\":\"" + pet.getId()
-                            + "\",\"recordId\":\"" + record.getId() + "\"}",
-                    "care:" + record.getId() + ":" + record.getNextDueAt() + ":site");
+                    pet.getName() + " 的" + label(record.getType()) + "将在 "
+                            + record.getNextDueAt() + " 到期",
+                    "pet",
+                    pet.getId(),
+                    null,
+                    "care-due:" + record.getId() + ":" + record.getNextDueAt());
             sent++;
         }
         return sent;
     }
 
-    @Transactional
-    public int createBirthdayMilestones()
+    /** 生日提醒：当天生日的主管理员收到服务消息。 */
+    public int remindBirthdays()
     {
-        LocalDate today = LocalDate.now();
-        int created = 0;
-        for (Pet pet : petMapper.selectBirthdayPets(today))
+        List<Pet> pets = petMapper.selectBirthdayPets(LocalDate.now());
+        for (Pet pet : pets)
         {
-            PetMilestone milestone = new PetMilestone();
-            milestone.setPetId(pet.getId());
-            milestone.setType("birthday");
-            milestone.setHappenedAt(today);
-            milestone.setTitle(pet.getName() + "生日快乐");
-            milestone.setDescription("又长大了一岁。");
-            milestone.setSourceType("birthday");
-            milestone.setSourceId(pet.getId() * 10_000 + today.getYear());
-            milestone.setCreatedAt(LocalDateTime.now());
-            try
-            {
-                milestoneMapper.insert(milestone);
-                created++;
-            }
-            catch (DuplicateKeyException ignored)
-            {
-                // 同一年生日事件已生成。
-            }
-            messageService.createService(
-                    pet.getUserId(),
-                    "生日提醒",
-                    "今天是" + pet.getName() + "的生日，给它留下一段成长记录吧。",
-                    "{\"type\":\"birthday\",\"petId\":\"" + pet.getId() + "\"}",
-                    "birthday:" + pet.getId() + ":" + today.getYear());
+            messageService.notify(
+                    pet.getAdminUserId(),
+                    "service",
+                    "生日快乐",
+                    "今天是 " + pet.getName() + " 的生日，去时间线记一笔吧",
+                    "pet",
+                    pet.getId(),
+                    null,
+                    "pet-birthday:" + pet.getId() + ":" + LocalDate.now());
         }
-        return created;
+        return pets.size();
     }
 
-    @Transactional
-    public int queueExpiredMedia()
+    /** 媒体清理：先登记过期临时文件，再重试失败任务。 */
+    public int cleanupMedia()
     {
-        List<MediaFile> files = mediaFileMapper.selectList(
-                new LambdaQueryWrapper<MediaFile>()
-                        .eq(MediaFile::getStatus, "temporary")
-                        .le(MediaFile::getExpiresAt, LocalDateTime.now())
-                        .orderByAsc(MediaFile::getId)
-                        .last("LIMIT 200"));
-        int queued = 0;
-        for (MediaFile file : files)
-        {
-            if (mediaStorageService.queueCleanup(List.of(file.getObjectKey())))
-            {
-                mediaFileMapper.deleteById(file.getId());
-                queued++;
-            }
-        }
-        return queued;
+        int queued = mediaStorageService.cleanupExpiredTemporary();
+        int done = mediaStorageService.retryCleanup();
+        LOG.info("媒体清理：登记 {} 个过期文件，完成 {} 个物理删除", queued, done);
+        return queued + done;
     }
 
-    public int retryMediaCleanup()
+    /** 统计聚合占位：一期实时计算，达到容量阈值后再物化。 */
+    public void aggregateStats()
     {
-        return mediaStorageService.retryPending(200);
+        LOG.debug("统计聚合任务暂为空实现（一期 Feed 与榜单实时计算）");
+    }
+
+    private String label(String type)
+    {
+        return "deworm".equals(type) ? "驱虫" : "疫苗";
     }
 }

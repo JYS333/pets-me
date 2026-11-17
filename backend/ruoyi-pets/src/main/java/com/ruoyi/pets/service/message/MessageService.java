@@ -1,145 +1,135 @@
 package com.ruoyi.pets.service.message;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
-import com.ruoyi.pets.domain.PetsErrorCode;
 import com.ruoyi.pets.domain.entity.Message;
-import com.ruoyi.pets.domain.result.CommunityResponses.CursorPage;
-import com.ruoyi.pets.exception.PetsBusinessException;
+import com.ruoyi.pets.domain.result.CommunityResponses.MessageView;
+import com.ruoyi.pets.domain.result.CommunityResponses.Success;
+import com.ruoyi.pets.mapper.CommunityMutationMapper;
 import com.ruoyi.pets.mapper.MessageMapper;
-import com.ruoyi.pets.support.CursorCodec;
-import com.ruoyi.pets.support.PageSupport;
 import com.ruoyi.pets.support.TimeSupport;
-import java.time.LocalDateTime;
-import java.time.ZoneId;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * 站内消息：互动、服务、系统三类统一入 messages 表。
+ *
+ * <p>服务事件由业务 Service 调用 {@link #notify} 写入，dedupeKey 保证重复事件只落一条；
+ * 微信订阅消息由调用方决定是否顺带发送，失败不影响站内消息。</p>
+ */
 @Service
 public class MessageService
 {
+    private static final Logger LOG = LoggerFactory.getLogger(MessageService.class);
+
     private static final Set<String> TYPES = Set.of("interaction", "service", "system");
+    private static final Set<String> TARGET_TYPES = Set.of("post", "vote", "pet", "user", "none");
+    private static final int MAX_LIST = 100;
 
     private final MessageMapper messageMapper;
+    private final CommunityMutationMapper mutationMapper;
 
-    public MessageService(MessageMapper messageMapper)
+    public MessageService(MessageMapper messageMapper, CommunityMutationMapper mutationMapper)
     {
         this.messageMapper = messageMapper;
+        this.mutationMapper = mutationMapper;
     }
 
-    public CursorPage<CommunityMessage> list(
-            long userId, String type, String cursor, Integer limit)
+    public List<MessageView> list(long userId, String type)
     {
-        String normalizedType = type == null || type.isBlank() ? "all" : type;
-        if (!"all".equals(normalizedType) && !TYPES.contains(normalizedType))
-        {
-            throw new PetsBusinessException(PetsErrorCode.INVALID_ARGUMENT, "消息类型无效");
-        }
-        CursorCodec.Cursor decoded = CursorCodec.decode(cursor);
-        int pageSize = PageSupport.normalizeLimit(limit);
-        List<Message> rows = messageMapper.selectPage(
-                userId,
-                normalizedType,
-                decoded == null ? null : decoded.score(),
-                decoded == null ? null : decoded.id(),
-                pageSize + 1);
-        boolean hasMore = rows.size() > pageSize;
-        if (hasMore)
-        {
-            rows = new ArrayList<>(rows.subList(0, pageSize));
-        }
-        List<CommunityMessage> items = rows.stream()
-                .map(row -> new CommunityMessage(
-                        Long.toString(row.getId()),
-                        row.getMessageType(),
-                        row.getTitle(),
-                        row.getBody(),
-                        TimeSupport.toOffsetDateTime(row.getCreatedAt()),
-                        Boolean.TRUE.equals(row.getIsRead())))
-                .toList();
-        String nextCursor = "";
-        if (!rows.isEmpty())
-        {
-            Message last = rows.get(rows.size() - 1);
-            nextCursor = CursorCodec.encode(
-                    last.getCreatedAt().atZone(ZoneId.of("Asia/Shanghai"))
-                            .toEpochSecond(),
-                    last.getId());
-        }
-        return new CursorPage<>(items, hasMore ? nextCursor : "", hasMore);
+        String normalized = normalizeType(type);
+        List<Message> rows = messageMapper.selectList(new LambdaQueryWrapper<Message>()
+                .eq(Message::getUserId, userId)
+                .eq(normalized != null, Message::getMessageType, normalized)
+                .orderByDesc(Message::getCreatedAt)
+                .orderByDesc(Message::getId)
+                .last("LIMIT " + MAX_LIST));
+        return rows.stream().map(this::toView).toList();
     }
 
     @Transactional
-    public boolean markRead(long userId, String type)
+    public Success markRead(long userId, String type)
     {
-        String normalizedType = type == null || type.isBlank() ? "all" : type;
-        if (!"all".equals(normalizedType) && !TYPES.contains(normalizedType))
-        {
-            throw new PetsBusinessException(PetsErrorCode.INVALID_ARGUMENT, "消息类型无效");
-        }
-        LocalDateTime now = LocalDateTime.now();
-        messageMapper.update(null, new LambdaUpdateWrapper<Message>()
-                .eq(Message::getUserId, userId)
-                .eq(Message::getIsRead, false)
-                .eq(!"all".equals(normalizedType), Message::getMessageType, normalizedType)
-                .set(Message::getIsRead, true)
-                .set(Message::getReadAt, now));
-        return true;
+        String normalized = normalizeType(type);
+        // 未指定分类时按“全部”处理，与契约 type=all 语义一致。
+        mutationMapper.markMessagesRead(userId, normalized);
+        return new Success(true);
     }
 
-    public void create(
+    /**
+     * 写入一条站内消息；dedupeKey 相同且已存在时静默跳过。
+     */
+    @Transactional
+    public void notify(
             long userId,
             String type,
             String title,
             String body,
+            String targetType,
+            Long targetId,
             String payload,
             String dedupeKey)
     {
-        if (!TYPES.contains(type))
+        if (type == null || !TYPES.contains(type))
         {
-            throw new IllegalArgumentException("invalid message type");
+            LOG.warn("忽略未知消息类型 {}", type);
+            return;
         }
+        String normalizedTarget = targetType != null && TARGET_TYPES.contains(targetType)
+                ? targetType
+                : "none";
         Message message = new Message();
         message.setUserId(userId);
         message.setMessageType(type);
-        message.setTitle(title);
-        message.setBody(body);
+        message.setTitle(truncate(title, 100));
+        message.setBody(truncate(body, 500));
         message.setPayload(payload);
+        message.setTargetType(normalizedTarget);
+        message.setTargetId("none".equals(normalizedTarget) ? null : targetId);
         message.setDedupeKey(dedupeKey);
         message.setIsRead(false);
-        message.setCreatedAt(LocalDateTime.now());
         try
         {
             messageMapper.insert(message);
         }
-        catch (DuplicateKeyException ignored)
+        catch (DuplicateKeyException e)
         {
-            // 通知幂等键已存在。
+            LOG.debug("消息已存在，跳过重复写入：{}", dedupeKey);
         }
     }
 
-    public void createInteraction(long userId, String title, String body, String payload)
+    private MessageView toView(Message message)
     {
-        create(userId, "interaction", title, body, payload, null);
+        return new MessageView(
+                Long.toString(message.getId()),
+                message.getMessageType(),
+                message.getTitle(),
+                message.getBody(),
+                TimeSupport.toOffsetDateTime(message.getCreatedAt()),
+                Boolean.TRUE.equals(message.getIsRead()),
+                message.getTargetType(),
+                message.getTargetId() == null ? "" : Long.toString(message.getTargetId()));
     }
 
-    public void createService(
-            long userId, String title, String body, String payload, String dedupeKey)
+    private String normalizeType(String type)
     {
-        create(userId, "service", title, body, payload, dedupeKey);
+        if (type == null || type.isBlank() || "all".equals(type))
+        {
+            return null;
+        }
+        return TYPES.contains(type) ? type : null;
     }
 
-    public record CommunityMessage(
-            String id,
-            String type,
-            String title,
-            String body,
-            java.time.OffsetDateTime createdAt,
-            boolean isRead)
+    private String truncate(String value, int max)
     {
+        if (value == null)
+        {
+            return "";
+        }
+        return value.length() <= max ? value : value.substring(0, max);
     }
 }

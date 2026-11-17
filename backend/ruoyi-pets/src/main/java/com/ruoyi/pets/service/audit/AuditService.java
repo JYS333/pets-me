@@ -1,134 +1,104 @@
 package com.ruoyi.pets.service.audit;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.ruoyi.pets.config.PetsProperties;
-import com.ruoyi.pets.domain.PetsErrorCode;
 import com.ruoyi.pets.domain.entity.AuditTask;
-import com.ruoyi.pets.domain.entity.Post;
-import com.ruoyi.pets.exception.PetsBusinessException;
 import com.ruoyi.pets.mapper.AuditTaskMapper;
-import com.ruoyi.pets.mapper.CommunityMutationMapper;
-import com.ruoyi.pets.mapper.PostMapper;
-import com.ruoyi.pets.service.message.MessageService;
 import java.time.LocalDateTime;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * 内容审核：写入 audit_tasks 并给出初始审核状态。
+ *
+ * <p>一期按配置决定是否自动放行；真实机审（微信 msgSecCheck / mediaCheckAsync）接入后，
+ * 只需在 {@link #submit} 里替换机审判定，调用方拿到的审核状态语义不变。</p>
+ */
 @Service
 public class AuditService
 {
+    private static final Logger LOG = LoggerFactory.getLogger(AuditService.class);
+
+    /** 机审通过后的内容状态 */
+    public static final String PUBLISHED = "published";
+    /** 需要人工复核时的内容状态 */
+    public static final String PENDING = "pending";
+
     private final AuditTaskMapper auditTaskMapper;
-    private final PostMapper postMapper;
-    private final CommunityMutationMapper mutationMapper;
-    private final MessageService messageService;
     private final PetsProperties properties;
 
-    public AuditService(
-            AuditTaskMapper auditTaskMapper,
-            PostMapper postMapper,
-            CommunityMutationMapper mutationMapper,
-            MessageService messageService,
-            PetsProperties properties)
+    public AuditService(AuditTaskMapper auditTaskMapper, PetsProperties properties)
     {
         this.auditTaskMapper = auditTaskMapper;
-        this.postMapper = postMapper;
-        this.mutationMapper = mutationMapper;
-        this.messageService = messageService;
         this.properties = properties;
     }
 
-    public AuditTask createPostTask(long postId)
+    /**
+     * 提交审核。
+     *
+     * @param targetType post/vote/image/profile
+     * @param targetId   目标 ID
+     * @param operatorId 提交人
+     * @return 内容应落库的审核状态：published 或 pending
+     */
+    @Transactional
+    public String submit(String targetType, Long targetId, Long operatorId)
     {
+        return submit(targetType, targetId, operatorId, "publish");
+    }
+
+    /**
+     * 带来源的提交：publish 发布、report 举报、spot_check 后台抽查。
+     */
+    @Transactional
+    public String submit(String targetType, Long targetId, Long operatorId, String source)
+    {
+        String safeSource = "report".equals(source) || "spot_check".equals(source)
+                ? source
+                : "publish";
+        boolean autoApprove = properties.getAudit().isAutoApprove();
+        LocalDateTime now = LocalDateTime.now();
+
         AuditTask task = new AuditTask();
-        task.setTargetType("post");
-        task.setTargetId(postId);
-        task.setMachineStatus("pending");
+        task.setTargetType(targetType);
+        task.setTargetId(targetId);
+        task.setSource(safeSource);
+        task.setMachineStatus(autoApprove ? "passed" : "pending");
         task.setHumanStatus("pending");
-        task.setCreatedAt(LocalDateTime.now());
+        task.setCreatedBy(operatorId);
+        task.setUpdatedBy(operatorId);
+        task.setCreatedAt(now);
+        task.setUpdatedAt(now);
+        if (autoApprove)
+        {
+            task.setFinishedAt(now);
+            task.setHumanStatus("approved");
+        }
         auditTaskMapper.insert(task);
-        return task;
+
+        if (!autoApprove)
+        {
+            LOG.info("内容进入人工审核队列：{} #{}", targetType, targetId);
+        }
+        return autoApprove ? PUBLISHED : PENDING;
     }
 
-    public boolean shouldAutoApprove()
-    {
-        return properties.getAudit().isAutoApprove();
-    }
-
+    /** 人工审核结果回写。 */
     @Transactional
-    public void approvePost(long postId, Long operatorId)
+    public void finishManual(Long auditId, long operatorId, boolean approved, String rejectReason)
     {
-        Post post = requirePost(postId);
-        boolean wasOnline = "online".equals(post.getReviewStatus());
-        auditTaskMapper.update(null, new LambdaUpdateWrapper<AuditTask>()
-                .eq(AuditTask::getTargetType, "post")
-                .eq(AuditTask::getTargetId, postId)
-                .eq(AuditTask::getHumanStatus, "pending")
-                .set(AuditTask::getMachineStatus, "passed")
-                .set(AuditTask::getHumanStatus, "approved")
-                .set(AuditTask::getOperatorId, operatorId)
-                .set(AuditTask::getFinishedAt, LocalDateTime.now()));
-        mutationMapper.updatePostReviewStatus(postId, "online");
-        if (!wasOnline)
+        AuditTask task = auditTaskMapper.selectById(auditId);
+        if (task == null)
         {
-            incrementProfileCounters(post);
+            return;
         }
-        messageService.create(
-                post.getUserId(),
-                "system",
-                "内容审核通过",
-                "你的内容已通过审核并公开展示。",
-                "{\"type\":\"audit\",\"postId\":\"" + postId + "\"}",
-                "audit:" + postId + ":approved");
-    }
-
-    @Transactional
-    public void rejectPost(long postId, Long operatorId, String reason)
-    {
-        if (reason == null || reason.isBlank())
-        {
-            throw new PetsBusinessException(PetsErrorCode.INVALID_ARGUMENT, "请填写驳回原因");
-        }
-        Post post = requirePost(postId);
-        auditTaskMapper.update(null, new LambdaUpdateWrapper<AuditTask>()
-                .eq(AuditTask::getTargetType, "post")
-                .eq(AuditTask::getTargetId, postId)
-                .set(AuditTask::getMachineStatus, "rejected")
-                .set(AuditTask::getHumanStatus, "rejected")
-                .set(AuditTask::getRejectReason, reason)
-                .set(AuditTask::getOperatorId, operatorId)
-                .set(AuditTask::getFinishedAt, LocalDateTime.now()));
-        mutationMapper.updatePostReviewStatus(postId, "rejected");
-        messageService.create(
-                post.getUserId(),
-                "system",
-                "内容审核未通过",
-                reason,
-                "{\"type\":\"audit\",\"postId\":\"" + postId + "\"}",
-                "audit:" + postId + ":rejected:" + reason.hashCode());
-    }
-
-    public void autoApprove(long postId)
-    {
-        if (shouldAutoApprove())
-        {
-            approvePost(postId, null);
-        }
-    }
-
-    private Post requirePost(long postId)
-    {
-        Post post = postMapper.selectById(postId);
-        if (post == null)
-        {
-            throw new PetsBusinessException(PetsErrorCode.POST_NOT_FOUND, "帖子不存在");
-        }
-        return post;
-    }
-
-    private void incrementProfileCounters(Post post)
-    {
-        int voteDelta = "vote".equals(post.getCardType()) ? 1 : 0;
-        mutationMapper.adjustProfileCounters(post.getUserId(), 1, voteDelta);
+        task.setHumanStatus(approved ? "approved" : "rejected");
+        task.setRejectReason(rejectReason);
+        task.setOperatorId(operatorId);
+        task.setUpdatedBy(operatorId);
+        task.setUpdatedAt(LocalDateTime.now());
+        task.setFinishedAt(LocalDateTime.now());
+        auditTaskMapper.updateById(task);
     }
 }

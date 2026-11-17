@@ -1,498 +1,915 @@
 package com.ruoyi.pets.service.pet;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ruoyi.pets.domain.PetsErrorCode;
 import com.ruoyi.pets.domain.command.CommunityCommands.CreateCareRecordCommand;
-import com.ruoyi.pets.domain.command.CommunityCommands.SavePetCommand;
+import com.ruoyi.pets.domain.command.CommunityCommands.CreatePetCommand;
+import com.ruoyi.pets.domain.command.CommunityCommands.PatchPetCommand;
+import com.ruoyi.pets.domain.command.CommunityCommands.PostImageCommand;
+import com.ruoyi.pets.domain.command.CommunityCommands.WallCommand;
+import com.ruoyi.pets.domain.entity.MbtiType;
+import com.ruoyi.pets.domain.entity.MediaFile;
 import com.ruoyi.pets.domain.entity.Pet;
-import com.ruoyi.pets.domain.entity.PetAvatarConfig;
 import com.ruoyi.pets.domain.entity.PetCareRecord;
-import com.ruoyi.pets.domain.entity.PetMilestone;
-import com.ruoyi.pets.domain.entity.PetTimelineItem;
-import com.ruoyi.pets.domain.entity.Post;
-import com.ruoyi.pets.domain.result.CommunityResponses.CareRecord;
-import com.ruoyi.pets.domain.result.CommunityResponses.CursorPage;
+import com.ruoyi.pets.domain.entity.PetCategory;
+import com.ruoyi.pets.domain.entity.PetPhoto;
+import com.ruoyi.pets.domain.entity.PetPhotoWall;
+import com.ruoyi.pets.domain.entity.PmUserProfile;
+import com.ruoyi.pets.domain.result.CommunityResponses.CareRecordView;
+import com.ruoyi.pets.domain.result.CommunityResponses.CoCarePermissions;
 import com.ruoyi.pets.domain.result.CommunityResponses.DeleteResult;
-import com.ruoyi.pets.domain.result.CommunityResponses.Milestone;
-import com.ruoyi.pets.domain.result.CommunityResponses.PetProfile;
-import com.ruoyi.pets.domain.result.CommunityResponses.Reminder;
-import com.ruoyi.pets.domain.result.CommunityResponses.TimelineItem;
+import com.ruoyi.pets.domain.result.CommunityResponses.PetDetail;
+import com.ruoyi.pets.domain.result.CommunityResponses.PetImageView;
+import com.ruoyi.pets.domain.result.CommunityResponses.PetMbtiSummary;
+import com.ruoyi.pets.domain.result.CommunityResponses.PetSummary;
+import com.ruoyi.pets.domain.result.CommunityResponses.PetWallView;
+import com.ruoyi.pets.domain.result.CommunityResponses.UserSummary;
 import com.ruoyi.pets.exception.PetsBusinessException;
-import com.ruoyi.pets.mapper.PetAvatarConfigMapper;
+import com.ruoyi.pets.mapper.CommunityMutationMapper;
+import com.ruoyi.pets.mapper.MbtiTypeMapper;
+import com.ruoyi.pets.mapper.MediaFileMapper;
 import com.ruoyi.pets.mapper.PetCareRecordMapper;
+import com.ruoyi.pets.mapper.PetCategoryMapper;
 import com.ruoyi.pets.mapper.PetMapper;
-import com.ruoyi.pets.mapper.PetMilestoneMapper;
-import com.ruoyi.pets.mapper.PetTimelineItemMapper;
-import com.ruoyi.pets.mapper.PostMapper;
-import com.ruoyi.pets.support.CursorCodec;
-import com.ruoyi.pets.support.PageSupport;
+import com.ruoyi.pets.mapper.PetPhotoMapper;
+import com.ruoyi.pets.mapper.PetPhotoWallMapper;
+import com.ruoyi.pets.mapper.PmUserProfileMapper;
+import com.ruoyi.pets.service.profile.ProfileService;
+import com.ruoyi.pets.service.support.ViewAssembler;
 import com.ruoyi.pets.support.TimeSupport;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
-import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
-import org.springframework.dao.DuplicateKeyException;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * 宠物档案、照片、照片墙与健康记录。
+ *
+ * <p>归属规则：主管理员拥有档案、照片墙和健康记录；共同养护成员可查看档案、写时间线；
+ * 访客只能看到公开宠物的公开信息。</p>
+ */
 @Service
 public class PetService
 {
-    private static final Set<String> SPECIES = Set.of("cat", "dog", "other");
     private static final Set<String> GENDERS = Set.of("male", "female", "unknown");
     private static final Set<String> VISIBILITIES = Set.of("public", "private");
     private static final Set<String> CARE_TYPES = Set.of("vaccine", "deworm");
+    private static final Set<Integer> WALL_MULTI_COUNTS = Set.of(3, 4, 6, 8, 9);
+    private static final Set<Integer> WALL_SINGLE_COUNTS = Set.of(4, 9);
+    private static final int MAX_PHOTOS = 9;
+    private static final int MAX_SELF_PETS = 3;
+    private static final int MAX_INTRO = 120;
+    private static final int WALL_GAP = 3;
 
     private final PetMapper petMapper;
+    private final PetPhotoMapper photoMapper;
+    private final PetPhotoWallMapper wallMapper;
     private final PetCareRecordMapper careRecordMapper;
-    private final PetTimelineItemMapper timelineMapper;
-    private final PetMilestoneMapper milestoneMapper;
-    private final PetAvatarConfigMapper avatarConfigMapper;
-    private final PostMapper postMapper;
+    private final PetCategoryMapper categoryMapper;
+    private final MbtiTypeMapper mbtiTypeMapper;
+    private final MediaFileMapper mediaFileMapper;
+    private final PmUserProfileMapper profileMapper;
+    private final CommunityMutationMapper mutationMapper;
+    private final PetAccess petAccess;
+    private final PetTimelineService timelineService;
+    private final ProfileService profileService;
+    private final ViewAssembler assembler;
     private final ObjectMapper objectMapper;
 
     public PetService(
             PetMapper petMapper,
+            PetPhotoMapper photoMapper,
+            PetPhotoWallMapper wallMapper,
             PetCareRecordMapper careRecordMapper,
-            PetTimelineItemMapper timelineMapper,
-            PetMilestoneMapper milestoneMapper,
-            PetAvatarConfigMapper avatarConfigMapper,
-            PostMapper postMapper,
+            PetCategoryMapper categoryMapper,
+            MbtiTypeMapper mbtiTypeMapper,
+            MediaFileMapper mediaFileMapper,
+            PmUserProfileMapper profileMapper,
+            CommunityMutationMapper mutationMapper,
+            PetAccess petAccess,
+            PetTimelineService timelineService,
+            ProfileService profileService,
+            ViewAssembler assembler,
             ObjectMapper objectMapper)
     {
         this.petMapper = petMapper;
+        this.photoMapper = photoMapper;
+        this.wallMapper = wallMapper;
         this.careRecordMapper = careRecordMapper;
-        this.timelineMapper = timelineMapper;
-        this.milestoneMapper = milestoneMapper;
-        this.avatarConfigMapper = avatarConfigMapper;
-        this.postMapper = postMapper;
+        this.categoryMapper = categoryMapper;
+        this.mbtiTypeMapper = mbtiTypeMapper;
+        this.mediaFileMapper = mediaFileMapper;
+        this.profileMapper = profileMapper;
+        this.mutationMapper = mutationMapper;
+        this.petAccess = petAccess;
+        this.timelineService = timelineService;
+        this.profileService = profileService;
+        this.assembler = assembler;
         this.objectMapper = objectMapper;
     }
 
-    public List<PetProfile> listMine(long userId)
+    // ------------------------------------------------------------------ 查询
+
+    /**
+     * 我的宠物。
+     *
+     * @param scope owned 仅主管理；care 主管理 + 当前共同养护
+     */
+    public List<PetSummary> listMine(long userId, String scope)
     {
-        return petMapper.selectList(new LambdaQueryWrapper<Pet>()
-                        .eq(Pet::getUserId, userId)
-                        .eq(Pet::getStatus, "normal")
-                        .orderByAsc(Pet::getCreatedAt)
-                        .orderByAsc(Pet::getId))
-                .stream()
-                .map(pet -> toResponse(pet, userId, true))
+        boolean includeCare = "care".equalsIgnoreCase(scope);
+        List<Pet> owned = petMapper.selectOwnedPets(userId);
+        List<Pet> pets = new ArrayList<>(owned);
+        if (includeCare)
+        {
+            Set<Long> seen = owned.stream().map(Pet::getId).collect(Collectors.toCollection(HashSet::new));
+            for (Pet care : petMapper.selectCarePets(userId))
+            {
+                if (seen.add(care.getId()))
+                {
+                    pets.add(care);
+                }
+            }
+        }
+        Map<Long, List<PetPhoto>> photos = loadPhotos(pets.stream().map(Pet::getId).toList());
+        return pets.stream()
+                .map(pet -> toSummary(pet, petAccess.role(pet, userId), photos))
                 .toList();
     }
 
-    public PetProfile getPet(long petId, Long viewerId)
+    public PetDetail getPet(long petId, Long viewerId)
     {
-        Pet pet = requireNormalPet(petId);
-        boolean owner = viewerId != null && viewerId.equals(pet.getUserId());
-        if (!owner && "private".equals(pet.getVisibility()))
-        {
-            throw petNotFound();
-        }
-        return toResponse(pet, viewerId, owner);
+        Pet pet = requirePet(petId);
+        PetAccess.Role role = petAccess.role(pet, viewerId);
+        petAccess.requireReadable(pet, role);
+        return toDetail(pet, role);
     }
 
+    // ------------------------------------------------------------------ 创建与更新
+
     @Transactional
-    public PetProfile createPet(long userId, SavePetCommand command)
+    public PetDetail create(long userId, CreatePetCommand command)
     {
-        validatePetCommand(command);
-        if (petMapper.lockUser(userId) == null)
+        requireUser(userId);
+        String categoryId = command.categoryId().trim();
+        PetCategorySecondLevelView category = requireSecondLevel(categoryId);
+        String gender = requireGender(command.gender());
+        List<Integer> sortOrders = petMapper.selectSortOrders(userId);
+        if (sortOrders.size() >= MAX_SELF_PETS)
         {
-            throw new PetsBusinessException(PetsErrorCode.PET_NOT_FOUND, "用户不存在");
+            throw new PetsBusinessException(PetsErrorCode.PET_LIMIT_REACHED, "最多只能添加 3 只宠物");
         }
-        long count = petMapper.selectCount(new LambdaQueryWrapper<Pet>()
-                .eq(Pet::getUserId, userId)
-                .eq(Pet::getStatus, "normal"));
-        if (count >= 3)
+        if (sortOrders.contains(command.sortOrder()))
         {
-            throw new PetsBusinessException(
-                    PetsErrorCode.PET_LIMIT_REACHED, "最多只能添加 3 只宠物");
+            throw invalid("宠物列表顺序已被其他宠物占用");
         }
 
+        List<MediaFile> photos = requireMedia(userId, command.photos());
+        String avatarFileId = command.avatarFileId().trim();
+        if (!avatarFileId.equals(photos.get(0).getId().toString()))
+        {
+            throw invalid("封面必须是第一张照片");
+        }
+        String personality = writePersonality(command.personality());
         LocalDateTime now = LocalDateTime.now();
+
         Pet pet = new Pet();
-        applyCommand(pet, command);
-        pet.setUserId(userId);
-        pet.setAvatarUrl("");
+        pet.setAdminUserId(userId);
+        pet.setName(requireText(command.name(), "宠物名不能为空", 30));
+        pet.setCategoryL1Id(category.parentId());
+        pet.setCategoryId(category.id());
+        pet.setCategoryNameSnapshot(category.name());
+        pet.setGender(gender);
+        pet.setBirthday(parseDate(command.birthday()));
+        pet.setHomeDate(parseDate(command.homeDate()));
+        pet.setNeutered(Boolean.TRUE.equals(command.neutered()));
+        pet.setPersonality(personality);
+        pet.setIntro(command.intro() == null ? "" : truncate(command.intro().trim(), MAX_INTRO));
+        pet.setAvatarFileId(photos.get(0).getId());
+        pet.setAvatarUrl(photos.get(0).getUrl());
+        pet.setLikeCount(0);
+        pet.setVisibility("public");
+        pet.setTimelinePublic(false);
+        pet.setMemberLimit(1);
         pet.setStatus("normal");
+        pet.setSortOrder(command.sortOrder());
+        pet.setCreatedBy(userId);
+        pet.setUpdatedBy(userId);
         pet.setCreatedAt(now);
         pet.setUpdatedAt(now);
         petMapper.insert(pet);
-        addHomeMilestone(pet);
-        return toResponse(pet, userId, true);
+
+        savePhotos(userId, pet.getId(), photos);
+        if (command.wall() != null)
+        {
+            applyWall(userId, pet, command.wall(), true);
+        }
+        profileService.syncPetCount(userId);
+        return toDetail(pet, PetAccess.Role.ADMIN);
     }
 
     @Transactional
-    public PetProfile updatePet(long userId, long petId, SavePetCommand command)
+    public PetDetail patch(long userId, long petId, PatchPetCommand command)
     {
-        Pet pet = requireOwnedPet(petId, userId);
-        validatePetCommand(command);
-        applyCommand(pet, command);
+        Pet pet = petMapper.selectForUpdate(petId);
+        if (pet == null || !"normal".equals(pet.getStatus()))
+        {
+            throw petAccess.notFound();
+        }
+        petAccess.requireAdmin(pet, userId);
+
+        if (command.name() != null)
+        {
+            pet.setName(requireText(command.name(), "宠物名不能为空", 30));
+        }
+        if (command.categoryId() != null)
+        {
+            if (command.categoryId().isBlank())
+            {
+                throw invalid("分类不能为空");
+            }
+            PetCategorySecondLevelView category = requireSecondLevel(command.categoryId().trim());
+            pet.setCategoryL1Id(category.parentId());
+            pet.setCategoryId(category.id());
+            pet.setCategoryNameSnapshot(category.name());
+        }
+        if (command.gender() != null)
+        {
+            pet.setGender(requireGender(command.gender()));
+        }
+        if (command.birthday() != null)
+        {
+            pet.setBirthday(parseDate(command.birthday()));
+        }
+        if (command.homeDate() != null)
+        {
+            pet.setHomeDate(parseDate(command.homeDate()));
+        }
+        if (command.neutered() != null)
+        {
+            pet.setNeutered(command.neutered());
+        }
+        if (command.personality() != null)
+        {
+            pet.setPersonality(writePersonality(command.personality()));
+        }
+        if (command.intro() != null)
+        {
+            pet.setIntro(truncate(command.intro().trim(), MAX_INTRO));
+        }
+        if (command.sortOrder() != null)
+        {
+            if (command.sortOrder() < 0 || command.sortOrder() > 2)
+            {
+                throw invalid("宠物列表顺序只能为 0-2");
+            }
+            if (!command.sortOrder().equals(pet.getSortOrder()))
+            {
+                List<Integer> used = petMapper.selectSortOrders(userId);
+                if (used.contains(command.sortOrder()))
+                {
+                    throw invalid("宠物列表顺序已被其他宠物占用");
+                }
+                pet.setSortOrder(command.sortOrder());
+            }
+        }
+        if (command.visibility() != null)
+        {
+            if (!VISIBILITIES.contains(command.visibility()))
+            {
+                throw invalid("可见性只能是 public 或 private");
+            }
+            pet.setVisibility(command.visibility());
+        }
+        if (command.photos() != null)
+        {
+            List<MediaFile> photos = requireMedia(userId, command.photos());
+            photoMapper.delete(new LambdaQueryWrapper<PetPhoto>().eq(PetPhoto::getPetId, petId));
+            savePhotos(userId, petId, photos);
+            pet.setAvatarFileId(photos.get(0).getId());
+            pet.setAvatarUrl(photos.get(0).getUrl());
+            // 照片整体替换后旧照片 ID 失效，照片墙一并重置，避免悬挂引用。
+            wallMapper.deleteById(petId);
+        }
+        if (command.avatarFileId() != null)
+        {
+            if (command.avatarFileId().isBlank())
+            {
+                throw invalid("封面不能为空");
+            }
+            Long avatarFileId = parseId(command.avatarFileId(), "封面文件 ID 格式非法");
+            PetPhoto cover = photoMapper.selectOne(new LambdaQueryWrapper<PetPhoto>()
+                    .eq(PetPhoto::getPetId, petId)
+                    .eq(PetPhoto::getMediaFileId, avatarFileId)
+                    .last("LIMIT 1"));
+            if (cover == null)
+            {
+                throw invalid("封面必须来自该宠物已有照片");
+            }
+            pet.setAvatarFileId(cover.getMediaFileId());
+            pet.setAvatarUrl(cover.getUrl());
+        }
+        pet.setUpdatedBy(userId);
         pet.setUpdatedAt(LocalDateTime.now());
         petMapper.updateById(pet);
-        return toResponse(pet, userId, true);
+
+        if (command.wall() != null)
+        {
+            applyWall(userId, pet, command.wall(), false);
+        }
+        return toDetail(pet, PetAccess.Role.ADMIN);
     }
 
     @Transactional
-    public DeleteResult deletePet(long userId, long petId)
+    public PetWallView updateWall(long userId, long petId, WallCommand command)
     {
-        requireOwnedPet(petId, userId);
-        postMapper.update(null, new LambdaUpdateWrapper<Post>()
-                .eq(Post::getPetId, petId)
-                .set(Post::getPetId, null)
-                .set(Post::getUpdatedAt, LocalDateTime.now()));
-        careRecordMapper.delete(new LambdaQueryWrapper<PetCareRecord>()
-                .eq(PetCareRecord::getPetId, petId));
-        timelineMapper.delete(new LambdaQueryWrapper<PetTimelineItem>()
-                .eq(PetTimelineItem::getPetId, petId));
-        milestoneMapper.delete(new LambdaQueryWrapper<PetMilestone>()
-                .eq(PetMilestone::getPetId, petId));
-        avatarConfigMapper.deleteById(petId);
-        petMapper.deleteById(petId);
-        return new DeleteResult(true, false);
+        Pet pet = petMapper.selectForUpdate(petId);
+        if (pet == null || !"normal".equals(pet.getStatus()))
+        {
+            throw petAccess.notFound();
+        }
+        petAccess.requireAdmin(pet, userId);
+        applyWall(userId, pet, command, false);
+        return toWallView(wallMapper.selectById(petId));
     }
 
-    public List<CareRecord> listCareRecords(long userId, long petId)
+    @Transactional
+    public DeleteResult delete(long userId, long petId)
     {
-        requireOwnedPet(petId, userId);
+        Pet pet = petMapper.selectForUpdate(petId);
+        if (pet == null || !"normal".equals(pet.getStatus()))
+        {
+            throw petAccess.notFound();
+        }
+        petAccess.requireAdmin(pet, userId);
+
+        // 帖子与投票保留，关联宠物字段由查询侧过滤；宠物侧数据物理删除。
+        photoMapper.delete(new LambdaQueryWrapper<PetPhoto>().eq(PetPhoto::getPetId, petId));
+        wallMapper.deleteById(petId);
+        careRecordMapper.delete(new LambdaQueryWrapper<PetCareRecord>()
+                .eq(PetCareRecord::getPetId, petId));
+        petMapper.deleteById(petId);
+        profileService.syncPetCount(pet.getAdminUserId());
+        return new DeleteResult(Long.toString(petId));
+    }
+
+    // ------------------------------------------------------------------ 健康记录
+
+    public List<CareRecordView> listCareRecords(long userId, long petId)
+    {
+        Pet pet = requirePet(petId);
+        petAccess.requireAdmin(pet, userId);
         return careRecordMapper.selectList(new LambdaQueryWrapper<PetCareRecord>()
                         .eq(PetCareRecord::getPetId, petId)
                         .orderByDesc(PetCareRecord::getHappenedAt)
                         .orderByDesc(PetCareRecord::getId))
                 .stream()
-                .map(this::toCareResponse)
+                .map(this::toCareView)
                 .toList();
     }
 
     @Transactional
-    public CareRecord addCareRecord(long userId, long petId, CreateCareRecordCommand command)
+    public CareRecordView createCareRecord(long userId, long petId, CreateCareRecordCommand command)
     {
-        requireOwnedPet(petId, userId);
+        Pet pet = petMapper.selectForUpdate(petId);
+        if (pet == null || !"normal".equals(pet.getStatus()))
+        {
+            throw petAccess.notFound();
+        }
+        petAccess.requireAdmin(pet, userId);
         if (!CARE_TYPES.contains(command.type()))
         {
-            throw new PetsBusinessException(
-                    PetsErrorCode.INVALID_ARGUMENT, "健康记录类型无效");
+            throw invalid("健康记录类型只能是 vaccine 或 deworm");
         }
-        if (command.nextDueAt() != null
-                && command.nextDueAt().isBefore(command.happenedAt()))
+        LocalDate happenedAt = parseDate(command.happenedAt());
+        if (happenedAt == null)
         {
-            throw new PetsBusinessException(
-                    PetsErrorCode.INVALID_ARGUMENT, "下次到期日期不能早于发生日期");
+            throw invalid("发生日期不能为空");
+        }
+        LocalDate nextDueAt = parseDate(command.nextDueAt());
+        if (nextDueAt != null && nextDueAt.isBefore(happenedAt))
+        {
+            throw invalid("下次到期日期不能早于发生日期");
         }
 
         LocalDateTime now = LocalDateTime.now();
         PetCareRecord record = new PetCareRecord();
         record.setPetId(petId);
         record.setType(command.type());
-        record.setTitle(command.title().trim());
-        record.setProductName(trimToNull(command.productName()));
-        record.setHappenedAt(command.happenedAt());
-        record.setNextDueAt(command.nextDueAt());
+        record.setTitle(requireText(command.title(), "记录名称不能为空", 64));
+        record.setProductName(command.productName() == null ? "" : truncate(command.productName().trim(), 128));
+        record.setHappenedAt(happenedAt);
+        record.setNextDueAt(nextDueAt);
         record.setCreatedBy(userId);
+        record.setUpdatedBy(userId);
         record.setCreatedAt(now);
         record.setUpdatedAt(now);
         careRecordMapper.insert(record);
-        addCareTimelineAndMilestone(record);
-        return toCareResponse(record);
+
+        timelineService.syncCareEvent(
+                userId, pet, record.getId(), record.getType(), record.getTitle(),
+                happenedAt.atStartOfDay());
+        return toCareView(record);
     }
 
-    public CursorPage<TimelineItem> listTimeline(long userId, long petId, String cursor, Integer limit)
+    @Transactional
+    public CareRecordView updateCareRecord(
+            long userId,
+            long petId,
+            long recordId,
+            CreateCareRecordCommand command)
     {
-        requireOwnedPet(petId, userId);
-        CursorCodec.Cursor decoded = CursorCodec.decode(cursor);
-        int pageSize = PageSupport.normalizeLimit(limit);
-        List<PetTimelineItem> rows = timelineMapper.selectPage(
-                petId,
-                decoded == null ? null : decoded.score(),
-                decoded == null ? null : decoded.id(),
-                pageSize + 1);
-        boolean hasMore = rows.size() > pageSize;
-        if (hasMore)
+        Pet pet = petMapper.selectForUpdate(petId);
+        if (pet == null || !"normal".equals(pet.getStatus()))
         {
-            rows = new ArrayList<>(rows.subList(0, pageSize));
+            throw petAccess.notFound();
         }
-        List<TimelineItem> items = rows.stream()
-                .map(row -> new TimelineItem(
-                        Long.toString(row.getId()),
-                        Long.toString(row.getPetId()),
-                        TimeSupport.toOffsetDateTime(row.getHappenedAt()),
-                        row.getContent(),
-                        row.getImageUrl()))
+        petAccess.requireAdmin(pet, userId);
+        PetCareRecord record = requireCareRecord(petId, recordId);
+        if (!CARE_TYPES.contains(command.type()))
+        {
+            throw invalid("健康记录类型只能是 vaccine 或 deworm");
+        }
+        LocalDate happenedAt = parseDate(command.happenedAt());
+        if (happenedAt == null)
+        {
+            throw invalid("发生日期不能为空");
+        }
+        LocalDate nextDueAt = parseDate(command.nextDueAt());
+        if (nextDueAt != null && nextDueAt.isBefore(happenedAt))
+        {
+            throw invalid("下次到期日期不能早于发生日期");
+        }
+        record.setType(command.type());
+        record.setTitle(requireText(command.title(), "记录名称不能为空", 64));
+        record.setProductName(command.productName() == null ? "" : truncate(command.productName().trim(), 128));
+        record.setHappenedAt(happenedAt);
+        record.setNextDueAt(nextDueAt);
+        record.setUpdatedBy(userId);
+        record.setUpdatedAt(LocalDateTime.now());
+        careRecordMapper.updateById(record);
+
+        timelineService.syncCareEvent(
+                userId, pet, record.getId(), record.getType(), record.getTitle(),
+                happenedAt.atStartOfDay());
+        return toCareView(record);
+    }
+
+    @Transactional
+    public void deleteCareRecord(long userId, long petId, long recordId)
+    {
+        Pet pet = petMapper.selectForUpdate(petId);
+        if (pet == null || !"normal".equals(pet.getStatus()))
+        {
+            throw petAccess.notFound();
+        }
+        petAccess.requireAdmin(pet, userId);
+        PetCareRecord record = requireCareRecord(petId, recordId);
+        careRecordMapper.deleteById(record.getId());
+        timelineService.deleteCareEvent(record.getId());
+    }
+
+    // ------------------------------------------------------------------ 内部：装配
+
+    private PetDetail toDetail(Pet pet, PetAccess.Role role)
+    {
+        Map<Long, List<PetPhoto>> photos = loadPhotos(List.of(pet.getId()));
+        PetSummary summary = toSummary(pet, role, photos);
+        return new PetDetail(summary, toWallView(wallMapper.selectById(pet.getId())));
+    }
+
+    private PetSummary toSummary(Pet pet, PetAccess.Role role, Map<Long, List<PetPhoto>> photos)
+    {
+        PmUserProfile owner = profileMapper.selectById(pet.getAdminUserId());
+        List<PetImageView> photoViews = photos.getOrDefault(pet.getId(), List.of()).stream()
+                .map(photo -> assembler.petImageView(
+                        photo.getId(), photo.getMediaFileId(), photo.getUrl(),
+                        photo.getWidth(), photo.getHeight(), photo.getSortOrder()))
                 .toList();
-        return page(items, rows, row -> row.getHappenedAt().atZone(TimeSupport.ZONE)
-                .toEpochSecond(), PetTimelineItem::getId, hasMore);
+        return new PetSummary(
+                Long.toString(pet.getId()),
+                Long.toString(pet.getAdminUserId()),
+                owner == null
+                        ? new UserSummary(Long.toString(pet.getAdminUserId()), "", "主管理员", "")
+                        : new UserSummary(
+                                Long.toString(owner.getUserId()),
+                                owner.getPublicUserNo(),
+                                owner.getNickname(),
+                                owner.getAvatarUrl() == null ? "" : owner.getAvatarUrl()),
+                role.wire(),
+                (int) petAccess.memberCount(pet.getId()),
+                pet.getMemberLimit() == null ? 1 : pet.getMemberLimit(),
+                pet.getName(),
+                pet.getCategoryId(),
+                assembler.categoryRef(pet.getCategoryId(), pet.getCategoryNameSnapshot(),
+                        pet.getCategoryL1Id(), null),
+                pet.getGender(),
+                pet.getBirthday() == null ? "" : pet.getBirthday().toString(),
+                pet.getHomeDate() == null ? "" : pet.getHomeDate().toString(),
+                Boolean.TRUE.equals(pet.getNeutered()),
+                assembler.readStringList(pet.getPersonality()),
+                pet.getIntro() == null ? "" : pet.getIntro(),
+                toMbtiSummary(pet),
+                pet.getAvatarUrl() == null ? "" : pet.getAvatarUrl(),
+                photoViews,
+                pet.getSortOrder() == null ? 0 : pet.getSortOrder(),
+                Boolean.TRUE.equals(pet.getTimelinePublic()),
+                petAccess.permissions(pet, role));
     }
 
-    public CursorPage<Milestone> listMilestones(long userId, long petId, String cursor, Integer limit)
+    private PetMbtiSummary toMbtiSummary(Pet pet)
     {
-        requireOwnedPet(petId, userId);
-        CursorCodec.Cursor decoded = CursorCodec.decode(cursor);
-        int pageSize = PageSupport.normalizeLimit(limit);
-        List<PetMilestone> rows = milestoneMapper.selectPage(
-                petId,
-                decoded == null ? null : decoded.score(),
-                decoded == null ? null : decoded.id(),
-                pageSize + 1);
-        boolean hasMore = rows.size() > pageSize;
-        if (hasMore)
+        if (pet.getMbtiTypeCode() == null || pet.getMbtiBitKey() == null)
         {
-            rows = new ArrayList<>(rows.subList(0, pageSize));
+            return null;
         }
-        List<Milestone> items = rows.stream()
-                .map(row -> new Milestone(
-                        Long.toString(row.getId()),
-                        Long.toString(row.getPetId()),
-                        row.getType(),
-                        row.getHappenedAt(),
-                        row.getTitle(),
-                        row.getDescription(),
-                        row.getImageUrl()))
-                .toList();
-        return page(items, rows, row -> row.getHappenedAt().toEpochDay(),
-                PetMilestone::getId, hasMore);
+        String typeName = pet.getMbtiTypeCode();
+        if (mbtiTypeMapper != null)
+        {
+            MbtiType type = mbtiTypeMapper.selectById(pet.getMbtiBitKey());
+            if (type != null && type.getTypeName() != null)
+            {
+                typeName = type.getTypeName();
+            }
+        }
+        return new PetMbtiSummary(
+                pet.getMbtiBitKey(),
+                pet.getMbtiTypeCode(),
+                typeName,
+                TimeSupport.toOffsetDateTime(pet.getMbtiTestedAt()));
     }
 
-    public Pet requireOwnedPet(long petId, long userId)
+    private PetWallView toWallView(PetPhotoWall wall)
     {
-        Pet pet = requireNormalPet(petId);
-        if (!Long.valueOf(userId).equals(pet.getUserId()))
+        if (wall == null)
         {
-            throw new PetsBusinessException(PetsErrorCode.NOT_PET_OWNER, "非宠物主人");
+            return null;
         }
-        return pet;
+        List<String> photoIds = assembler.readStringList(wall.getPhotoIds());
+        return new PetWallView(
+                wall.getLayoutId(),
+                wall.getMode(),
+                photoIds,
+                wall.getSinglePhotoId() == null ? "" : Long.toString(wall.getSinglePhotoId()),
+                wall.getGap() == null ? WALL_GAP : wall.getGap());
     }
 
-    public Pet requireNormalPet(long petId)
+    private Map<Long, List<PetPhoto>> loadPhotos(List<Long> petIds)
+    {
+        if (petIds.isEmpty())
+        {
+            return Map.of();
+        }
+        return photoMapper.selectList(new LambdaQueryWrapper<PetPhoto>()
+                        .in(PetPhoto::getPetId, petIds)
+                        .orderByAsc(PetPhoto::getSortOrder)
+                        .orderByAsc(PetPhoto::getId))
+                .stream()
+                .collect(Collectors.groupingBy(PetPhoto::getPetId,
+                        Collectors.mapping(Function.identity(), Collectors.toList())));
+    }
+
+    // ------------------------------------------------------------------ 内部：写入校验
+
+    private void savePhotos(long userId, long petId, List<MediaFile> mediaFiles)
+    {
+        int sort = 0;
+        for (MediaFile file : mediaFiles)
+        {
+            PetPhoto photo = new PetPhoto();
+            photo.setPetId(petId);
+            photo.setMediaFileId(file.getId());
+            photo.setUrl(file.getUrl());
+            photo.setWidth(file.getWidth());
+            photo.setHeight(file.getHeight());
+            photo.setSortOrder(sort++);
+            photo.setCreatedBy(userId);
+            photo.setUpdatedBy(userId);
+            photoMapper.insert(photo);
+        }
+    }
+
+    private void applyWall(long userId, Pet pet, WallCommand command, boolean creating)
+    {
+        String mode = command.mode();
+        int expected = layoutCount(command.layoutId());
+        List<String> photoIds = command.photoIds() == null ? List.of() : command.photoIds();
+
+        if ("multi".equals(mode))
+        {
+            if (!WALL_MULTI_COUNTS.contains(expected) || photoIds.size() != expected)
+            {
+                throw invalid("多图照片墙模板与照片数不匹配");
+            }
+        }
+        else if ("single".equals(mode))
+        {
+            if (!WALL_SINGLE_COUNTS.contains(expected))
+            {
+                throw invalid("单图照片墙只支持 4 或 9 张模板");
+            }
+            if (command.singlePhotoId() == null || command.singlePhotoId().isBlank())
+            {
+                throw invalid("单图模式必须指定照片");
+            }
+        }
+        else
+        {
+            throw invalid("照片墙模式只能是 multi 或 single");
+        }
+
+        // 创建时客户端用 mediaFileId，更新时用 pet_photos.id，两种都接受。
+        Map<String, Long> resolve = resolvePhotoIds(pet.getId(), photoIds);
+        List<String> storedIds = new ArrayList<>(photoIds.size());
+        for (String photoId : photoIds)
+        {
+            storedIds.add(Long.toString(resolve.get(photoId.trim()) == null
+                    ? parseId(photoId, "照片 ID 格式非法")
+                    : resolve.get(photoId.trim())));
+        }
+        Long singlePhotoId = null;
+        if (command.singlePhotoId() != null && !command.singlePhotoId().isBlank())
+        {
+            String raw = command.singlePhotoId().trim();
+            Long resolved = resolve.get(raw);
+            singlePhotoId = resolved == null ? parseId(raw, "照片 ID 格式非法") : resolved;
+            if (!photoExists(pet.getId(), singlePhotoId))
+            {
+                throw invalid("单图模板照片必须来自该宠物已有照片");
+            }
+        }
+        for (String storedId : storedIds)
+        {
+            if (!photoExists(pet.getId(), Long.parseLong(storedId)))
+            {
+                throw invalid("照片墙只能引用该宠物已有照片");
+            }
+        }
+
+        PetPhotoWall wall = wallMapper.selectById(pet.getId());
+        boolean insert = wall == null;
+        if (insert)
+        {
+            wall = new PetPhotoWall();
+            wall.setPetId(pet.getId());
+            wall.setCreatedBy(userId);
+        }
+        wall.setLayoutId(command.layoutId().trim());
+        wall.setMode(mode);
+        wall.setPhotoIds(writeStringList(storedIds));
+        wall.setSinglePhotoId(singlePhotoId);
+        wall.setGap(command.gap() == null ? WALL_GAP : WALL_GAP);
+        wall.setUpdatedBy(userId);
+        if (insert)
+        {
+            wallMapper.insert(wall);
+        }
+        else
+        {
+            wallMapper.updateById(wall);
+        }
+    }
+
+    private Map<String, Long> resolvePhotoIds(long petId, List<String> rawIds)
+    {
+        Map<String, Long> resolved = new java.util.HashMap<>();
+        if (rawIds.isEmpty())
+        {
+            return resolved;
+        }
+        List<PetPhoto> photos = photoMapper.selectList(new LambdaQueryWrapper<PetPhoto>()
+                .eq(PetPhoto::getPetId, petId));
+        for (PetPhoto photo : photos)
+        {
+            resolved.put(Long.toString(photo.getId()), photo.getId());
+            if (photo.getMediaFileId() != null)
+            {
+                resolved.put(Long.toString(photo.getMediaFileId()), photo.getId());
+            }
+        }
+        return resolved;
+    }
+
+    private boolean photoExists(long petId, Long photoId)
+    {
+        if (photoId == null)
+        {
+            return false;
+        }
+        PetPhoto photo = photoMapper.selectById(photoId);
+        return photo != null && photo.getPetId() == petId;
+    }
+
+    private List<MediaFile> requireMedia(long userId, List<PostImageCommand> photos)
+    {
+        if (photos == null || photos.isEmpty() || photos.size() > MAX_PHOTOS)
+        {
+            throw invalid("照片数量需为 1-9 张");
+        }
+        List<MediaFile> files = new ArrayList<>(photos.size());
+        Set<Long> seen = new HashSet<>();
+        for (PostImageCommand photo : photos)
+        {
+            MediaFile file = requireOwnedMedia(userId, photo.fileId());
+            if (!seen.add(file.getId()))
+            {
+                throw invalid("照片不能重复");
+            }
+            if (!"temporary".equals(file.getStatus()) && !"published".equals(file.getStatus()))
+            {
+                throw new PetsBusinessException(PetsErrorCode.INVALID_MEDIA, "图片状态不可用");
+            }
+            files.add(file);
+        }
+        return files;
+    }
+
+    private MediaFile requireOwnedMedia(long userId, String fileId)
+    {
+        Long id = parseId(fileId, "图片 ID 格式非法");
+        MediaFile file = mediaFileMapper.selectById(id);
+        if (file == null || file.getOwnerUserId() == null || file.getOwnerUserId() != userId)
+        {
+            throw new PetsBusinessException(PetsErrorCode.INVALID_MEDIA, "图片不存在或不属于当前用户");
+        }
+        if ("temporary".equals(file.getStatus()))
+        {
+            mutationMapper.publishMedia(file.getId());
+            file.setStatus("published");
+        }
+        return file;
+    }
+
+    private PetCategorySecondLevelView requireSecondLevel(String categoryId)
+    {
+        PetCategory category = categoryMapper.selectById(categoryId);
+        if (category == null || category.getLevel() == null || category.getLevel() != 2)
+        {
+            throw invalid("宠物分类不存在或不是二级分类");
+        }
+        if (!Boolean.TRUE.equals(category.getEnabled()))
+        {
+            throw invalid("该分类已停用");
+        }
+        PetCategory parent = categoryMapper.selectById(category.getParentId());
+        if (parent == null || !Boolean.TRUE.equals(parent.getEnabled()))
+        {
+            throw invalid("该分类所属一级分类已停用");
+        }
+        return new PetCategorySecondLevelView(category.getId(), category.getParentId(), category.getName());
+    }
+
+    private Pet requirePet(long petId)
     {
         Pet pet = petMapper.selectById(petId);
         if (pet == null || !"normal".equals(pet.getStatus()))
         {
-            throw petNotFound();
+            throw petAccess.notFound();
         }
         return pet;
     }
 
-    public void updateAvatarUrl(long petId, String avatarUrl)
+    private PetCareRecord requireCareRecord(long petId, long recordId)
     {
-        petMapper.update(null, new LambdaUpdateWrapper<Pet>()
-                .eq(Pet::getId, petId)
-                .set(Pet::getAvatarUrl, avatarUrl)
-                .set(Pet::getUpdatedAt, LocalDateTime.now()));
+        PetCareRecord record = careRecordMapper.selectById(recordId);
+        if (record == null || record.getPetId() != petId)
+        {
+            throw new PetsBusinessException(PetsErrorCode.CONTENT_UNAVAILABLE, "健康记录不存在");
+        }
+        return record;
     }
 
-    private PetProfile toResponse(Pet pet, Long viewerId, boolean owner)
+    private void requireUser(long userId)
     {
-        return new PetProfile(
-                Long.toString(pet.getId()),
-                pet.getName(),
-                pet.getSpecies(),
-                pet.getBreed(),
-                pet.getGender(),
-                pet.getBirthday(),
-                pet.getHomeDate(),
-                owner ? pet.getNeutered() : null,
-                readPersonality(pet.getPersonality()),
-                pet.getAvatarUrl(),
-                pet.getVisibility(),
-                owner,
-                owner ? reminder(pet.getId()) : null);
-    }
-
-    private Reminder reminder(long petId)
-    {
-        List<PetCareRecord> records = careRecordMapper.selectList(
-                new LambdaQueryWrapper<PetCareRecord>()
-                        .eq(PetCareRecord::getPetId, petId)
-                        .isNotNull(PetCareRecord::getNextDueAt)
-                        .orderByAsc(PetCareRecord::getNextDueAt));
-        PetCareRecord next = records.stream()
-                .min(Comparator.comparing(PetCareRecord::getNextDueAt))
-                .orElse(null);
-        if (next == null)
+        if (petMapper.selectUserId(userId) == null)
         {
-            return new Reminder(null, "normal", "暂无到期提醒");
-        }
-        long days = ChronoUnit.DAYS.between(LocalDate.now(), next.getNextDueAt());
-        String status;
-        String label;
-        if (days < 0)
-        {
-            status = "overdue";
-            label = Math.abs(days) + " 天前已到期";
-        }
-        else if (days <= 7)
-        {
-            status = "soon";
-            label = days == 0 ? "今天到期" : days + " 天后到期";
-        }
-        else
-        {
-            status = "normal";
-            label = days + " 天后到期";
-        }
-        return new Reminder(
-                next.getNextDueAt().atStartOfDay().atZone(TimeSupport.ZONE)
-                        .toOffsetDateTime().toString(),
-                status,
-                label);
-    }
-
-    private void applyCommand(Pet pet, SavePetCommand command)
-    {
-        pet.setName(command.name().trim());
-        pet.setSpecies(command.species());
-        pet.setBreed(command.breed().trim());
-        pet.setGender(command.gender());
-        pet.setBirthday(command.birthday());
-        pet.setHomeDate(command.homeDate());
-        pet.setNeutered(Boolean.TRUE.equals(command.neutered()));
-        pet.setPersonality(writePersonality(command.personality()));
-        pet.setVisibility(command.visibility() == null ? "public" : command.visibility());
-    }
-
-    private void validatePetCommand(SavePetCommand command)
-    {
-        if (!SPECIES.contains(command.species()))
-        {
-            throw invalid("宠物物种无效");
-        }
-        if (!GENDERS.contains(command.gender()))
-        {
-            throw invalid("宠物性别无效");
-        }
-        if (command.visibility() != null && !VISIBILITIES.contains(command.visibility()))
-        {
-            throw invalid("宠物可见性无效");
-        }
-        if (command.personality() != null
-                && command.personality().stream().anyMatch(value -> value == null || value.isBlank()))
-        {
-            throw invalid("性格标签不能为空");
+            throw new PetsBusinessException(PetsErrorCode.USER_NOT_FOUND, "用户不存在");
         }
     }
 
-    private void addHomeMilestone(Pet pet)
+    private CareRecordView toCareView(PetCareRecord record)
     {
-        if (pet.getHomeDate() == null)
-        {
-            return;
-        }
-        PetMilestone milestone = new PetMilestone();
-        milestone.setPetId(pet.getId());
-        milestone.setType("home");
-        milestone.setHappenedAt(pet.getHomeDate());
-        milestone.setTitle("来到家里");
-        milestone.setDescription("从此有了自己的小窝。");
-        milestone.setSourceType("pet");
-        milestone.setSourceId(pet.getId());
-        milestone.setCreatedAt(LocalDateTime.now());
-        try
-        {
-            milestoneMapper.insert(milestone);
-        }
-        catch (DuplicateKeyException ignored)
-        {
-            // 系统事件按来源幂等。
-        }
-    }
-
-    private void addCareTimelineAndMilestone(PetCareRecord record)
-    {
-        LocalDateTime happened = record.getHappenedAt().atTime(9, 0);
-        PetTimelineItem timeline = new PetTimelineItem();
-        timeline.setPetId(record.getPetId());
-        timeline.setHappenedAt(happened);
-        timeline.setContent(record.getTitle());
-        timeline.setSourceType("care");
-        timeline.setSourceId(record.getId());
-        timeline.setCreatedAt(LocalDateTime.now());
-        try
-        {
-            timelineMapper.insert(timeline);
-        }
-        catch (DuplicateKeyException ignored)
-        {
-            // source_type/source_id 保证自动同步幂等。
-        }
-
-        PetMilestone milestone = new PetMilestone();
-        milestone.setPetId(record.getPetId());
-        milestone.setType("care");
-        milestone.setHappenedAt(record.getHappenedAt());
-        milestone.setTitle(record.getTitle());
-        milestone.setDescription(record.getProductName());
-        milestone.setSourceType("care");
-        milestone.setSourceId(record.getId());
-        milestone.setCreatedAt(LocalDateTime.now());
-        try
-        {
-            milestoneMapper.insert(milestone);
-        }
-        catch (DuplicateKeyException ignored)
-        {
-            // 同上。
-        }
-    }
-
-    private CareRecord toCareResponse(PetCareRecord record)
-    {
-        return new CareRecord(
+        return new CareRecordView(
                 Long.toString(record.getId()),
                 Long.toString(record.getPetId()),
                 record.getType(),
                 record.getTitle(),
-                record.getProductName(),
-                record.getHappenedAt(),
-                record.getNextDueAt());
+                record.getProductName() == null ? "" : record.getProductName(),
+                record.getHappenedAt() == null ? "" : record.getHappenedAt().toString(),
+                record.getNextDueAt() == null ? "" : record.getNextDueAt().toString());
     }
 
-    private <T, R> CursorPage<T> page(
-            List<T> items,
-            List<R> rows,
-            java.util.function.ToDoubleFunction<R> score,
-            java.util.function.ToLongFunction<R> id,
-            boolean hasMore)
+    private String requireGender(String gender)
     {
-        String next = rows.isEmpty() ? ""
-                : CursorCodec.encode(score.applyAsDouble(rows.get(rows.size() - 1)),
-                        id.applyAsLong(rows.get(rows.size() - 1)));
-        return new CursorPage<>(items, hasMore ? next : "", hasMore);
+        if (gender == null || !GENDERS.contains(gender))
+        {
+            throw invalid("性别只能是 male、female、unknown");
+        }
+        return gender;
     }
 
-    private List<String> readPersonality(String json)
+    private String requireText(String value, String message, int max)
     {
-        if (json == null || json.isBlank())
+        if (value == null || value.isBlank())
         {
-            return List.of();
+            throw invalid(message);
         }
-        try
+        String trimmed = value.trim();
+        if (trimmed.length() > max)
         {
-            return objectMapper.readValue(json, new TypeReference<List<String>>()
-            {
-            });
+            throw invalid("文字长度超过上限");
         }
-        catch (JsonProcessingException e)
-        {
-            return List.of();
-        }
+        return trimmed;
+    }
+
+    private String truncate(String value, int max)
+    {
+        return value.length() <= max ? value : value.substring(0, max);
     }
 
     private String writePersonality(List<String> personality)
     {
+        if (personality == null || personality.isEmpty() || personality.size() > 5)
+        {
+            throw invalid("性格标签需为 1-5 个");
+        }
+        List<String> cleaned = personality.stream()
+                .map(tag -> tag == null ? "" : tag.trim())
+                .filter(tag -> !tag.isEmpty())
+                .toList();
+        if (cleaned.isEmpty())
+        {
+            throw invalid("性格标签需为 1-5 个");
+        }
         try
         {
-            return objectMapper.writeValueAsString(personality == null ? List.of() : personality);
+            return objectMapper.writeValueAsString(cleaned);
         }
         catch (JsonProcessingException e)
         {
-            throw new PetsBusinessException(PetsErrorCode.INVALID_ARGUMENT, "性格标签格式无效");
+            throw invalid("性格标签格式无效");
+        }
+    }
+
+    private String writeStringList(List<String> values)
+    {
+        try
+        {
+            return objectMapper.writeValueAsString(values);
+        }
+        catch (JsonProcessingException e)
+        {
+            throw invalid("照片墙配置格式无效");
+        }
+    }
+
+    private int layoutCount(String layoutId)
+    {
+        String digits = layoutId.replaceAll("[^0-9].*$", "");
+        try
+        {
+            return Integer.parseInt(digits);
+        }
+        catch (NumberFormatException e)
+        {
+            throw invalid("照片墙模板 ID 非法");
+        }
+    }
+
+    private LocalDate parseDate(String value)
+    {
+        if (value == null || value.isBlank())
+        {
+            return null;
+        }
+        try
+        {
+            return LocalDate.parse(value.trim());
+        }
+        catch (RuntimeException e)
+        {
+            throw invalid("日期格式非法");
+        }
+    }
+
+    private Long parseId(String value, String message)
+    {
+        try
+        {
+            return Long.parseLong(value.trim());
+        }
+        catch (RuntimeException e)
+        {
+            throw invalid(message);
         }
     }
 
@@ -501,13 +918,14 @@ public class PetService
         return new PetsBusinessException(PetsErrorCode.INVALID_ARGUMENT, message);
     }
 
-    private PetsBusinessException petNotFound()
+    /** 二级分类视图，避免对外暴露完整分类实体。 */
+    private record PetCategorySecondLevelView(String id, String parentId, String name)
     {
-        return new PetsBusinessException(PetsErrorCode.PET_NOT_FOUND, "宠物不存在或不可见");
     }
 
-    private String trimToNull(String value)
+    /** 允许其它服务以只读方式复用可见性校验常量。 */
+    public static CoCarePermissions visitorPermissions()
     {
-        return value == null || value.isBlank() ? null : value.trim();
+        return CoCarePermissions.visitor();
     }
 }

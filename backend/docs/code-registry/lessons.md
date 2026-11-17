@@ -17,6 +17,9 @@
 | 2026-11-12 | 存储决策 | 一期本地媒体并保留 OSS 配置 | 图片保存到服务端本地目录；OSS/CDN 和微信内容安全、订阅消息配置保留占位，后续切换存储实现 | `docs/2026/pets-me-community/2026-11-12-pets-me-community-design.md` |
 | 2026-11-12 | 数据决策 | 业务删除采用物理删除 | 事务内删除业务及关联数据，提交后清理本地图片；文件失败写入可重试清理任务 | `docs/2026/pets-me-community/2026-11-12-pets-me-community-design.md` |
 | 2026-11-12 | 开发规则 | 单表 CRUD 生成器优先 | 先建 DDL 并导入 `ruoyi-generator`，生成基础代码后手写业务；默认 ZIP 归位、关闭覆盖、禁用 `genValue` 造数 | `docs/2026/pets-me-community/2026-11-12-pets-me-community-plan.md` |
+| 2026-11-17 | 踩坑 | `Set.of(...).contains(null)` 会抛 NPE | 用不可变集合做枚举白名单时，先判空再 `contains`；否则可选查询参数为 null 时直接 500 | `CommunityService#feed`、`MessageService#notify` |
+| 2026-11-17 | 踩坑 | 增量编译残留 class 导致模块编译失败 | 改动共享模块后若出现 `NoSuchFileException ...$Inner.class`，先 `mvn clean` 再构建，不要怀疑源码 | `ruoyi-common` 增量编译 |
+| 2026-11-17 | 踩坑 | 枚举列必须与 DDL CHECK 对齐 | `audit_tasks.source` 只允许 `publish/report/spot_check`，写 `machine` 会被约束拒绝；新增枚举值先改 DDL 或映射到既有值 | `AuditService#submit` |
 | 2026-11-17 | 踩坑 | v3 DDL 已切换但旧 Service 未同步 | `sql/pets-me-community.sql` 已是 v3.0，而 `ProfileService`/`PetService` 仍按 v1 列写入，`mvn test` 会因 `pm_user_profile.public_user_no` 等缺列直接失败；新增功能不要搭在这条链路上 | `docs/2026/pets-me-community/2026-11-17-pets-me-category-mbti-content-review.md` |
 | 2026-11-17 | 设计决策 | 新功能先用独立查询对象接 v3 列 | 性格测试需要 `pets.admin_user_id/category_l1_id/category_id/mbti_*`，用 `PetMbtiTarget` + 专用 Mapper 查询，避免为一个小功能提前重构 500 行的 `PetService` | `PetMbtiResultMapper`、`PetMbtiTarget` |
 | 2026-11-17 | 设计决策 | 内容类表用种子脚本而不是代码常量 | 分类树、题库、16 型文案由 `sql/pets-me-community-*.sql` 维护，Java 只读不写死；端上常量与脚本逐字对齐并用测试锁住 | `sql/pets-me-community-pet-categories.sql`、`constants/mbti.js` |

@@ -4,9 +4,9 @@ import com.ruoyi.front.security.FrontSecurityUtils;
 import com.ruoyi.front.web.MiniApiResponse;
 import com.ruoyi.pets.domain.command.CommunityCommands.CreatePostCommand;
 import com.ruoyi.pets.domain.command.CommunityCommands.CreateReportCommand;
-import com.ruoyi.pets.domain.result.CommunityResponses.CursorPage;
 import com.ruoyi.pets.domain.result.CommunityResponses.DeleteResult;
 import com.ruoyi.pets.domain.result.CommunityResponses.LikeState;
+import com.ruoyi.pets.domain.result.CommunityResponses.PageResult;
 import com.ruoyi.pets.domain.result.CommunityResponses.PostView;
 import com.ruoyi.pets.domain.result.CommunityResponses.ReportResult;
 import com.ruoyi.pets.domain.result.CommunityResponses.Success;
@@ -21,6 +21,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+/**
+ * 社区 Feed、帖子、点赞与举报，契约 §5.8–5.14。
+ */
 @RestController
 @RequestMapping("/api/v1/community")
 public class CommunityController
@@ -33,48 +36,53 @@ public class CommunityController
     }
 
     @GetMapping("/feed")
-    public MiniApiResponse<CursorPage<PostView>> feed(
-            @RequestParam(required = false) String cursor,
-            @RequestParam(required = false) Integer limit,
-            @RequestParam(defaultValue = "all") String category,
-            @RequestParam(defaultValue = "recommend") String sort,
-            @RequestParam(required = false) String search)
+    public MiniApiResponse<PageResult<Object>> feed(
+            @RequestParam(required = false) String contentType,
+            @RequestParam(required = false) String category,
+            @RequestParam(required = false) String sort,
+            @RequestParam(required = false) String query,
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer pageSize)
     {
         return MiniApiResponse.success(communityService.feed(
                 FrontSecurityUtils.getUserIdOrNull(),
-                cursor, limit, category, sort, search));
+                contentType,
+                category,
+                sort,
+                query,
+                page == null ? 1 : page,
+                pageSize == null ? 10 : pageSize));
     }
 
     @GetMapping("/posts/{postId}")
-    public MiniApiResponse<PostView> post(
-            @PathVariable long postId)
+    public MiniApiResponse<Object> detail(@PathVariable long postId)
     {
-        return MiniApiResponse.success(communityService.getPost(
-                postId, FrontSecurityUtils.getUserIdOrNull()));
+        return MiniApiResponse.success(
+                communityService.detail(postId, FrontSecurityUtils.getUserIdOrNull()));
     }
 
     @GetMapping("/posts/mine")
-    public MiniApiResponse<CursorPage<PostView>> myPosts(
-            @RequestParam(required = false) String cursor,
-            @RequestParam(required = false) Integer limit)
+    public MiniApiResponse<PageResult<PostView>> mine(
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer pageSize)
     {
         long userId = FrontSecurityUtils.getLoginUser().getUserId();
-        return MiniApiResponse.success(communityService.myPosts(userId, cursor, limit));
+        return MiniApiResponse.success(communityService.myPosts(
+                userId, page == null ? 1 : page, pageSize == null ? 10 : pageSize));
     }
 
     @PostMapping("/posts")
-    public MiniApiResponse<PostView> createPost(
-            @Valid @RequestBody CreatePostCommand command)
+    public MiniApiResponse<PostView> create(@Valid @RequestBody CreatePostCommand command)
     {
         long userId = FrontSecurityUtils.getLoginUser().getUserId();
-        return MiniApiResponse.success(communityService.createPost(userId, command));
+        return MiniApiResponse.success(communityService.create(userId, command));
     }
 
     @DeleteMapping("/posts/{postId}")
-    public MiniApiResponse<DeleteResult> deletePost(@PathVariable long postId)
+    public MiniApiResponse<DeleteResult> delete(@PathVariable long postId)
     {
         long userId = FrontSecurityUtils.getLoginUser().getUserId();
-        return MiniApiResponse.success(communityService.deletePost(userId, postId));
+        return MiniApiResponse.success(communityService.delete(userId, postId));
     }
 
     @PostMapping("/posts/{postId}/like")
@@ -91,18 +99,17 @@ public class CommunityController
         return MiniApiResponse.success(communityService.unlike(userId, postId));
     }
 
-    @PostMapping("/votes/{voteId}/dismiss")
-    public MiniApiResponse<Success> dismissVote(@PathVariable long voteId)
-    {
-        long userId = FrontSecurityUtils.getLoginUser().getUserId();
-        return MiniApiResponse.success(communityService.dismissVote(userId, voteId));
-    }
-
     @PostMapping("/reports")
-    public MiniApiResponse<ReportResult> report(
-            @Valid @RequestBody CreateReportCommand command)
+    public MiniApiResponse<ReportResult> report(@Valid @RequestBody CreateReportCommand command)
     {
         long userId = FrontSecurityUtils.getLoginUser().getUserId();
         return MiniApiResponse.success(communityService.report(userId, command));
+    }
+
+    @PostMapping("/posts/{postId}/dismiss")
+    public MiniApiResponse<Success> dismissPost(@PathVariable long postId)
+    {
+        long userId = FrontSecurityUtils.getLoginUser().getUserId();
+        return MiniApiResponse.success(communityService.dismiss(userId, postId, false));
     }
 }

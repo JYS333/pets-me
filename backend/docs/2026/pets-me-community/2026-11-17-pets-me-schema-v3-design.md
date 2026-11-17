@@ -4,7 +4,7 @@
 >
 > 设计状态：v3.0 目标模型
 >
-> 实现状态：DDL + 分类/MBTI 内容种子已在 MySQL 临时空库实测（8.0 语义，本机 9.6 复测）；Java 代码未同步
+> 实现状态：DDL、内容种子与全部 Java 代码已按 v3.0 落地并在本机空库端到端验证
 >
 > 生效状态：active（新项目仅使用本版本，不保留历史库迁移）
 >
@@ -294,10 +294,16 @@ DDL 已切换为 v3.0，分类树与 MBTI 题库/16 型内容种子已生成；�
   保存结果时同事务回写 `pets.mbti_type_code/mbti_bit_key/mbti_tested_at`。
   详见 [分类与 MBTI 内容落库差异评审](2026-11-17-pets-me-category-mbti-content-review.md) §8。
 
-代码侧（待办）：
+代码侧（2026-11-17 全量同步完成）：
 
-- 宠物主流程仍是 v1 模型：`pets`（`userId/species/breed`）、`pet_timeline_items`、`pet_milestones`、
-  `pm_user_profile.public_user_no` 等尚未按 v3.0 重构，宠物详情暂不能输出 `category_*`/`mbti` 摘要。
+- 实体层覆盖全部业务表；`PetMilestone`、`PetTimelineItem` 及其 Mapper 已删除。
+- 领域服务：`ProfileService`（含 public_user_no）、`FollowService`、`PetCategoryService`、`PetService`、
+  `PetAccess`、`PetCoCareService`、`PetTimelineService`、`CommunityService`、`VoteService`、`RankingService`、
+  `MessageService`、`AuditService`、`ModerationService`、`MediaStorageService`、`AvatarService`、
+  `PetsTaskService`、`MbtiService`。
+- 小程序接口全部按根目录契约路径实现（含分页 `page/pageSize`、`PATCH /pets/{petId}`、`PUT /pets/{petId}/wall`、
+  共同养护、时间线节点与可见性、关注、用户搜索、榜单与宠物点赞）。
+- 管理端 `/pet-admin/{resource}` 资源与 `/pet-admin/moderation` 审核动作已按 v3 列调整。
 
 以下 Java 层仍需按新表名和字段重构：
 

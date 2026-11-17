@@ -3,6 +3,7 @@ import {
   mockAddCareRecord,
   mockDeleteCareRecord,
   mockFetchCareRecords,
+  mockUpdateCareRecord,
   mockDeletePet,
   mockFetchPetDetail,
   mockFetchPets,
@@ -29,18 +30,24 @@ function normalizeTimeline(response, petId) {
     return {
       petId,
       visibility: 'private',
-      events: payload.map(item => ({
-        ...item,
-        title: item.title || item.content || '一段日常',
-        body: item.body || '',
-        occurredAt: item.occurredAt || item.happenedAt,
-        createdAt: item.createdAt || item.happenedAt,
-        updatedAt: item.updatedAt || item.happenedAt,
-        photos: item.photos || (item.imageUrl ? [item.imageUrl] : []),
-        origin: item.origin || 'manual',
-        careType: item.careType || '',
-        sourceId: item.sourceId || '',
-      })),
+      events: payload.map(item => {
+        const photos = item.photos || (item.imageUrl ? [item.imageUrl] : [])
+        return {
+          ...item,
+          title:
+            item.title ||
+            item.content ||
+            (photos.length ? '一张照片' : '一段日常'),
+          body: item.body || '',
+          occurredAt: item.occurredAt || item.happenedAt,
+          createdAt: item.createdAt || item.happenedAt,
+          updatedAt: item.updatedAt || item.happenedAt,
+          photos,
+          origin: item.origin || 'manual',
+          careType: item.careType || '',
+          sourceId: item.sourceId || '',
+        }
+      }),
     }
   }
 
@@ -121,6 +128,13 @@ export function addCareRecord(petId, payload) {
     method: 'POST',
     data: payload,
   })
+}
+
+export function updateCareRecord(petId, recordId, payload) {
+  if (isMockEnabled('pet.care-update')) {
+    return mockUpdateCareRecord(petId, recordId, payload)
+  }
+  throw new Error('编辑照顾记录接口待接入')
 }
 
 export function deleteCareRecord(petId, recordId) {

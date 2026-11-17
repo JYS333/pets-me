@@ -45,12 +45,9 @@
           <pm-page-heading
             embedded
             eyebrow="PIECES OF A LITTLE WORLD"
-            title="把小日子，"
-            accent="摆成喜欢的样子。"
+            title="摆成，"
+            accent="喜欢的样子。"
           />
-          <text class="pet-wall-page__lead">
-            先选照片数量和构图；单图模式会将一张照片按宫格切割展示。
-          </text>
 
           <view class="pet-wall-page__mode">
             <pm-tabs
@@ -84,7 +81,6 @@
             <pet-photo-wall
               :photos="allPhotos"
               :wall="previewWall"
-              editing
               :image-label="pet.name"
               @preview="previewPhoto"
             />
@@ -119,6 +115,7 @@
                   :style="layoutThumbStyle(layout)"
                 >
                   <pet-photo-wall
+                    class="pet-wall-page__layout-preview"
                     :wall="{ ...previewWall, layoutId: layout.id }"
                     schematic
                     :image-label="layout.name"
@@ -129,44 +126,35 @@
             </view>
           </scroll-view>
 
-          <view class="pet-wall-page__tools">
-            <pm-button
-              icon="image"
-              variant="secondary"
-              @click="openPhotoPicker"
-            >
-              {{ draft.mode === 'single' ? '选择切割照片' : '挑选照片' }}
-            </pm-button>
-          </view>
-
-          <view class="pet-wall-page__section-heading pet-wall-page__section-heading--gap">
-            <text>宫格间隙</text>
-            <text>固定使用最细间隙</text>
-          </view>
-          <view class="pet-wall-page__gaps">
-            <view class="pet-wall-page__gap pet-wall-page__gap--active">细</view>
-          </view>
-
           <view v-if="actionError" class="pet-wall-page__notice" role="alert">
             <pm-icon name="alert-circle" :size="30" />
             <text>{{ actionError }}</text>
           </view>
-
-          <text class="pet-wall-page__note">
-            照片墙会公开展示。保存布置不会自动发布社区动态，也不会同步朋友圈。
-          </text>
         </view>
 
         <pm-footer v-if="pet && isOwner && !isLoading && !errorMessage">
-          <view class="pet-wall-page__footer-action">
-            <pm-button
-              block
-              icon="download"
-              :loading="isSaving"
-              @click="saveWall"
-            >
-              {{ isSaving ? '正在保存' : '保存照片墙' }}
-            </pm-button>
+          <view class="pet-wall-page__footer-actions">
+            <view class="pet-wall-page__footer-action">
+              <pm-button
+                block
+                icon="image"
+                variant="secondary"
+                :disabled="isSaving"
+                @click="openPhotoPicker"
+              >
+                {{ draft.mode === 'single' ? '选择切割照片' : '挑选照片' }}
+              </pm-button>
+            </view>
+            <view class="pet-wall-page__footer-action">
+              <pm-button
+                block
+                icon="checked"
+                :loading="isSaving"
+                @click="saveWall"
+              >
+                {{ isSaving ? '正在保存' : '保存照片墙' }}
+              </pm-button>
+            </view>
           </view>
         </pm-footer>
       </scroll-view>

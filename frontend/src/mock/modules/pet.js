@@ -142,6 +142,47 @@ export async function mockAddCareRecord(petId, payload) {
   return clone(record)
 }
 
+export async function mockUpdateCareRecord(petId, recordId, payload) {
+  await waitForMock()
+  throwIfMockError('Mock 疫苗记录更新失败')
+  assertTimelineOwner(petId)
+  if (!payload.title?.trim()) {
+    throw new MockError('请填写记录名称')
+  }
+
+  const index = careRecords.findIndex(
+    item => item.id === recordId && item.petId === petId,
+  )
+  if (index < 0) throw new MockError('这条照顾记录不存在')
+
+  const next = {
+    ...careRecords[index],
+    type: payload.type || careRecords[index].type,
+    title: payload.title.trim(),
+    productName: payload.productName?.trim() || '',
+    happenedAt: payload.happenedAt || '',
+  }
+  careRecords[index] = next
+
+  const timelineRecord = timeline.find(
+    item => item.petId === petId && item.sourceId === recordId,
+  )
+  if (timelineRecord) {
+    Object.assign(timelineRecord, {
+      title: next.title,
+      body: next.productName
+        ? `已完成这次照顾，使用：${next.productName}。`
+        : '这次照顾已经完成，记录一下。',
+      occurredAt: next.happenedAt
+        ? `${next.happenedAt}T12:00:00+08:00`
+        : timelineRecord.occurredAt,
+      updatedAt: new Date().toISOString(),
+      careType: next.type,
+    })
+  }
+  return clone(next)
+}
+
 export async function mockDeleteCareRecord(petId, recordId) {
   await waitForMock()
   throwIfMockError('Mock 疫苗记录删除失败')

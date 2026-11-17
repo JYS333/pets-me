@@ -72,24 +72,6 @@
               </view>
             </view>
 
-            <view class="mbti-result__section">
-              <text class="mbti-result__section-title">画像与相处建议</text>
-              <text class="mbti-result__portrait-text">
-                {{ typeDefinition.portrait }}
-              </text>
-              <text class="mbti-result__advice">
-                {{ typeDefinition.advice }}
-              </text>
-              <view class="mbti-result__tags">
-                <pm-tag
-                  v-for="tag in resultTags"
-                  :key="tag"
-                  :label="tag"
-                  tone="sage"
-                  size="small"
-                />
-              </view>
-            </view>
           </template>
 
           <pm-empty
@@ -137,9 +119,6 @@ const {
   openRetest,
 } = useMbtiResult()
 
-const resultTags = computed(
-  () => MBTI_RESULT_TYPES[result.value?.bitKey]?.tags || [],
-)
 const typeDefinition = computed(
   () => MBTI_RESULT_TYPES[result.value?.bitKey] || {
     portrait: '',

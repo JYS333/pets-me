@@ -24,13 +24,14 @@
 
         <view class="timeline-editor__fields">
           <pm-input
-            v-model="form.title"
-            label="这件小事"
-            placeholder="比如，第一次主动靠过来"
-            :required="true"
-            :maxlength="40"
-            :error="titleError"
-            @blur="validateTitle"
+            v-model="form.content"
+            label="这件小事与当时心情"
+            placeholder="写下发生了什么，以及当时的心情"
+            textarea
+            :maxlength="1000"
+            :error="contentError"
+            :hint="`${form.content.length}/1000 · 文字或照片至少填写一项`"
+            @blur="validateContent"
           />
 
           <view class="timeline-editor__time-field">
@@ -72,19 +73,12 @@
             </view>
           </view>
 
-          <pm-input
-            v-model="form.body"
-            label="写下当时的心情"
-            placeholder="一点点具体的小事，已经足够珍贵。"
-            textarea
-            :maxlength="1000"
-            :hint="`${form.body.length}/1000`"
-          />
-
           <view class="timeline-editor__photos">
             <view class="timeline-editor__label-row">
               <text class="timeline-editor__label">留几张照片</text>
-              <text class="timeline-editor__required">选填 · 最多 3 张</text>
+              <text class="timeline-editor__required">
+                最多 3 张 · 可与文字二选一
+              </text>
             </view>
             <image-picker
               v-model="form.photos"
@@ -115,7 +109,7 @@
           <view class="timeline-editor__action timeline-editor__action--main">
             <pm-button
               block
-              icon="download"
+              icon="checked"
               :loading="isSaving"
               @click="submit"
             >
@@ -142,7 +136,10 @@
 import { computed, reactive, ref, watch } from 'vue'
 import dayjs from 'dayjs'
 import ImagePicker from '@/components/business/image-picker/index.vue'
-import { createTimelineForm } from '../timelineModel'
+import {
+  createTimelineForm,
+  splitTimelineContent,
+} from '../timelineModel'
 
 const props = defineProps({
   modelValue: Boolean,
@@ -163,7 +160,7 @@ const props = defineProps({
 
 const emit = defineEmits(['update:modelValue', 'submit'])
 const form = reactive(createTimelineForm())
-const titleError = ref('')
+const contentError = ref('')
 const isLeaveModalVisible = ref(false)
 const initialSnapshot = ref('')
 
@@ -180,13 +177,16 @@ const submitLabel = computed(() => {
 
 function resetForm() {
   Object.assign(form, createTimelineForm(props.event))
-  titleError.value = ''
+  contentError.value = ''
   initialSnapshot.value = JSON.stringify(form)
 }
 
-function validateTitle() {
-  titleError.value = form.title.trim() ? '' : '给这件小事写一个标题吧。'
-  return !titleError.value
+function validateContent() {
+  contentError.value =
+    form.content.trim() || form.photos.length
+      ? ''
+      : '写点什么，或者至少留一张照片。'
+  return !contentError.value
 }
 
 function useCurrentTime() {
@@ -196,10 +196,11 @@ function useCurrentTime() {
 }
 
 function submit() {
-  if (props.isSaving || !validateTitle()) return
+  if (props.isSaving || !validateContent()) return
+  const content = splitTimelineContent(form.content)
   emit('submit', {
-    title: form.title.trim(),
-    body: form.body,
+    title: content.title,
+    body: content.body,
     date: form.date,
     time: form.time,
     photos: form.photos.map(photo => ({ ...photo })),
@@ -229,6 +230,13 @@ watch(
     const previousEvent = previous?.[1]
     if (visible && (!previousVisible || event !== previousEvent)) resetForm()
     if (!visible) isLeaveModalVisible.value = false
+  },
+)
+
+watch(
+  () => [form.content, form.photos.length],
+  () => {
+    if (form.content.trim() || form.photos.length) contentError.value = ''
   },
 )
 </script>

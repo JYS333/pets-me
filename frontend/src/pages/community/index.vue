@@ -66,18 +66,16 @@
         </view>
       </view>
 
-      <view
+      <swiper
         class="community__viewport"
-        @touchstart="handleTouchStart"
-        @touchend="handleTouchEnd"
+        :current="activeContentIndex"
+        :duration="220"
+        :disable-touch="isSwiperTouchDisabled"
+        :indicator-dots="false"
+        @change="handleSwiperChange"
       >
-        <view
-          class="community__deck"
-          :class="{ 'community__deck--votes': activeContentType === 'vote' }"
-        >
-          <view
-            class="community__panel community__panel--posts"
-            :class="{ 'community__panel--active': activeContentType === 'post' }"
+          <swiper-item
+            class="community__panel"
             :aria-hidden="activeContentType !== 'post'"
           >
             <view v-if="postStream.isInitialLoading" class="community__loading">
@@ -129,11 +127,10 @@
                 </view>
               </template>
             </virtual-feed>
-          </view>
+          </swiper-item>
 
-          <view
-            class="community__panel community__panel--votes"
-            :class="{ 'community__panel--active': activeContentType === 'vote' }"
+          <swiper-item
+            class="community__panel"
             :aria-hidden="activeContentType !== 'vote'"
           >
             <view v-if="voteStream.isInitialLoading" class="community__loading">
@@ -173,6 +170,8 @@
               @load-more="loadMore"
               @refresh="refreshActiveStream"
               @scroll="handleFeedScroll('vote', $event)"
+              @image-gesture-start="handleImageGestureStart"
+              @image-gesture-end="handleImageGestureEnd"
             >
               <template #footer>
                 <view class="community__feed-footer">
@@ -184,9 +183,8 @@
                 </view>
               </template>
             </virtual-feed>
-          </view>
-        </view>
-      </view>
+          </swiper-item>
+      </swiper>
 
       <pm-filter-sheet
         v-model="isFilterVisible"
@@ -220,6 +218,8 @@ const {
   voteStream,
   voteLayoutItems,
   activeContentType,
+  activeContentIndex,
+  isSwiperTouchDisabled,
   isPageLoading,
   activeFilterValue,
   activeEmptyTitle,
@@ -233,9 +233,10 @@ const {
   voteMenuActions,
   votingItemId,
   selectContentType,
+  handleSwiperChange,
+  handleImageGestureStart,
+  handleImageGestureEnd,
   handleFeedScroll,
-  handleTouchStart,
-  handleTouchEnd,
   applyFilters,
   retryActiveStream,
   loadMore,

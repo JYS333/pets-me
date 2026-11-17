@@ -144,7 +144,7 @@
     align-items: baseline;
     justify-content: space-between;
     gap: var(--pm-space-3);
-    margin: var(--pm-space-7) 0 var(--pm-space-2);
+    margin: var(--pm-space-7) 0 var(--pm-section-title-gap);
     color: var(--pm-color-text);
     font-size: var(--pm-font-size-heading);
     font-weight: 700;
@@ -168,7 +168,7 @@
     align-items: flex-start;
     flex-direction: column;
     gap: var(--pm-space-4);
-    margin-top: var(--pm-space-4);
+    margin-top: 0;
     padding: var(--pm-space-5);
     color: var(--pm-color-danger);
     font-size: var(--pm-font-size-caption);
@@ -181,7 +181,7 @@
     display: flex;
     flex-direction: column;
     gap: var(--pm-space-3);
-    margin-top: var(--pm-space-3);
+    margin-top: 0;
   }
 
   &__submit-wrap {

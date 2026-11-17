@@ -3,8 +3,9 @@
     class="vote-image-deck"
     :style="deckStyle"
     aria-label="投票图片，可左滑切换，点击预览"
-    @touchstart="handleTouchStart"
-    @touchend="handleTouchEnd"
+    @touchstart.stop="handleTouchStart"
+    @touchend.stop="handleTouchEnd"
+    @touchcancel.stop="releaseHorizontalGesture"
   >
     <view
       v-for="(image, index) in visibleImages"
@@ -45,11 +46,13 @@ const props = defineProps({
     default: 260,
   },
 })
+const emit = defineEmits(['gesture-start', 'gesture-end'])
 
 const activeIndex = ref(0)
 let touchStartX = 0
 let touchStartY = 0
 let suppressNextPreview = false
+let ownsHorizontalGesture = false
 
 const visibleImages = computed(() =>
   props.images.filter(image => image?.url || image?.tempFilePath),
@@ -97,19 +100,34 @@ function handleTouchStart(event) {
   if (!touch) return
   touchStartX = touch.clientX
   touchStartY = touch.clientY
+  ownsHorizontalGesture = visibleImages.value.length > 1
+  if (ownsHorizontalGesture) emit('gesture-start')
 }
 
 function handleTouchEnd(event) {
   const touch = event.changedTouches?.[0]
   const count = visibleImages.value.length
-  if (!touch || count < 2) return
+  if (!touch || count < 2) {
+    releaseHorizontalGesture()
+    return
+  }
 
   const deltaX = touch.clientX - touchStartX
   const deltaY = touch.clientY - touchStartY
-  if (deltaX > -36 || Math.abs(deltaX) < Math.abs(deltaY)) return
+  if (deltaX > -36 || Math.abs(deltaX) < Math.abs(deltaY)) {
+    releaseHorizontalGesture()
+    return
+  }
 
   suppressNextPreview = true
   activeIndex.value = (activeIndex.value + 1) % count
+  releaseHorizontalGesture()
+}
+
+function releaseHorizontalGesture() {
+  if (!ownsHorizontalGesture) return
+  ownsHorizontalGesture = false
+  emit('gesture-end')
 }
 
 async function previewImage(index) {

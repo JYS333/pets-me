@@ -44,6 +44,8 @@
         v-if="item.vote.images?.length"
         :images="item.vote.images"
         :height="optionLayoutHeight"
+        @gesture-start="emit('image-gesture-start')"
+        @gesture-end="emit('image-gesture-end')"
       />
       <view class="feed-vote-card__options">
         <view
@@ -98,7 +100,14 @@ const props = defineProps({
   },
 })
 
-const emit = defineEmits(['open', 'author', 'menu', 'vote'])
+const emit = defineEmits([
+  'open',
+  'author',
+  'menu',
+  'vote',
+  'image-gesture-start',
+  'image-gesture-end',
+])
 const selectedOptionId = computed(
   () => props.item.vote.selectedOptionId || '',
 )

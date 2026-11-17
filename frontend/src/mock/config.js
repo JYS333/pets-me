@@ -31,6 +31,7 @@ export const MOCK_METHODS = Object.freeze({
   'pet.ranking': true,
   'pet.care': true,
   'pet.care-save': true,
+  'pet.care-update': true,
   'pet.care-delete': true,
   'pet.timeline': true,
   'pet.timeline-save': true,

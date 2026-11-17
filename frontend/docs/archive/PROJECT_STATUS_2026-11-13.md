@@ -741,7 +741,7 @@ H5 用于本次改动范围的基本布局检查，不作为像素级视觉验�
 - `h5-pet-create-photo-step.png`（宠物创建照片步骤，归档于 `2026-11-13`）
 - `h5-pet-create-profile-step.png`（宠物创建档案步骤，归档于 `2026-11-13`）
 - `h5-pet-care.png`（健康记录，归档于 `2026-11-13`）
-- `h5-pet-timeline.png`（成长时间轴，归档于 `2026-11-13`）
+- `h5-pet-timeline.png`（成长时间线，归档于 `2026-11-13`）
 - `h5-pet-milestones.png`（大事年表，归档于 `2026-11-13`）
 - `h5-pet-card-final.png`（分享名片成品预览，归档于 `2026-11-13`）
 - `h5-profile-posts.png`（我的帖子，归档于 `2026-11-13`）

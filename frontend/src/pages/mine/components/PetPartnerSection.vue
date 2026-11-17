@@ -209,12 +209,12 @@ function petGenderColor(gender) {
   }
 
   &__loading {
-    margin-top: var(--pm-space-4);
+    margin-top: var(--pm-section-title-gap);
   }
 
   &__login,
   &__error {
-    margin-top: var(--pm-space-4);
+    margin-top: var(--pm-section-title-gap);
     padding: var(--pm-space-4);
     border-radius: var(--pm-radius-md);
   }
@@ -280,7 +280,7 @@ function petGenderColor(gender) {
 
   &__scroll {
     width: 100%;
-    margin-top: var(--pm-space-4);
+    margin-top: var(--pm-section-title-gap);
     scroll-snap-type: x mandatory;
     white-space: nowrap;
   }

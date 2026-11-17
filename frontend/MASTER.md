@@ -94,7 +94,7 @@ frontend/
 | 宠物 | `/packages/pet/pages/detail/index` | 个宠空间 |
 | 宠物 | `/packages/pet/pages/wall/index` | 17 套照片墙模板编辑、单图切割和保存 |
 | 宠物 | `/packages/pet/pages/edit/index` | 添加或编辑宠物档案 |
-| 宠物 | `/packages/pet/pages/care/index` | 疫苗与驱虫记录 |
+| 宠物 | `/packages/pet/pages/care/index` | 健康管理与照顾记录 |
 | 宠物 | `/packages/pet/pages/timeline/index` | 时间线读写和可见性切换 |
 | 宠物 | `/packages/pet/pages/card/index` | Canvas 分享名片 |
 | 宠物 | `/packages/pet/pages/mbti/index` | 猫狗专属 MBTI 答题、平局决胜与结果上传 |
@@ -115,6 +115,7 @@ frontend/
 - 后续新增页面时同时更新本表、`src/pages.json` 和相关导航入口。
 - 未知页面统一回到 `DEFAULT_HOME_PAGE`。
 - 页面内跳转统一使用 `uni.$router`，禁止散落拼接跳转逻辑。
+- `preloadRule` 在社区首页预加载社区、宠物、个人和发布分包；在“我的”页预加载个人、宠物、消息、发布和社区分包，网络条件为 `all`。
 
 ## 四、命名规范
 
@@ -182,22 +183,22 @@ frontend/
 | Modal | `src/components/common/pm-modal/index.vue` | 确认类双按钮弹窗和异步提交 | `v-model` 控制，传 `danger`、`loading`、`showFooter`，监听 `confirm`、`cancel`；内容区与 Footer 分区布局 |
 | Navbar | `src/components/common/pm-navbar/index.vue` | 自定义导航栏、状态栏与胶囊避让 | 传 `title`、`align`（默认 `start`），按需关闭 `show-back`；传 `intercept-back` 后监听 `back` 接管返回 |
 | 页头 | `src/components/common/pm-page-heading/index.vue` | 透明叙事式页头、主题色花漾尾句与胶囊避让 | 传 `eyebrow`、`title`、`accent`；导航栏下方内容区传 `embedded`，页面负责左右边距和后续内容 |
-| Popup | `src/components/common/pm-popup/index.vue` | 底部或居中浮层容器、统一内容页头与可选 Footer | `v-model` 控制，传 `title`、`mode`、`maxHeight`；底部操作通过 `footer` 具名插槽提供；Bottom 模式固定遮罩关闭且不显示右上关闭键，Center 模式保留 `closeable`、`closeOnMask` |
+| Popup | `src/components/common/pm-popup/index.vue` | 底部或居中浮层容器、统一内容页头与可选 Footer | `v-model` 控制，传 `title`、`mode`、`maxHeight`、`panelHeight`；底部操作通过 `footer` 具名插槽提供；Bottom 模式固定遮罩关闭且不显示右上关闭键，Center 模式保留 `closeable`、`closeOnMask` |
 | 搜索 | `src/components/common/pm-search-bar/index.vue` | 统一胶囊搜索输入、类型入口、清除和键盘搜索 | `v-model` 控制，传 `scopeLabel`、`scopeAriaLabel`；监听 `search`、`clear`、`scope-click`；固定使用 `999rpx` 控制圆角 |
 | Skeleton | `src/components/common/pm-skeleton/index.vue` | 内容占位和异步加载骨架 | 传 `width`、`height`、`radius`、`animated` |
 | 开关 | `src/components/common/pm-switch/index.vue` | 布尔状态切换 | `v-model` 控制，传 `disabled`、`ariaLabel` |
 | Tabs | `src/components/common/pm-tabs/index.vue` | 横向分类、筛选和计数 | `v-model` 控制，传 `items`，监听 `change` |
 | 标签 | `src/components/common/pm-tag/index.vue` | 状态、分类和轻量元信息 | 传 `label`、`tone`、`variant`、`size`、`dot` |
 | 应用壳 | `src/components/business/app-shell/index.vue` | 页面内容容器和全局登录半屏 | 页面根节点包裹内容，不需要显式传参 |
-| 登录半屏 | `src/components/business/auth-login-sheet/index.vue` | 登录引导和暂不登录动作 | `v-model` 控制，监听 `login` |
+| 登录半屏 | `src/components/business/auth-login-sheet/index.vue` | 登录引导、隐私协议确认和暂不登录动作 | `v-model` 控制，监听 `login`；登录前必须勾选隐私协议 |
 | 晒图卡 | `src/components/business/feed-post-card/index.vue` | Feed 双列晒图卡与点赞 | 传 `item`，监听 `open`、`like` |
 | 投票卡 | `src/components/business/feed-vote-card/index.vue` | Feed 通栏投票概览 | 传 `item`，监听 `open` |
 | 图片选择 | `src/components/business/image-picker/index.vue` | 选图、压缩、预览和删除 | `v-model` 控制，传 `max`、`disabled` |
-| 宠物照片墙 | `src/components/business/pet-photo-wall/index.vue` | 按 3/4/6/8/9 图模板显示的宠物照片墙 | 传 `photos`、`wall`、`editing`、`schematic`；监听 `preview`；`schematic` 只画宫格结构 |
+| 宠物照片墙 | `src/components/business/pet-photo-wall/index.vue` | 按 3/4/6/8/9 图模板显示的宠物照片墙 | 传 `photos`、`wall`、`schematic`；监听 `preview`；`schematic` 只画宫格结构 |
 | 个人主页帖子流 | `src/components/business/profile-post-grid/index.vue` | 公开主页与我的帖子共用的双列瀑布流 | 传 `items`，监听 `open`、`longpress` |
 | 个人主页投票流 | `src/components/business/profile-vote-list/index.vue` | 公开主页与我的投票共用的纵向列表 | 传 `items`，监听 `open`、`longpress` |
 | 宠物性格卡 | `src/packages/pet/pages/detail/components/PetMbtiCard.vue` | 个宠页展示最新性格画像或测试入口 | 传 `petName`、`profile`、`canTest`；监听 `test`、`result` |
-| 宠物分类选择 | `src/packages/pet/pages/edit/components/PetCategoryPicker.vue` | 一级分类 Tab、二级分类选择和别名搜索 | 传 `tree`、`selectedId`；监听 `select` |
+| 宠物分类选择 | `src/packages/pet/pages/edit/components/PetCategoryPicker.vue` | 一级分类 Tab、二级分类选择和别名搜索 | 传 `tree`、`selectedId`；监听 `select`；弹层固定 `60vh`，选项区独立滚动 |
 | 照片墙模板 | `src/components/business/pet-photo-wall/layouts.js` | 17 套模板、数量、比例、窗口合并和默认布局 | 页面通过 `getPetWallLayout`、`getLayoutsByCount`、`buildLayoutCells` 复用 |
 | 投票图片卡组 | `src/components/business/vote-image-deck/index.vue` | 投票列表和详情中最多 3 张图片的折叠展示与左滑切换 | 传 `images`，图片须包含 `url` 或 `tempFilePath` |
 | 虚拟列表 | `src/components/business/virtual-feed/index.vue` | 帖子/投票双列、通栏或混合虚拟渲染 | 传 `items`、`height`、`layoutMode`，监听 `open`、`like`、`author`、`load-more`、`refresh`、`scroll`；只开放 Footer 插槽 |
@@ -398,8 +399,10 @@ request({
 - `GET /pets/:petId/timeline` 返回 `{ petId, visibility, events }`；`visibility` 为 `private/public`，私密且非主人时 `events` 为空。
 - 手动记录支持 `createTimelineEvent`、`updateTimelineEvent` 和 `deleteTimelineEvent`；自动照顾记录只能编辑，删除入口进入 `/packages/pet/pages/care/index?petId=:petId`。
 - `updateTimelineVisibility(petId, visibility)` 仅允许主人调用；`deleteCareRecord` 删除来源事项时同步移除对应时间线投影。
+- 照顾记录支持 `updateCareRecord(petId, recordId, payload)`；修改类型、名称、产品和日期后同步更新对应时间线投影。
 - 事件包含 `title`、`body`、`photos`、`occurredAt`、`createdAt`、`updatedAt`、`origin`、`careType` 和 `sourceId`；同一发生时间再按创建时间和 ID 稳定排序。
-- 正式新增、修改、删除和可见性接口尚未冻结；`pet.timeline-*` 与 `pet.care-delete` 当前使用 Mock。
+- 手动时间线记录要求文字和照片至少存在一项；纯图片记录允许空标题、空正文，展示层使用“一张照片”兜底。
+- 正式新增、修改、删除和可见性接口尚未冻结；`pet.timeline-*`、`pet.care-update` 与 `pet.care-delete` 当前使用 Mock。
 
 宠物分类前端契约：
 

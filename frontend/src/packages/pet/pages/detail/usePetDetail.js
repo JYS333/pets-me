@@ -1,10 +1,7 @@
 import { computed, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { onLoad, onShow } from '@dcloudio/uni-app'
-import {
-  createDefaultWall,
-  getPetWallLayout,
-} from '@/components/business/pet-photo-wall/layouts'
+import { createDefaultWall } from '@/components/business/pet-photo-wall/layouts'
 import { requireAuthentication } from '@/composables/useAuthGuard'
 import { useNavbar } from '@/composables/useNavbar'
 import { usePageShare } from '@/composables/usePageShare'
@@ -83,7 +80,6 @@ export function usePetDetail() {
   const wall = computed(
     () => pet.value?.wall || createDefaultWall(pet.value?.photos || []),
   )
-  const wallLayout = computed(() => getPetWallLayout(wall.value.layoutId))
   const weeklyRank = computed(() => popularity.value?.weeklyRank)
   const {
     categoryLabel,
@@ -272,7 +268,6 @@ export function usePetDetail() {
     ageText,
     companionDays,
     wall,
-    wallLayout,
     weeklyRank,
     mbtiProfile,
     isMbtiSupported,

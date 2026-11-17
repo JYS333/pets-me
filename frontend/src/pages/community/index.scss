@@ -78,52 +78,20 @@
   }
 
   &__viewport {
+    width: 100%;
+    height: 0;
     min-height: 0;
     flex: 1;
     overflow: hidden;
-    touch-action: pan-y;
-  }
-
-  &__deck {
-    position: relative;
-    width: 100%;
-    height: 100%;
   }
 
   &__panel {
-    position: absolute;
-    inset: 0;
     width: 100%;
     height: 100%;
     min-width: 0;
     padding: 8rpx var(--pm-page-gutter) 0;
-    transition: transform var(--pm-duration-base) ease;
-
-    &--posts {
-      transform: translateX(0);
-    }
-
-    &--votes {
-      transform: translateX(100%);
-    }
-
-    &--active {
-      visibility: visible;
-      pointer-events: auto;
-    }
-  }
-
-  &__panel:not(.community__panel--active) {
-    visibility: hidden;
-    pointer-events: none;
-  }
-
-  &__deck--votes &__panel--posts {
-    transform: translateX(-100%);
-  }
-
-  &__deck--votes &__panel--votes {
-    transform: translateX(0);
+    overflow: hidden;
+    box-sizing: border-box;
   }
 
   &__loading {

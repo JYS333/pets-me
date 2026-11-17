@@ -87,7 +87,7 @@
           <view class="card-page__footer-action">
             <pm-button
               block
-              icon="download"
+              icon="checked"
               :loading="isSaving"
               @click="saveCard"
             >

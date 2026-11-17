@@ -26,7 +26,7 @@
     </view>
     <view class="pet-mbti-card__action">
       <text>{{ profile ? '查看画像' : '开始测试' }}</text>
-      <pm-icon name="arrow-left" :size="22" :rotate="180" />
+      <pm-icon name="arrow-left" :size="18" :rotate="180" />
     </view>
   </view>
 </template>
@@ -53,7 +53,7 @@ const emit = defineEmits(['test', 'result'])
 .pet-mbti-card {
   display: flex;
   min-height: 196rpx;
-  align-items: flex-end;
+  align-items: flex-start;
   justify-content: space-between;
   gap: var(--pm-space-4);
   margin-top: var(--pm-space-5);
@@ -120,11 +120,13 @@ const emit = defineEmits(['test', 'result'])
   &__action {
     display: flex;
     align-items: center;
+    align-self: flex-start;
     flex: 0 0 auto;
-    gap: 4rpx;
+    gap: 2rpx;
     color: var(--pm-color-primary-strong);
     font-size: 22rpx;
     font-weight: 650;
+    line-height: 24rpx;
   }
 }
 </style>

@@ -10,16 +10,21 @@
           :items="periodTabs"
           @change="selectPeriod($event.value)"
         />
-        <view
-          class="pet-ranking__filter pm-inline-text pm-inline-text--sm"
-          :class="{ 'pet-ranking__filter--active': activeCategory !== 'all' }"
-          aria-role="button"
-          aria-label="筛选榜单一级分类"
-          @tap="isFilterVisible = true"
+        <picker
+          class="pet-ranking__filter-picker"
+          mode="selector"
+          :range="categoryLabels"
+          :value="categoryIndex"
+          @change="selectCategory"
         >
-          <pm-icon name="filter" :size="30" />
-          <text>筛选</text>
-        </view>
+          <view
+            class="pet-ranking__filter pm-inline-text pm-inline-text--sm"
+            :class="{ 'pet-ranking__filter--active': activeCategory !== 'all' }"
+          >
+            <pm-icon name="filter" :size="30" />
+            <text>{{ activeCategoryLabel }}</text>
+          </view>
+        </picker>
       </view>
 
       <scroll-view
@@ -237,13 +242,6 @@
         </pm-footer>
       </scroll-view>
 
-      <pm-filter-sheet
-        v-model="isFilterVisible"
-        :groups="filterGroups"
-        :value="activeFilterValue"
-        @confirm="applyFilters"
-      />
-
       <pm-modal
         v-model="isRulesVisible"
         title="每个喜欢，都算数"
@@ -272,14 +270,14 @@ const {
   contentHeight,
   isLoading,
   errorMessage,
-  isFilterVisible,
   isRulesVisible,
-  filterGroups,
-  activeFilterValue,
+  categoryLabels,
+  categoryIndex,
+  activeCategoryLabel,
   dateRange,
   loadRanking,
   selectPeriod,
-  applyFilters,
+  selectCategory,
   openPet,
   handleMyPetChange,
   formatLikes,

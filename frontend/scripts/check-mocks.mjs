@@ -168,12 +168,29 @@ const addedCareRecord = await petMock.mockAddCareRecord('pet-1', {
 })
 assert.equal('nextDueAt' in addedCareRecord, false)
 
+const updatedCareRecord = await petMock.mockUpdateCareRecord(
+  'pet-1',
+  addedCareRecord.id,
+  {
+    type: 'deworm',
+    title: '提醒清理复查',
+    productName: '检查用品',
+    happenedAt: '2026-11-17',
+  },
+)
+assert.equal(updatedCareRecord.id, addedCareRecord.id)
+assert.equal(updatedCareRecord.type, 'deworm')
+
 const initialTimeline = await petTimelineMock.mockFetchTimeline('pet-1')
 assert.equal(initialTimeline.visibility, 'private')
 assert.ok(initialTimeline.events.length > 0)
 assert.ok(
   initialTimeline.events.some(
-    event => event.sourceId === addedCareRecord.id && event.origin === 'care',
+    event =>
+      event.sourceId === addedCareRecord.id &&
+      event.origin === 'care' &&
+      event.title === '提醒清理复查' &&
+      event.careType === 'deworm',
   ),
 )
 

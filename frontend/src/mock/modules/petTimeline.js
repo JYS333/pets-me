@@ -84,17 +84,20 @@ export async function mockCreateTimelineEvent(petId, payload) {
   await waitForMock()
   throwIfMockError('Mock 时间线保存失败')
   assertTimelineOwner(petId)
-  if (!payload.title?.trim()) throw new MockError('请填写这件小事')
   if (!payload.occurredAt) throw new MockError('请选择发生时间')
+  const photos = clone(payload.photos || []).slice(0, 3)
+  if (!payload.title?.trim() && !payload.body?.trim() && !photos.length) {
+    throw new MockError('写点什么，或者至少留一张照片')
+  }
 
   timelineSequence += 1
   const now = new Date().toISOString()
   const event = {
     id: `timeline-${timelineSequence}`,
     petId,
-    title: payload.title.trim(),
+    title: payload.title?.trim() || '',
     body: payload.body?.trim() || '',
-    photos: clone(payload.photos || []).slice(0, 3),
+    photos,
     occurredAt: payload.occurredAt,
     createdAt: now,
     updatedAt: now,
@@ -118,11 +121,15 @@ export async function mockUpdateTimelineEvent(petId, eventId, payload) {
   }
 
   const current = timeline[index]
+  const photos = clone(payload.photos || []).slice(0, 3)
+  if (!payload.title?.trim() && !payload.body?.trim() && !photos.length) {
+    throw new MockError('写点什么，或者至少留一张照片')
+  }
   timeline[index] = {
     ...current,
-    title: payload.title?.trim() || current.title,
+    title: payload.title?.trim() || '',
     body: payload.body?.trim() || '',
-    photos: clone(payload.photos || []).slice(0, 3),
+    photos,
     occurredAt: payload.occurredAt || current.occurredAt,
     updatedAt: new Date().toISOString(),
   }
@@ -131,7 +138,7 @@ export async function mockUpdateTimelineEvent(petId, eventId, payload) {
   if (next.origin === 'care' && next.sourceId) {
     const careRecord = careRecords.find(item => item.id === next.sourceId)
     if (careRecord) {
-      careRecord.title = next.title
+      if (next.title) careRecord.title = next.title
       careRecord.happenedAt = next.occurredAt.slice(0, 10)
     }
   }

@@ -46,6 +46,7 @@
 | 状态 | `invisible.svg` | 时间线不可见 |
 | 状态 | `alert-circle.svg` | 错误、警告、说明 |
 | 状态 | `badge-check.svg` | 完成、认证 |
+| 状态 | `tips.svg` | 提示、测试说明 |
 | 状态 | `checked.svg` | 选中 |
 | 状态 | `checked-fill.svg` | 选中、实心完成 |
 | 状态 | `unchecked.svg` | 未选中 |

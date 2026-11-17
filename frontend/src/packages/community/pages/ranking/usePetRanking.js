@@ -22,7 +22,6 @@ export function usePetRanking() {
   const ranking = ref(null)
   const isLoading = ref(true)
   const errorMessage = ref('')
-  const isFilterVisible = ref(false)
   const isRulesVisible = ref(false)
   const myPetIndex = ref(0)
   let requestSequence = 0
@@ -35,16 +34,24 @@ export function usePetRanking() {
   const runnerPets = computed(() => items.value.slice(1, 3))
   const remainingPets = computed(() => items.value.slice(3))
   const myPets = computed(() => ranking.value?.myPets || [])
-  const filterGroups = computed(() => [
-    {
-      key: 'category',
-      label: '一级分类',
-      options: createFirstLevelCategoryOptions(categoryTree.value),
-    },
-  ])
-  const activeFilterValue = computed(() => ({
-    category: activeCategory.value,
-  }))
+  const categoryOptions = computed(() => (
+    createFirstLevelCategoryOptions(categoryTree.value)
+  ))
+  const categoryLabels = computed(() => (
+    categoryOptions.value.map(item => item.label)
+  ))
+  const categoryIndex = computed(() => (
+    Math.max(
+      0,
+      categoryOptions.value.findIndex(
+        item => item.value === activeCategory.value,
+      ),
+    )
+  ))
+  const activeCategoryLabel = computed(() => (
+    categoryOptions.value.find(item => item.value === activeCategory.value)
+      ?.label || '全部'
+  ))
   const dateRange = computed(() => {
     if (!ranking.value) return ''
     return `${formatDate(ranking.value.periodStart, 'YYYY.MM.DD')} — ${formatDate(
@@ -82,8 +89,11 @@ export function usePetRanking() {
     loadRanking()
   }
 
-  function applyFilters(values) {
-    activeCategory.value = values.category || 'all'
+  function selectCategory(event) {
+    const option = categoryOptions.value[Number(event.detail.value)]
+    const nextCategory = option?.value || 'all'
+    if (nextCategory === activeCategory.value) return
+    activeCategory.value = nextCategory
     loadRanking()
   }
 
@@ -129,14 +139,14 @@ export function usePetRanking() {
     contentHeight,
     isLoading,
     errorMessage,
-    isFilterVisible,
     isRulesVisible,
-    filterGroups,
-    activeFilterValue,
+    categoryLabels,
+    categoryIndex,
+    activeCategoryLabel,
     dateRange,
     loadRanking,
     selectPeriod,
-    applyFilters,
+    selectCategory,
     openPet,
     handleMyPetChange,
     formatLikes,

@@ -146,7 +146,7 @@
           <view class="profile-edit__footer-action">
             <pm-button
               block
-              icon="download"
+              icon="checked"
               :loading="isSubmitting"
               @click="submit"
             >

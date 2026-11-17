@@ -2,6 +2,10 @@
   min-height: 62vh;
   padding-bottom: var(--pm-space-5);
 
+  :deep(.pm-field__label) {
+    font-size: 28rpx;
+  }
+
   &__intro {
     display: flex;
     flex-direction: column;

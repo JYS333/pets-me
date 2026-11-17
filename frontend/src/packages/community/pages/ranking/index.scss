@@ -21,6 +21,10 @@
     flex: 1;
   }
 
+  &__filter-picker {
+    flex: 0 0 auto;
+  }
+
   &__filter {
     display: flex;
     min-height: 88rpx;

@@ -77,6 +77,10 @@ const props = defineProps({
     type: String,
     default: '80vh',
   },
+  panelHeight: {
+    type: String,
+    default: '',
+  },
   zIndex: {
     type: Number,
     default: 999999,
@@ -86,6 +90,7 @@ const props = defineProps({
 const emit = defineEmits(['update:modelValue', 'close'])
 
 const panelStyle = computed(() => ({
+  ...(props.panelHeight ? { height: props.panelHeight } : {}),
   maxHeight: props.maxHeight,
 }))
 const showCloseIcon = computed(
@@ -147,9 +152,11 @@ function handleMaskTap() {
   }
 
   &__body {
+    display: flex;
     min-height: 0;
     padding: 48rpx 32rpx 0;
     flex: 1;
+    flex-direction: column;
     overflow: auto;
     box-sizing: border-box;
   }
@@ -192,6 +199,7 @@ function handleMaskTap() {
   }
 
   &__heading {
+    flex: 0 0 auto;
     margin-bottom: 32rpx;
     padding-right: 88rpx;
   }

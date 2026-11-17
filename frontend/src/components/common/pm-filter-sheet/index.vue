@@ -47,7 +47,7 @@
           </pm-button>
         </view>
         <view class="pm-filter-sheet__confirm">
-          <pm-button block icon="filter" @click="confirm">
+          <pm-button block icon="checked" @click="confirm">
             查看结果
           </pm-button>
         </view>
@@ -170,7 +170,7 @@ watch(
 
   &__actions {
     display: grid;
-    grid-template-columns: 160rpx minmax(0, 1fr);
+    grid-template-columns: 220rpx minmax(0, 1fr);
     gap: var(--pm-space-2);
     margin-top: var(--pm-space-2);
   }

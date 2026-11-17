@@ -4,11 +4,11 @@ import { formatDate } from '@/utils/format'
 const CARE_SOURCE_META = Object.freeze({
   vaccine: {
     label: '疫苗记录',
-    actionLabel: '去疫苗驱虫页管理',
+    actionLabel: '去健康管理页管理',
   },
   deworm: {
     label: '驱虫记录',
-    actionLabel: '去疫苗驱虫页管理',
+    actionLabel: '去健康管理页管理',
   },
 })
 
@@ -20,20 +20,47 @@ const CARE_SOURCE_META = Object.freeze({
 export function createTimelineForm(event = null) {
   const value = event?.occurredAt ? dayjs(event.occurredAt) : dayjs()
   const dateValue = value.isValid() ? value : dayjs()
+  const content = [event?.title, event?.body]
+    .map(item => String(item || '').trim())
+    .filter(Boolean)
+    .join('\n')
 
   return {
     id: event?.id || '',
     origin: event?.origin || 'manual',
     careType: event?.careType || '',
     sourceId: event?.sourceId || '',
-    title: event?.title || '',
-    body: event?.body || '',
+    content,
     date: dateValue.format('YYYY-MM-DD'),
     time: dateValue.format('HH:mm'),
     photos: (event?.photos || []).map(url => ({
       tempFilePath: url,
       remoteUrl: url,
     })),
+  }
+}
+
+/**
+ * 合并输入的首行作为卡片标题，其余内容保留为正文。
+ * @param {string} content 合并后的时间线文本
+ * @returns {{ title: string, body: string }}
+ */
+export function splitTimelineContent(content) {
+  const value = String(content || '').replace(/\r\n/g, '\n').trim()
+  if (!value) return { title: '', body: '' }
+
+  const [firstLine, ...remainingLines] = value.split('\n')
+  let title = firstLine.trim()
+  let bodyLines = remainingLines
+
+  if (title.length > 40) {
+    bodyLines = [title.slice(40), ...remainingLines]
+    title = title.slice(0, 40)
+  }
+
+  return {
+    title,
+    body: bodyLines.join('\n').trim(),
   }
 }
 

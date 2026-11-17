@@ -125,11 +125,11 @@ function handleTap(event) {
   gap: var(--pm-space-3);
   height: var(--pm-control-height);
   padding: 0 40rpx;
-  color: var(--pm-button-color, #fff);
+  color: var(--pm-button-color, var(--pm-color-text));
   font-size: 28rpx;
   font-weight: 650;
   line-height: 1;
-  background: var(--pm-button-background, var(--pm-color-primary));
+  background: transparent;
   box-shadow: var(--pm-button-shadow, none);
   transition:
     opacity var(--pm-duration-fast) ease,
@@ -162,6 +162,11 @@ function handleTap(event) {
   &--large {
     height: 96rpx;
     font-size: 30rpx;
+  }
+
+  &--primary {
+    color: var(--pm-button-color, #fff);
+    background: var(--pm-button-background, var(--pm-color-primary));
   }
 
   &--secondary {

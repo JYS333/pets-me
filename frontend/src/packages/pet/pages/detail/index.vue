@@ -59,6 +59,25 @@
               <text class="pet-detail__facts">
                 {{ categoryLabel }} · {{ ageText }}
               </text>
+              <view v-if="companionDays" class="pet-detail__companionship">
+                <text>{{ isOwner ? '我们' : `和${ownerName}` }}一起生活的第</text>
+                <text class="pet-detail__companion-days pm-fs-36 pm-lh-36">
+                  {{ companionDays }}
+                </text>
+                <text>天</text>
+              </view>
+              <view
+                v-if="pet.personality?.length"
+                class="pet-detail__tags"
+              >
+                <pm-tag
+                  v-for="tag in pet.personality"
+                  :key="tag"
+                  :label="`# ${tag}`"
+                  tone="sage"
+                  size="small"
+                />
+              </view>
             </view>
 
             <view class="pet-detail__avatar">
@@ -88,24 +107,6 @@
             @result="openMbtiResult"
           />
 
-          <view class="pet-detail__tags">
-            <pm-tag
-              v-for="tag in pet.personality || []"
-              :key="tag"
-              :label="`# ${tag}`"
-              tone="sage"
-              size="small"
-            />
-          </view>
-
-          <view v-if="companionDays" class="pet-detail__companionship">
-            <text>{{ isOwner ? '我们' : `和${ownerName}` }}一起生活的第</text>
-            <text class="pet-detail__companion-days pm-fs-36 pm-lh-36">
-              {{ companionDays }}
-            </text>
-            <text>天</text>
-          </view>
-
           <view v-if="isPopularityLoading" class="pet-detail__stats-loading">
             <pm-skeleton width="100%" height="160" :radius="32" />
           </view>
@@ -124,14 +125,14 @@
 
           <template v-else-if="popularity">
             <view class="pet-detail__likes-stats" aria-label="获赞统计">
-              <view>
-                <text class="pet-detail__stats-value pm-fs-40 pm-lh-40">
+              <view class="pet-detail__stats-item">
+                <text class="pet-detail__stats-value pm-fs-48 pm-lh-48">
                   {{ popularity.like.weeklyCount }}
                 </text>
                 <text>本周统计</text>
               </view>
-              <view>
-                <text class="pet-detail__stats-value pm-fs-40 pm-lh-40">
+              <view class="pet-detail__stats-item">
+                <text class="pet-detail__stats-value pm-fs-48 pm-lh-48">
                   {{ popularity.like.totalCount }}
                 </text>
                 <text>累计获赞</text>
@@ -140,43 +141,43 @@
                 每周更新一次 · 更新于
                 {{ formatDate(popularity.like.updatedAt, 'YYYY.MM.DD') }}
               </text>
-            </view>
-
-            <view
-              v-if="hasWeeklyRank"
-              class="pet-detail__rank-entry"
-              aria-role="button"
-              :aria-label="`查看上周${rankingCategoryLabel}人气榜`"
-              @tap="openRanking"
-            >
-              <pm-icon name="vote" :size="30" />
-              <text class="pet-detail__rank-copy">
-                上周{{ rankingCategoryLabel }}人气榜
-                <text class="pet-detail__rank-position">
-                  第 {{ weeklyRank.rank }} 位
+              <view
+                v-if="hasWeeklyRank"
+                class="pet-detail__rank-entry"
+                aria-role="button"
+                :aria-label="`查看上周${rankingCategoryLabel}人气榜`"
+                @tap="openRanking"
+              >
+                <pm-icon name="vote" :size="30" color="var(--pm-color-surface)" />
+                <text class="pet-detail__rank-copy">
+                  上周{{ rankingCategoryLabel }}人气榜
+                  <text class="pet-detail__rank-position">
+                    第 {{ weeklyRank.rank }} 位
+                  </text>
                 </text>
-              </text>
-              <text class="pet-detail__rank-score">{{ weeklyRank.likeCount }} 赞</text>
-              <pm-icon name="arrow-left" :size="22" :rotate="180" />
+                <text class="pet-detail__rank-score">
+                  {{ weeklyRank.likeCount }} 赞
+                </text>
+                <pm-icon name="arrow-left" :size="22" :rotate="180" color="var(--pm-color-surface)" />
+              </view>
             </view>
           </template>
 
           <view class="pet-detail__wall-heading">
-            <view>
-              <text class="pet-detail__section-title">它的小世界</text>
-              <text v-if="pet.photos?.length" class="pet-detail__section-meta">
-                {{ wallLayout.count }} 格
-              </text>
-            </view>
-            <pm-button
+            <text class="pet-detail__section-title pm-type-title-relaxed">
+              TA的照片墙
+            </text>
+            <view
               v-if="isOwner"
-              size="small"
-              variant="ghost"
-              icon="image"
-              @click="openWall"
+              class="pet-detail__wall-link"
+              aria-role="button"
+              aria-label="调整照片墙"
+              hover-class="pet-detail__wall-link--pressed"
+              @tap="openWall"
             >
-              布置照片墙
-            </pm-button>
+              <text>调整照片墙</text>
+              <pm-icon name="arrow-left" :size="22" :rotate="180" />
+            </view>
           </view>
 
           <pet-photo-wall
@@ -194,20 +195,25 @@
               ? '慢慢收集，只属于它的小碎片。'
               : '主人还没有公开照片。'"
           >
-            <pm-button
+            <view
               v-if="isOwner"
-              size="small"
-              icon="image"
-              @click="openWall"
+              class="pet-detail__wall-link"
+              aria-role="button"
+              aria-label="开始布置照片墙"
+              hover-class="pet-detail__wall-link--pressed"
+              @tap="openWall"
             >
-              开始布置
-            </pm-button>
+              <text>开始布置</text>
+              <pm-icon name="arrow-left" :size="22" :rotate="180" />
+            </view>
           </pm-empty>
 
           <view v-if="isOwner" class="pet-detail__tools">
             <view class="pet-detail__tools-heading">
-              <text>照顾与记录</text>
-              <text>仅自己可见</text>
+              <text class="pet-detail__tools-title pm-type-title-relaxed">
+                照顾与记录
+              </text>
+              <text class="pet-detail__tools-meta">仅自己可见</text>
             </view>
 
             <view
@@ -275,7 +281,7 @@ const {
   pet, popularity, isLoading, isPopularityLoading, isLikeSubmitting,
   errorMessage, popularityError, contentHeight, isOwner, ownerName,
   categoryLabel, rankingCategoryLabel, genderLabel, genderIcon, genderColor, ageText,
-  companionDays, wall, wallLayout,
+  companionDays, wall,
   weeklyRank, hasWeeklyRank, mbtiProfile, isMbtiSupported,
   isLiked, entries, loadPet, loadPopularity,
   isDeleteModalVisible, isDeleting, deleteModalContent,

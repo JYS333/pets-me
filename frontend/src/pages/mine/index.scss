@@ -64,6 +64,18 @@
     gap: 2rpx;
   }
 
+  &__identity-entry {
+    display: flex;
+    min-height: 88rpx;
+    align-items: center;
+    min-width: 0;
+    transition: opacity var(--pm-duration-fast) ease;
+
+    &--pressed {
+      opacity: 0.55;
+    }
+  }
+
   &__name {
     overflow: hidden;
     color: var(--pm-color-text);
@@ -141,7 +153,7 @@
   }
 
   &__menu {
-    margin-top: var(--pm-space-3);
+    margin-top: 0;
   }
 
   &__menu-item {

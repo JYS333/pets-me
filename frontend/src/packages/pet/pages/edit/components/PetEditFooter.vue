@@ -37,7 +37,7 @@
     <view v-else class="pet-edit-footer__primary">
       <pm-button
         block
-        icon="download"
+        icon="checked"
         :loading="isSubmitting"
         @click="emit('submit')"
       >

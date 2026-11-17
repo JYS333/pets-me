@@ -15,9 +15,6 @@
       <text v-if="coverError" class="pet-photo-step__error">
         {{ coverError }}
       </text>
-      <text class="pet-photo-step__helper">
-        先认识照片里的它，再慢慢补充档案。
-      </text>
     </view>
 
     <view v-if="!isEdit" class="pet-photo-step__section">
@@ -82,7 +79,7 @@ const emit = defineEmits([
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: var(--pm-space-3);
+    margin-bottom: var(--pm-section-title-gap);
     color: var(--pm-color-text);
     font-size: var(--pm-font-size-heading);
     font-weight: 680;

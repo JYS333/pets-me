@@ -56,7 +56,7 @@
             title="还没有投票记录"
             description="去社区看看，或发起一个想听大家意见的问题。"
           >
-            <pm-button icon="vote" @click="createVote">发起投票</pm-button>
+            <pm-button icon="publish" @click="createVote">发起投票</pm-button>
           </pm-empty>
 
           <view v-else-if="hasLoaded" class="profile-votes__list">

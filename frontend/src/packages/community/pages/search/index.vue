@@ -16,10 +16,7 @@
           <pm-search-bar
             class="search-page__search"
             v-model="query"
-            :scope-label="searchTypeLabel"
-            :scope-aria-label="`切换搜索类型，当前搜索${searchTypeLabel}`"
             :placeholder="searchPlaceholder"
-            @scope-click="toggleSearchType"
             @search="handleSearch"
             @clear="resetSearch"
           />
@@ -27,6 +24,13 @@
       </pm-navbar>
 
       <view class="search-page__main" :style="{ height: viewportHeight }">
+        <view class="search-page__tabs">
+          <pm-tabs
+            v-model="searchType"
+            :items="searchTabs"
+            @change="handleSearchTypeChange"
+          />
+        </view>
         <view class="search-page__results">
           <view v-if="isLoading" class="search-page__loading">
             <pm-skeleton width="100%" height="420" :radius="28" />
@@ -136,6 +140,7 @@ import { useSearchPage } from './useSearchPage'
 const {
   query,
   searchType,
+  searchTabs,
   results,
   hasSearched,
   isLoading,
@@ -150,7 +155,7 @@ const {
   loadStatus,
   loadResults,
   handleSearch,
-  toggleSearchType,
+  handleSearchTypeChange,
   resetSearch,
   loadMore,
   goBack,
@@ -170,6 +175,11 @@ const {
     display: block;
     width: 100%;
     min-width: 0;
+  }
+
+  &__tabs {
+    padding: 0 var(--pm-page-gutter);
+    flex: 0 0 auto;
   }
 
   &__main {

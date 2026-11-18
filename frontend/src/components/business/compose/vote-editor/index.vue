@@ -152,7 +152,7 @@
           <view class="compose-footer__submit">
             <pm-button
               block
-              icon="vote"
+              icon="publish"
               pill
               size="compact"
               :loading="isSubmitting"

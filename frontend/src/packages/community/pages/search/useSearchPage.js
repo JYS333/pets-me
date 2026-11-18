@@ -12,7 +12,11 @@ import { searchUsers } from '@/service/profile'
 import { useUserStore } from '@/store'
 
 const PAGE_SIZE = 10
-const SEARCH_TYPES = ['post', 'vote', 'user']
+const SEARCH_TABS = [
+  { label: '帖子', value: 'post' },
+  { label: '投票', value: 'vote' },
+  { label: '用户', value: 'user' },
+]
 
 export function useSearchPage() {
   const { profile } = storeToRefs(useUserStore())
@@ -35,17 +39,17 @@ export function useSearchPage() {
     () => `calc(100vh - ${totalHeight}rpx)`,
   )
   const searchTypeLabel = computed(() => ({
-    post: '日常',
+    post: '帖子',
     vote: '投票',
     user: '用户',
   })[searchType.value])
   const searchPlaceholder = computed(() => ({
-    post: '搜索宠物日常或话题',
+    post: '搜索帖子内容或话题',
     vote: '搜索投票问题或话题',
     user: '搜索用户昵称或用户号',
   })[searchType.value])
   const emptyTitle = computed(() => ({
-    post: '找找感兴趣的宠物日常',
+    post: '找找感兴趣的宠物帖子',
     vote: '找找感兴趣的宠物投票',
     user: '找找一起照顾它的人',
   })[searchType.value])
@@ -143,10 +147,7 @@ export function useSearchPage() {
     loadResults({ reset: true })
   }
 
-  function toggleSearchType() {
-    const currentIndex = SEARCH_TYPES.indexOf(searchType.value)
-    searchType.value =
-      SEARCH_TYPES[(currentIndex + 1) % SEARCH_TYPES.length]
+  function handleSearchTypeChange() {
     if (activeQuery.value) loadResults({ reset: true })
   }
 
@@ -224,6 +225,7 @@ export function useSearchPage() {
   return {
     query,
     searchType,
+    searchTabs: SEARCH_TABS,
     results,
     hasSearched,
     isLoading,
@@ -238,7 +240,7 @@ export function useSearchPage() {
     loadStatus,
     loadResults,
     handleSearch,
-    toggleSearchType,
+    handleSearchTypeChange,
     resetSearch,
     loadMore,
     goBack,

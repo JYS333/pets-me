@@ -1,9 +1,9 @@
 export const COMPOSE_MODE_OPTIONS = [
-  { label: '发帖', value: 'post', icon: 'card-record', tone: 'primary' },
+  { label: '发帖', value: 'post', icon: 'publish', tone: 'primary' },
   {
     label: '发起投票',
     value: 'vote',
-    icon: 'vote',
+    icon: 'publish',
     tone: 'secondary',
   },
 ]

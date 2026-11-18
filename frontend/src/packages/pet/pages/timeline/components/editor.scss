@@ -45,7 +45,8 @@
   }
 
   &__time-field,
-  &__photos {
+  &__photos,
+  &__visibility {
     display: flex;
     flex-direction: column;
     gap: var(--pm-space-2);
@@ -103,6 +104,23 @@
     font-weight: 650;
     background: var(--pm-color-secondary-soft);
     border-radius: var(--pm-radius-md);
+  }
+
+  &__visibility-control {
+    display: flex;
+    min-height: var(--pm-control-height);
+    align-items: center;
+    gap: var(--pm-space-2);
+    padding: 0 var(--pm-space-4);
+    color: var(--pm-color-text-secondary);
+    font-size: 23rpx;
+    background: var(--pm-color-surface-muted);
+    border-radius: var(--pm-radius-md);
+
+    text {
+      min-width: 0;
+      flex: 1;
+    }
   }
 
   &__error {

@@ -94,6 +94,12 @@
           }
         },
         {
+          "path": "pages/co-care/index",
+          "style": {
+            "navigationStyle": "custom"
+          }
+        },
+        {
           "path": "pages/card/index",
           "style": {
             "navigationStyle": "custom"

@@ -90,8 +90,8 @@ export function useMessagesPage() {
   }
 
   function messageIcon(type) {
-    if (type === 'interaction') return 'thumbs-up'
-    return 'bell'
+    if (type === 'interaction') return 'heart'
+    return 'notification'
   }
 
   function openMessage(message) {

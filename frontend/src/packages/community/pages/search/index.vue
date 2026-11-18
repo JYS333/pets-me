@@ -59,10 +59,55 @@
           <view v-else-if="!results.length" class="search-page__state">
             <pm-empty
               :title="`没有找到相关${searchTypeLabel}`"
-              description="换一个关键词再试试。"
+              :description="searchType === 'user'
+                ? '换一个昵称或用户号再试试。'
+                : '换一个关键词再试试。'"
               :show-icon="false"
             />
           </view>
+
+          <scroll-view
+            v-else-if="searchType === 'user'"
+            class="search-page__users"
+            scroll-y
+            :show-scrollbar="false"
+          >
+            <text class="search-page__result-meta">{{ resultMeta }}</text>
+            <view
+              v-for="user in results"
+              :key="user.id"
+              class="search-user"
+              aria-role="button"
+              :aria-label="`查看${user.nickname}的主页`"
+              hover-class="search-user--pressed"
+              @tap="openUser(user)"
+            >
+              <pm-avatar
+                :src="user.avatarUrl"
+                :name="user.nickname"
+                :size="88"
+                :image-label="`${user.nickname}的头像`"
+              />
+              <view class="search-user__copy">
+                <text class="search-user__name">{{ user.nickname }}</text>
+                <text class="search-user__no">用户号 {{ user.userNo }}</text>
+                <text v-if="user.bio" class="search-user__bio">{{ user.bio }}</text>
+              </view>
+              <pm-tag
+                v-if="user.id === currentUserId"
+                label="我"
+                size="small"
+              />
+              <pm-icon
+                v-else
+                name="arrow-left"
+                :size="22"
+                :rotate="180"
+                color="var(--pm-color-text-muted)"
+              />
+            </view>
+            <pm-load-more :status="loadStatus" @retry="loadMore" />
+          </scroll-view>
 
           <virtual-feed
             v-else
@@ -90,15 +135,18 @@ import { useSearchPage } from './useSearchPage'
 
 const {
   query,
+  searchType,
   results,
   hasSearched,
   isLoading,
   errorMessage,
+  currentUserId,
   viewportHeight,
   searchTypeLabel,
   searchPlaceholder,
   emptyTitle,
   emptyDescription,
+  resultMeta,
   loadStatus,
   loadResults,
   handleSearch,
@@ -108,6 +156,7 @@ const {
   goBack,
   openDetail,
   openAuthor,
+  openUser,
   handleLike,
 } = useSearchPage()
 </script>
@@ -145,5 +194,56 @@ const {
     min-height: 520rpx;
   }
 
+  &__users {
+    height: 100%;
+  }
+
+  &__result-meta {
+    display: block;
+    padding: var(--pm-space-2) 0;
+    color: var(--pm-color-text-muted);
+    font-size: 22rpx;
+  }
+}
+
+.search-user {
+  display: flex;
+  min-height: 144rpx;
+  align-items: center;
+  gap: var(--pm-space-2);
+  padding: var(--pm-space-3) 0;
+  transition: opacity var(--pm-duration-fast) ease;
+
+  &--pressed {
+    opacity: 0.68;
+  }
+
+  &__copy {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+    gap: 2rpx;
+  }
+
+  &__name,
+  &__no,
+  &__bio {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__name {
+    color: var(--pm-color-text);
+    font-size: 26rpx;
+    font-weight: 680;
+  }
+
+  &__no,
+  &__bio {
+    color: var(--pm-color-text-muted);
+    font-size: 21rpx;
+  }
 }
 </style>

@@ -1,5 +1,4 @@
 import { computed, ref } from 'vue'
-import { storeToRefs } from 'pinia'
 import { onLoad, onShow } from '@dcloudio/uni-app'
 import { createDefaultWall } from '@/components/business/pet-photo-wall/layouts'
 import { requireAuthentication } from '@/composables/useAuthGuard'
@@ -9,10 +8,8 @@ import { APP_EVENTS } from '@/constants'
 import {
   deletePet,
   fetchPetDetail,
-  fetchPetPopularity,
-  togglePetLike,
 } from '@/service/pet'
-import { useUserStore } from '@/store'
+import { usePetAccess } from '@/composables/usePetAccess'
 import {
   calculateAgeText,
   calculateCompanionDays,
@@ -20,30 +17,36 @@ import {
 import { createSharePath } from '@/utils/share'
 import { usePetMbtiEntry } from './usePetMbtiEntry'
 import { createPetDetailEntries } from './petDetailEntries'
+import { usePetPopularity } from './usePetPopularity'
 
 export function usePetDetail() {
-  const { profile } = storeToRefs(useUserStore())
   const { totalHeight } = useNavbar()
   const petId = ref('')
   const pet = ref(null)
-  const popularity = ref(null)
   const isLoading = ref(true)
-  const isPopularityLoading = ref(true)
-  const isLikeSubmitting = ref(false)
   const isDeleteModalVisible = ref(false)
   const isDeleting = ref(false)
   const deleteError = ref('')
   const errorMessage = ref('')
-  const popularityError = ref('')
 
   const contentHeight = computed(
     () => `calc(100vh - ${totalHeight}rpx)`,
   )
-  const isOwner = computed(
-    () =>
-      Boolean(pet.value?.ownerId) &&
-      pet.value.ownerId === profile.value?.id,
-  )
+  const {
+    isAdmin, isCarer,
+  } = usePetAccess(pet)
+  const {
+    popularity,
+    isPopularityLoading,
+    isLikeSubmitting,
+    popularityError,
+    weeklyRank,
+    hasWeeklyRank,
+    isLiked,
+    loadPopularity,
+    handleLike,
+  } = usePetPopularity(petId)
+  const isOwner = isAdmin
   const ownerName = computed(
     () =>
       pet.value?.owner?.nickname ||
@@ -80,7 +83,6 @@ export function usePetDetail() {
   const wall = computed(
     () => pet.value?.wall || createDefaultWall(pet.value?.photos || []),
   )
-  const weeklyRank = computed(() => popularity.value?.weeklyRank)
   const {
     categoryLabel,
     rankingCategoryLabel,
@@ -93,11 +95,12 @@ export function usePetDetail() {
     petId,
     isOwner,
   })
-  const hasWeeklyRank = computed(
-    () => weeklyRank.value?.isRanked === true && Number(weeklyRank.value?.rank) > 0,
+  const entries = computed(() =>
+    createPetDetailEntries(petId.value, {
+      isAdmin: isAdmin.value,
+      isCarer: isCarer.value,
+    }),
   )
-  const isLiked = computed(() => Boolean(popularity.value?.like?.isLiked))
-  const entries = computed(() => createPetDetailEntries(petId.value))
 
   usePageShare(() => ({
     title: `${pet.value?.name || '我的宠物'}的 Pets Me 个宠空间`,
@@ -107,20 +110,6 @@ export function usePetDetail() {
     ),
     imageUrl: pet.value?.avatarUrl || '',
   }))
-
-  async function loadPopularity({ silent = false } = {}) {
-    const shouldShowLoading = !silent || !popularity.value
-    if (shouldShowLoading) isPopularityLoading.value = true
-    popularityError.value = ''
-    try {
-      popularity.value = await fetchPetPopularity(petId.value)
-    } catch {
-      if (shouldShowLoading) popularity.value = null
-      if (shouldShowLoading) popularityError.value = '获赞统计暂时没有加载出来。'
-    } finally {
-      isPopularityLoading.value = false
-    }
-  }
 
   async function loadPet({ silent = false } = {}) {
     if (!petId.value) return
@@ -134,25 +123,6 @@ export function usePetDetail() {
       if (!pet.value) errorMessage.value = '个宠空间暂时没有加载出来。'
     } finally {
       isLoading.value = false
-    }
-  }
-
-  async function handleLike() {
-    if (isLikeSubmitting.value || !popularity.value?.like) return
-    if (!(await requireAuthentication())) return
-
-    const previous = popularity.value.like.isLiked
-    popularity.value.like.isLiked = !previous
-    isLikeSubmitting.value = true
-    try {
-      const result = await togglePetLike(petId.value, !previous)
-      popularity.value.like.isLiked = Boolean(result.isLiked)
-      uni.$showToast(result.isLiked ? '已经喜欢它了' : '已取消点赞')
-    } catch (error) {
-      popularity.value.like.isLiked = previous
-      uni.$showToast(error?.message || '点赞失败，请稍后重试')
-    } finally {
-      isLikeSubmitting.value = false
     }
   }
 
@@ -259,6 +229,7 @@ export function usePetDetail() {
     popularityError,
     contentHeight,
     isOwner,
+    isCarer,
     ownerName,
     categoryLabel,
     rankingCategoryLabel,

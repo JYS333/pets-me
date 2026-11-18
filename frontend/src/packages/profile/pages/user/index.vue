@@ -81,6 +81,9 @@
                   :aria-label="genderLabel"
                 />
               </view>
+              <text v-if="person.userNo" class="public-profile__user-no">
+                用户号 {{ person.userNo }}
+              </text>
               <view class="public-profile__stats" aria-label="个人主页统计">
                 <view class="public-profile__stat">
                   <text class="public-profile__stat-value">{{ postCount }}</text>
@@ -180,8 +183,28 @@
             </view>
           </view>
         </view>
+        <pm-footer v-if="person && coCarePetId && !isSelf">
+          <pm-button
+            block
+            icon="profile"
+            :disabled="!canBindCoCare"
+            @click="openBindConfirm"
+          >
+            {{ bindButtonLabel }}
+          </pm-button>
+        </pm-footer>
       </scroll-view>
 
+      <pm-modal
+        v-model="isBindModalVisible"
+        title="一起照顾它？"
+        :content="bindModalContent"
+        confirm-text="确认绑定"
+        cancel-text="再看看"
+        :loading="isBinding"
+        :confirm-disabled="!canBindCoCare"
+        @confirm="confirmBind"
+      />
       <pm-modal
         v-model="isDeleteModalVisible"
         :title="deleteModalTitle"
@@ -210,6 +233,12 @@ const {
   isLoading,
   errorMessage,
   activeContentType,
+  coCarePetId,
+  canBindCoCare,
+  bindButtonLabel,
+  bindModalContent,
+  isBindModalVisible,
+  isBinding,
   contentHeight,
   navbarTitle,
   postCount,
@@ -224,6 +253,8 @@ const {
   isDeleting,
   loadProfile,
   openProfileEdit,
+  openBindConfirm,
+  confirmBind,
   openPet,
   openPost,
   openVote,

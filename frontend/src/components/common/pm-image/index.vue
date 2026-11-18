@@ -22,7 +22,7 @@
 
     <view v-if="failed" class="pm-image__error">
       <slot name="error">
-        <pm-icon name="image" :size="42" />
+        <pm-icon name="photo" :size="42" />
         <text class="pm-image__error-text">{{ errorText }}</text>
         <view
           v-if="retryable"

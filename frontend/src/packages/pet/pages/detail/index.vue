@@ -107,6 +107,51 @@
             @result="openMbtiResult"
           />
 
+          <view class="pet-detail__wall-heading">
+            <text class="pet-detail__section-title pm-type-title-relaxed">
+              TA的照片墙
+            </text>
+            <view
+              v-if="isOwner"
+              class="pet-detail__wall-link"
+              aria-role="button"
+              aria-label="调整照片墙"
+              hover-class="pet-detail__wall-link--pressed"
+              @tap="openWall"
+            >
+              <text>调整照片墙</text>
+              <pm-icon name="arrow-left" :size="22" :rotate="180" />
+            </view>
+          </view>
+
+          <pet-photo-wall
+            v-if="pet.photos?.length"
+            :photos="pet.photos"
+            :wall="wall"
+            :image-label="pet.name"
+            @preview="previewPhoto"
+          />
+          <pm-empty
+            v-else
+            compact
+            title="照片墙还没有开始"
+            :description="isOwner
+              ? '慢慢收集，只属于它的小碎片。'
+              : '主人还没有公开照片。'"
+          >
+            <view
+              v-if="isOwner"
+              class="pet-detail__wall-link"
+              aria-role="button"
+              aria-label="开始布置照片墙"
+              hover-class="pet-detail__wall-link--pressed"
+              @tap="openWall"
+            >
+              <text>开始布置</text>
+              <pm-icon name="arrow-left" :size="22" :rotate="180" />
+            </view>
+          </pm-empty>
+
           <view v-if="isPopularityLoading" class="pet-detail__stats-loading">
             <pm-skeleton width="100%" height="160" :radius="32" />
           </view>
@@ -163,57 +208,12 @@
             </view>
           </template>
 
-          <view class="pet-detail__wall-heading">
-            <text class="pet-detail__section-title pm-type-title-relaxed">
-              TA的照片墙
-            </text>
-            <view
-              v-if="isOwner"
-              class="pet-detail__wall-link"
-              aria-role="button"
-              aria-label="调整照片墙"
-              hover-class="pet-detail__wall-link--pressed"
-              @tap="openWall"
-            >
-              <text>调整照片墙</text>
-              <pm-icon name="arrow-left" :size="22" :rotate="180" />
-            </view>
-          </view>
-
-          <pet-photo-wall
-            v-if="pet.photos?.length"
-            :photos="pet.photos"
-            :wall="wall"
-            :image-label="pet.name"
-            @preview="previewPhoto"
-          />
-          <pm-empty
-            v-else
-            compact
-            title="照片墙还没有开始"
-            :description="isOwner
-              ? '慢慢收集，只属于它的小碎片。'
-              : '主人还没有公开照片。'"
-          >
-            <view
-              v-if="isOwner"
-              class="pet-detail__wall-link"
-              aria-role="button"
-              aria-label="开始布置照片墙"
-              hover-class="pet-detail__wall-link--pressed"
-              @tap="openWall"
-            >
-              <text>开始布置</text>
-              <pm-icon name="arrow-left" :size="22" :rotate="180" />
-            </view>
-          </pm-empty>
-
-          <view v-if="isOwner" class="pet-detail__tools">
+          <view v-if="isCarer" class="pet-detail__tools">
             <view class="pet-detail__tools-heading">
               <text class="pet-detail__tools-title pm-type-title-relaxed">
                 照顾与记录
               </text>
-              <text class="pet-detail__tools-meta">仅自己可见</text>
+              <text class="pet-detail__tools-meta">仅养护人可见</text>
             </view>
 
             <view
@@ -253,7 +253,6 @@
           @like="handleLike"
         />
       </scroll-view>
-
       <pm-modal
         v-model="isDeleteModalVisible"
         title="删除这个个宠空间？"
@@ -268,7 +267,6 @@
     </view>
   </app-shell>
 </template>
-
 <script setup>
 import AppShell from '@/components/business/app-shell/index.vue'
 import PetPhotoWall from '@/components/business/pet-photo-wall/index.vue'
@@ -276,10 +274,9 @@ import { formatDate } from '@/utils/format'
 import PetDetailFooter from './components/PetDetailFooter.vue'
 import PetMbtiCard from './components/PetMbtiCard.vue'
 import { usePetDetail } from './usePetDetail'
-
 const {
   pet, popularity, isLoading, isPopularityLoading, isLikeSubmitting,
-  errorMessage, popularityError, contentHeight, isOwner, ownerName,
+  errorMessage, popularityError, contentHeight, isOwner, isCarer, ownerName,
   categoryLabel, rankingCategoryLabel, genderLabel, genderIcon, genderColor, ageText,
   companionDays, wall,
   weeklyRank, hasWeeklyRank, mbtiProfile, isMbtiSupported,
@@ -290,7 +287,6 @@ const {
   openEdit, openDeleteConfirm, confirmDelete,
 } = usePetDetail()
 </script>
-
 <style lang="scss" scoped>
 @import './index.scss';
 </style>

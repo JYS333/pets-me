@@ -22,7 +22,7 @@
   &__line {
     position: absolute;
     top: 0;
-    bottom: 84rpx;
+    bottom: 136rpx;
     left: 50%;
     width: 2rpx;
     background: var(--pm-color-border);
@@ -34,9 +34,12 @@
     z-index: 1;
     display: flex;
     justify-content: center;
-    padding: var(--pm-space-2) 0 var(--pm-space-6);
+    margin-top: var(--pm-space-6);
+    padding: var(--pm-space-8) 0 var(--pm-space-8);
     color: var(--pm-color-text-muted);
-    font-size: 22rpx;
+    font-size: 32rpx;
+    letter-spacing: 1rpx;
+    line-height: 1.6;
 
     &::before {
       position: absolute;
@@ -52,7 +55,7 @@
     }
 
     text {
-      padding: 0 var(--pm-space-2);
+      padding: 0 var(--pm-space-4);
       background: var(--pm-color-background);
     }
   }

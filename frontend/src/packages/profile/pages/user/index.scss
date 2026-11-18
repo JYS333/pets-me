@@ -74,6 +74,11 @@
     flex: 0 0 auto;
   }
 
+  &__user-no {
+    color: var(--pm-color-text-muted);
+    font-size: 21rpx;
+  }
+
   &__bio {
     display: block;
     margin-top: var(--pm-space-5);

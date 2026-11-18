@@ -16,7 +16,7 @@ const ACCOUNT_ENTRIES = [
   {
     label: '我的帖子',
     description: '日常照片与记录',
-    icon: 'posts',
+    icon: 'card-record',
     path: '/packages/profile/pages/posts/index',
   },
   {
@@ -35,7 +35,7 @@ const ACCOUNT_ENTRIES = [
   {
     label: '消息',
     description: '互动与照顾提醒',
-    icon: 'bell',
+    icon: 'message',
     path: '/packages/message/pages/index/index',
   },
   {
@@ -146,19 +146,21 @@ export function useMinePage() {
     }
     if (!(await userStore.waitForAuthentication())) return
 
-    let firstPet = pets.value[0]
+    let firstPet = pets.value.find(pet => pet.myRole === 'admin')
     if (!firstPet) {
       try {
         pets.value = await fetchPets()
         hasLoadedPets.value = true
-        firstPet = pets.value[0]
+        firstPet = pets.value.find(pet => pet.myRole === 'admin')
       } catch {
         uni.$showToast('宠物列表暂时没有加载出来')
         return
       }
     }
     if (!firstPet) {
-      uni.$showToast('请先添加宠物伙伴')
+      uni.$showToast(
+        pets.value.length ? '当前没有可管理的宠物' : '请先添加宠物伙伴',
+      )
       return
     }
     uni.$router.navigateTo({

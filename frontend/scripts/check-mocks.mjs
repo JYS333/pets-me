@@ -31,6 +31,7 @@ const communityMock = await import('../src/mock/modules/community.js')
 const voteMock = await import('../src/mock/modules/vote.js')
 const petMock = await import('../src/mock/modules/pet.js')
 const petTimelineMock = await import('../src/mock/modules/petTimeline.js')
+const petMembersMock = await import('../src/mock/modules/petMembers.js')
 const petRankingMock = await import('../src/mock/modules/petRanking.js')
 const profileMock = await import('../src/mock/modules/profile.js')
 const categoryMock = await import('../src/mock/modules/petCategories.js')
@@ -273,9 +274,66 @@ assert.equal(publicProfile.nickname, '资料检查用户')
 assert.equal(publicProfile.stats.followerCount, 12)
 assert.equal(publicProfile.bio, '自动检查个性签名')
 
+const userSearchByNickname = await profileMock.mockSearchUsers({
+  query: '橘子',
+})
+assert.equal(userSearchByNickname.list[0]?.id, 'user-2')
+const userSearchByNumber = await profileMock.mockSearchUsers({
+  query: 'petsme1002',
+})
+assert.equal(userSearchByNumber.list[0]?.userNo, 'petsme1002')
+
+const accessiblePets = await petMock.mockFetchPets()
+assert.ok(
+  accessiblePets.some(
+    pet => pet.id === 'pet-3' && pet.myRole === 'member',
+  ),
+)
+const ownerCoCare = await petMembersMock.mockFetchPetMembers('pet-1')
+assert.equal(ownerCoCare.myRole, 'admin')
+assert.equal(ownerCoCare.members.length, 0)
+const boundCoCare = await petMembersMock.mockBindPetMember('pet-1', 'user-2')
+assert.equal(boundCoCare.members[0].id, 'user-2')
+await assert.rejects(
+  () => petMembersMock.mockBindPetMember('pet-1', 'user-2'),
+  /已经是/,
+)
+await assert.rejects(
+  () => petMembersMock.mockBindPetMember('pet-1', 'mock-user-001'),
+  /自己/,
+)
+await assert.rejects(
+  () => petMembersMock.mockBindPetMember('pet-1', 'user-3'),
+  /已有副养护人/,
+)
+
+const memberTimeline = await petTimelineMock.mockCreateTimelineEvent('pet-3', {
+  title: '副养护人记录检查',
+  body: '成员可以查看全部时间线并管理自己的记录。',
+  occurredAt: '2026-11-17T09:00:00+08:00',
+  visibility: 'private',
+})
+assert.equal(memberTimeline.createdById, 'mock-user-001')
+const memberTimelineUpdated = await petTimelineMock.mockUpdateTimelineEvent(
+  'pet-3',
+  memberTimeline.id,
+  {
+    ...memberTimeline,
+    title: '副养护人记录检查已更新',
+    visibility: 'public',
+  },
+)
+assert.equal(memberTimelineUpdated.visibility, 'public')
+await petMembersMock.mockLeavePetCoCare('pet-3')
+const accessibleAfterLeave = await petMock.mockFetchPets()
+assert.equal(
+  accessibleAfterLeave.some(pet => pet.id === 'pet-3'),
+  false,
+)
+
 await assert.rejects(
   () => petMock.mockDeletePet('pet-5'),
-  /没有权限删除/,
+  /没有权限/,
 )
 
 const disposablePet = await petMock.mockSavePet({

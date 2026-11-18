@@ -41,7 +41,7 @@
           :retryable="true"
         />
         <view v-else class="pet-photo-wall__empty" aria-hidden="true">
-          <pm-icon name="image" :size="38" />
+          <pm-icon name="photo" :size="38" />
           <text>待添加</text>
         </view>
 

@@ -1,13 +1,16 @@
 import dayjs from 'dayjs'
 import { formatDate } from '@/utils/format'
+import {
+  getCareTypeIcon,
+  getCareTypeLabel,
+  getCareTypeOption,
+} from '../care/careOptions'
 
 const CARE_SOURCE_META = Object.freeze({
   vaccine: {
-    label: '疫苗记录',
     actionLabel: '去健康管理页管理',
   },
   deworm: {
-    label: '驱虫记录',
     actionLabel: '去健康管理页管理',
   },
 })
@@ -30,6 +33,7 @@ export function createTimelineForm(event = null) {
     origin: event?.origin || 'manual',
     careType: event?.careType || '',
     sourceId: event?.sourceId || '',
+    visibility: event?.visibility === 'public' ? 'public' : 'private',
     content,
     date: dateValue.format('YYYY-MM-DD'),
     time: dateValue.format('HH:mm'),
@@ -76,7 +80,17 @@ export function createOccurredAt(date, time) {
 
 export function getTimelineSourceLabel(event) {
   if (event?.origin !== 'care') return '主人写下'
-  return CARE_SOURCE_META[event?.careType]?.label || '照顾记录'
+  return `${getCareTypeLabel(event?.careType)}记录`
+}
+
+export function getTimelineSourceIcon(event) {
+  if (event?.origin !== 'care') return 'edit'
+  return getCareTypeIcon(event?.careType)
+}
+
+export function getTimelineCareTypeClass(event) {
+  if (event?.origin !== 'care') return ''
+  return `timeline-entry--care-${getCareTypeOption(event?.careType).value}`
 }
 
 export function getCareManageLabel(event) {

@@ -10,65 +10,80 @@
         :style="{ height: contentHeight }"
       >
         <view class="settings-page__content pm-container pm-animate-fade-in">
-          <text class="settings-page__label">账号</text>
-
-          <view class="settings-account">
-            <pm-avatar
-              :src="profile?.avatarUrl"
-              :name="displayName"
-              :size="88"
-            />
-            <view class="settings-account__copy">
-              <text class="settings-account__name">{{ displayName }}</text>
-              <text class="settings-account__description">
-                {{ isLoggedIn
-                  ? '已登录 · 你的记录都在这里'
-                  : '登录后同步你的宠物和记录' }}
+          <view class="settings-page__section">
+            <view class="settings-page__section-heading">
+              <text class="settings-page__section-title pm-type-title-relaxed">
+                账号
               </text>
             </view>
-            <pm-button
-              v-if="!isLoggedIn"
-              size="small"
-              variant="secondary"
-              @click="openLogin"
-            >
-              登录
-            </pm-button>
-            <pm-tag
-              v-else
-              label="已登录"
-              tone="success"
-              size="small"
-            />
-          </view>
 
-          <text class="settings-page__label settings-page__label--section">
-            通用
-          </text>
-
-          <view class="settings-list">
             <view
-              class="settings-row"
-              aria-role="button"
-              aria-label="清除缓存"
-              hover-class="settings-row--pressed"
-              @tap="clearCache"
+              class="settings-account"
+              :class="{ 'settings-account--action': !isLoggedIn }"
+              :aria-role="!isLoggedIn ? 'button' : undefined"
+              :aria-label="!isLoggedIn ? '登录账号' : undefined"
+              :hover-class="!isLoggedIn ? 'settings-account--pressed' : 'none'"
+              @tap="handleAccountTap"
             >
-              <view class="settings-row__icon" aria-hidden="true">
-                <pm-icon name="eraser" :size="30" />
-              </view>
-              <view class="settings-row__copy">
-                <text class="settings-row__title">清除缓存</text>
-                <text class="settings-row__description">
-                  清理草稿与临时数据，不影响登录状态
+              <pm-avatar
+                :src="profile?.avatarUrl"
+                :name="displayName"
+                :size="88"
+              />
+              <view class="settings-account__copy">
+                <text class="settings-account__name">{{ displayName }}</text>
+                <text class="settings-account__description">
+                  {{ isLoggedIn
+                    ? '已登录 · 你的记录都在这里'
+                    : '登录后同步你的宠物和记录' }}
                 </text>
               </view>
-              <pm-icon
-                name="arrow-left"
-                :size="24"
-                :rotate="180"
-                color="var(--pm-color-text-muted)"
+              <text
+                v-if="!isLoggedIn"
+                class="settings-account__login"
+              >
+                登录
+              </text>
+              <pm-tag
+                v-else
+                label="已登录"
+                tone="success"
+                size="small"
               />
+            </view>
+          </view>
+
+          <view class="settings-page__section">
+            <view class="settings-page__section-heading">
+              <text class="settings-page__section-title pm-type-title-relaxed">
+                通用
+              </text>
+            </view>
+
+            <view class="settings-list">
+              <view
+                class="settings-row"
+                aria-role="button"
+                aria-label="清除缓存"
+                hover-class="settings-row--pressed"
+                @tap="clearCache"
+              >
+                <view class="settings-row__icon" aria-hidden="true">
+                  <pm-icon name="eraser" :size="30" />
+                </view>
+                <view class="settings-row__copy">
+                  <text class="settings-row__title">清除缓存</text>
+                  <text class="settings-row__description">
+                    清理草稿与临时数据，不影响登录状态
+                  </text>
+                </view>
+                <pm-icon
+                  name="arrow-left"
+                  :size="24"
+                  :rotate="180"
+                  color="var(--pm-color-text-muted)"
+                />
+              </view>
             </view>
           </view>
 
@@ -103,6 +118,10 @@ function openLogin() {
   userStore.openLogin()
 }
 
+function handleAccountTap() {
+  if (!isLoggedIn.value) openLogin()
+}
+
 function clearCache() {
   storage.clearExcept([
     STORAGE_KEYS.TOKEN,
@@ -122,15 +141,26 @@ function clearCache() {
     padding-bottom: var(--pm-space-8);
   }
 
-  &__label {
-    color: var(--pm-color-text-muted);
-    font-size: 21rpx;
-    letter-spacing: 1rpx;
+  &__section {
+    &:first-child {
+      margin-top: 0;
+    }
 
-    &--section {
-      display: block;
+    & + & {
       margin-top: var(--pm-space-7);
     }
+  }
+
+  &__section-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--pm-space-3);
+  }
+
+  &__section-title {
+    color: var(--pm-color-text);
+    font-weight: 680;
   }
 
   &__note {
@@ -147,7 +177,16 @@ function clearCache() {
   min-height: 128rpx;
   align-items: center;
   gap: var(--pm-space-3);
-  margin-top: var(--pm-space-3);
+  margin-top: var(--pm-section-title-gap);
+  transition: opacity var(--pm-duration-fast) ease;
+
+  &--action {
+    min-height: 128rpx;
+  }
+
+  &--pressed {
+    opacity: 0.55;
+  }
 
   &__copy {
     display: flex;
@@ -168,10 +207,22 @@ function clearCache() {
     font-size: 22rpx;
     line-height: 1.55;
   }
+
+  &__login {
+    display: flex;
+    min-width: 88rpx;
+    min-height: 88rpx;
+    align-items: center;
+    justify-content: flex-end;
+    flex: 0 0 auto;
+    color: var(--pm-color-secondary-strong);
+    font-size: 24rpx;
+    font-weight: 650;
+  }
 }
 
 .settings-list {
-  margin-top: var(--pm-space-2);
+  margin-top: var(--pm-section-title-gap);
 }
 
 .settings-row {

@@ -18,12 +18,10 @@
 | 导航 | `arrow-left.svg` | 所有方向的箭头，通过 `rotate` 复用 |
 | 导航 | `menu.svg` | 菜单、更多列表 |
 | 导航 | `more.svg` | 顶栏更多操作 |
-| 导航 | `sidebar.svg` | 分栏、面板 |
 | 导航 | `close.svg` | 关闭、移除 |
 | 导航 | `close-fill.svg` | 输入清除、实心关闭 |
 | 基础操作 | `search.svg` | 搜索 |
 | 基础操作 | `filter.svg` | 筛选 |
-| 基础操作 | `copy.svg` | 复制 |
 | 基础操作 | `delete.svg` | 删除 |
 | 基础操作 | `download.svg` | 保存、下载 |
 | 基础操作 | `upload.svg` | 上传 |
@@ -33,15 +31,12 @@
 | 基础操作 | `retry.svg` | 重试、刷新 |
 | 基础操作 | `share.svg` | 分享 |
 | 基础操作 | `camera.svg` | 拍照、选图 |
-| 基础操作 | `image.svg` | 图片、图片失败 |
 | 基础操作 | `transfer.svg` | 转移、交换 |
 | 内容 | `paw.svg` | 社区、宠物、空态 |
 | 内容 | `profile.svg` | 我的、用户 |
 | 内容 | `publish.svg` | 发布内容 |
-| 内容 | `posts.svg` | 我的帖子、内容列表 |
 | 内容 | `vote.svg` | 投票、结果 |
 | 内容 | `rank.svg` | 宠物人气榜入口 |
-| 内容 | `bell.svg` | 消息、提醒 |
 | 状态 | `visible.svg` | 时间线可见、预览 |
 | 状态 | `invisible.svg` | 时间线不可见 |
 | 状态 | `alert-circle.svg` | 错误、警告、说明 |
@@ -50,8 +45,7 @@
 | 状态 | `checked.svg` | 选中 |
 | 状态 | `checked-fill.svg` | 选中、实心完成 |
 | 状态 | `unchecked.svg` | 未选中 |
-| 状态 | `spinner.svg` | 加载图形 |
-| 状态 | `thumbs-up.svg` | 点赞、认可 |
+| 状态 | `thumbs-up.svg` | 常规帖子点赞 |
 | 状态 | `thumbs-down.svg` | 不喜欢、反对 |
 | 状态 | `support.svg` | 个宠空间喜欢、支持 |
 | 宠物 | `calendar.svg` | 日期、生日和日历事件 |
@@ -59,7 +53,51 @@
 | 宠物 | `pill.svg` | 驱虫、药品 |
 | 其他 | `home.svg` | 首页 |
 | 其他 | `location.svg` | 位置 |
-| 其他 | `microphone.svg` | 语音输入 |
+
+## 统一图标系列
+
+以下图标来自同一套新增系列，统一使用 `1024 × 1024` 栅格，经 `pm-icon` mask 后按 `currentColor` 染色。
+
+| 文件名 | 用途 |
+| --- | --- |
+| `camera.svg` | 拍照、上传头像 |
+| `card-record.svg` | 帖子、成长时间线、记录内容 |
+| `chat.svg` | 对话、评论类能力预留 |
+| `completed.svg` | 完成记录类能力预留 |
+| `delete.svg` | 删除 |
+| `diagnosis.svg` | 就诊、诊断 |
+| `edit.svg` | 编辑 |
+| `flower.svg` | 品牌装饰、花漾语义词 |
+| `guard.svg` | 安全、保护类能力预留 |
+| `heart.svg` | 宠物喜欢、互动消息 |
+| `home.svg` | 首页 |
+| `location.svg` | 位置 |
+| `medical-case.svg` | 其他治疗、医疗箱 |
+| `member.svg` | 共同养护、成员 |
+| `message.svg` | 消息 |
+| `notification.svg` | 系统通知 |
+| `photo.svg` | 图片、照片占位 |
+| `pill.svg` | 驱虫、用药 |
+| `scan.svg` | 扫描类能力预留 |
+| `setting.svg` | 设置 |
+| `shop.svg` | 店铺类能力预留 |
+| `shopping.svg` | 购物类能力预留 |
+| `sterilization.svg` | 绝育 |
+| `support.svg` | 喜欢、支持备用 |
+| `temperature.svg` | 体检、体温 |
+| `visible.svg` | 可见 |
+
+养护类型映射：
+
+| 养护类型 | 图标 |
+| --- | --- |
+| 疫苗 | `vaccine.svg`（暂保留原图标） |
+| 驱虫 | `pill.svg` |
+| 绝育 | `sterilization.svg` |
+| 体检 | `temperature.svg` |
+| 就诊 | `diagnosis.svg` |
+| 用药 | `pill.svg` |
+| 其他治疗 | `medical-case.svg` |
 
 ## 暂不补图标
 

@@ -4,6 +4,7 @@ import { throwIfMockError, waitForMock } from '../helpers.js'
 
 const DEFAULT_CURRENT_USER = {
   id: 'mock-user-001',
+  userNo: 'petsme0001',
   nickname: 'pets-me新用户',
   avatarUrl: '',
   bio: '',

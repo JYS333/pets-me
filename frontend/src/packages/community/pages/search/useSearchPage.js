@@ -3,14 +3,19 @@ import {
   onBeforeUnmount,
   ref,
 } from 'vue'
+import { storeToRefs } from 'pinia'
 import { requireAuthentication } from '@/composables/useAuthGuard'
 import { useNavbar } from '@/composables/useNavbar'
 import { APP_EVENTS } from '@/constants'
 import { fetchFeed, togglePostLike } from '@/service/community'
+import { searchUsers } from '@/service/profile'
+import { useUserStore } from '@/store'
 
 const PAGE_SIZE = 10
+const SEARCH_TYPES = ['post', 'vote', 'user']
 
 export function useSearchPage() {
+  const { profile } = storeToRefs(useUserStore())
   const { totalHeight } = useNavbar()
   const query = ref('')
   const searchType = ref('post')
@@ -23,29 +28,39 @@ export function useSearchPage() {
   const isLoadingMore = ref(false)
   const errorMessage = ref('')
   const loadMoreError = ref('')
+  const currentUserId = computed(() => profile.value?.id || '')
   let requestSequence = 0
 
   const viewportHeight = computed(
     () => `calc(100vh - ${totalHeight}rpx)`,
   )
-  const searchTypeLabel = computed(() =>
-    searchType.value === 'vote' ? '投票' : '日常',
-  )
-  const searchPlaceholder = computed(() =>
-    searchType.value === 'vote'
-      ? '搜索投票问题或话题'
-      : '搜索宠物、用户或话题',
-  )
-  const emptyTitle = computed(() =>
-    searchType.value === 'vote'
-      ? '找找感兴趣的宠物投票'
-      : '找找感兴趣的宠物日常',
-  )
+  const searchTypeLabel = computed(() => ({
+    post: '日常',
+    vote: '投票',
+    user: '用户',
+  })[searchType.value])
+  const searchPlaceholder = computed(() => ({
+    post: '搜索宠物日常或话题',
+    vote: '搜索投票问题或话题',
+    user: '搜索用户昵称或用户号',
+  })[searchType.value])
+  const emptyTitle = computed(() => ({
+    post: '找找感兴趣的宠物日常',
+    vote: '找找感兴趣的宠物投票',
+    user: '找找一起照顾它的人',
+  })[searchType.value])
   const emptyDescription = computed(() =>
-    searchType.value === 'vote'
-      ? '输入问题关键词或话题后开始搜索。'
-      : '输入昵称、内容关键词或话题后开始搜索。',
+    searchType.value === 'user'
+      ? '输入昵称或用户号后开始搜索。'
+      : '输入内容关键词或话题后开始搜索。',
   )
+  const resultMeta = computed(() => {
+    if (!results.value.length) return ''
+    if (searchType.value === 'user') {
+      return `找到 ${results.value.length} 位用户`
+    }
+    return `相关${searchTypeLabel.value} ${results.value.length} 条`
+  })
   const loadStatus = computed(() => {
     if (isLoadingMore.value) return 'loading'
     if (loadMoreError.value) return 'error'
@@ -81,13 +96,20 @@ export function useSearchPage() {
     }
 
     try {
-      const response = await fetchFeed({
-        query: activeQuery.value,
-        contentType: searchType.value,
-        page: currentPage.value,
-        pageSize: PAGE_SIZE,
-        sort: 'latest',
-      })
+      const response =
+        searchType.value === 'user'
+          ? await searchUsers({
+              query: activeQuery.value,
+              page: currentPage.value,
+              pageSize: PAGE_SIZE,
+            })
+          : await fetchFeed({
+              query: activeQuery.value,
+              contentType: searchType.value,
+              page: currentPage.value,
+              pageSize: PAGE_SIZE,
+              sort: 'latest',
+            })
       if (sequence !== requestSequence) return
 
       results.value = reset
@@ -122,7 +144,9 @@ export function useSearchPage() {
   }
 
   function toggleSearchType() {
-    searchType.value = searchType.value === 'vote' ? 'post' : 'vote'
+    const currentIndex = SEARCH_TYPES.indexOf(searchType.value)
+    searchType.value =
+      SEARCH_TYPES[(currentIndex + 1) % SEARCH_TYPES.length]
     if (activeQuery.value) loadResults({ reset: true })
   }
 
@@ -172,6 +196,12 @@ export function useSearchPage() {
     })
   }
 
+  function openUser(user) {
+    uni.$router.navigateTo({
+      url: `/packages/profile/pages/user/index?userId=${user.id}`,
+    })
+  }
+
   async function handleLike({ item, liked }) {
     if (!(await requireAuthentication())) return
 
@@ -193,15 +223,18 @@ export function useSearchPage() {
 
   return {
     query,
+    searchType,
     results,
     hasSearched,
     isLoading,
     errorMessage,
+    currentUserId,
     viewportHeight,
     searchTypeLabel,
     searchPlaceholder,
     emptyTitle,
     emptyDescription,
+    resultMeta,
     loadStatus,
     loadResults,
     handleSearch,
@@ -211,6 +244,7 @@ export function useSearchPage() {
     goBack,
     openDetail,
     openAuthor,
+    openUser,
     handleLike,
   }
 }

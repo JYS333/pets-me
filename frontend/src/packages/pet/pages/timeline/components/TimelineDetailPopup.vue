@@ -9,7 +9,7 @@
     <view v-if="event" class="timeline-detail">
       <view class="timeline-detail__source">
         <pm-icon
-          :name="event.origin === 'care' ? 'vaccine' : 'edit'"
+          :name="sourceIcon"
           :size="22"
         />
         <text>{{ sourceLabel }}</text>
@@ -40,21 +40,36 @@
         />
       </view>
 
+      <view v-if="showAttribution" class="timeline-detail__attribution">
+        <text>原撰写人：{{ event.createdBy?.nickname || '养护人' }}</text>
+        <text>
+          最后更新：{{ event.updatedBy?.nickname || '养护人' }}
+          · {{ formattedUpdatedAt }}
+        </text>
+        <text>
+          单条可见性：{{ event.visibility === 'public' ? '公开' : '私密' }}
+        </text>
+      </view>
+
       <view class="timeline-detail__note">
         <pm-icon name="calendar" :size="24" />
         <text>
-          {{ event.origin === 'care' ? '自动来自已完成的照顾记录' : '主人亲手写下的日常' }}
+          {{ event.origin === 'care'
+            ? '自动来自已完成的照顾记录'
+            : showAttribution
+              ? '由养护人亲手写下'
+              : '一段被认真记下的日常' }}
         </text>
       </view>
     </view>
 
-    <template v-if="isOwner && event" #footer>
+    <template v-if="canManage && event" #footer>
       <view class="timeline-detail__actions">
         <view class="timeline-detail__action">
           <pm-button
             block
             variant="ghost"
-            :icon="event.origin === 'care' ? 'vaccine' : 'delete'"
+            :icon="event.origin === 'care' ? sourceIcon : 'delete'"
             :style="{
               '--pm-button-color': 'var(--pm-color-danger)',
               '--pm-button-background': 'var(--pm-color-danger-soft)',
@@ -79,6 +94,7 @@ import { computed } from 'vue'
 import { formatDate } from '@/utils/format'
 import {
   getCareManageLabel,
+  getTimelineSourceIcon,
   getTimelineSourceLabel,
 } from '../timelineModel'
 
@@ -92,14 +108,19 @@ const props = defineProps({
     type: String,
     default: '',
   },
-  isOwner: Boolean,
+  canManage: Boolean,
+  showAttribution: Boolean,
 })
 
 const emit = defineEmits(['update:modelValue', 'edit', 'remove', 'manage'])
 
 const sourceLabel = computed(() => getTimelineSourceLabel(props.event))
+const sourceIcon = computed(() => getTimelineSourceIcon(props.event))
 const formattedTime = computed(() =>
   formatDate(props.event?.occurredAt, 'YYYY.MM.DD HH:mm'),
+)
+const formattedUpdatedAt = computed(() =>
+  formatDate(props.event?.updatedAt, 'YYYY.MM.DD HH:mm'),
 )
 const removeLabel = computed(() =>
   props.event?.origin === 'care'
@@ -180,6 +201,19 @@ function previewPhoto(index) {
     font-size: 22rpx;
     line-height: 1.6;
     background: var(--pm-color-secondary-soft);
+    border-radius: var(--pm-radius-md);
+  }
+
+  &__attribution {
+    display: flex;
+    margin-top: var(--pm-space-4);
+    padding: var(--pm-space-3);
+    flex-direction: column;
+    gap: 4rpx;
+    color: var(--pm-color-text-muted);
+    font-size: 21rpx;
+    line-height: 1.6;
+    background: var(--pm-color-surface-muted);
     border-radius: var(--pm-radius-md);
   }
 

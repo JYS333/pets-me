@@ -8,6 +8,16 @@ export const CARE_TYPE_OPTIONS = Object.freeze([
   { label: '其他治疗', value: 'other-treatment' },
 ])
 
+const CARE_TYPE_ICON_NAMES = Object.freeze({
+  vaccine: 'vaccine',
+  deworm: 'pill',
+  neuter: 'sterilization',
+  checkup: 'temperature',
+  visit: 'diagnosis',
+  medication: 'pill',
+  'other-treatment': 'medical-case',
+})
+
 export function getCareTypeOption(value) {
   return (
     CARE_TYPE_OPTIONS.find(item => item.value === value) ||
@@ -17,4 +27,8 @@ export function getCareTypeOption(value) {
 
 export function getCareTypeLabel(value) {
   return getCareTypeOption(value).label
+}
+
+export function getCareTypeIcon(value) {
+  return CARE_TYPE_ICON_NAMES[value] || CARE_TYPE_ICON_NAMES['other-treatment']
 }

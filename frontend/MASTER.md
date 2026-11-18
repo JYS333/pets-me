@@ -1,8 +1,8 @@
 # MASTER.md — Pets Me 前端结构与复用资产
 
-> 版本：1.15
+> 版本：1.16
 >
-> 更新日期：2026-11-16
+> 更新日期：2026-11-18
 
 ## 一、执行协议
 
@@ -85,7 +85,7 @@ frontend/
 
 | 分包 | 路径 | 说明 |
 | --- | --- | --- |
-| 社区 | `/packages/community/pages/search/index` | 搜索社区内容 |
+| 社区 | `/packages/community/pages/search/index` | 搜索日常、投票或用户 |
 | 社区 | `/packages/community/pages/ranking/index` | 已结算宠物人气周榜/月榜、一级分类筛选和本人上榜轮播 |
 | 社区 | `/packages/community/pages/post-detail/index` | 晒图帖详情与点赞 |
 | 社区 | `/packages/community/pages/vote-detail/index` | 投票、结果和理由 |
@@ -96,6 +96,7 @@ frontend/
 | 宠物 | `/packages/pet/pages/edit/index` | 添加或编辑宠物档案 |
 | 宠物 | `/packages/pet/pages/care/index` | 健康管理与照顾记录 |
 | 宠物 | `/packages/pet/pages/timeline/index` | 时间线读写和可见性切换 |
+| 宠物 | `/packages/pet/pages/co-care/index` | 主副养护人、邀请、移除、退出和权限说明 |
 | 宠物 | `/packages/pet/pages/card/index` | Canvas 分享名片 |
 | 宠物 | `/packages/pet/pages/mbti/index` | 猫狗专属 MBTI 答题、平局决胜与结果上传 |
 | 宠物 | `/packages/pet/pages/mbti-result/index` | 性格画像、四维百分比与历史结果 |
@@ -315,6 +316,7 @@ frontend/
 | `src/pages/community/useCommunityHeader.js` | 社区页头初始化滚动锁和折叠滞回 |
 | `src/composables/useTabPageLoading.js` | Tab 首屏最短展示时长与完成控制 |
 | `src/composables/usePageShare.js` | 页面分享配置注册 |
+| `src/composables/usePetAccess.js` | 统一解析个宠主养护人、副养护人、访客角色及时间线管理能力 |
 
 ## 九、请求与接口层
 
@@ -357,10 +359,10 @@ request({
 | `src/service/auth.js` | 登录、会话校验和当前用户 |
 | `src/service/community.js` | Feed（帖子/投票内容类型）、帖子、点赞、删除、隐藏投票和发布 |
 | `src/service/vote.js` | 投票详情、提交、理由、我的投票和删除 |
-| `src/service/pet.js` | 宠物、独立点赞、获赞统计、已结算排行、照片墙、健康记录和时间线读写 |
+| `src/service/pet.js` | 宠物、共同养护关系、独立点赞、获赞统计、已结算排行、照片墙、健康记录和时间线读写 |
 | `src/service/petCategory.js` | 动态宠物分类树、二级分类解析和猫狗测试能力判断 |
 | `src/service/petMbti.js` | MBTI 题库、结果上传和历史结果 |
-| `src/service/profile.js` | 个人公开主页、用户公开资料更新及公开内容 |
+| `src/service/profile.js` | 用户搜索、个人公开主页、用户公开资料更新及公开内容 |
 | `src/service/media.js` | 图片上传 |
 | `src/service/message.js` | 消息列表与已读 |
 
@@ -381,6 +383,12 @@ request({
 - 响应返回更新后的当前用户资料；页面保存成功后写入 `useUserStore`。
 - `profile.update` 当前使用 Mock；接口契约冻结前不得在页面中直接拼接请求。
 
+用户搜索前端契约：
+
+- `searchUsers({ query, page, pageSize })` 按昵称或稳定用户号匹配公开用户摘要。
+- 返回分页结构 `{ list, page, pageSize, total, hasMore }`；公开摘要包含 `id`、`userNo`、`nickname`、`avatarUrl` 和 `bio`。
+- 正式接口地址待后端契约；`profile.search-users` 当前使用 Mock，非 Mock 分支保持待接入错误。
+
 内容删除契约：
 
 - 方法：`deletePost(postId)` 和 `deleteVote(voteId)`。
@@ -397,13 +405,23 @@ request({
 
 宠物时间线契约：
 
-- `GET /pets/:petId/timeline` 返回 `{ petId, visibility, events }`；`visibility` 为 `private/public`，私密且非主人时 `events` 为空。
+- `GET /pets/:petId/timeline` 返回 `{ petId, visibility, events }`；`visibility` 是整条时间线总开关，主养护人和副养护人始终查看全部节点，访客仅查看总开关开启且单条公开的节点。
 - 手动记录支持 `createTimelineEvent`、`updateTimelineEvent` 和 `deleteTimelineEvent`；自动照顾记录只能编辑，删除入口进入 `/packages/pet/pages/care/index?petId=:petId`。
-- `updateTimelineVisibility(petId, visibility)` 仅允许主人调用；`deleteCareRecord` 删除来源事项时同步移除对应时间线投影。
+- `updateTimelineVisibility(petId, visibility)` 仅允许主养护人调用；`deleteCareRecord` 删除来源事项时同步移除对应时间线投影。
 - 照顾记录支持 `updateCareRecord(petId, recordId, payload)`；修改类型、名称、产品和日期后同步更新对应时间线投影。
-- 事件包含 `title`、`body`、`photos`、`occurredAt`、`createdAt`、`updatedAt`、`origin`、`careType` 和 `sourceId`；同一发生时间再按创建时间和 ID 稳定排序。
+- 事件包含 `title`、`body`、`photos`、`occurredAt`、`createdAt`、`updatedAt`、`createdById`、`updatedById`、`visibility`、`origin`、`careType` 和 `sourceId`；同一发生时间再按创建时间和 ID 稳定排序。
+- 主养护人可管理全部节点；副养护人只能管理自己撰写的节点和单条公开／私密设置。修改后更新人成为最后修改者，原作者不变。
 - 手动时间线记录要求文字和照片至少存在一项；纯图片记录允许空标题、空正文，展示层使用“一张照片”兜底。
 - 正式新增、修改、删除和可见性接口尚未冻结；`pet.timeline-*`、`pet.care-update` 与 `pet.care-delete` 当前使用 Mock。
+
+共同养护前端契约：
+
+- `fetchPetMembers(petId)` 返回宠物基本信息、`myRole`、`memberLimit`、主养护人摘要和当前副养护人列表。
+- 宠物列表和详情提供 `myRole=admin/member/visitor`；成员宠物计入“我的宠物伙伴”和 3 只上限，但公开主页不反显共养关系。
+- `bindPetMember(petId, userId)` 仅主养护人可调用；服务端校验稳定用户 ID、自绑定、重复绑定、名额和双方 3 只宠物上限。
+- `removePetMember(petId, userId)` 仅主养护人可调用；`leavePetCoCare(petId)` 仅当前副养护人可调用。
+- 移除或退出只删除成员关系，历史时间线、原作者和最后更新人继续保留。
+- 正式接口地址待后端契约；`pet.members`、`pet.member-*` 当前使用 Mock。
 
 宠物分类前端契约：
 

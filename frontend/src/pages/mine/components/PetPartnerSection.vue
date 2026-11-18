@@ -97,6 +97,7 @@
           <view class="pet-card__copy">
             <view class="pet-card__title-row">
               <text class="pet-card__name">{{ pet.name }}</text>
+              <pm-tag v-if="pet.myRole === 'member'" label="共养" tone="sage" size="small" />
               <pm-icon name="arrow-left" :size="20" :rotate="180" />
             </view>
             <view

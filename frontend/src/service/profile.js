@@ -1,6 +1,7 @@
 import { isMockEnabled } from '@/mock/config'
 import {
   mockFetchPublicProfile,
+  mockSearchUsers,
   mockUpdateCurrentProfile,
 } from '@/mock/modules/profile'
 import request from '@/utils/request'
@@ -15,6 +16,14 @@ export function fetchPublicProfile(userId) {
     method: 'GET',
     auth: false,
   })
+}
+
+export function searchUsers(params) {
+  if (isMockEnabled('profile.search-users')) {
+    return mockSearchUsers(params)
+  }
+
+  throw new Error('用户搜索接口待接入')
 }
 
 export function updateCurrentProfile(profile) {

@@ -146,7 +146,7 @@ export function useCareRecords() {
         fetchPets(),
       ])
       pet.value = petDetail
-      pets.value = petList
+      pets.value = petList.filter(item => item.myRole === 'admin')
       records.value = careRecords
     } catch {
       errorMessage.value = '健康记录暂时没有加载出来。'

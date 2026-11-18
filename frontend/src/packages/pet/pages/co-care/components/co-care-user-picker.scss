@@ -1,0 +1,118 @@
+.co-care-user-picker {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+
+  &__search {
+    position: sticky;
+    top: calc(var(--pm-space-5) * -1);
+    z-index: 1;
+    padding-bottom: var(--pm-space-3);
+    background: var(--pm-color-surface);
+  }
+
+  &__error {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--pm-space-3);
+    margin-bottom: var(--pm-space-3);
+    padding: var(--pm-space-3);
+    color: var(--pm-color-danger);
+    background: var(--pm-color-danger-soft);
+    border-radius: var(--pm-radius-md);
+  }
+
+  &__error-copy {
+    display: flex;
+    min-width: 0;
+    align-items: flex-start;
+    gap: var(--pm-space-2);
+    font-size: 22rpx;
+    line-height: 1.6;
+  }
+
+  &__loading {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pm-space-2);
+  }
+
+  &__list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pm-space-2);
+  }
+
+  &__actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--pm-space-3);
+  }
+
+  &__action {
+    min-width: 0;
+  }
+}
+
+.co-care-user-card {
+  display: flex;
+  min-height: 148rpx;
+  align-items: center;
+  gap: var(--pm-space-2);
+  padding: var(--pm-space-3);
+  background: var(--pm-color-surface-muted);
+  border-radius: var(--pm-radius-md);
+  transition:
+    opacity var(--pm-duration-fast) ease,
+    background-color var(--pm-duration-fast) ease;
+
+  &--selected {
+    background: var(--pm-color-secondary-selected);
+  }
+
+  &--disabled {
+    opacity: 0.58;
+  }
+
+  &--pressed {
+    opacity: 0.76;
+  }
+
+  &__copy {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+    gap: 2rpx;
+  }
+
+  &__name-row {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: var(--pm-space-1);
+  }
+
+  &__name,
+  &__no,
+  &__bio {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__name {
+    min-width: 0;
+    color: var(--pm-color-text);
+    font-size: 25rpx;
+    font-weight: 650;
+  }
+
+  &__no,
+  &__bio {
+    color: var(--pm-color-text-muted);
+    font-size: 20rpx;
+  }
+}

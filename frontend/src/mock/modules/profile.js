@@ -14,6 +14,7 @@ import {
 const profiles = {
   'mock-user-001': {
     id: 'mock-user-001',
+    userNo: 'petsme0001',
     nickname: 'pets-me新用户',
     avatarUrl: '',
     bio: '和它们一起，把普通日子慢慢过成值得记住的故事。',
@@ -37,6 +38,7 @@ const profiles = {
   },
   'user-1': {
     id: 'user-1',
+    userNo: 'petsme1001',
     nickname: '豆包今天很乖',
     avatarUrl: MOCK_IMAGE_URLS.petPhoto,
     bio: '喜欢晒太阳，也喜欢把每个小瞬间认真留下来。',
@@ -56,6 +58,7 @@ const profiles = {
   },
   'user-2': {
     id: 'user-2',
+    userNo: 'petsme1002',
     nickname: '橘子汽水',
     avatarUrl: MOCK_IMAGE_URLS.petPhoto,
     bio: '记录安静的小朋友，以及它偶尔出现的小脾气。',
@@ -75,6 +78,7 @@ const profiles = {
   },
   'user-3': {
     id: 'user-3',
+    userNo: 'petsme1003',
     nickname: '遛狗员小林',
     avatarUrl: MOCK_IMAGE_URLS.petPhoto,
     bio: '每天出门走一走，路线不同，陪伴一样。',
@@ -96,6 +100,74 @@ const profiles = {
 
 function clone(value) {
   return JSON.parse(JSON.stringify(value))
+}
+
+function getCurrentProfile() {
+  const currentUser = getMockCurrentUser()
+  return {
+    ...profiles[currentUser.id],
+    ...currentUser,
+    posts: [],
+    votes: [],
+  }
+}
+
+function allProfiles() {
+  return [
+    getCurrentProfile(),
+    ...Object.values(profiles).filter(
+      profile => profile.id !== getMockCurrentUser().id,
+    ),
+  ]
+}
+
+export function getMockPublicUserSummary(userId) {
+  const profile = allProfiles().find(item => item.id === userId)
+  if (!profile) return null
+  return clone({
+    id: profile.id,
+    userNo: profile.userNo || '',
+    nickname: profile.nickname || '新用户',
+    avatarUrl: profile.avatarUrl || '',
+    bio: profile.bio || '',
+  })
+}
+
+export async function mockSearchUsers({
+  query = '',
+  page = 1,
+  pageSize = 10,
+} = {}) {
+  await waitForMock()
+  throwIfMockError('Mock 用户搜索失败')
+
+  const keyword = String(query || '').trim().toLocaleLowerCase()
+  if (!keyword) {
+    throw new MockError('请输入昵称或用户号')
+  }
+
+  const normalizedPage = Math.max(1, Number(page) || 1)
+  const normalizedSize = Math.max(1, Number(pageSize) || 10)
+  const matched = allProfiles().filter(profile => {
+    const nickname = String(profile.nickname || '').toLocaleLowerCase()
+    const userNo = String(profile.userNo || '').toLocaleLowerCase()
+    return nickname.includes(keyword) || userNo.includes(keyword)
+  })
+  const start = (normalizedPage - 1) * normalizedSize
+
+  return clone({
+    list: matched.slice(start, start + normalizedSize).map(profile => ({
+      id: profile.id,
+      userNo: profile.userNo || '',
+      nickname: profile.nickname || '新用户',
+      avatarUrl: profile.avatarUrl || '',
+      bio: profile.bio || '',
+    })),
+    page: normalizedPage,
+    pageSize: normalizedSize,
+    total: matched.length,
+    hasMore: start + normalizedSize < matched.length,
+  })
 }
 
 export async function mockFetchPublicProfile(userId) {

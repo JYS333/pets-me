@@ -14,7 +14,7 @@
     </view>
 
     <pm-button
-      v-if="isOwner"
+      v-if="canWrite"
       size="compact"
       pill
       aria-label="写一条新的时间线记录"
@@ -35,7 +35,7 @@ const props = defineProps({
     type: Object,
     default: null,
   },
-  isOwner: Boolean,
+  canWrite: Boolean,
 })
 
 const emit = defineEmits(['write'])

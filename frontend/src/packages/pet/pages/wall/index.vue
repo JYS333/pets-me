@@ -137,7 +137,7 @@
             <view class="pet-wall-page__footer-action">
               <pm-button
                 block
-                icon="image"
+                icon="photo"
                 variant="secondary"
                 :disabled="isSaving"
                 @click="openPhotoPicker"
@@ -207,7 +207,7 @@
           </text>
           <pm-button
             block
-            icon="image"
+            icon="photo"
             :disabled="pickerSelection.length !== pickerLimit"
             @click="confirmPickerSelection"
           >

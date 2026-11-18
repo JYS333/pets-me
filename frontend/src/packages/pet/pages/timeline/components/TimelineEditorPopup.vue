@@ -18,7 +18,7 @@
         </view>
 
         <view v-if="isEditingCare" class="timeline-editor__source-note">
-          <pm-icon name="vaccine" :size="24" />
+          <pm-icon :name="sourceIcon" :size="24" />
           <text>这条记录来自已完成的照顾事项，修改后会保留来源关联。</text>
         </view>
 
@@ -86,6 +86,30 @@
               :disabled="isSaving"
             />
           </view>
+
+          <view class="timeline-editor__visibility">
+            <view class="timeline-editor__label-row">
+              <text class="timeline-editor__label">单条可见性</text>
+              <text class="timeline-editor__required">
+                公开仍遵循整条时间线开关
+              </text>
+            </view>
+            <picker
+              mode="selector"
+              :range="visibilityLabels"
+              :value="visibilityIndex"
+              @change="selectVisibility"
+            >
+              <view class="timeline-editor__visibility-control">
+                <pm-icon
+                  :name="form.visibility === 'public' ? 'visible' : 'invisible'"
+                  :size="26"
+                />
+                <text>{{ visibilityLabels[visibilityIndex] }}</text>
+                <pm-icon name="arrow-left" :size="22" :rotate="90" />
+              </view>
+            </picker>
+          </view>
         </view>
 
         <view v-if="error" class="timeline-editor__error" role="alert">
@@ -138,6 +162,7 @@ import dayjs from 'dayjs'
 import ImagePicker from '@/components/business/image-picker/index.vue'
 import {
   createTimelineForm,
+  getTimelineSourceIcon,
   splitTimelineContent,
 } from '../timelineModel'
 
@@ -163,9 +188,14 @@ const form = reactive(createTimelineForm())
 const contentError = ref('')
 const isLeaveModalVisible = ref(false)
 const initialSnapshot = ref('')
+const visibilityLabels = [
+  '私密·仅共同养护人可见',
+  '公开·全部可见',
+]
 
 const isEditing = computed(() => Boolean(props.event?.id))
 const isEditingCare = computed(() => props.event?.origin === 'care')
+const sourceIcon = computed(() => getTimelineSourceIcon(props.event))
 const popupTitle = computed(() => {
   if (isEditingCare.value) return '修改照顾日常'
   return isEditing.value ? '修改这段日常' : '写一笔'
@@ -174,6 +204,13 @@ const submitLabel = computed(() => {
   if (isEditing.value) return '保存修改'
   return '记进时间线'
 })
+const visibilityIndex = computed(() =>
+  form.visibility === 'public' ? 1 : 0,
+)
+
+function selectVisibility(event) {
+  form.visibility = Number(event.detail.value) === 1 ? 'public' : 'private'
+}
 
 function resetForm() {
   Object.assign(form, createTimelineForm(props.event))
@@ -204,6 +241,7 @@ function submit() {
     date: form.date,
     time: form.time,
     photos: form.photos.map(photo => ({ ...photo })),
+    visibility: form.visibility,
   })
 }
 

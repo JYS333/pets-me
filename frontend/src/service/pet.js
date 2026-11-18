@@ -17,6 +17,12 @@ import {
   mockUpdateTimelineVisibility,
 } from '@/mock/modules/petTimeline'
 import {
+  mockBindPetMember,
+  mockFetchPetMembers,
+  mockLeavePetCoCare,
+  mockRemovePetMember,
+} from '@/mock/modules/petMembers'
+import {
   mockFetchPetPopularity as loadMockPetPopularity,
   mockFetchPetRanking as loadMockPetRanking,
   mockTogglePetLike as toggleMockPetLike,
@@ -182,4 +188,36 @@ export function updateTimelineVisibility(petId, visibility) {
     return mockUpdateTimelineVisibility(petId, visibility)
   }
   throw new Error('时间线可见性接口待接入')
+}
+
+export function fetchPetMembers(petId) {
+  if (isMockEnabled('pet.members')) {
+    return mockFetchPetMembers(petId)
+  }
+
+  throw new Error('共同养护成员接口待接入')
+}
+
+export function bindPetMember(petId, userId) {
+  if (isMockEnabled('pet.member-bind')) {
+    return mockBindPetMember(petId, userId)
+  }
+
+  throw new Error('绑定养护成员接口待接入')
+}
+
+export function removePetMember(petId, userId) {
+  if (isMockEnabled('pet.member-remove')) {
+    return mockRemovePetMember(petId, userId)
+  }
+
+  throw new Error('移除养护成员接口待接入')
+}
+
+export function leavePetCoCare(petId) {
+  if (isMockEnabled('pet.member-leave')) {
+    return mockLeavePetCoCare(petId)
+  }
+
+  throw new Error('退出共同养护接口待接入')
 }

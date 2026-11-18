@@ -19,6 +19,11 @@ import {
   assertTimelineOwner,
   createCareTimelineEvent,
 } from './petTimeline.js'
+import {
+  assertMockPetAdmin,
+  attachMockPetAccess,
+  getMockAccessiblePets,
+} from './petMembers.js'
 
 let petSequence = 5
 
@@ -44,8 +49,8 @@ export async function mockFetchPets() {
   await waitForMock()
   throwIfMockError('Mock 宠物列表加载失败')
   return clone(
-    pets
-      .filter(pet => pet.ownerId === currentOwner.id)
+    getMockAccessiblePets()
+      .map(attachMockPetAccess)
       .map(attachLatestMockMbtiResult)
       .map(attachPetCategory),
   )
@@ -57,7 +62,11 @@ export async function mockFetchPetDetail(petId) {
   const pet = pets.find(item => item.id === petId) || getMockRankingPet(petId)
   if (!pet) throw new MockError('宠物不存在', { code: 'PET_NOT_FOUND' })
   return {
-    ...clone(attachLatestMockMbtiResult(attachPetCategory(pet))),
+    ...clone(
+      attachMockPetAccess(
+        attachLatestMockMbtiResult(attachPetCategory(pet)),
+      ),
+    ),
     wall: clone(pet.wall || createWall(pet)),
   }
 }
@@ -76,16 +85,15 @@ export async function mockSavePet(payload) {
   }
 
   if (payload.id) {
+    assertMockPetAdmin(payload.id)
     const index = pets.findIndex(item => item.id === payload.id)
     if (index < 0) throw new MockError('宠物不存在')
     pets[index] = { ...pets[index], ...payload }
     return clone(pets[index])
   }
 
-  const ownedPets = pets.filter(
-    pet => pet.ownerId === currentOwner.id,
-  )
-  if (ownedPets.length >= 3) {
+  const accessiblePets = getMockAccessiblePets()
+  if (accessiblePets.length >= 3) {
     throw new MockError('最多只能添加 3 只宠物', { code: 'PET_LIMIT' })
   }
 
@@ -108,9 +116,7 @@ export async function mockDeletePet(petId) {
 
   const index = pets.findIndex(item => item.id === petId)
   if (index < 0) throw new MockError('宠物不存在', { code: 'PET_NOT_FOUND' })
-  if (pets[index].ownerId !== currentOwner.id) {
-    throw new MockError('没有权限删除这只宠物', { code: 'FORBIDDEN' })
-  }
+  assertMockPetAdmin(petId)
 
   pets.splice(index, 1)
   return { id: petId }
@@ -119,12 +125,14 @@ export async function mockDeletePet(petId) {
 export async function mockFetchCareRecords(petId) {
   await waitForMock()
   throwIfMockError('Mock 疫苗记录加载失败')
+  assertMockPetAdmin(petId)
   return clone(careRecords.filter(item => item.petId === petId))
 }
 
 export async function mockAddCareRecord(petId, payload) {
   await waitForMock()
   throwIfMockError('Mock 疫苗记录保存失败')
+  assertMockPetAdmin(petId)
   if (!payload.title?.trim()) {
     throw new MockError('请填写记录名称')
   }

@@ -1,8 +1,8 @@
 import { computed, nextTick, ref } from 'vue'
-import { storeToRefs } from 'pinia'
 import { onLoad, onShow } from '@dcloudio/uni-app'
 import { requireAuthentication } from '@/composables/useAuthGuard'
 import { useNavbar } from '@/composables/useNavbar'
+import { usePetAccess } from '@/composables/usePetAccess'
 import { APP_EVENTS } from '@/constants'
 import {
   createTimelineEvent,
@@ -12,7 +12,6 @@ import {
   updateTimelineEvent,
   updateTimelineVisibility,
 } from '@/service/pet'
-import { useUserStore } from '@/store'
 import {
   createOccurredAt,
   groupTimelineEvents,
@@ -23,7 +22,6 @@ import { uploadTimelinePhotos } from './timelineMedia'
 const CARE_RECORD_PAGE = '/packages/pet/pages/care/index'
 
 export function usePetTimeline() {
-  const { profile } = storeToRefs(useUserStore())
   const { totalHeight } = useNavbar()
   const petId = ref('')
   const pet = ref(null)
@@ -48,13 +46,14 @@ export function usePetTimeline() {
   const contentHeight = computed(
     () => `calc(100vh - ${totalHeight}rpx)`,
   )
-  const isOwner = computed(
-    () =>
-      Boolean(pet.value?.ownerId) &&
-      pet.value.ownerId === profile.value?.id,
-  )
+  const {
+    isAdmin: isOwner,
+    isMember,
+    isCarer,
+    canManageTimelineEvent,
+  } = usePetAccess(pet)
   const isPrivateForVisitor = computed(
-    () => Boolean(pet.value) && !isOwner.value && visibility.value === 'private',
+    () => Boolean(pet.value) && !isCarer.value && visibility.value === 'private',
   )
   const sortedEvents = computed(() =>
     sortTimelineEvents(events.value),
@@ -64,6 +63,9 @@ export function usePetTimeline() {
     () =>
       deleteError.value ||
       '删除后，这段文字和照片将无法恢复。',
+  )
+  const canManageDetailEvent = computed(() =>
+    canManageTimelineEvent(detailEvent.value),
   )
 
   function getScrollTarget(eventId) {
@@ -104,7 +106,7 @@ export function usePetTimeline() {
   }
 
   async function openEditor(event = null) {
-    if (!isOwner.value) return
+    if (event ? !canManageTimelineEvent(event) : !isCarer.value) return
     if (!(await requireAuthentication())) return
     editorEvent.value = event
     saveError.value = ''
@@ -127,6 +129,7 @@ export function usePetTimeline() {
         origin: editorEvent.value?.origin || 'manual',
         careType: editorEvent.value?.careType || '',
         sourceId: editorEvent.value?.sourceId || '',
+        visibility: payload.visibility || 'private',
       }
       const saved = isUpdating
         ? await updateTimelineEvent(petId.value, editorEvent.value.id, data)
@@ -247,9 +250,12 @@ export function usePetTimeline() {
     errorMessage,
     visibility,
     isOwner,
+    isMember,
+    isCarer,
     isPrivateForVisitor,
     isVisibilitySaving,
     detailEvent,
+    canManageDetailEvent,
     isDetailVisible,
     editorEvent,
     isEditorVisible,

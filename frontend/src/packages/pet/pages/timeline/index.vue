@@ -39,7 +39,7 @@
           <template v-else>
             <timeline-header
               :pet="pet"
-              :is-owner="isOwner"
+              :can-write="isCarer"
               @write="openEditor()"
             />
 
@@ -66,12 +66,12 @@
             <pm-empty
               v-else-if="hasLoaded && !events.length"
               title="第一件小事，也值得记下"
-              :description="isOwner
+              :description="isCarer
                 ? '写写它来到家的那一天，或留住今天的一个小瞬间。'
                 : '主人还没有留下记录，往后的日常会慢慢丰富。'"
             >
               <pm-button
-                v-if="isOwner"
+                v-if="isCarer"
                 icon="edit"
                 @click="openEditor()"
               >
@@ -102,13 +102,14 @@
                   <timeline-entry
                     :event="event"
                     :index="index"
+                    :show-attribution="isCarer"
                     @open="openDetail"
                   />
                 </view>
               </view>
 
               <view class="timeline-chronicle__end">
-                <text>从这里，开始一起长大。</text>
+                <text class="pm-font-lingxin">从这里，开始一起长大。</text>
               </view>
             </view>
           </template>
@@ -119,7 +120,8 @@
         v-model="isDetailVisible"
         :event="detailEvent"
         :pet-name="pet?.name"
-        :is-owner="isOwner"
+        :can-manage="canManageDetailEvent"
+        :show-attribution="isCarer"
         @edit="editDetailEvent"
         @remove="removeDetailEvent"
         @manage="manageSourceEvent"
@@ -165,9 +167,11 @@ const {
   errorMessage,
   visibility,
   isOwner,
+  isCarer,
   isPrivateForVisitor,
   isVisibilitySaving,
   detailEvent,
+  canManageDetailEvent,
   isDetailVisible,
   editorEvent,
   isEditorVisible,

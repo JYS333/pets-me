@@ -6,16 +6,24 @@ import { useNavbar } from '@/composables/useNavbar'
 import { usePageShare } from '@/composables/usePageShare'
 import { useUserStore } from '@/store'
 import { fetchPublicProfile } from '@/service/profile'
+import { bindPetMember, fetchPetMembers } from '@/service/pet'
+import { APP_EVENTS } from '@/constants'
 import { createSharePath } from '@/utils/share'
 
 export function usePublicProfilePage() {
-  const { profile: currentUser } = storeToRefs(useUserStore())
+  const userStore = useUserStore()
+  const { profile: currentUser } = storeToRefs(userStore)
   const { totalHeight } = useNavbar()
   const userId = ref('')
   const person = ref(null)
   const isLoading = ref(true)
   const errorMessage = ref('')
   const activeContentType = ref('posts')
+  const coCarePetId = ref('')
+  const coCareOverview = ref(null)
+  const coCareError = ref('')
+  const isBindModalVisible = ref(false)
+  const isBinding = ref(false)
 
   const contentHeight = computed(
     () => `calc(100vh - ${totalHeight}rpx)`,
@@ -25,6 +33,35 @@ export function usePublicProfilePage() {
   )
   const isSelf = computed(
     () => Boolean(person.value) && currentUser.value?.id === person.value.id,
+  )
+  const canBindCoCare = computed(() => {
+    const overview = coCareOverview.value
+    if (!overview || !person.value || overview.myRole !== 'admin') {
+      return false
+    }
+    return (
+      person.value.id !== currentUser.value?.id &&
+      !overview.members.some(member => member.id === person.value.id) &&
+      overview.members.length < overview.memberLimit
+    )
+  })
+  const bindButtonLabel = computed(() => {
+    const overview = coCareOverview.value
+    if (coCareError.value) return '共同养护信息不可用'
+    if (!overview || !person.value) return '共同养护信息加载中'
+    if (overview.myRole !== 'admin') return '仅主养护人可邀请副养护人'
+    if (person.value.id === currentUser.value?.id) return '这是你的账号'
+    if (overview.members.some(member => member.id === person.value.id)) {
+      return `已是${overview.pet.name}的副养护人`
+    }
+    if (overview.members.length >= overview.memberLimit) {
+      return '副养护人名额已满'
+    }
+    return `邀请为${overview.pet.name}的副养护人`
+  })
+  const bindModalContent = computed(() =>
+    coCareError.value ||
+    '确认后将立即加入共同养护，可查看这只宠物的全部时间线。双方的帖子、投票和个人资料仍保持独立。',
   )
   const postCount = computed(
     () =>
@@ -128,6 +165,53 @@ export function usePublicProfilePage() {
     }
   }
 
+  async function loadCoCareContext({ silent = false } = {}) {
+    if (!coCarePetId.value) return
+    if (!silent) coCareError.value = ''
+    try {
+      coCareOverview.value = await fetchPetMembers(coCarePetId.value)
+    } catch (error) {
+      coCareOverview.value = null
+      coCareError.value = error?.message || '共同养护信息加载失败'
+    }
+  }
+
+  function openBindConfirm() {
+    if (!canBindCoCare.value || isBinding.value) return
+    coCareError.value = ''
+    isBindModalVisible.value = true
+  }
+
+  async function confirmBind() {
+    if (!canBindCoCare.value || isBinding.value) return
+    if (!(await userStore.waitForAuthentication())) return
+    isBinding.value = true
+    coCareError.value = ''
+    try {
+      coCareOverview.value = await bindPetMember(
+        coCarePetId.value,
+        person.value.id,
+      )
+      isBindModalVisible.value = false
+      uni.$emit(APP_EVENTS.PET_CHANGED)
+      uni.$showToast(`${person.value.nickname}已加入共同养护`)
+      const pages = getCurrentPages()
+      setTimeout(() => {
+        if (pages.length > 2) {
+          uni.$router.navigateBack({ delta: 2 })
+          return
+        }
+        uni.$router.redirectTo({
+          url: `/packages/pet/pages/co-care/index?petId=${coCarePetId.value}`,
+        })
+      }, 250)
+    } catch (error) {
+      coCareError.value = error?.message || '绑定没有完成，请重试'
+    } finally {
+      isBinding.value = false
+    }
+  }
+
   function openPet(pet) {
     uni.$router.navigateTo({
       url: `/packages/pet/pages/detail/index?petId=${pet.id}`,
@@ -157,7 +241,9 @@ export function usePublicProfilePage() {
 
   onLoad(options => {
     userId.value = options.userId || currentUser.value?.id || ''
+    coCarePetId.value = options.coCarePetId || ''
     loadProfile()
+    loadCoCareContext()
   })
 
   onShow(() => {
@@ -165,7 +251,10 @@ export function usePublicProfilePage() {
       withShareTicket: true,
       menus: ['shareAppMessage', 'shareTimeline'],
     })
-    if (person.value) loadProfile({ silent: true })
+    if (person.value) {
+      loadProfile({ silent: true })
+      loadCoCareContext({ silent: true })
+    }
   })
 
   return {
@@ -174,6 +263,14 @@ export function usePublicProfilePage() {
     isLoading,
     errorMessage,
     activeContentType,
+    coCarePetId,
+    coCareOverview,
+    coCareError,
+    isBindModalVisible,
+    isBinding,
+    canBindCoCare,
+    bindButtonLabel,
+    bindModalContent,
     isDeleteModalVisible,
     isDeleting,
     deleteModalTitle,
@@ -187,6 +284,9 @@ export function usePublicProfilePage() {
     genderLabel,
     contentTabs,
     loadProfile,
+    loadCoCareContext,
+    openBindConfirm,
+    confirmBind,
     openProfileEdit,
     openPet,
     openPost,

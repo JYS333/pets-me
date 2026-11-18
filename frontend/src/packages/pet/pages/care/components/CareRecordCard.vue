@@ -56,13 +56,6 @@ const typeLabel = computed(() => getCareTypeLabel(props.record.type))
 </script>
 
 <style lang="scss" scoped>
-$vaccine-card-background: #f3dfdc;
-$deworm-card-background: #e4edf7;
-$neuter-card-background: #ece6f5;
-$checkup-card-background: #e2f0ef;
-$visit-card-background: #f7e9df;
-$medication-card-background: #f5eedc;
-$other-card-background: #ececea;
 $action-color: #3f3b34;
 
 .care-record-card {
@@ -71,31 +64,31 @@ $action-color: #3f3b34;
   border-radius: var(--pm-radius-lg);
 
   &--vaccine {
-    background: $vaccine-card-background;
+    background: var(--pm-care-bg-vaccine);
   }
 
   &--deworm {
-    background: $deworm-card-background;
+    background: var(--pm-care-bg-deworm);
   }
 
   &--neuter {
-    background: $neuter-card-background;
+    background: var(--pm-care-bg-neuter);
   }
 
   &--checkup {
-    background: $checkup-card-background;
+    background: var(--pm-care-bg-checkup);
   }
 
   &--visit {
-    background: $visit-card-background;
+    background: var(--pm-care-bg-visit);
   }
 
   &--medication {
-    background: $medication-card-background;
+    background: var(--pm-care-bg-medication);
   }
 
   &--other-treatment {
-    background: $other-card-background;
+    background: var(--pm-care-bg-other-treatment);
   }
 
   &__actions {

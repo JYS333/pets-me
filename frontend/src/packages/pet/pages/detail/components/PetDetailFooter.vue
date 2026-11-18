@@ -36,7 +36,7 @@
           }
           : undefined"
         block
-        icon="support"
+        icon="heart"
         :loading="isLikeSubmitting"
         :aria-label="isLiked ? '取消点赞' : '点赞'"
         @click="emit('like')"

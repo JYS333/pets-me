@@ -1,5 +1,9 @@
 <template>
-  <view class="pm-image" :style="wrapperStyle">
+  <view
+    class="pm-image"
+    :class="{ 'pm-image--transparent': transparent }"
+    :style="wrapperStyle"
+  >
     <pm-skeleton
       v-if="loading && showSkeleton"
       width="100%"
@@ -74,6 +78,10 @@ const props = defineProps({
     type: Boolean,
     default: true,
   },
+  transparent: {
+    type: Boolean,
+    default: false,
+  },
   retryable: {
     type: Boolean,
     default: false,
@@ -135,6 +143,10 @@ watch(
   position: relative;
   overflow: hidden;
   background: var(--pm-color-surface-muted);
+
+  &--transparent {
+    background: transparent;
+  }
 
   &__media {
     width: 100%;

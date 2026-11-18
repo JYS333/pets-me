@@ -96,37 +96,12 @@
               />
             </view>
 
-            <view
+            <linked-pet-card
               v-for="linkedPet in linkedPets"
               :key="linkedPet.id"
-              class="post-detail__pet"
-              role="button"
-              :aria-label="`进入${linkedPet.name}的个宠空间`"
-              @tap="openLinkedPet(linkedPet)"
-            >
-              <pm-image
-                :src="linkedPet.avatarUrl"
-                width="96rpx"
-                height="96rpx"
-                :radius="20"
-                :image-label="linkedPet.name"
-              />
-              <view class="post-detail__pet-copy">
-                <text class="post-detail__pet-context">这条日常里的小伙伴</text>
-                <text class="post-detail__pet-name">
-                  {{ linkedPet.name }}
-                </text>
-                <text class="post-detail__pet-meta">
-                  {{ linkedPet.category?.name || '分类待补充' }}
-                </text>
-              </view>
-              <pm-icon
-                name="arrow-left"
-                :size="24"
-                :rotate="180"
-                color="var(--pm-color-secondary)"
-              />
-            </view>
+              :pet="linkedPet"
+              @open="openLinkedPet"
+            />
 
             <text class="post-detail__time">
               {{ formatDate(post.createdAt, 'MM月DD日 HH:mm') }}
@@ -182,6 +157,7 @@ import {
   formatDate,
 } from '@/utils/format'
 import { createSharePath } from '@/utils/share'
+import LinkedPetCard from './components/LinkedPetCard.vue'
 import { usePostImageGallery } from './usePostImageGallery'
 
 const post = ref(null)

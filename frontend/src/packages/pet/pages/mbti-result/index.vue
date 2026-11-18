@@ -29,18 +29,35 @@
           class="mbti-result__content pm-container pm-animate-fade-in"
         >
           <template v-if="result">
-            <view class="mbti-result__hero">
-              <text class="mbti-result__eyebrow">
-                {{ pet?.name }} · PET PERSONALITY
-              </text>
-              <text class="mbti-result__code">{{ result.typeCode }}</text>
-              <text class="mbti-result__name">{{ result.typeName }}</text>
-              <text class="mbti-result__portrait">
-                {{ typeDefinition.portrait }}
-              </text>
-              <text class="mbti-result__tested-at">
-                测试于 {{ selectedTestedAt }}
-              </text>
+            <view
+              class="mbti-result__hero"
+              :class="{ 'mbti-result__hero--with-image': personalityImage }"
+            >
+              <view class="mbti-result__hero-copy">
+                <text class="mbti-result__eyebrow">
+                  {{ pet?.name }} · PET PERSONALITY
+                </text>
+                <text class="mbti-result__code">{{ result.typeCode }}</text>
+                <text class="mbti-result__name">{{ result.typeName }}</text>
+                <text class="mbti-result__portrait">
+                  {{ typeDefinition.portrait }}
+                </text>
+                <text class="mbti-result__tested-at">
+                  测试于 {{ selectedTestedAt }}
+                </text>
+              </view>
+              <view v-if="personalityImage" class="mbti-result__illustration">
+                <pm-image
+                  :src="personalityImage"
+                  width="100%"
+                  height="100%"
+                  :radius="0"
+                  mode="aspectFit"
+                  image-label=""
+                  error-text="插画暂不可用"
+                  transparent
+                />
+              </view>
             </view>
 
             <view class="mbti-result__section">
@@ -103,6 +120,7 @@
 import { computed } from 'vue'
 import AppShell from '@/components/business/app-shell/index.vue'
 import { MBTI_RESULT_TYPES } from '@/constants/mbti'
+import { getMbtiPersonalityImage } from '@/constants/mbtiImages'
 import { useMbtiResult } from './useMbtiResult'
 
 const {
@@ -124,6 +142,9 @@ const typeDefinition = computed(
     portrait: '',
     advice: '',
   },
+)
+const personalityImage = computed(() =>
+  getMbtiPersonalityImage(result.value?.typeCode),
 )
 </script>
 

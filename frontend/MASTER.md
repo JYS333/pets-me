@@ -173,7 +173,7 @@ frontend/
 | 按钮 | `src/components/common/pm-button/index.vue` | 统一按钮、前置图标、加载态与重复提交保护 | 传 `variant`、`size`、`icon`、`iconSize`、`iconRotate`、`loading`、`iconOnly`、`pill`；加载时前置图标原位替换为 Spinner 并禁用；紧凑胶囊用 `size="compact"`，危险操作用 `variant="danger"`，导航图标用 `variant="bare"` |
 | 空态 | `src/components/common/pm-empty/index.vue` | 统一空态、可选品牌爪印和动作入口 | 传 `title`、`description`、`compact`、`showIcon`，使用默认插槽放动作 |
 | 筛选面板 | `src/components/common/pm-filter-sheet/index.vue` | 统一收纳分类、排序和扩展条件 | 用 `v-model` 控制显示，传 `groups`、`value`，监听 `confirm` |
-| 图片 | `src/components/common/pm-image/index.vue` | 懒加载、比例容器、骨架、失败和重试 | 传 `src`、`width`、`height`、`radius`、`mode`、`retryable` |
+| 图片 | `src/components/common/pm-image/index.vue` | 懒加载、比例容器、骨架、失败和重试 | 传 `src`、`width`、`height`、`radius`、`mode`、`retryable`、`transparent`；透明插画传 `transparent` |
 | 输入 | `src/components/common/pm-input/index.vue` | 单行/多行输入、标签、错误和清除 | `v-model` 控制，传 `label`、`error`、`textarea`、`clearable`、`variant`、`controlRadius`；发布长文用 `plain` |
 | 图标 | `src/components/common/pm-icon/index.vue` | 单色 SVG 图标渲染、统一染色和方向复用 | 传 `name`、`size`、`color`、`rotate`；图标文件放 `src/static/icons/<name>.svg` |
 | Footer | `src/components/common/pm-footer/index.vue` | 页面透明悬浮操作区、悬浮发布胶囊与等高占位 | 默认插槽放操作；创作场景传 `variant="floating"`；页面不得覆写尺寸、定位、背景或安全区 |
@@ -199,6 +199,7 @@ frontend/
 | 个人主页帖子流 | `src/components/business/profile-post-grid/index.vue` | 公开主页与我的帖子共用的双列瀑布流 | 传 `items`，监听 `open`、`longpress` |
 | 个人主页投票流 | `src/components/business/profile-vote-list/index.vue` | 公开主页与我的投票共用的纵向列表 | 传 `items`，监听 `open`、`longpress` |
 | 宠物性格卡 | `src/packages/pet/pages/detail/components/PetMbtiCard.vue` | 个宠页展示最新性格画像或测试入口 | 传 `petName`、`profile`、`canTest`；监听 `test`、`result` |
+| 帖子关联宠物卡 | `src/packages/community/pages/post-detail/components/LinkedPetCard.vue` | 帖子详情反显关联宠物、MBTI 插画或进入箭头 | 传 `pet`；监听 `open`；有 `pet.mbti.typeCode` 时展示插画和 `CODE型` |
 | 宠物分类选择 | `src/packages/pet/pages/edit/components/PetCategoryPicker.vue` | 一级分类 Tab、二级分类选择和别名搜索 | 传 `tree`、`selectedId`；监听 `select`；弹层固定 `60vh`，选项区独立滚动 |
 | 照片墙模板 | `src/components/business/pet-photo-wall/layouts.js` | 17 套模板、数量、比例、窗口合并和默认布局 | 页面通过 `getPetWallLayout`、`getLayoutsByCount`、`buildLayoutCells` 复用 |
 | 投票图片卡组 | `src/components/business/vote-image-deck/index.vue` | 投票列表和详情中最多 3 张图片的折叠展示与左滑切换 | 传 `images`，图片须包含 `url` 或 `tempFilePath` |
@@ -513,6 +514,7 @@ Review 环境：
 | `src/utils/subscribe.js` | 订阅消息授权封装 |
 | `src/config/subscriptions.js` | 订阅消息模板 ID 登记 |
 | `src/style/utilities.scss` | 全局排版预置、字号行高组合、图标文字对齐和必填标识工具类 |
+| `src/constants/mbtiImages.js` | 16 性格代码到插画地址的映射及按 `typeCode` 反查 |
 | `src/static/icons/` | 单色 SVG 公共图标；文件和用法见目录内 `README.md` |
 | `src/mock/images/` | 个宠空间和社区 Mock 照片；通过 `imageAssets.js` 引用 |
 | `src/mock/modules/communityGalleries.js` | 按宠物物种组织的动态详情 Mock Gallery |

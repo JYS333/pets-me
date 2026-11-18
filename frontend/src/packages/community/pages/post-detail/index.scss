@@ -86,37 +86,6 @@
     margin-top: var(--pm-space-5);
   }
 
-  &__pet {
-    display: flex;
-    align-items: center;
-    gap: var(--pm-space-3);
-    margin-top: var(--pm-space-5);
-    padding: var(--pm-space-3);
-    color: var(--pm-color-secondary-strong);
-    background: var(--pm-color-secondary-soft);
-    border-radius: var(--pm-radius-md);
-  }
-
-  &__pet-copy {
-    display: flex;
-    min-width: 0;
-    flex: 1;
-    flex-direction: column;
-  }
-
-  &__pet-context,
-  &__pet-meta {
-    color: var(--pm-color-text-muted);
-    font-size: var(--pm-font-size-caption);
-  }
-
-  &__pet-name {
-    margin: 2rpx 0;
-    color: var(--pm-color-text);
-    font-size: var(--pm-font-size-body);
-    font-weight: 650;
-  }
-
   &__notice {
     display: flex;
     align-items: center;

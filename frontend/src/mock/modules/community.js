@@ -15,6 +15,7 @@ import {
 } from './communityData.js'
 import { pets } from './petData.js'
 import { findMockPetCategory } from './petCategories.js'
+import { attachLatestMockMbtiResult } from './mbti.js'
 
 function clone(value) {
   return JSON.parse(JSON.stringify(value))
@@ -96,7 +97,19 @@ export async function mockFetchPostDetail(postId) {
   throwIfMockError('Mock 帖子加载失败')
   const post = feedItems.find(item => item.id === postId && item.cardType === 'image')
   if (!post) throw new MockError('帖子不存在', { code: 'POST_NOT_FOUND' })
-  return clone(post)
+  const detail = clone(post)
+  const linkedPets = (
+    detail.linkedPets?.length
+      ? detail.linkedPets
+      : detail.linkedPet
+        ? [detail.linkedPet]
+        : []
+  ).map(attachLatestMockMbtiResult)
+  return {
+    ...detail,
+    linkedPets,
+    linkedPet: linkedPets[0] || null,
+  }
 }
 
 export async function mockTogglePostLike(postId, isLiked) {

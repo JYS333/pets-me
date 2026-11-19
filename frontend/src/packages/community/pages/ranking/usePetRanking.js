@@ -1,7 +1,9 @@
 import { computed, ref } from 'vue'
+import { storeToRefs } from 'pinia'
 import { onLoad } from '@dcloudio/uni-app'
 import { useNavbar } from '@/composables/useNavbar'
 import { fetchPetRanking } from '@/service/pet'
+import { useUserStore } from '@/store'
 import {
   createFirstLevelCategoryOptions,
   fetchPetCategories,
@@ -15,6 +17,7 @@ const periodTabs = [
 const RANKING_TOOLBAR_HEIGHT = 96
 
 export function usePetRanking() {
+  const { profile } = storeToRefs(useUserStore())
   const { totalHeight } = useNavbar()
   const activePeriod = ref('week')
   const activeCategory = ref('all')
@@ -33,7 +36,11 @@ export function usePetRanking() {
   const featuredPet = computed(() => items.value[0] || null)
   const runnerPets = computed(() => items.value.slice(1, 3))
   const remainingPets = computed(() => items.value.slice(3))
-  const myPets = computed(() => ranking.value?.myPets || [])
+  const myPets = computed(() => {
+    const currentUserId = profile.value?.id
+    if (!currentUserId) return []
+    return items.value.filter(item => item.ownerId === currentUserId)
+  })
   const categoryOptions = computed(() => (
     createFirstLevelCategoryOptions(categoryTree.value)
   ))

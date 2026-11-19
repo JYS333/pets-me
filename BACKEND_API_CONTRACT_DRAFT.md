@@ -197,14 +197,14 @@
 | 宠物成长 | `PATCH` | `/pets/{petId}/timeline/nodes/{nodeId}/visibility` | 是 | 修改单条可见性 | 已有前后端实现 |
 | 宠物成长 | `DELETE` | `/pets/{petId}/timeline/nodes/{nodeId}` | 是 | 删除节点 | 已有前后端实现 |
 | 宠物成长 | `PATCH` | `/pets/{petId}/timeline/settings` | 是 | 修改整条时间线对外开关 | 已有前后端实现 |
-| 宠物榜单 | `GET` | `/rankings/pets` | 否 | 获取已结算周榜/月榜 | 已有前端实现 |
-| 宠物榜单 | `GET` | `/pets/{petId}/popularity` | 否 | 获取宠物获赞与周榜信息 | 已有前端实现 |
-| 宠物榜单 | `PUT` | `/pets/{petId}/like` | 是 | 点赞或取消点赞宠物 | 已有前端实现 |
-| 性格测试 | `GET` | `/mbti/questions` | 是 | 获取猫/狗 MBTI 题库 | 路径待定 |
-| 性格测试 | `POST` | `/pets/{petId}/mbti-results` | 是 | 保存测试结果 | 路径待定 |
-| 性格测试 | `GET` | `/pets/{petId}/mbti-results` | 是 | 获取历史测试结果 | 路径待定 |
-| 消息 | `GET` | `/messages` | 是 | 获取互动和系统消息 | 已有前端实现 |
-| 消息 | `POST` | `/messages/read` | 是 | 按分类标记已读 | 已有前端实现 |
+| 宠物榜单 | `GET` | `/rankings/pets` | 否 | 获取已结算周榜/月榜 | 已有前后端实现 |
+| 宠物榜单 | `GET` | `/pets/{petId}/popularity` | 否 | 获取宠物获赞与周榜信息 | 已有前后端实现 |
+| 宠物榜单 | `PUT` | `/pets/{petId}/like` | 是 | 点赞或取消点赞宠物 | 已有前后端实现 |
+| 性格测试 | `GET` | `/mbti/questions` | 是 | 获取猫/狗 MBTI 题库 | 已有前后端实现 |
+| 性格测试 | `POST` | `/pets/{petId}/mbti-results` | 是 | 保存测试结果 | 已有前后端实现 |
+| 性格测试 | `GET` | `/pets/{petId}/mbti-results` | 是 | 获取历史测试结果 | 已有前后端实现 |
+| 消息 | `GET` | `/messages` | 是 | 获取互动和系统消息 | 已有前后端实现 |
+| 消息 | `POST` | `/messages/read` | 是 | 按分类标记已读 | 已有前后端实现 |
 
 后端实现状态（2026-11-20）：后端确认下表列出的全部接口均已实现；表中“待实现”“待调整”“暂定”等描述仅表示前端尚未完成真实接口切换或契约仍需联调确认，不代表后端缺失。
 

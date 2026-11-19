@@ -149,7 +149,9 @@ export function usePetDetail() {
   function openRanking() {
     if (!hasWeeklyRank.value) return
     const category = encodeURIComponent(
-      weeklyRank.value.categoryL1Id,
+      weeklyRank.value.categoryL1Id ||
+      pet.value?.category?.firstLevel?.id ||
+      'all',
     )
     uni.$router.navigateTo({
       url: `/packages/community/pages/ranking/index?period=week&category=${category}`,

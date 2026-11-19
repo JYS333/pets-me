@@ -95,9 +95,27 @@ export function useMessagesPage() {
   }
 
   function openMessage(message) {
-    if (message.type === 'interaction') {
+    if (message.targetType === 'post' && message.targetId) {
       uni.$router.navigateTo({
-        url: '/packages/community/pages/post-detail/index?postId=post-1',
+        url: `/packages/community/pages/post-detail/index?postId=${message.targetId}`,
+      })
+      return
+    }
+    if (message.targetType === 'vote' && message.targetId) {
+      uni.$router.navigateTo({
+        url: `/packages/community/pages/vote-detail/index?voteId=${message.targetId}`,
+      })
+      return
+    }
+    if (message.targetType === 'pet' && message.targetId) {
+      uni.$router.navigateTo({
+        url: `/packages/pet/pages/detail/index?petId=${message.targetId}`,
+      })
+      return
+    }
+    if (message.targetType === 'user' && message.targetId) {
+      uni.$router.navigateTo({
+        url: `/packages/profile/pages/user/index?userId=${message.targetId}`,
       })
       return
     }

@@ -123,6 +123,31 @@ Review 范围：
 - 时间线编辑 `pet.timeline-update` 暂时保留 Mock：读取响应只给照片 URL，未给已有照片的 `fileId`，编辑保存会丢失服务端所需关联键。
 - 健康记录 UI 已收敛为接口支持的疫苗、驱虫两种类型，其他类型进入最终反向审计。
 
+### 榜单、MBTI 与消息接口接入
+
+状态：代码已接入，待微信开发者工具真实登录态验证。
+
+Review 范围：
+
+- 宠物周榜/月榜、宠物人气和宠物点赞。
+- MBTI 题库、结果保存和历史结果。
+- 消息列表、全部已读和消息跳转。
+
+验收标准：
+
+- 榜单 `periodType/categoryL1Id` 转为页面表单字段。
+- 当前用户上榜宠物由榜单项和当前用户 ID 本地筛选，不要求后端重复返回 `myPets`。
+- 宠物人气响应转为页面现有 `like/weeklyRank` 模型。
+- MBTI 保存请求包装为 `{ result }`。
+- 消息根据 `targetType/targetId` 跳转帖子、投票、宠物或用户主页。
+
+结果：
+
+- 已关闭 `pet.ranking`、`pet.popularity`、`pet.like`、`pet.mbti-questions`、`pet.mbti-result-save`、`pet.mbti-results`、`message.list` 和 `message.read` Mock。
+- 榜单服务完成响应字段归一化，并将当前用户上榜宠物改为页面本地派生。
+- 宠物详情跳转周榜时优先使用排名分类，缺失时回退宠物一级分类。
+- 消息页移除硬编码 `post-1`，改为使用后端跳转目标字段。
+
 ### 认证流程 v0.10 契约调整
 
 状态：前后端代码已实现，真实接口联调通过。

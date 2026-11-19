@@ -104,8 +104,16 @@ export function fetchPetRanking(params) {
     url: '/rankings/pets',
     method: 'GET',
     data: params,
+    auth: 'optional',
     handleAuthError: false,
   })
+    .then(unwrapApiResponse)
+    .then(payload => ({
+      ...payload,
+      period: payload.periodType,
+      category: payload.categoryL1Id || 'all',
+      myPets: [],
+    }))
 }
 
 export function fetchPetPopularity(petId) {
@@ -113,8 +121,30 @@ export function fetchPetPopularity(petId) {
   return request({
     url: `/pets/${petId}/popularity`,
     method: 'GET',
+    auth: 'optional',
     handleAuthError: false,
   })
+    .then(unwrapApiResponse)
+    .then(payload => ({
+      like: {
+        isLiked: payload.isLiked,
+        weeklyCount: payload.weeklyLikeCount,
+        totalCount: payload.likeCount,
+        weekStart: payload.weekStart,
+        weekEnd: '',
+        updatedAt: '',
+      },
+      weeklyRank: {
+        isRanked: Number(payload.weeklyRank) > 0,
+        rank: Number(payload.weeklyRank) || 0,
+        likeCount: payload.weeklyLikeCount,
+        categoryL1Id: '',
+        categoryName: '',
+        periodStart: payload.weekStart,
+        periodEnd: '',
+        publishedAt: '',
+      },
+    }))
 }
 
 export function togglePetLike(petId, liked) {
@@ -123,7 +153,7 @@ export function togglePetLike(petId, liked) {
     url: `/pets/${petId}/like`,
     method: 'PUT',
     data: { liked: Boolean(liked) },
-  })
+  }).then(unwrapApiResponse)
 }
 
 export {

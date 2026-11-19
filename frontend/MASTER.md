@@ -1,8 +1,8 @@
 # MASTER.md — Pets Me 前端结构与复用资产
 
-> 版本：1.16
+> 版本：1.17
 >
-> 更新日期：2026-11-18
+> 更新日期：2026-11-19
 
 ## 一、执行协议
 
@@ -104,7 +104,8 @@ frontend/
 | 个人 | `/packages/profile/pages/votes/index` | 我的投票、发布/参与双 Tab、纵向列表与发布记录长按删除 |
 | 个人 | `/packages/profile/pages/user/index` | 个人公开主页 |
 | 个人 | `/packages/profile/pages/edit/index` | 用户资料编辑 |
-| 个人 | `/packages/profile/pages/settings/index` | 设置与清缓存 |
+| 个人 | `/packages/profile/pages/settings/index` | 设置、清缓存与协议入口 |
+| 个人 | `/packages/profile/pages/policy/index` | 按类型或中文关键字渲染本地协议富文本 |
 | 消息 | `/packages/message/pages/index/index` | 互动和系统消息 |
 路由规则：
 
@@ -192,7 +193,7 @@ frontend/
 | 标签 | `src/components/common/pm-tag/index.vue` | 状态、分类和轻量元信息 | 传 `label`、`tone`、`variant`、`size`、`dot` |
 | 应用壳 | `src/components/business/app-shell/index.vue` | 页面内容容器和全局登录半屏 | 页面根节点包裹内容，不需要显式传参 |
 | 登录半屏 | `src/components/business/auth-login-sheet/index.vue` | 登录引导、隐私协议确认和暂不登录动作 | `v-model` 控制，监听 `login`；登录前必须勾选隐私协议 |
-| 手机号验证 | `src/components/business/auth-phone-sheet/index.vue` | 白名单手机号手工验证；微信快速认证代码保留但暂停使用 | `v-model` 控制，传 `loading`、`error`；监听 `manual-submit`、`clear-error`；输入使用数字键盘、数字过滤和 `11` 位上限 |
+| 手机号验证 | `src/components/business/auth-phone-sheet/index.vue` | 白名单手机号注册；微信快速认证代码保留但暂停使用 | `v-model` 控制，传 `loading`；监听 `manual-submit`；Footer 为取消/确认注册，输入使用数字键盘、数字过滤和 `11` 位上限，错误只使用 Toast |
 | 晒图卡 | `src/components/business/feed-post-card/index.vue` | Feed 双列晒图卡与点赞 | 传 `item`，监听 `open`、`like` |
 | 投票卡 | `src/components/business/feed-vote-card/index.vue` | Feed 通栏投票概览 | 传 `item`，监听 `open` |
 | 图片选择 | `src/components/business/image-picker/index.vue` | 选图、压缩、预览和删除 | `v-model` 控制，传 `max`、`disabled` |
@@ -275,7 +276,7 @@ frontend/
 | 状态 | 归属 |
 | --- | --- |
 | 启动参数 | `useAppStore.launchOptions` |
-| 登录 Token、当前用户资料、手机号验证状态和浮层 | `useUserStore` |
+| 登录 Token、Token 到期时间、当前用户资料、注册状态和浮层 | `useUserStore` |
 | 页面筛选、输入、弹窗开关 | 页面或页面组件局部状态 |
 | 草稿、临时图片和进行中上传 | 页面或对应 composable |
 | 多个页面共享的社区领域状态 | 对应领域 store |
@@ -332,16 +333,19 @@ request({
   header: {},
   timeout: 15000,
   loading: false,
-  auth: true,
+  auth: true, // true 强制登录；optional 有 Token 时校验并携带；false 匿名
 })
 ```
 
 请求层职责：
 
 - 拼接 `Config.apiBaseUrl`。
-- 注入 `Bearer Token`。
+- 发送 `auth: true` 请求前校验 Token 是否存在且未进入 30 秒过期安全窗口。
+- Token 缺失或过期时，先调用 `POST /auth/token`，再按需调用 `GET /users/me`，完成后发送原请求。
+- 同一时刻只允许一个 Token 获取请求，并发业务请求排队等待同一结果。
+- 只向 `auth: true` 请求注入有效 `Bearer Token`；`auth: optional` 仅在本地有 Token 时完成校验后携带。
 - 处理超时、HTTP 错误和网络失败。
-- HTTP 401 时挂起请求、发送 `APP_EVENTS.AUTH_EXPIRED`，登录成功后只重放一次。
+- HTTP 401 时清除 Token 和用户资料，自动重新获取 Token、刷新用户信息并只重放一次；再次失败后进入登录引导。
 - 默认返回 `response.data`，不猜测业务包装。
 - 统一抛出 `RequestError`，包含 `statusCode`、`response` 或原始 `cause`。
 - 文件上传通过 `uploadFile()` 统一封装。
@@ -359,7 +363,7 @@ request({
 
 | 模块 | 职责 |
 | --- | --- |
-| `src/service/auth.js` | 微信登录、会话校验、当前用户、手机号快速授权和白名单手工认证 |
+| `src/service/auth.js` | Token 获取、当前用户全量信息、用户注册和后续可选手机号快速授权 |
 | `src/service/community.js` | Feed（帖子/投票内容类型）、帖子、点赞、删除、隐藏投票和发布 |
 | `src/service/vote.js` | 投票详情、提交、理由、发布/参与记录和删除 |
 | `src/service/pet.js` | 宠物、共同养护关系、独立点赞、获赞统计、已结算排行、照片墙、健康记录和时间线读写 |
@@ -482,6 +486,7 @@ MBTI 前端契约：
 - 业务代码只从 `@/config` 读取配置。
 - 开发环境通过 `.env.development` 连接测试 API；Mock 开关仍由 `src/mock/config.js` 独立控制。
 - 生产域名就绪后通过 `.env.production` 配置，不增加预发环境。
+- Vite 环境变量只在启动时注入；修改 `.env*` 后必须重启 `pnpm dev`，小程序请求不经过开发代理。
 - 新增配置时同步更新 `.env`、`vite.config.js`、`shims-uni.d.ts` 和 `src/config/index.js`。
 - AppID 同时存在于 `.env` 与 `src/manifest.json`，更换 AppID 时必须同步修改两处。
 - `.env.local` 和 `.env.*.local` 不提交。

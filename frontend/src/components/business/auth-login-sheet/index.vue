@@ -15,27 +15,38 @@
         登录后可以发布内容、参与投票，并记录宠物成长。
       </text>
 
-      <text v-if="error" class="login-sheet__error">{{ error }}</text>
-      <view
-        class="login-sheet__agreement"
-        aria-role="checkbox"
-        :aria-label="'请先阅读并同意《PetsMe用户隐私协议》'"
-        :aria-checked="hasAgreedToPrivacy"
-        hover-class="login-sheet__agreement--pressed"
-        @tap="togglePrivacyAgreement"
-      >
-        <pm-icon
-          :name="hasAgreedToPrivacy ? 'checked-fill' : 'unchecked'"
-          :size="32"
-          :color="
-            hasAgreedToPrivacy
-              ? 'var(--pm-color-primary)'
-              : 'var(--pm-color-text-muted)'
-          "
-        />
-        <text class="login-sheet__agreement-text">
-          请先阅读并同意《PetsMe用户隐私协议》
-        </text>
+      <view class="login-sheet__agreement">
+        <view
+          class="login-sheet__agreement-toggle"
+          aria-role="checkbox"
+          :aria-label="'请先阅读并同意《PetsMe用户隐私协议》'"
+          :aria-checked="hasAgreedToPrivacy"
+          hover-class="login-sheet__agreement-toggle--pressed"
+          @tap="togglePrivacyAgreement"
+        >
+          <pm-icon
+            :name="hasAgreedToPrivacy ? 'checked-fill' : 'unchecked'"
+            :size="32"
+            :color="
+              hasAgreedToPrivacy
+                ? 'var(--pm-color-primary)'
+                : 'var(--pm-color-text-muted)'
+            "
+          />
+          <text>请先阅读并同意</text>
+        </view>
+        <view
+          class="login-sheet__agreement-link-wrap"
+          aria-role="link"
+          aria-label="查看《PetsMe用户隐私协议》"
+          @tap.stop="openPrivacyPolicy"
+        >
+          <text
+            class="login-sheet__agreement-link"
+          >
+            《PetsMe用户隐私协议》
+          </text>
+        </view>
       </view>
     </view>
     <template #footer>
@@ -57,7 +68,7 @@
             :disabled="loading || !hasAgreedToPrivacy"
             @click="requestLogin"
           >
-            微信登录
+            手机号登录
           </pm-button>
         </view>
       </view>
@@ -67,6 +78,10 @@
 
 <script setup>
 import { ref, watch } from 'vue'
+import {
+  POLICY_TYPES,
+  createPolicyUrl,
+} from '@/constants/policies'
 
 const props = defineProps({
   modelValue: {
@@ -76,10 +91,6 @@ const props = defineProps({
   loading: {
     type: Boolean,
     default: false,
-  },
-  error: {
-    type: String,
-    default: '',
   },
 })
 
@@ -111,6 +122,13 @@ function close() {
 function togglePrivacyAgreement() {
   if (props.loading) return
   hasAgreedToPrivacy.value = !hasAgreedToPrivacy.value
+}
+
+function openPrivacyPolicy() {
+  if (props.loading) return
+  uni.$router.navigateTo({
+    url: createPolicyUrl(POLICY_TYPES.PRIVACY),
+  })
 }
 </script>
 
@@ -163,13 +181,21 @@ function togglePrivacyAgreement() {
     width: 100%;
     min-height: 88rpx;
     align-items: center;
-    gap: var(--pm-space-2);
+    justify-content: center;
+    gap: 4rpx;
     margin-top: var(--pm-space-3);
-    padding: 0 var(--pm-space-1);
     color: var(--pm-color-text-muted);
     font-size: var(--pm-font-size-caption);
     line-height: 1.5;
     text-align: left;
+  }
+
+  &__agreement-toggle {
+    display: flex;
+    min-height: 88rpx;
+    align-items: center;
+    gap: var(--pm-space-2);
+    white-space: nowrap;
     transition: opacity var(--pm-duration-fast) ease;
 
     &--pressed {
@@ -177,16 +203,17 @@ function togglePrivacyAgreement() {
     }
   }
 
-  &__agreement-text {
-    flex: 1;
+  &__agreement-link-wrap {
+    display: flex;
+    min-height: 88rpx;
+    align-items: center;
+    white-space: nowrap;
   }
 
-  &__error {
-    display: block;
-    margin-top: var(--pm-space-3);
-    color: var(--pm-color-danger);
-    font-size: 22rpx;
-    line-height: 1.5;
+  &__agreement-link {
+    color: var(--pm-color-primary-strong);
+    text-decoration: underline;
   }
+
 }
 </style>

@@ -1,4 +1,4 @@
-# Pets Me 小程序接口契约落地方案（v2.3）
+# Pets Me 小程序接口契约落地方案（v2.4）
 
 > 文档类型：shared-plan
 >
@@ -8,13 +8,13 @@
 >
 > 生效状态：pending
 >
-> 文档日期：2026-11-20
+> 文档日期：2026-11-19
 >
 > 负责人：前端、后端
 >
 > 替代关系：替代 2026-11-16 的差异收敛方案
 >
-> 目标基线：[BACKEND_API_CONTRACT_DRAFT.md](BACKEND_API_CONTRACT_DRAFT.md) v0.9
+> 目标基线：[BACKEND_API_CONTRACT_DRAFT.md](BACKEND_API_CONTRACT_DRAFT.md) v0.10
 >
 > 数据基线：[数据库结构设计 v3.0](backend/docs/2026/pets-me-community/2026-11-17-pets-me-schema-v3-design.md)
 
@@ -36,14 +36,15 @@ schema v3.0 已直接按目标契约设计：
 - 消息正式包含 `service` 类型。
 - 契约补关注、举报和健康记录修改。
 
-2026-11-19 已确认响应信封和认证接口采用当前后端格式：
+2026-11-19 已确认响应信封和前端认证规则：
 
 - 统一响应信封为 `{ code: number, msg, data, requestId? }`，成功码为 `0` 或 `200`。
-- 微信登录使用 `POST /auth/wechat/login`。
-- 会话校验使用 `GET /auth/session`。
+- Token 获取使用 `POST /auth/token`，返回 `{ token, tokenType, expiresIn, expiresAt }`。
+- 当前用户全量基本信息使用 `GET /users/me`。
+- 用户注册使用 `POST /auth/register`，一期请求体只有 `{ phone }`。
 - 微信手机号快速认证接口为 `POST /auth/wechat/phone`，小程序当前暂停使用。
-- 白名单手机号手工认证接口为 `POST /auth/wechat/phone/manual`。
-- 登录和会话不重复返回用户资料，前端取得有效 Token 后调用 `GET /users/me`。
+- 旧版 `/auth/wechat/login`、`/auth/session` 和 `/auth/wechat/phone/manual` 需要迁移，不进入新联调流程。
+- 任意 `auth: true` 请求前必须校验 Token 时效；缺失或过期时先获取 Token，再获取用户信息。
 
 当前 Java 实现仍需按 schema v3.0 和目标契约继续收敛。
 
@@ -124,11 +125,11 @@ schema v3.0 已直接按目标契约设计：
 ### 3.8 认证与响应
 
 - 成功响应保持 `{ code: 0|200, msg, data }`，需要追踪时附带 `requestId`。
-- 前端请求层只负责 HTTP 传输和 401 处理，领域 service 统一解包响应。
-- 登录响应为 `{ token, tokenType, expiresIn, phoneBound }`。
-- 会话响应为 `{ valid, phoneBound, expiresAt }`，当前用户资料单独读取。
-- `phoneBound=false` 时必须展示手机号验证浮层，不能以本地用户 ID 判断绑定状态。
-- 当前阶段仅提供白名单手机号手工认证，白名单仅保存在服务端。
+- 前端请求层负责 HTTP 传输、Token 前置校验、并发 Token 请求合并和 401 单次重放；领域 service 统一解包响应。
+- Token 响应为 `{ token, tokenType, expiresIn, expiresAt }`。
+- `GET /users/me` 返回完整 `UserProfile`，包含 `registrationStatus`、`accountStatus` 和手机号绑定信息。
+- `registrationStatus=unregistered` 时展示手机号注册浮层，不能以本地用户 ID 判断注册状态。
+- 当前阶段仅提供 `POST /auth/register` 白名单手机号注册，白名单仅保存在服务端。
 - 微信手机号快速认证代码保留，但当前不得渲染或触发。
 
 ## 4. 数据库交付状态
@@ -172,13 +173,15 @@ schema v3.0 已直接按目标契约设计：
 ### 阶段 2：认证、用户、关注和媒体
 
 1. 响应信封保持 `{ code: 0|200, msg, data, requestId? }`。
-2. 确认登录、会话、当前用户和手机号授权接口的前后端契约。
-3. 实现白名单手机号手工认证，校验格式、白名单、账号状态和手机号唯一性（2026-11-20 已完成）。
-4. 用户资料返回 `followingCount`。
-5. 公开主页返回 `isFollowing`。
-6. 实现用户搜索和公开用户号。
-7. 实现关注、取关、粉丝和关注列表。
-8. 媒体状态统一为 `temporary/published/rejected`。
+2. 将 `/auth/wechat/login` 迁移为 `/auth/token`，只返回 Token 和时效信息。
+3. 升级 `/users/me` 为全量用户信息接口，增加注册状态、账号状态和手机号状态。
+4. 将 `/auth/wechat/phone/manual` 迁移为 `/auth/register`，一期只接收 `{ phone }`，返回完整 `UserProfile`。
+5. 保留白名单、账号状态、手机号唯一性、限流和审计能力。
+6. 用户资料返回 `followingCount`。
+7. 公开主页返回 `isFollowing`。
+8. 实现用户搜索和公开用户号。
+9. 实现关注、取关、粉丝和关注列表。
+10. 媒体状态统一为 `temporary/published/rejected`。
 
 ### 阶段 3：宠物、健康和时间线
 
@@ -207,14 +210,15 @@ schema v3.0 已直接按目标契约设计：
 ## 6. 前端改造顺序
 
 1. 响应解包统一识别 `{ code: 0|200, msg, data }`，仅在切换期兼容其他成功码。
-2. 微信登录、会话校验和当前用户读取接入真实接口。
-3. `phoneBound=false` 时展示白名单手机号验证浮层；快速认证入口保持关闭。
-4. 宠物保存改为 `PATCH`，照片墙单独保存。
-5. 投票选项提交对象，不再只提交字符串。
-6. 时间线改为 `PetTimeline/TimelineEvent`。
-7. 用户搜索支持昵称和公开用户号。
-8. 我的宠物支持主管理/共同养护筛选、成员管理和退出。
-9. 时间线按角色显示作者、修改人和节点权限。
+2. 请求层实现 Token 前置校验、并发合并和 401 单次重取/重放。
+3. Token 获取、用户信息读取和注册接入真实接口。
+4. `registrationStatus=unregistered` 时展示白名单手机号注册浮层；快速认证入口保持关闭。
+5. 宠物保存改为 `PATCH`，照片墙单独保存。
+6. 投票选项提交对象，不再只提交字符串。
+7. 时间线改为 `PetTimeline/TimelineEvent`。
+8. 用户搜索支持昵称和公开用户号。
+9. 我的宠物支持主管理/共同养护筛选、成员管理和退出。
+10. 时间线按角色显示作者、修改人和节点权限。
 10. 消息页面支持服务消息。
 11. 用户卡展示粉丝数和关注数，他人主页支持关注按钮。
 12. 补齐健康记录修改和举报。
@@ -228,7 +232,7 @@ schema v3.0 已直接按目标契约设计：
 - 时间点使用 ISO 8601，日期使用 `YYYY-MM-DD`。
 - 列表分页使用 `page/pageSize/total`。
 - `service` 消息不再被前端过滤。
-- 登录、会话和当前用户读取链路符合已确认认证流程。
+- Token 获取、用户信息、注册和请求前校验链路符合已确认认证流程。
 - 白名单手机号认证不向小程序下发明文白名单。
 
 ### 7.2 数据库
@@ -259,15 +263,16 @@ schema v3.0 已直接按目标契约设计：
 7. 成员退出后重新绑定是否恢复旧节点管理权。
 8. 共同养护普通成员上限从 `1` 提升到 `2` 的时间与配置方式。
 
-待实现项：无（原「白名单手机号手工认证接口及白名单配置、审计和联调」已于 2026-11-20 完成）。
+待实现项：按 v0.10 契约将现有“登录 + 手工认证”迁移为“Token + 用户信息 + 注册”。
 
-仍待前端动作：关闭 Mock 后与真实接口正式联调，联调通过前不得标记「已联调完成」。
+仍待前端动作：实现请求层 Token 前置校验，并将认证 service 切换到 v0.10 路径；联调通过前不得标记「已联调完成」。
 
 ## 9. 变更记录
 
 | 日期 | 版本 | 内容 |
 | --- | --- | --- |
-| 2026-11-20 | v2.3 | 白名单手机号手工认证后端落地（`POST /auth/wechat/phone/manual`）；白名单改由管理端维护（新表 `pm_phone_whitelist` + `/pet-admin/phone-whitelist` + 管理端「手机号白名单」页面），环境变量白名单降为应急兜底；新增审计表 `pm_phone_auth_logs`、限流 `phone-manual`、OpenAPI 快照；`pm_user_phone.phone_hash` 改唯一索引；手机号加密下沉到 `ruoyi-pets`（两端共用 `pets.phone.crypto`）；`USER_NOT_FOUND` 业务码改为 `1204`，`1203` 让给 `MANUAL_PHONE_NOT_ALLOWED`；目标契约升级至 v0.9 |
+| 2026-11-19 | v2.4 | 认证目标调整为 Token、全量用户信息和注册三段式，旧登录/会话/手工认证接口进入迁移状态 |
+| 2026-11-19 | v2.3 | 白名单手机号手工认证后端落地（`POST /auth/wechat/phone/manual`）；白名单改由管理端维护（新表 `pm_phone_whitelist` + `/pet-admin/phone-whitelist` + 管理端「手机号白名单」页面），环境变量白名单降为应急兜底；新增审计表 `pm_phone_auth_logs`、限流 `phone-manual`、OpenAPI 快照；`pm_user_phone.phone_hash` 改唯一索引；手机号加密下沉到 `ruoyi-pets`（两端共用 `pets.phone.crypto`）；`USER_NOT_FOUND` 业务码改为 `1204`，`1203` 让给 `MANUAL_PHONE_NOT_ALLOWED`；目标契约升级至 v0.9 |
 | 2026-11-19 | v2.2 | 合入登录、会话、响应信封和白名单手机号认证结论，目标契约升级至 v0.8 |
 | 2026-11-17 | v2.1 | 增加用户搜索和共同养护；时间线改为总开关、节点可见性、原作者/修改人；所有业务表补创建人和修改人 |
 | 2026-11-17 | v2.0 | 切换全新项目 schema v3.0 与接口契约 v0.4；删除数据迁移方案和旧大事年表设计 |

@@ -2,7 +2,7 @@
 
 > 文档类型：shared-contract
 >
-> 版本：v0.9
+> 版本：v0.10
 >
 > 契约状态：in_review
 >
@@ -10,7 +10,7 @@
 >
 > 生效状态：pending
 >
-> 更新日期：2026-11-20
+> 更新日期：2026-11-19
 >
 > 负责人：前端、后端
 >
@@ -38,6 +38,19 @@
 - 文件上传使用 `multipart/form-data`。
 - 所有接口默认需要 `Authorization: Bearer <token>`，表中另标“匿名可访问”的接口除外。
 - 部分公开接口允许匿名访问，但携带有效 Token 时需返回 `isLiked`、`hasVoted`、`myPets` 等个性化字段。
+
+### 2.1.1 Token 生命周期与请求前置校验
+
+- Token 接口只负责获取带有效期的访问凭证，不承担注册和用户资料组装职责。
+- 前端必须持久化 `token` 和 `expiresAt`；判断 Token 是否可用时预留 `30` 秒安全窗口，避免请求途中过期。
+- 所有 `auth: true` 请求发送前必须执行 Token 前置校验：
+  1. 本地没有 Token、缺少 `expiresAt` 或已进入过期安全窗口时，先调用 `POST /auth/token`。
+  2. 新 Token 获取后，如果本地没有用户资料，调用 `GET /users/me` 获取全量基本信息。
+  3. Token 和用户资料均可用后再发送原业务请求。
+- 同一时刻只允许一个 Token 获取请求；并发请求进入等待队列，Token 成功后统一放行。
+- 已登录业务请求收到 HTTP `401` 时，清除 Token 和用户资料，最多自动重新获取 Token、刷新用户信息并重放原请求一次；再次失败则进入登录引导。
+- `auth: false` 的接口不等待 Token；`auth: optional` 的公开接口在没有本地 Token 时匿名请求，有 Token 时先完成时效校验。
+- 用户资料中的 `registrationStatus=unregistered` 时，只允许调用 `POST /auth/register` 和必要的用户信息查询；注册成功后才放行其他登录业务接口。
 
 ### 2.2 通用响应信封
 
@@ -104,7 +117,7 @@
 | --- | --- | --- |
 | `AUTH_EXPIRED` | 401 | 登录状态失效 |
 | `FORBIDDEN` | 403 | 无权操作该用户或宠物 |
-| `MANUAL_PHONE_NOT_ALLOWED` | 403 | 手工填写手机号不在白名单或入口已关闭，业务码使用 `1203` |
+| `REGISTRATION_PHONE_NOT_ALLOWED` | 403 | 注册手机号不在白名单或注册入口已关闭，业务码使用 `1203` |
 | `PHONE_ALREADY_BOUND` | 409 | 手机号已绑定其他账号，业务码使用 `1205` |
 | `ACCOUNT_DISABLED` | 403 | 账号已被禁用，业务码使用 `1003` |
 | `VALIDATION_ERROR` | 400 | 通用字段校验失败 |
@@ -132,11 +145,9 @@
 
 | 模块 | 方法 | 路径 | 鉴权 | 用途 | 状态 |
 | --- | --- | --- | --- | --- | --- |
-| 认证 | `POST` | `/auth/wechat/login` | 否 | 微信 `code` 登录 | 已有前后端实现 |
-| 认证 | `GET` | `/auth/session` | 是 | 校验并恢复会话 | 已有前端实现 |
-| 认证 | `POST` | `/auth/wechat/phone` | 是 | 微信手机号快速授权 | 后端已有；小程序当前暂停使用 |
-| 认证 | `POST` | `/auth/wechat/phone/manual` | 是 | 白名单手机号手工认证 | 已有前后端实现 |
-| 用户 | `GET` | `/users/me` | 是 | 获取当前用户资料 | 已有前端实现 |
+| 认证 | `POST` | `/auth/token` | 否 | 微信 `code` 获取带有效期的 Token | 待迁移 |
+| 认证 | `POST` | `/auth/register` | 是 | 未注册用户提交手机号完成注册 | 待实现 |
+| 用户 | `GET` | `/users/me` | 是 | 获取当前用户全量基本信息 | 待升级 |
 | 用户 | `PATCH` | `/users/me` | 是 | 更新当前用户资料 | 已有前端实现 |
 | 用户 | `GET` | `/users/search` | 可选 | 按昵称/公开用户号搜索用户 | 新增 |
 | 用户 | `GET` | `/users/{userId}/profile` | 否 | 获取公开主页 | 已有前端实现 |
@@ -225,7 +236,13 @@
 | `gender` | integer | 是 | `0` 不公开、`1` 男生、`2` 女生 |
 | `isGenderVisible` | boolean | 是 | `gender` 为 `0` 时必须为 `false` |
 | `birthday` | string | 是 | 生日日期，可为空字符串 |
+| `phoneBound` | boolean | 是 | 是否已有已验证手机号 |
+| `phoneMasked` | string | 否 | 脱敏手机号；未绑定时为空字符串 |
+| `registrationStatus` | string | 是 | `unregistered` 或 `registered` |
+| `accountStatus` | string | 是 | `active` 或 `disabled` |
 | `stats` | UserStats | 是 | 用户统计 |
+| `createdAt` | string | 是 | 用户创建时间 |
+| `updatedAt` | string | 是 | 资料最近更新时间 |
 
 ### 4.4 `PublicProfile`
 
@@ -566,7 +583,7 @@
 
 ## 五、接口明细
 
-### 5.1 登录：`POST /auth/wechat/login`
+### 5.1 获取 Token：`POST /auth/token`
 
 请求体：
 
@@ -581,25 +598,49 @@
 | `token` | string | 是 | 后续请求使用的 Bearer Token |
 | `tokenType` | string | 是 | 固定为 `Bearer` |
 | `expiresIn` | integer | 是 | Token 有效期，单位秒 |
-| `phoneBound` | boolean | 是 | 当前微信用户是否已授权手机号 |
+| `expiresAt` | string | 是 | Token 绝对到期时间，ISO 8601 字符串 |
 
-### 5.2 会话校验：`GET /auth/session`
+规则：
 
-请求：无业务参数。
+- 该接口允许匿名访问，只处理微信身份识别和 Token 签发。
+- 不返回手机号绑定状态、注册状态和用户资料；这些状态统一从 `GET /users/me` 读取。
+- 同一微信身份重复调用时复用已有账号，不重复创建用户。
+- Token 过期后不能续用；前端重新调用该接口获取新 Token。
 
-响应 `data`：
+### 5.2 获取当前用户信息：`GET /users/me`
+
+鉴权：必须携带有效 Token。
+
+响应 `data`：`UserProfile`，用于查询当前用户的全量基础信息。
 
 | 字段 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
-| `valid` | boolean | 是 | 当前会话是否有效 |
-| `phoneBound` | boolean | 是 | 当前用户是否已授权手机号 |
-| `expiresAt` | string | 是 | Token 到期时间，ISO 8601 字符串 |
+| `id` | string | 是 | 用户 ID |
+| `userNo` | string | 否 | 稳定公开用户号；未注册时可为空字符串 |
+| `nickname` | string | 是 | 当前昵称 |
+| `avatarUrl` | string | 是 | 当前头像地址 |
+| `bio` | string | 是 | 个人简介，可为空字符串 |
+| `gender` | integer | 是 | `0` 不公开、`1` 男生、`2` 女生 |
+| `isGenderVisible` | boolean | 是 | 性别是否公开 |
+| `birthday` | string | 是 | `YYYY-MM-DD` 或空字符串 |
+| `phoneBound` | boolean | 是 | 是否已有已验证手机号 |
+| `phoneMasked` | string | 否 | 脱敏手机号；未绑定时为空字符串 |
+| `registrationStatus` | string | 是 | `unregistered` 或 `registered` |
+| `accountStatus` | string | 是 | `active` 或 `disabled` |
+| `stats` | UserStats | 是 | 用户内容统计 |
+| `createdAt` | string | 是 | 用户创建时间 |
+| `updatedAt` | string | 是 | 资料最近更新时间 |
 
-登录和会话接口都不重复返回用户资料；前端取得有效 Token 后调用 `GET /users/me` 获取当前用户资料。
+规则：
 
-### 5.2.1 手机号快速授权：`POST /auth/wechat/phone`
+- 获取 Token 成功后，只要本地用户资料缺失即调用该接口。
+- `registrationStatus=unregistered` 时，前端展示“手机号注册”入口；注册成功后必须刷新该接口。
+- `accountStatus=disabled` 时必须阻止业务操作并给出 Toast。
+- 该接口也是 Token 自动重取后的用户资料刷新入口。
 
-当前小程序暂停使用该接口和入口，代码保留用于后续恢复。
+### 5.2.1 后续可选：手机号快速授权：`POST /auth/wechat/phone`
+
+当前小程序暂停使用该接口和入口，代码保留用于后续恢复。该接口不参与本期注册流程。
 
 请求体：
 
@@ -615,7 +656,7 @@
 | `phoneMasked` | string | 是 | 脱敏手机号，不返回明文 |
 | `authorizedAt` | string | 是 | 最近授权时间，ISO 8601 字符串 |
 
-### 5.2.2 白名单手机号手工认证：`POST /auth/wechat/phone/manual`
+### 5.2.2 用户注册：`POST /auth/register`
 
 请求体：
 
@@ -623,25 +664,28 @@
 | --- | --- | --- | --- | --- |
 | `phone` | string | 是 | 必须匹配 `^1[3-9]\d{9}$` | 中国大陆 11 位手机号 |
 
-响应 `data`：同 `POST /auth/wechat/phone`。
+响应 `data`：注册后的完整 `UserProfile`，结构与 `GET /users/me` 一致。
 
 校验顺序（服务端，依次执行，命中即返回）：
 
 1. Token 有效（缺失或过期返回 HTTP `401` + `1002`）。
 2. 手机号格式 `^1[3-9]\d{9}$`（不通过返回 HTTP `400` + `1001`）。
-3. 手工认证入口开关与白名单（不通过返回 HTTP `403` + `1203`）。
-4. 账号状态正常（禁用返回 HTTP `403` + `1003`）。
-5. 手机号未被其他账号绑定（已被占用返回 HTTP `409` + `1205`）。
-6. 写入手机号、刷新 Token 绑定状态、记录审计。
+3. 当前用户尚未注册；已注册用户再次提交时返回当前 `UserProfile`，保持幂等。
+4. 注册入口开关与白名单（不通过返回 HTTP `403` + `1203`）。
+5. 账号状态正常（禁用返回 HTTP `403` + `1003`）。
+6. 手机号未被其他账号绑定（已被占用返回 HTTP `409` + `1205`）。
+7. 创建或激活用户账号、写入手机号、生成用户号、刷新 Token 状态并记录审计。
 
 规则：
 
-- 仅允许白名单中的手机号完成手工认证；白名单只保存在服务端（数据库表 `pm_phone_whitelist`，
+- 仅允许白名单中的手机号完成注册；白名单只保存在服务端（数据库表 `pm_phone_whitelist`，
   由管理端「手机号白名单」页面维护），不能下发明文到小程序。
-- 手工认证仅跳过微信手机号快速认证，不跳过手机号格式校验、账号状态校验和手机号唯一性校验。
+- 注册接口仅收集前端当前需要的 `phone`；微信身份、账号状态和创建人信息均从当前 Token 上下文获取。
+- 注册不能跳过手机号格式校验、账号状态校验和手机号唯一性校验。
 - 手机号不在白名单时返回 HTTP `403`，同时返回业务错误码 `1203` 和可直接展示的 `msg`。
-- 手工认证成功后刷新当前 Token 的手机号绑定状态，业务动作无需重新登录；同一用户重复提交同一手机号幂等。
-- 当前阶段手工认证是小程序唯一手机号验证入口。
+- 注册成功后返回 `registrationStatus=registered` 的完整 `UserProfile`，前端更新本地资料后放行原业务请求。
+- 同一用户重复提交同一手机号必须幂等，不重复创建账号或用户号。
+- 当前阶段 `POST /auth/register` 是小程序唯一注册入口。
 - 小程序将认证失败 `msg` 统一通过 Toast 展示，不在注册浮层内渲染错误文案。
 - 同一手机号只能绑定一个账号：服务层先查再写，数据库 `pm_user_phone.phone_hash` 唯一索引兜底并发。
 
@@ -651,7 +695,7 @@
 | --- | --- | --- | --- |
 | 未携带或失效 Token | 401 | `1002` | 登录状态已过期 |
 | 手机号格式错误 | 400 | `1001` | 请输入正确的11位大陆手机号 |
-| 不在白名单或入口已关闭 | 403 | `1203` | 手机号不在白名单内，请联系管理员开通 |
+| 不在白名单或注册入口已关闭 | 403 | `1203` | 手机号不在白名单内，请联系管理员开通 |
 | 账号已禁用 | 403 | `1003` | 账号已被禁用 |
 | 手机号已被其他账号绑定 | 409 | `1205` | 该手机号已被其他账号绑定 |
 | 触发限流 | 429 | `1004` | 操作过于频繁，请稍后再试 |
@@ -664,7 +708,7 @@
 | `GET` | `/pet-admin/phone-whitelist/{id}` | 单条详情（脱敏） |
 | `POST` | `/pet-admin/phone-whitelist` | 新增：`{ phone, remark, expiresAt }`，`phone` 必须匹配 `^1[3-9]\d{9}$` |
 | `PUT` | `/pet-admin/phone-whitelist` | 修改：`{ id, remark, enabled, expiresAt }`，不支持改号（换号先删后加） |
-| `DELETE` | `/pet-admin/phone-whitelist/{ids}` | 删除（物理删除），删除后该号码立即无法完成手工认证 |
+| `DELETE` | `/pet-admin/phone-whitelist/{ids}` | 删除（物理删除），删除后该号码立即无法完成注册 |
 
 白名单判定 = 数据库中「启用且未过期」的号码 ∪ 环境变量应急白名单；数据库维护即时生效，不需要重启服务。
 手机号以 AES-GCM 密文 + HMAC 索引落库，管理端与小程序接口都只返回脱敏值。
@@ -673,26 +717,28 @@
 
 | 配置项 | 环境变量 | 说明 |
 | --- | --- | --- |
-| `front.phone.manual-auth.enabled` | `RUOYI_FRONT_MANUAL_PHONE_ENABLED` | 手工认证入口开关，默认 `true` |
+| `front.user.register.enabled` | `RUOYI_FRONT_USER_REGISTER_ENABLED` | 注册入口开关，默认 `true`；迁移期可兼容旧变量 |
 | `front.phone.manual-auth.whitelist` | `RUOYI_FRONT_MANUAL_PHONE_WHITELIST` | 应急兜底白名单（逗号/分号/空白分隔），默认空；常态维护走管理端 |
-| `front.rate-limit.limits.phone-manual` | `RUOYI_FRONT_RATE_LIMIT_PHONE_MANUAL` | 单用户窗口内最大尝试次数，默认 `5` 次 / 60 秒 |
+| `front.rate-limit.limits.register` | `RUOYI_FRONT_RATE_LIMIT_REGISTER` | 单用户窗口内最大注册尝试次数，默认 `5` 次 / 60 秒 |
 | `pets.phone.crypto.aes-key` | `RUOYI_FRONT_PHONE_AES_KEY`（小程序）/ `RUOYI_PHONE_AES_KEY`（管理端） | 两端必须是同一份值 |
 | `pets.phone.crypto.hmac-key` | `RUOYI_FRONT_PHONE_HMAC_KEY` / `RUOYI_PHONE_HMAC_KEY` | 两端必须是同一份值，否则白名单 HMAC 索引对不上 |
 
-审计：成功与失败尝试都写入 `pm_phone_auth_logs`，字段包含 `user_id`、`channel`（`manual`/`wechat`）、
+审计：成功与失败尝试都写入 `pm_phone_auth_logs`，字段包含 `user_id`、`channel`（`register`/`wechat`）、
 `phone_masked`、`phone_hash`、`result`、`reason`、`client_ip`，只保存脱敏手机号与 HMAC 索引，不保存明文。
 
-当前实现状态（2026-11-20）：后端已实现并通过本地单元与端到端测试，等待前端关闭 Mock 后正式联调。
+当前实现状态（2026-11-19）：现有后端实现基于旧版“登录 + 手机号手工认证”模型，需按本节迁移为“Token + 用户信息 + 注册”。
 
-- 前端已在 `frontend/src/service/auth.js` 接入 `POST /auth/wechat/phone/manual`，提交 `{ phone }` 并携带当前 Bearer Token。
-- 后端 `WechatAuthController#authorizePhoneManually` 已上线该路径，白名单、账号状态、唯一性、限流和审计均已接线。
+- 前端目标接口调整为 `POST /auth/token`、`GET /users/me` 和 `POST /auth/register`；现有 `/auth/wechat/login` 与 `/auth/wechat/phone/manual` 迁移完成前不继续联调新流程。
+- 后端现有 `/auth/wechat/login` 和 `WechatAuthController#authorizePhoneManually` 可作为迁移基础，但接口名称、响应职责和注册状态语义需要调整。
 - 白名单支持管理端维护：`pm_phone_whitelist` 表 + `/pet-admin/phone-whitelist` 接口 + 管理端「宠物社区 → 手机号白名单」页面。
 - 端到端用例 `ManualPhoneAuthIntegrationTest` 覆盖：无 Token、格式错误、非白名单、成功绑定、重复提交、手机号被占用、账号禁用。
-- `pm_user_phone.phone_hash` 已改为唯一索引；`USER_NOT_FOUND` 的业务码由 `1203` 调整为 `1204`，把 `1203` 让给本契约的 `MANUAL_PHONE_NOT_ALLOWED`。
+- `pm_user_phone.phone_hash` 已改为唯一索引；`USER_NOT_FOUND` 的业务码由 `1203` 调整为 `1204`，把 `1203` 让给本契约的 `REGISTRATION_PHONE_NOT_ALLOWED`。
 
-### 5.3 当前用户：`GET /users/me`
+### 5.2.3 注册完成后的前端状态规则
 
-响应 `data`：`UserProfile`。
+- 注册接口成功后，以响应中的 `UserProfile` 覆盖本地用户资料，不再单独依赖旧的 `phoneBound` 字段判断完整登录态。
+- 完整登录态条件为：Token 有效、`registrationStatus=registered`、`accountStatus=active`。
+- Token 缺失、过期或失效时先重新获取 Token，再刷新用户信息；用户未注册时恢复“手机号注册”浮层和原业务动作。
 
 ### 5.4 更新当前用户：`PATCH /users/me`
 
@@ -1353,15 +1399,14 @@ Query：
 6. 宠物分类的缓存时间、后台维护方式和停用分类的客户端展示规则。
 7. MBTI 结果是否由后端重算校验，以及题库版本升级和历史结果保留策略。
 8. 榜单同分、周/月时区、结算频率和发布后实时点赞数展示规则。
-9. 白名单手机号手工认证的后端实现时间，以及白名单配置与审计方式。
-10. 同一普通成员退出后重新绑定，是否恢复其对旧节点的管理权。
-11. 共同养护成员上限从 `1` 提升到 `2` 的产品时间和后台配置方式。
+9. 同一普通成员退出后重新绑定，是否恢复其对旧节点的管理权。
+10. 共同养护成员上限从 `1` 提升到 `2` 的产品时间和后台配置方式。
 
 ## 七、前端现有 Mock 边界
 
 当前以下能力已在前端以 Mock 完成，可用于后端参考请求和返回字段：
 
-- 认证、会话校验、当前用户和公开主页。
+- Token 获取、当前用户信息、注册和公开主页。
 - Feed、帖子详情、帖子点赞、帖子发布和我的帖子。
 - 投票详情、提交/取消、理由、不感兴趣、发起和我的投票。
 - 宠物列表/详情/保存/删除、照片墙、分类、健康记录和时间线读写。
@@ -1375,6 +1420,8 @@ Query：
 
 | 日期 | 版本 | 内容 |
 | --- | --- | --- |
+| 2026-11-19 | v0.10 | 认证契约重构为 Token、全量用户信息和注册三段式；新增请求前 Token 校验规则 |
+| 2026-11-19 | v0.9 | 白名单手机号认证后端落地，白名单改由管理端维护 |
 | 2026-11-19 | v0.8 | 合并 schema v3、用户搜索与共同养护契约，并保留登录、会话、响应信封和手机号验证结论 |
 | 2026-11-19 | v0.7 | 小程序手机号验证改为全量白名单手工输入，暂停快速认证入口 |
 | 2026-11-19 | v0.6 | 新增白名单手机号手工认证接口及非白名单快捷认证流程 |

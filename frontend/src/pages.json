@@ -147,6 +147,12 @@
           }
         },
         {
+          "path": "pages/policy/index",
+          "style": {
+            "navigationStyle": "custom"
+          }
+        },
+        {
           "path": "pages/user/index",
           "style": {
             "navigationStyle": "custom"

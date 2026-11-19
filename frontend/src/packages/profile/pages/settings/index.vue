@@ -61,30 +61,24 @@
             </view>
 
             <view class="settings-list">
-              <view
-                class="settings-row"
-                aria-role="button"
-                aria-label="清除缓存"
-                hover-class="settings-row--pressed"
-                @tap="clearCache"
-              >
-                <view class="settings-row__icon" aria-hidden="true">
-                  <pm-icon name="eraser" :size="30" />
-                </view>
-                <view class="settings-row__copy">
-                  <text class="settings-row__title">清除缓存</text>
-                  <text class="settings-row__description">
-                    清理草稿与临时数据，不影响登录状态
-                  </text>
-                </view>
-                <pm-icon
-                  name="arrow-left"
-                  :size="24"
-                  :rotate="180"
-                  color="var(--pm-color-text-muted)"
-                />
-              </view>
+              <settings-row
+                icon="eraser"
+                title="清除缓存"
+                description="清理草稿与临时数据，不影响登录状态"
+                label="清除缓存"
+                @select="clearCache"
+              />
             </view>
+          </view>
+
+          <view class="settings-page__section">
+            <view class="settings-page__section-heading">
+              <text class="settings-page__section-title pm-type-title-relaxed">
+                协议与规范
+              </text>
+            </view>
+
+            <policy-links />
           </view>
 
           <text class="settings-page__note">照顾好它，也照顾好自己。</text>
@@ -98,6 +92,8 @@
 import { computed } from 'vue'
 import { storeToRefs } from 'pinia'
 import AppShell from '@/components/business/app-shell/index.vue'
+import PolicyLinks from './components/PolicyLinks.vue'
+import SettingsRow from './components/SettingsRow.vue'
 import { useNavbar } from '@/composables/useNavbar'
 import { STORAGE_KEYS } from '@/constants'
 import { useUserStore } from '@/store'
@@ -223,51 +219,5 @@ function clearCache() {
 
 .settings-list {
   margin-top: var(--pm-section-title-gap);
-}
-
-.settings-row {
-  display: flex;
-  min-height: 120rpx;
-  align-items: center;
-  gap: var(--pm-space-3);
-  padding: var(--pm-space-3) 0;
-  transition: opacity var(--pm-duration-fast) ease;
-
-  &--pressed {
-    opacity: 0.55;
-  }
-
-  &__icon {
-    display: flex;
-    width: 64rpx;
-    height: 64rpx;
-    align-items: center;
-    justify-content: center;
-    flex: 0 0 auto;
-    color: var(--pm-color-secondary);
-    background: var(--pm-color-secondary-soft);
-    border-radius: 20rpx;
-  }
-
-  &__copy {
-    display: flex;
-    min-width: 0;
-    flex: 1;
-    flex-direction: column;
-    gap: 4rpx;
-  }
-
-  &__title {
-    color: var(--pm-color-text);
-    font-size: var(--pm-font-size-body);
-    font-weight: 650;
-  }
-
-  &__description {
-    color: var(--pm-color-text-muted);
-    font-size: var(--pm-font-size-caption);
-    line-height: 1.55;
-  }
-
 }
 </style>

@@ -195,8 +195,8 @@
 ## 宠物社区
 
 - Controller：
-  - `ruoyi-front`：`UserController`、`MediaController`、`CommunityController`、`VoteController`、`PetController`、`PetCategoryController`、`RankingController`、`MbtiController`、`AvatarController`、`MessageController`，统一位于 `/api/v1`。
-  - `ruoyi-admin`：`PetCommunityAdminController` `/pet-admin/{resource}`、`PetCommunityModerationController` `/pet-admin/moderation`。
+  - `ruoyi-front`：`UserController`、`MediaController`、`CommunityController`、`VoteController`、`PetController`、`PetCategoryController`、`RegionController`、`RankingController`、`MbtiController`、`AvatarController`、`MessageController`，统一位于 `/api/v1`。
+  - `ruoyi-admin`：`PetCommunityAdminController` `/pet-admin/{resource}`、`PetCommunityModerationController` `/pet-admin/moderation`、`RegionAdminController` `/pet-admin/region`。
 - Service：`ruoyi-pets` 提供 `ProfileService`、`FollowService`、`PetService`、`PetAccess`、`PetCoCareService`、`PetTimelineService`、`PetCategoryService`、`RankingService`、`MbtiService`、`MediaStorageService`、`CommunityService`、`VoteService`、`MessageService`、`AuditService`、`ModerationService`、`AvatarService`、`PetsTaskService`、`ViewAssembler`。
 - 持久化：schema v3.0 全量 34 张表均有实体与 Mapper；聚合查询集中在 `CommunityQueryMapper.xml`，
   互动写入集中在 `CommunityMutationMapper`。DDL 位于 `sql/pets-me-community.sql` 与 `sql/pets-me-community-mbti.sql`，
@@ -218,9 +218,15 @@
   `WechatContentSecurityAdapter`、`WechatSubscribeMessageAdapter` 对接 `ruoyi-api` 的 msgSecCheck/media_check_async/
   subscribe/send；未开启开关时使用领域层 Noop 实现。
 - 限流：`ruoyi-front` 的 `FrontRateLimiter` 基于 Redis 固定窗口，覆盖登录、发帖、投票、上传。
-- 管理端页面：`ruoyi-ui/src/views/pets/{content,moderation,category,mbti,ranking,media,community}`，
+- 省市区与 IP 归属地：`ruoyi-pets` 的 `RegionService`（`pm_region` 整表索引、三级树、CRUD 校验与名称归一化）、
+  `IpRegionService`（本地 `ip2region_v4.xdb` 内存二分，`Version.IPv4`）、`RegionSupport`（内容表省份快照）；
+  `ruoyi-front` 的 `RegionController` `/api/v1/regions/{tree,locate}`（匿名可读）、`ClientIpResolver`（真实客户端 IP）、
+  `ContentRegionResolver`（发帖/投票落省份）；`ruoyi-admin` 的 `RegionAdminController` `/pet-admin/region`；
+  管理页面 `ruoyi-ui/src/views/pets/region/index.vue`。数据由 `sql/pets-me-region.sql` 灌入（省 34 / 市 366 / 县 3439），
+  IP 库替换步骤见 `tools/ip/README.md`。
+- 管理端页面：`ruoyi-ui/src/views/pets/{content,moderation,category,mbti,ranking,media,community,region}`，
   api 模块 `ruoyi-ui/src/api/pets/index.js`；菜单见 `sql/pets-me-community-menus.sql`。
 - 文档：OpenAPI 快照由 `ApiDocsSnapshotTest` 从 `/v3/api-docs` 生成到
-  `docs/2026/pets-me-community/2026-11-17-pets-me-community-api-openapi.json`（48 条路径）。
-- 部署：`docker/docker-compose.yml` + `docker/Dockerfile` + `docker/mysql-init.sh`（按序初始化 10 个脚本）。
+  `docs/2026/pets-me-community/2026-11-17-pets-me-community-api-openapi.json`（53 条路径）。
+- 部署：`docker/docker-compose.yml` + `docker/Dockerfile` + `docker/mysql-init.sh`（按序初始化 11 个脚本）。
 - 文档：[OpenAPI](../2026/pets-me-community/2026-11-12-pets-me-community-openapi.json)、[执行计划](../2026/pets-me-community/2026-11-12-pets-me-community-plan.md)、[分类与 MBTI 内容落库差异评审](../2026/pets-me-community/2026-11-17-pets-me-category-mbti-content-review.md)。

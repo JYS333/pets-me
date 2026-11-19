@@ -52,7 +52,7 @@
 ├── jars/ruoyi-admin.jar     # 本地 JDK21 构建
 ├── jars/ruoyi-front.jar     # 本地 JDK21 构建
 ├── web/                     # ruoyi-ui 生产构建产物
-├── sql/                     # 初始化 SQL（10 个，按序导入）
+├── sql/                     # 初始化 SQL（11 个，按序导入；含 pets-me-region.sql 省市区）
 ├── mysql-init.sh            # 初始化顺序脚本
 ├── nginx/default.conf       # 站点配置
 └── DEPLOY.md                # 运维手册
@@ -67,6 +67,37 @@
 | nginx | `nginx:1.29-alpine` | 80 / 8080 | 托管 SPA + 反代两套 API |
 
 宿主机已加 4 GB swap；docker 已 `systemctl enable` 开机自启；各服务 `restart: unless-stopped`。
+
+## 三·五、2026-11-19 省市区与 IP 归属地部署记录
+
+| 项 | 内容 |
+| --- | --- |
+| 新表 | `pm_region`（省 34 / 市 366 / 县 3439），脚本 `sql/pets-me-region.sql` |
+| 补列 | `posts.province_id`、`posts.province_name` + `idx_posts_province`（脚本内幂等补列） |
+| 菜单 | `sql/pets-me-community-menus.sql`（21031 省市区维护 + 21032–21034 按钮） |
+| 新增接口 | `GET /api/v1/regions/tree`、`GET /api/v1/regions/locate`（匿名）、`/pet-admin/region/*` |
+| 数据文件 | `ip2region_v4.xdb`（约 11 MB）打进两个 jar，部署后 front/admin 各占约 11 MB 堆 |
+
+执行顺序（已在生产执行，均为幂等脚本）：
+
+```bash
+docker cp sql/pets-me-region.sql petsme-mysql:/tmp/
+docker cp sql/pets-me-community-menus.sql petsme-mysql:/tmp/
+docker exec petsme-mysql sh -c "mysql --default-character-set=utf8mb4 -uroot -p'$PW' pets_me < /tmp/pets-me-region.sql"
+docker exec petsme-mysql sh -c "mysql --default-character-set=utf8mb4 -uroot -p'$PW' pets_me < /tmp/pets-me-community-menus.sql"
+docker compose restart admin front
+docker exec petsme-nginx nginx -s reload      # 重建/重启容器后必须做，否则 /prod-api/ 502
+```
+
+验证记录（2026-11-19）：
+
+- `GET /api/v1/regions/locate?ip=60.205.106.113` → 北京市；`?ip=183.3.226.35` → 广东省深圳市；
+  `?ip=8.8.8.8` → `located=false`。
+- `GET /api/v1/regions/tree` → 34 省 / 366 市 / 3439 区县，`上海市` 下 `310114 嘉定区` 编码正确。
+- `GET /prod-api/pet-admin/region/list?level=1` → 34 条；`?keyword=嘉定` → 唯一一条区县。
+
+> 注意：`docker compose up -d` 重建容器会换容器 IP，而 nginx 的 `proxy_pass http://admin:8080/`
+> 只在配置加载时解析一次，必须 `nginx -s reload`，否则 `/prod-api/` 全部 502（2026-11-19 实际踩到）。
 
 ## 四、本地构建环境
 

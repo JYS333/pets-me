@@ -2,7 +2,7 @@
 
 > 文档类型：shared-contract
 >
-> 版本：v0.10
+> 版本：v0.11
 >
 > 契约状态：in_review
 >
@@ -157,6 +157,8 @@
 | 关注 | `GET` | `/users/{userId}/following` | 否 | 分页获取关注列表 | 待实现 |
 | 媒体 | `POST` | `/media/images` | 是 | 上传图片 | 已有前端实现 |
 | 宠物分类 | `GET` | `/pet-categories` | 否 | 获取一、二级分类树 | 字段已知，路径待定 |
+| 省市区 | `GET` | `/regions/tree` | 否 | 获取省/市/区县三级结构树（含编码与名称） | 已有后端实现 |
+| 省市区 | `GET` | `/regions/locate` | 否 | 按请求 IP（或显式 `ip`）返回所在省份 | 已有后端实现 |
 | 社区 | `GET` | `/community/feed` | 否 | 获取帖子/投票信息流与搜索 | 已有前端实现 |
 | 社区 | `GET` | `/community/posts/{postId}` | 否 | 获取帖子详情 | 已有前端实现 |
 | 社区 | `GET` | `/community/posts/mine` | 是 | 获取我的帖子 | 已有前端实现 |
@@ -396,6 +398,8 @@
 | `linkedPet` | LinkedPet/null | 否 | 关联宠物摘要 |
 | `createdAt` | string | 是 | 发布时间 |
 | `reviewStatus` | string | 是 | `draft/pending/published/rejected`，信息流只返回 `published` |
+| `provinceId` | integer | 否 | 发布地省份 ID（`pm_region.id`，按请求 IP 解析），解析不到为 `null` |
+| `provinceName` | string | 否 | 发布地省份名称快照，端上直接展示「IP 属地：xx省」 |
 
 `LinkedPet` 字段：`id`、`name`、`categoryId`、`category`、`avatarUrl`。
 
@@ -581,6 +585,37 @@
 | `isRead` | boolean | 是 | 是否已读 |
 | `targetType` | string | 是 | `post/vote/pet/user/none` |
 | `targetId` | string | 否 | 跳转目标 ID；`targetType=none` 时为空字符串 |
+
+### 4.23 `RegionTreeItem` / `IpLocation`
+
+`GET /regions/tree` 返回 `RegionTreeItem[]`，三级固定：
+
+| 字段 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `provinceId` | integer | 是 | 省级区域 ID（稳定，来自 `pm_region.id`） |
+| `provinceCode` | string | 是 | 省级行政区划代码（GB/T 2260，如 `310000`） |
+| `provinceDesc` | string | 是 | 省级名称（如 `上海市`） |
+| `citys` | `CityItem[]` | 是 | 地级数组，直辖市只有一个元素且名称为省级名 |
+
+`CityItem`：`cityId`、`cityCode`（如 `310100`）、`cityDesc`、`countys: CountyItem[]`。
+`CountyItem`：`countyId`、`countyCode`（如 `310114`）、`countyDesc`。
+
+- 只返回启用项；`code` 为 GB/T 2260 六位代码，港澳台为扩展码，直筒子市（东莞/中山/儋州/嘉峪关）第三级为街道（9 位码）。
+- 区域层级最多三级，区县下不再有子级。
+
+`GET /regions/locate` 返回 `IpLocation`：
+
+| 字段 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `located` | boolean | 是 | 是否匹配到国内省级行政区 |
+| `provinceId` | integer | 否 | `located=true` 时有值 |
+| `provinceCode` | string | 否 | 同上 |
+| `provinceDesc` | string | 否 | 同上 |
+| `city` | string | 否 | 城市名（不落库、不保证存在） |
+| `isp` | string | 否 | 运营商（不落库） |
+
+- 境外 IP、内网 IP、未收录 IP、IPv6 一律 `located=false`，省份字段为 `null`。
+- 响应不回显原始 IP。
 
 ## 五、接口明细
 
@@ -874,6 +909,56 @@ Query 和响应结构同粉丝列表，`followedAt` 表示该用户关注目标�
 
 - 停用分类也在响应中返回，由前端过滤，便于后台统一维护。
 - 猫、狗的稳定识别依赖一级分类 `code/id`，当前 MBTI 只支持这两个分类。
+
+### 5.7.1 省市区结构树：`GET /regions/tree`
+
+请求：无业务参数。鉴权：匿名。
+
+响应 `data`：`RegionTreeItem[]`（见 §4.23），只含启用项。
+
+```json
+[
+  {
+    "provinceId": 9,
+    "provinceCode": "310000",
+    "provinceDesc": "上海市",
+    "citys": [
+      {
+        "cityId": 1073,
+        "cityCode": "310100",
+        "cityDesc": "上海市",
+        "countys": [
+          { "countyId": 10759, "countyCode": "310114", "countyDesc": "嘉定区" },
+          { "countyId": 10764, "countyCode": "310120", "countyDesc": "奉贤区" }
+        ]
+      }
+    ]
+  }
+]
+```
+
+说明：
+
+- 结构稳定（省 34 / 市 366 / 县 3439），端上可在启动时一次拉取并本地缓存。
+- 区域由管理端「宠物社区 → 省市区维护」维护，停用项不下发，但历史内容里的名称快照仍可展示。
+
+### 5.7.2 IP 归属地：`GET /regions/locate`
+
+Query：
+
+| 字段 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `ip` | string | 否 | 当前请求真实客户端 IP | 显式传入时按该 IP 解析（IPv4） |
+
+鉴权：匿名。
+
+响应 `data`：`IpLocation`（见 §4.23）。
+
+说明：
+
+- 真实客户端 IP 由服务端从 `X-Real-IP`（nginx 覆盖写入）→ `X-Forwarded-For` 最左段 → `remoteAddr` 依次获取。
+- 结果是「IP 归属地」而不是用户真实位置，端上文案建议写「IP 属地：江苏省」。
+- 发帖/投票时服务端用同一链路把省份写进 `posts.province_id` / `province_name`，响应里的 `provinceName` 即该快照。
 
 ### 5.8 社区信息流与搜索：`GET /community/feed`
 
@@ -1442,6 +1527,7 @@ Query：
 
 | 日期 | 版本 | 内容 |
 | --- | --- | --- |
+| 2026-11-19 | v0.11 | 新增省市区三级结构树 `GET /regions/tree` 与 IP 归属地 `GET /regions/locate`（匿名），共享模型新增 §4.23；`Post` 增加 `provinceId`/`provinceName` 发布地快照 |
 | 2026-11-19 | v0.10 | 认证契约重构为 Token、全量用户信息和注册三段式；新增请求前 Token 校验规则 |
 | 2026-11-19 | v0.9 | 白名单手机号认证后端落地，白名单改由管理端维护 |
 | 2026-11-19 | v0.8 | 合并 schema v3、用户搜索与共同养护契约，并保留登录、会话、响应信封和手机号验证结论 |

@@ -92,3 +92,8 @@
 | `MessageService.createService` | `void createService(...)` | 使用 `dedupe_key` 幂等创建服务消息 | 数据库唯一约束 |
 | `AvatarService.render` | `AvatarResult render(long petId)` | 本地异步形象合成与状态回写 | 无 |
 | `PetsTaskService` | `closeExpiredVotes/sendCareReminders/...` | Quartz 可重入任务入口 | 数据库幂等键 |
+| `RegionService.listTree` | `List<ProvinceLevel> listTree(boolean enabledOnly)` | 省市区三级树（id/code/名称），小程序只取启用项 | 整表内存索引，写操作失效 |
+| `RegionService.matchProvince` | `RegionRef matchProvince(String rawName)` | IP 库省名 → `pm_region` 稳定 id/code（去行政后缀归一化） | 同上 |
+| `IpRegionService.provinceOf` | `RegionRef provinceOf(String ip)` | 本地 ip2region v4 xdb 二分查 IP 省份；境外/内网/非法 IP 返回 null | ip→结果 LRU 8192 |
+| `ContentRegionResolver.currentProvince` | `RegionRef currentProvince()` | `ruoyi-front` 内容发布地省份取数入口（含真实客户端 IP 提取） | 无 |
+| `RegionSupport.apply` | `void apply(Post post, RegionRef region)` | 统一写 `province_id`/`province_name` 快照，解析不到写 NULL | 无 |

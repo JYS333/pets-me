@@ -76,6 +76,7 @@
 - 用户资料与统计：`pm_user_profile`，公开用户号用于用户搜索；`city`（注册选填）与 `registered_at`（完成手机号注册时间）标记注册状态
 - 关注关系：`pm_user_follow`（粉丝数/关注数计数在 `pm_user_profile`，同一事务维护）
 - 分类树：`pm_pet_category`
+- 省市区字典：`pm_region`（省 34 / 市 366 / 县 3439，GB/T 2260 编码，唯一键 `(level, code)`；建表与种子 `sql/pets-me-region.sql`），`posts` 的 `province_id`/`province_name` 是发布地省份快照
 - 宠物与成长记录：`pets`、`pet_photos`、`pet_photo_walls`、`pet_care_records`、`pet_timeline_events`、`pet_timeline_photos`
 - 共同养护：`pets.admin_user_id`、`pet_care_members`、`pet_care_member_logs`
 - 宠物人气与榜单：`pet_likes`、`pet_weekly_stats`、`pet_ranking_periods`、`pet_ranking_snapshots`
@@ -137,7 +138,19 @@
 - 写入 `audit_tasks` 供后台抽查；人工驳回必须填写原因，站内系统消息通知作者。
 - 举报进入同一审核队列，不能绕过机器或人工审核直接发布。
 
-### 5.6 消息
+### 5.6 省市区与 IP 归属地
+
+- 字典接口匿名可读：`GET /api/v1/regions/tree`（三级结构，`provinceId/provinceCode/provinceDesc` + `citys[].countys[]`）、
+  `GET /api/v1/regions/locate?ip=`（不传 `ip` 用真实客户端 IP）。管理端维护接口 `/pet-admin/region`（`pets:region:*`）。
+- IP 库是打进 jar 的本地 `ip2region_v4.xdb`（`ruoyi-pets/src/main/resources/ip/`），不调用在线 IP 服务；
+  更新步骤见 `tools/ip/README.md`，区域种子生成脚本见 `tools/region/build_region_sql.py`。
+- 内容发布地省份：帖子与投票在创建时用 `ContentRegionResolver.currentProvince()` 解析，经 `RegionSupport` 写
+  `province_id`/`province_name`；解析不到（境外/内网/未收录/IPv6）写 NULL，禁止写「未知」等占位值。
+  原始 IP、城市与 ISP 不落库。评论/回复在一期不做，后续新增内容表沿用同两列与同一入口。
+- 客户端 IP 取值优先级：`X-Real-IP`（nginx 覆盖写入，不可伪造）→ `X-Forwarded-For` 最左段 → `getRemoteAddr()`，
+  见 `ClientIpResolver`；改动这条链路必须同步 `ClientIpResolverTest`。
+
+### 5.7 消息
 
 - 互动、服务、系统三类消息统一入 `messages`，`payload` 保存类型化 JSON；`dedupe_key` 保证重复事件只落一条。
 - 服务事件同时尝试发送微信订阅消息（`SubscribeMessagePort`，模板键 `care-reminder`/`vote-closed`/`audit-result`）；
@@ -157,7 +170,7 @@
 ## 7. 代码风格与日志规范
 
 - 默认遵循团队标准规范；本项目现有命名、接口返回、权限注解、数据权限和日志写法详见 [项目特有规范](docs/code-registry/code-style.md)。
-- 管理端页面按业务域组织在 `ruoyi-ui/src/views/pets/`（内容、审核举报、分类、MBTI、榜单、媒体清理、手机号白名单、注册用户），
+- 管理端页面按业务域组织在 `ruoyi-ui/src/views/pets/`（内容、审核举报、分类、MBTI、榜单、媒体清理、手机号白名单、注册用户、省市区），
   api 模块在 `ruoyi-ui/src/api/pets/index.js`；通用资源式 `/pet-admin/{resource}` 作为兜底与只读查询入口。
 - 新增普通业务表时先创建 DDL，再使用 `ruoyi-generator` 导入表结构并生成 Domain、VO、Query/Insert/Edit DTO、Mapper、Mapper XML、Service/Impl、管理端 Controller、菜单 SQL 和管理页面。生成代码必须按 [执行计划](docs/2026/pets-me-community/2026-11-12-pets-me-community-plan.md) 归入 `ruoyi-pets`、`ruoyi-admin` 或 `ruoyi-ui`。
 - 不手写生成器已覆盖的单表 CRUD。手写内容限定为小程序 `/api/v1` 聚合接口、复杂查询、状态机、事务、幂等、权限、审核、消息和外部调用。
@@ -187,6 +200,7 @@
   新增接口必须带 `@Tag` 与 `@Operation(summary/description)`，匿名接口标 `@SecurityRequirements`，否则快照测试会失败。
 - 开发前先确认需求目录是否存在，已存在时沿用；计划文档需在文内维护步骤执行状态。
 - 微信小程序认证需求目录：[微信小程序登录与手机号授权](docs/2026/wechat-mini-program-auth/2026-11-12-wechat-mini-program-auth-plan.md)。
+- 省市区与 IP 归属地需求目录：[省市区与 IP 归属地](docs/2026/pets-me-region/2026-11-19-pets-me-region-design.md)。
 - 宠物社区需求目录：[需求基线](docs/2026/pets-me-community/2026-11-12-pets-me-community-requirements.md)、[系统设计](docs/2026/pets-me-community/2026-11-12-pets-me-community-design.md)、[接口与 Mock 对照](docs/2026/pets-me-community/2026-11-12-pets-me-community-api-contract.md)、[字段映射](docs/2026/pets-me-community/2026-11-12-pets-me-community-field-mapping.md)、[执行计划](docs/2026/pets-me-community/2026-11-12-pets-me-community-plan.md)。
 
 ## 10. 文档自我完善机制
@@ -216,5 +230,6 @@
 - 删除业务数据使用物理删除；删除事务提交后清理关联本地图片，失败任务进入 `media_cleanup_tasks` 重试。
 - 小程序前端服务配置见 `ruoyi-front/src/main/resources/application.yml`，环境变量模板见 `ruoyi-front/.env.example`；敏感值不得提交。
 - 小程序建表脚本为 `sql/pets-me-front-auth.sql`，执行前必须确认目标库。
+- 区域字典：`pm_region` 整表读进内存索引（`RegionService`），写操作后失效；`posts.province_id` 建索引供后续同城筛选。
 - 高频索引：`posts(review_status, published_at DESC, id DESC)`、`posts(review_status, like_count DESC, published_at DESC)`、`posts(user_id, created_at DESC)`、`votes(status, deadline_at)`、`vote_ballots(vote_id)`、`vote_ballots(vote_id, user_id 唯一)`、`pet_timeline_events(pet_id, occurred_at DESC, created_at DESC, id DESC)`、`messages(user_id, created_at DESC, id DESC)`、`messages(user_id, message_type, is_read)`；完整清单见 [数据库结构设计（v3.0）](docs/2026/pets-me-community/2026-11-17-pets-me-schema-v3-design.md)。
 - 计数列（`posts.like_count`、`pets.like_count`、`votes.total_votes`、`vote_options.vote_count`、`pm_user_profile.post_count/like_count/created_vote_count/pet_count/follower_count/following_count`）落库并配合缓存；`reasonCount` 从 `vote_ballots` 聚合（只统计非空理由），读查询必须走 `vote_id` 索引子查询，禁止全表 `GROUP BY`。Feed 一期实时计算，达到容量阈值前不做预生成。

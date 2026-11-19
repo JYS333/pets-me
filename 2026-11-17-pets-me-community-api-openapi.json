@@ -26,6 +26,9 @@
     "name" : "宠物档案与成长",
     "description" : "宠物档案、照片墙、共同养护、健康记录与时间线"
   }, {
+    "name" : "省市区与归属地",
+    "description" : "省市区结构树、IP 归属地解析"
+  }, {
     "name" : "消息",
     "description" : "站内消息读取与已读"
   }, {
@@ -1564,6 +1567,56 @@
         "security" : [ ]
       }
     },
+    "/api/v1/regions/tree" : {
+      "get" : {
+        "tags" : [ "省市区与归属地" ],
+        "summary" : "省市区结构树（匿名可读）",
+        "description" : "三级结构：`provinceId/provinceCode/provinceDesc` + `citys[]`（`cityId/cityCode/cityDesc` + `countys[]`，`countyId/countyCode/countyDesc`）。只返回启用项；`id` 为区域主键（稳定），`code` 为行政区划代码。直辖市只有一个地级节点（如「上海市」），直筒子市的第三级为街道。",
+        "operationId" : "tree",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MiniApiResponseListProvinceLevel"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ ]
+      }
+    },
+    "/api/v1/regions/locate" : {
+      "get" : {
+        "tags" : [ "省市区与归属地" ],
+        "summary" : "IP 归属地（匿名可读）",
+        "description" : "不传 `ip` 时按当前请求的真实客户端 IP（X-Forwarded-For 最左段）解析；命中省级行政区返回 `located=true` 与省份 `provinceId/provinceCode/provinceDesc`；境外、内网、未收录 IP 返回 `located=false` 且省份字段为 null。返回体不回显原始 IP，只有城市与运营商。",
+        "operationId" : "locate",
+        "parameters" : [ {
+          "name" : "ip",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MiniApiResponseIpLocationView"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ ]
+      }
+    },
     "/api/v1/rankings/pets" : {
       "get" : {
         "tags" : [ "宠物榜单" ],
@@ -1690,7 +1743,7 @@
       "get" : {
         "tags" : [ "宠物分类" ],
         "summary" : "宠物一二级分类树（匿名可读）",
-        "operationId" : "tree",
+        "operationId" : "tree_1",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -3515,6 +3568,13 @@
           },
           "reviewStatus" : {
             "type" : "string"
+          },
+          "provinceId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "provinceName" : {
+            "type" : "string"
           }
         }
       },
@@ -4201,6 +4261,120 @@
           },
           "bindingStatus" : {
             "type" : "string"
+          }
+        }
+      },
+      "CityLevel" : {
+        "type" : "object",
+        "properties" : {
+          "cityId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "cityCode" : {
+            "type" : "string"
+          },
+          "cityDesc" : {
+            "type" : "string"
+          },
+          "countys" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CountyLevel"
+            }
+          }
+        }
+      },
+      "CountyLevel" : {
+        "type" : "object",
+        "properties" : {
+          "countyId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "countyCode" : {
+            "type" : "string"
+          },
+          "countyDesc" : {
+            "type" : "string"
+          }
+        }
+      },
+      "MiniApiResponseListProvinceLevel" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "msg" : {
+            "type" : "string"
+          },
+          "data" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ProvinceLevel"
+            }
+          }
+        }
+      },
+      "ProvinceLevel" : {
+        "type" : "object",
+        "properties" : {
+          "provinceId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "provinceCode" : {
+            "type" : "string"
+          },
+          "provinceDesc" : {
+            "type" : "string"
+          },
+          "citys" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CityLevel"
+            }
+          }
+        }
+      },
+      "IpLocationView" : {
+        "type" : "object",
+        "properties" : {
+          "located" : {
+            "type" : "boolean"
+          },
+          "provinceId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "provinceCode" : {
+            "type" : "string"
+          },
+          "provinceDesc" : {
+            "type" : "string"
+          },
+          "city" : {
+            "type" : "string"
+          },
+          "isp" : {
+            "type" : "string"
+          }
+        }
+      },
+      "MiniApiResponseIpLocationView" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "msg" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/IpLocationView"
           }
         }
       },

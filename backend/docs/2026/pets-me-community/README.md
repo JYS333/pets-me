@@ -17,7 +17,7 @@
 | [当前接口实现快照](2026-11-12-pets-me-community-api-contract.md) | 后端现有接口、字段、响应和错误码，供差异分析 |
 | [字段映射规范](2026-11-12-pets-me-community-field-mapping.md) | Mock camelCase、数据库 snake_case、表列归属和派生字段规则 |
 | [执行计划](2026-11-12-pets-me-community-plan.md) | 分阶段任务、代码生成器流程、自动生成与手写边界 |
-| [**v3.0 OpenAPI 快照**](2026-11-17-pets-me-community-api-openapi.json) | 由 `ApiDocsSnapshotTest` 从 `/v3/api-docs` 生成：48 路径 / 62 操作 / 121 schema，含 Bearer 鉴权、11 个中文分组标签、每个操作的中文摘要，16 个匿名可读操作显式标注 `security: []` |
+| [**v3.0 OpenAPI 快照**](2026-11-17-pets-me-community-api-openapi.json) | 由 `ApiDocsSnapshotTest` 从 `/v3/api-docs` 生成：53 路径 / 67 操作 / 131 schema，含 Bearer 鉴权、12 个中文分组标签、每个操作的中文摘要，19 个匿名可读操作显式标注 `security: []` |
 | [历史 OpenAPI 快照](2026-11-12-pets-me-community-openapi.json) | v1 实现快照，已 `superseded`，仅保留追溯 |
 
 ## 输入与边界

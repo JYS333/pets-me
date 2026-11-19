@@ -6,6 +6,8 @@ export const MOCK_METHODS = Object.freeze({
   'auth.login': false,
   'auth.verify': false,
   'auth.profile': false,
+  'auth.token': false,
+  'auth.register': false,
   'profile.public': true,
   'profile.search-users': true,
   'profile.update': true,

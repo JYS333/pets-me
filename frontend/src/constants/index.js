@@ -2,6 +2,7 @@ export const DEFAULT_HOME_PAGE = '/pages/community/index'
 
 export const STORAGE_KEYS = Object.freeze({
   TOKEN: 'token',
+  TOKEN_EXPIRES_AT: 'token-expires-at',
   USER_PROFILE: 'user-profile',
 })
 
@@ -10,6 +11,7 @@ export const APP_EVENTS = Object.freeze({
   AUTH_LOGIN_SUCCESS: 'auth:login-success',
   AUTH_LOGIN_FAILED: 'auth:login-failed',
   AUTH_LOGIN_CANCELLED: 'auth:login-cancelled',
+  AUTH_SESSION_UPDATED: 'auth:session-updated',
   FEED_CHANGED: 'feed:changed',
   PET_CHANGED: 'pet:changed',
 })

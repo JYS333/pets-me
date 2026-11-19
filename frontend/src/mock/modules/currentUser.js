@@ -11,6 +11,13 @@ const DEFAULT_CURRENT_USER = {
   gender: 0,
   isGenderVisible: false,
   birthday: '',
+  city: '',
+  phoneBound: false,
+  phoneMasked: '',
+  registrationStatus: 'unregistered',
+  accountStatus: 'active',
+  createdAt: '2026-11-16T10:30:00+08:00',
+  updatedAt: '2026-11-16T10:30:00+08:00',
   stats: {
     postCount: 0,
     likeCount: 0,
@@ -55,6 +62,7 @@ export async function mockSaveCurrentUser(payload = {}) {
       gender === 0 ? false : Boolean(payload.isGenderVisible),
     birthday: payload.birthday || '',
     bio: String(payload.bio || '').trim().slice(0, 60),
+    city: String(payload.city || '').trim().slice(0, 32),
   }
 
   storage.set(STORAGE_KEYS.USER_PROFILE, nextUser)

@@ -6,6 +6,8 @@ import {
   waitForMock,
 } from '../helpers.js'
 import { getMockCurrentUser } from './currentUser.js'
+import { STORAGE_KEYS } from '../../constants/index.js'
+import storage from '../../utils/storage.js'
 
 export async function mockLogin() {
   await waitForMock()
@@ -46,4 +48,29 @@ export async function mockFetchProfile() {
   }
 
   return getMockCurrentUser()
+}
+
+export async function mockRegister(payload = {}) {
+  await waitForMock()
+  throwIfMockError('Mock 注册失败')
+
+  const currentUser = getMockCurrentUser()
+  const gender = [0, 1, 2].includes(Number(payload.gender))
+    ? Number(payload.gender)
+    : 0
+  const user = {
+    ...currentUser,
+    nickname: String(payload.nickname || '').trim().slice(0, 20),
+    gender,
+    isGenderVisible: gender !== 0,
+    city: String(payload.city || '').trim().slice(0, 32),
+    phoneBound: true,
+    phoneMasked: '138****0000',
+    registrationStatus: 'registered',
+    accountStatus: 'active',
+    registeredAt: new Date().toISOString(),
+  }
+
+  storage.set(STORAGE_KEYS.USER_PROFILE, user)
+  return user
 }

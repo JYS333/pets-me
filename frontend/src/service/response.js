@@ -1,4 +1,4 @@
-import { RequestError } from '@/utils/request'
+import { RequestError } from '@/utils/errors'
 
 const SUCCESS_API_CODES = new Set([0, 200, '0', '200', 'OK'])
 

@@ -1,12 +1,12 @@
 import { defineStore } from 'pinia'
 import { APP_EVENTS, STORAGE_KEYS } from '@/constants'
-import { isMockEnabled } from '@/mock/config'
+import { registerUser } from '@/service/auth'
 import {
-  authorizeWechatPhone,
-  authorizeWechatPhoneManually,
-  loginWithWeChat,
-  verifySession,
-} from '@/service/auth'
+  clearAuthSession,
+  ensureAuthSession,
+  getStoredAuthSession,
+  refreshAuthSession,
+} from '@/utils/authSession'
 import storage from '@/utils/storage'
 
 const authWaiters = []
@@ -17,55 +17,59 @@ function resolveAuthWaiters(result) {
   }
 }
 
-function requestWechatLoginCode() {
-  return new Promise((resolve, reject) => {
-    uni.login({
-      provider: 'weixin',
-      success: result => resolve(result.code),
-      fail: reject,
-    })
-  })
+function resolveAuthStatus(session) {
+  if (!session?.token || !session?.user) return 'guest'
+  if (session.user.accountStatus === 'disabled') return 'disabled'
+  if (session.user.registrationStatus === 'registered') return 'authenticated'
+  return 'registration_required'
 }
 
 export const useUserStore = defineStore('user', {
-  state: () => ({
-    token: storage.get(STORAGE_KEYS.TOKEN, ''),
-    profile: storage.get(STORAGE_KEYS.USER_PROFILE, null),
-    phoneBound: false,
-    authStatus: storage.get(STORAGE_KEYS.TOKEN, '')
-      ? 'unknown'
-      : 'guest',
-    loginVisible: false,
-    loginLoading: false,
-    phoneAuthVisible: false,
-    phoneAuthLoading: false,
-  }),
+  state: () => {
+    const session = getStoredAuthSession()
+
+    return {
+      token: session.token,
+      tokenExpiresAt: session.expiresAt,
+      profile: session.user,
+      phoneBound: Boolean(session.user?.phoneBound),
+      authStatus: session.token ? 'unknown' : 'guest',
+      loginVisible: false,
+      loginLoading: false,
+      registrationVisible: false,
+      registrationLoading: false,
+    }
+  },
   getters: {
     isLoggedIn: state =>
       state.authStatus === 'authenticated'
       && Boolean(state.token)
-      && state.phoneBound,
+      && state.profile?.registrationStatus === 'registered'
+      && state.profile?.accountStatus === 'active',
     isGuest: state => state.authStatus === 'guest',
-    isPhoneVerificationPending: state =>
+    isRegistrationPending: state =>
       Boolean(state.token)
-      && !state.phoneBound
-      && state.authStatus === 'phone_required',
+      && state.profile?.registrationStatus === 'unregistered'
+      && state.authStatus === 'registration_required',
   },
   actions: {
     applySession(session) {
       this.token = session?.token || ''
+      this.tokenExpiresAt = Number(session?.expiresAt) || 0
       this.profile = session?.user || null
-      this.phoneBound = Boolean(session?.phoneBound)
-      this.authStatus = !this.token
-        ? 'guest'
-        : this.phoneBound
-          ? 'authenticated'
-          : 'phone_required'
+      this.phoneBound = Boolean(this.profile?.phoneBound)
+      this.authStatus = resolveAuthStatus(session)
 
       if (this.token) {
         storage.set(STORAGE_KEYS.TOKEN, this.token)
       } else {
         storage.remove(STORAGE_KEYS.TOKEN)
+      }
+
+      if (this.tokenExpiresAt) {
+        storage.set(STORAGE_KEYS.TOKEN_EXPIRES_AT, this.tokenExpiresAt)
+      } else {
+        storage.remove(STORAGE_KEYS.TOKEN_EXPIRES_AT)
       }
 
       if (this.profile) {
@@ -74,42 +78,36 @@ export const useUserStore = defineStore('user', {
         storage.remove(STORAGE_KEYS.USER_PROFILE)
       }
     },
-    setToken(token) {
-      this.token = token || ''
-      this.authStatus = !this.token
-        ? 'guest'
-        : this.phoneBound
-          ? 'authenticated'
-          : 'phone_required'
-      if (this.token) {
-        storage.set(STORAGE_KEYS.TOKEN, this.token)
-      } else {
-        storage.remove(STORAGE_KEYS.TOKEN)
-      }
-    },
     setProfile(profile) {
-      this.profile = profile || null
-      if (this.profile) {
-        storage.set(STORAGE_KEYS.USER_PROFILE, this.profile)
+      const nextProfile = profile || null
+      this.profile = nextProfile
+      this.phoneBound = Boolean(nextProfile?.phoneBound)
+      this.authStatus = resolveAuthStatus({
+        token: this.token,
+        user: nextProfile,
+      })
+
+      if (nextProfile) {
+        storage.set(STORAGE_KEYS.USER_PROFILE, nextProfile)
       } else {
         storage.remove(STORAGE_KEYS.USER_PROFILE)
       }
     },
     clearSession() {
       this.token = ''
+      this.tokenExpiresAt = 0
       this.profile = null
       this.phoneBound = false
       this.authStatus = 'guest'
       this.loginLoading = false
-      this.phoneAuthVisible = false
-      this.phoneAuthLoading = false
-      storage.remove(STORAGE_KEYS.TOKEN)
-      storage.remove(STORAGE_KEYS.USER_PROFILE)
+      this.registrationVisible = false
+      this.registrationLoading = false
+      clearAuthSession()
     },
     openLogin() {
       if (this.loginLoading) return
-      if (this.isPhoneVerificationPending) {
-        this.openPhoneVerification()
+      if (this.isRegistrationPending) {
+        this.openRegistration()
         return
       }
       this.loginVisible = true
@@ -120,46 +118,44 @@ export const useUserStore = defineStore('user', {
       resolveAuthWaiters(false)
       uni.$emit(APP_EVENTS.AUTH_LOGIN_CANCELLED)
     },
-    openPhoneVerification() {
-      if (this.phoneAuthLoading) return
-      this.phoneAuthVisible = true
+    openRegistration() {
+      if (this.registrationLoading) return
+      this.registrationVisible = true
     },
-    closePhoneVerification() {
-      if (this.phoneAuthLoading) return
-      this.phoneAuthVisible = false
+    closeRegistration() {
+      if (this.registrationLoading) return
+      this.registrationVisible = false
       this.clearSession()
       resolveAuthWaiters(false)
       uni.$emit(APP_EVENTS.AUTH_LOGIN_CANCELLED)
     },
-    finishPhoneVerification(result) {
-      if (!result?.phoneBound) {
-        throw new Error('手机号验证未完成')
-      }
-
-      this.phoneBound = true
-      this.authStatus = 'authenticated'
-      this.phoneAuthVisible = false
+    finishAuthentication() {
+      this.registrationVisible = false
       resolveAuthWaiters(true)
       uni.$emit(APP_EVENTS.AUTH_LOGIN_SUCCESS)
     },
     async bootstrapSession() {
-      const token = this.token || storage.get(STORAGE_KEYS.TOKEN, '')
-      if (!token) {
+      const stored = getStoredAuthSession()
+      if (!stored.token) {
         this.authStatus = 'guest'
         return false
       }
 
-      this.token = token
       this.authStatus = 'unknown'
 
       try {
-        const session = await verifySession(token)
+        const session = await ensureAuthSession()
         this.applySession(session)
-        if (!this.phoneBound) {
-          this.openPhoneVerification()
+        if (this.authStatus === 'disabled') {
+          this.clearSession()
+          uni.$showToast('账号已被禁用')
           return false
         }
-        return true
+        if (this.isRegistrationPending) {
+          this.openRegistration()
+          return false
+        }
+        return this.isLoggedIn
       } catch {
         this.clearSession()
         return false
@@ -172,65 +168,50 @@ export const useUserStore = defineStore('user', {
       this.authStatus = 'authenticating'
 
       try {
-        const code = isMockEnabled('auth.login')
-          ? 'mock-wx-login-code'
-          : await requestWechatLoginCode()
-        const session = await loginWithWeChat(code)
-
-        if (!session?.token) {
-          throw new Error('登录响应缺少 Token')
-        }
-
+        const session = await refreshAuthSession()
         this.applySession(session)
-        this.loginLoading = false
+        if (this.authStatus === 'disabled') {
+          throw new Error('账号已被禁用')
+        }
         this.loginVisible = false
-        if (!this.phoneBound) {
-          this.openPhoneVerification()
+        this.loginLoading = false
+
+        if (this.isRegistrationPending) {
+          this.openRegistration()
           return true
         }
 
-        resolveAuthWaiters(true)
-        uni.$emit(APP_EVENTS.AUTH_LOGIN_SUCCESS)
+        this.finishAuthentication()
         return true
       } catch (error) {
         this.clearSession()
-        const message = error?.message || '登录失败，请重试'
         resolveAuthWaiters(false)
-        uni.$showToast(message)
+        uni.$showToast(error?.message || '登录失败，请重试')
         uni.$emit(APP_EVENTS.AUTH_LOGIN_FAILED)
         return false
       }
     },
-    async authorizePhone(code) {
-      if (this.phoneAuthLoading) return false
+    async register(payload) {
+      if (this.registrationLoading) return false
 
-      this.phoneAuthLoading = true
-
-      try {
-        const result = await authorizeWechatPhone(code)
-        this.finishPhoneVerification(result)
-        return true
-      } catch (error) {
-        uni.$showToast(error?.message || '手机号认证失败，请重试')
-        return false
-      } finally {
-        this.phoneAuthLoading = false
-      }
-    },
-    async authorizePhoneManually(phone) {
-      if (this.phoneAuthLoading) return false
-
-      this.phoneAuthLoading = true
+      this.registrationLoading = true
 
       try {
-        const result = await authorizeWechatPhoneManually(phone)
-        this.finishPhoneVerification(result)
+        const user = await registerUser(payload)
+        const session = getStoredAuthSession()
+        this.applySession({
+          token: session.token,
+          expiresAt: session.expiresAt,
+          user,
+        })
+        this.registrationLoading = false
+        this.finishAuthentication()
         return true
       } catch (error) {
-        uni.$showToast(error?.message || '手机号验证失败，请重试')
+        uni.$showToast(error?.message || '注册失败，请重试')
         return false
       } finally {
-        this.phoneAuthLoading = false
+        this.registrationLoading = false
       }
     },
     async waitForAuthentication() {
@@ -242,8 +223,8 @@ export const useUserStore = defineStore('user', {
 
       return new Promise(resolve => {
         authWaiters.push(resolve)
-        if (this.isPhoneVerificationPending) {
-          this.openPhoneVerification()
+        if (this.isRegistrationPending) {
+          this.openRegistration()
         } else {
           this.openLogin()
         }

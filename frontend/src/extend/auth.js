@@ -16,4 +16,12 @@ export function installAuthEvents() {
     userStore.clearSession()
     userStore.openLogin()
   })
+
+  uni.$on(APP_EVENTS.AUTH_SESSION_UPDATED, session => {
+    const userStore = useUserStore()
+    userStore.applySession(session)
+    if (userStore.isRegistrationPending) {
+      userStore.openRegistration()
+    }
+  })
 }

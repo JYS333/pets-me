@@ -193,7 +193,7 @@ frontend/
 | 标签 | `src/components/common/pm-tag/index.vue` | 状态、分类和轻量元信息 | 传 `label`、`tone`、`variant`、`size`、`dot` |
 | 应用壳 | `src/components/business/app-shell/index.vue` | 页面内容容器和全局登录半屏 | 页面根节点包裹内容，不需要显式传参 |
 | 登录半屏 | `src/components/business/auth-login-sheet/index.vue` | 登录引导、隐私协议确认和暂不登录动作 | `v-model` 控制，监听 `login`；登录前必须勾选隐私协议 |
-| 手机号验证 | `src/components/business/auth-phone-sheet/index.vue` | 白名单手机号注册；微信快速认证代码保留但暂停使用 | `v-model` 控制，传 `loading`；监听 `manual-submit`；Footer 为取消/确认注册，输入使用数字键盘、数字过滤和 `11` 位上限，错误只使用 Toast |
+| 手机号验证 | `src/components/business/auth-phone-sheet/index.vue` | Token 后未注册用户的资料注册；微信快速认证暂停使用 | `v-model` 控制，传 `loading`；监听 `register-submit`，提交 `{ phone, nickname, gender, city }`；Footer 为取消/确认注册，手机号使用数字键盘和 `11` 位上限，错误只使用 Toast |
 | 晒图卡 | `src/components/business/feed-post-card/index.vue` | Feed 双列晒图卡与点赞 | 传 `item`，监听 `open`、`like` |
 | 投票卡 | `src/components/business/feed-vote-card/index.vue` | Feed 通栏投票概览 | 传 `item`，监听 `open` |
 | 图片选择 | `src/components/business/image-picker/index.vue` | 选图、压缩、预览和删除 | `v-model` 控制，传 `max`、`disabled` |

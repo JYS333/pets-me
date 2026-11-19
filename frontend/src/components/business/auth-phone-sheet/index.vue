@@ -26,31 +26,69 @@
           :disabled="loading"
           aria-label="手机号"
           @blur="handlePhoneBlur"
-          @confirm="submitManualPhone"
           @clear="handlePhoneInput('')"
           @update:model-value="handlePhoneInput"
         />
-      </view>
 
-      <!--
-      微信手机号快速认证当前暂停使用，后续恢复时解注该入口。
-      <view class="phone-sheet__divider" aria-hidden="true">
-        <view class="phone-sheet__divider-line" />
-        <text>或者</text>
-        <view class="phone-sheet__divider-line" />
-      </view>
+        <pm-input
+          :model-value="nickname"
+          label="昵称"
+          placeholder="请输入昵称"
+          :maxlength="20"
+          :clearable="!loading"
+          :disabled="loading"
+          :hint="`${nickname.length}/20`"
+          aria-label="昵称"
+          @clear="nickname = ''"
+          @update:model-value="nickname = $event"
+        />
 
-      <pm-button
-        variant="secondary"
-        block
-        open-type="getPhoneNumber"
-        :loading="loading"
-        :disabled="loading"
-        @getphonenumber="handleQuickPhoneAuth"
-      >
-        使用微信手机号快速认证
-      </pm-button>
-      -->
+        <view class="phone-sheet__field">
+          <text class="phone-sheet__label">性别（选填）</text>
+          <view
+            class="phone-sheet__gender-options"
+            aria-role="radiogroup"
+            aria-label="性别"
+          >
+            <view
+              v-for="option in genderOptions"
+              :key="option.value"
+              class="phone-sheet__gender-option"
+              :class="{
+                'phone-sheet__gender-option--selected':
+                  gender === option.value,
+                'phone-sheet__gender-option--disabled': loading,
+              }"
+              aria-role="radio"
+              :aria-label="option.label"
+              :aria-checked="gender === option.value"
+              :aria-disabled="loading"
+              @tap="selectGender(option.value)"
+            >
+              <text>{{ option.label }}</text>
+              <pm-icon
+                v-if="gender === option.value"
+                name="checked-fill"
+                :size="26"
+                color="var(--pm-color-secondary-strong)"
+              />
+            </view>
+          </view>
+        </view>
+
+        <pm-input
+          :model-value="city"
+          label="城市（选填）"
+          placeholder="请输入城市"
+          :maxlength="32"
+          :clearable="!loading"
+          :disabled="loading"
+          :hint="`${city.length}/32`"
+          aria-label="城市"
+          @clear="city = ''"
+          @update:model-value="city = $event"
+        />
+      </view>
     </view>
     <template #footer>
       <view class="phone-sheet__footer">
@@ -69,7 +107,7 @@
             block
             :loading="loading"
             :disabled="loading"
-            @click="submitManualPhone"
+            @click="submitRegistration"
           >
             确认注册
           </pm-button>
@@ -83,6 +121,11 @@
 import { ref, watch } from 'vue'
 
 const MAINLAND_PHONE_PATTERN = /^1[3-9]\d{9}$/
+const genderOptions = [
+  { label: '不公开', value: 0 },
+  { label: '男生', value: 1 },
+  { label: '女生', value: 2 },
+]
 
 const props = defineProps({
   modelValue: {
@@ -97,19 +140,26 @@ const props = defineProps({
 
 const emit = defineEmits([
   'update:modelValue',
-  'manual-submit',
-  // 'quick-auth',
-  // 'quick-auth-error',
+  'register-submit',
 ])
 const phone = ref('')
+const nickname = ref('')
+const gender = ref(0)
+const city = ref('')
 
 watch(
   () => props.modelValue,
   visible => {
-    if (visible) return
-    phone.value = ''
+    if (!visible) resetForm()
   },
 )
+
+function resetForm() {
+  phone.value = ''
+  nickname.value = ''
+  gender.value = 0
+  city.value = ''
+}
 
 function normalizePhone() {
   return String(phone.value || '').replace(/\D/g, '').slice(0, 11)
@@ -129,7 +179,6 @@ function validatePhone() {
     uni.$showToast('请输入正确的大陆手机号')
     return false
   }
-
   return true
 }
 
@@ -141,32 +190,32 @@ function handlePhoneBlur() {
   if (phone.value) validatePhone()
 }
 
-function submitManualPhone() {
-  if (props.loading || !validatePhone()) return
-  emit('manual-submit', normalizePhone())
+function selectGender(value) {
+  if (props.loading) return
+  gender.value = value
 }
 
-// 微信手机号快速认证当前停用，后续恢复时解注该处理逻辑。
-// function handleQuickPhoneAuth(event) {
-//   if (props.loading) return
+function submitRegistration() {
+  if (props.loading || !validatePhone()) return
 
-//   const { code, errMsg = '' } = event.detail || {}
-//   if (code) {
-//     emit('quick-auth', code)
-//     return
-//   }
+  const normalizedNickname = nickname.value.trim()
+  if (!normalizedNickname) {
+    uni.$showToast('请输入昵称')
+    return
+  }
 
-//   emit(
-//     'quick-auth-error',
-//     errMsg.includes('deny') ? '已取消手机号认证' : '手机号认证失败，请重试',
-//   )
-// }
+  const normalizedCity = city.value.trim()
+  emit('register-submit', {
+    phone: normalizePhone(),
+    nickname: normalizedNickname,
+    gender: gender.value,
+    city: normalizedCity,
+  })
+}
 
 function handleVisibilityChange(visible) {
   if (!visible && props.loading) return
-  if (visible) {
-    phone.value = ''
-  }
+  if (visible) resetForm()
   emit('update:modelValue', visible)
 }
 
@@ -177,69 +226,5 @@ function close() {
 </script>
 
 <style lang="scss" scoped>
-.phone-sheet {
-  display: flex;
-  align-items: center;
-  flex-direction: column;
-  padding-top: var(--pm-space-2);
-  text-align: center;
-
-  &__header {
-    display: flex;
-    width: 100%;
-    align-items: center;
-    justify-content: center;
-    gap: var(--pm-space-3);
-  }
-
-  &__title {
-    color: var(--pm-color-text);
-    font-size: var(--pm-font-size-title);
-    font-weight: 700;
-    line-height: 40rpx;
-    text-align: left;
-  }
-
-  &__description {
-    width: 100%;
-    margin-top: var(--pm-space-5);
-    color: var(--pm-color-text-secondary);
-    font-size: var(--pm-font-size-body-small);
-    line-height: 1.5;
-  }
-
-  &__form {
-    display: flex;
-    width: 100%;
-    flex-direction: column;
-    margin-top: var(--pm-space-5);
-  }
-
-  &__footer {
-    display: grid;
-    width: 100%;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--pm-space-3);
-  }
-
-  &__action {
-    min-width: 0;
-  }
-
-  &__divider {
-    display: flex;
-    width: 100%;
-    align-items: center;
-    gap: var(--pm-space-3);
-    margin: var(--pm-space-5) 0;
-    color: var(--pm-color-text-muted);
-    font-size: var(--pm-font-size-caption);
-  }
-
-  &__divider-line {
-    height: 1px;
-    flex: 1;
-    background: var(--pm-color-surface-muted);
-  }
-}
+@import './index.scss';
 </style>

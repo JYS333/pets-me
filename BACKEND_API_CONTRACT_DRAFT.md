@@ -748,6 +748,8 @@
 - `POST /auth/token` 已实现：只签发 `{ token, tokenType, expiresIn, expiresAt }`，不返回资料和注册状态。
 - `POST /auth/register` 已实现：`phone` + `nickname`（必填）+ `gender`/`city`（选填），返回完整 `UserProfile`。
 - `GET /users/me` 已升级为全量资料：`city`、`phoneBound`、`phoneMasked`、`registrationStatus`、`accountStatus`、`createdAt`、`updatedAt`。
+- 小程序前端已改为统一认证会话管理：请求前检查 Token、30 秒安全窗口、并发获取合并、用户资料刷新和 401 单次重放。
+- 小程序注册浮层已提交 `{ phone, nickname, gender, city }`；H5 Mock 流程与测试环境真实接口联调均已通过。
 - 迁移期兼容：`POST /auth/wechat/login`、`GET /auth/session`、`POST /auth/wechat/phone/manual` 保留可用（旧手工认证走同一套注册逻辑，昵称/性别/城市不写入）。
 - 管理端新增「宠物社区 → 注册用户」只读页面，复用 `/pet-admin/users` 查询认证域 + 社区资料 + 脱敏手机号。
 - 白名单支持管理端维护：`pm_phone_whitelist` 表 + `/pet-admin/phone-whitelist` 接口 + 管理端「宠物社区 → 手机号白名单」页面。

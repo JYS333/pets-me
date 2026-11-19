@@ -18,7 +18,7 @@
 
 ### 认证流程 v0.10 契约调整
 
-状态：文档设计完成，待后端迁移和前端实现。
+状态：前后端代码已实现，真实接口联调通过。
 
 Review 范围：
 
@@ -31,7 +31,7 @@ Review 范围：
 
 - `POST /auth/token` 返回 `{ token, tokenType, expiresIn, expiresAt }`。
 - `GET /users/me` 返回完整 `UserProfile` 和 `registrationStatus`。
-- `POST /auth/register` 一期只接收 `{ phone }`，成功返回完整 `UserProfile`。
+- `POST /auth/register` 请求 `{ phone, nickname, gender?, city? }`，成功返回完整 `UserProfile`。
 - 所有 `auth: true` 请求发送前检查 Token 时效。
 - Token 缺失或过期时只发起一个 Token 获取请求，随后按需刷新用户信息。
 - 401 最多自动重取并重放一次。
@@ -40,8 +40,11 @@ Review 范围：
 当前结果：
 
 - 根目录 PRD 和接口契约已升级，认证流程改为 Token、用户信息、注册三段式。
-- 现有后端登录与手工手机号认证属于旧模型，等待按新契约迁移。
-- 前端 Token 前置校验和认证 service 切换尚未实现。
+- 后端 `/auth/token`、`/users/me` 和 `/auth/register` 已实现。
+- 前端新增统一认证会话管理，支持 Token 时效检查、并发获取合并、用户信息刷新和 401 单次重放。
+- 注册浮层已补充昵称、性别和城市，并接入 `/auth/register`。
+- H5 Mock 已验证 Token 获取、未注册判断、资料提交和注册后进入登录态。
+- `/auth/token`、`/users/me`、`/auth/register` 已在测试环境真实接口联调通过。
 
 ### 统一协议页
 

@@ -265,8 +265,8 @@ schema v3.0 已直接按目标契约设计：
 
 待实现项：无（v0.10 的三段式迁移已于 2026-11-20 完成后端落地，见 v2.5）。
 
-仍待前端动作：实现请求层 Token 前置校验，并将认证 service 切换到 v0.10 路径（`/auth/token`、`/auth/register`）；
-旧 `/auth/wechat/login`、`/auth/session`、`/auth/wechat/phone/manual` 在迁移期仍然可用，联调通过前不得标记「已联调完成」。
+前端动作：请求层 Token 前置校验、认证 service 切换、注册表单和 H5 Mock 流程已完成；
+`/auth/token`、`/users/me`、`/auth/register` 已通过测试环境真实接口联调。
 
 ## 9. 变更记录
 

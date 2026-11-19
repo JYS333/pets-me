@@ -1,18 +1,16 @@
 import Config from '@/config'
 import { APP_EVENTS, STORAGE_KEYS } from '@/constants'
+import {
+  ensureAuthSession,
+  hasStoredToken,
+  refreshAuthSession,
+} from './authSession'
+import { RequestError } from './errors'
 import storage from './storage'
 
 const MAX_AUTH_RETRIES = 1
-const pendingAuthRequests = []
-let authQueueEventsInstalled = false
 
-export class RequestError extends Error {
-  constructor(message, details = {}) {
-    super(message)
-    this.name = 'RequestError'
-    Object.assign(this, details)
-  }
-}
+export { RequestError }
 
 function buildUrl(path = '') {
   if (/^https?:\/\//i.test(path)) return path
@@ -39,54 +37,13 @@ function resolveErrorMessage(statusCode, data) {
   return messages[statusCode] || '网络请求失败'
 }
 
-function settlePendingAuthRequests(success) {
-  const requests = pendingAuthRequests.splice(0)
-
-  requests.forEach(({ options, resolve, reject, response }) => {
-    if (!success) {
-      reject(
-        new RequestError('需要登录后继续操作', {
-          statusCode: 401,
-          response,
-          isAuthCancelled: true,
-        }),
-      )
-      return
-    }
-
-    request({
-      ...options,
-      _authRetryCount: (options._authRetryCount || 0) + 1,
-    })
-      .then(resolve)
-      .catch(reject)
-  })
-}
-
-function installAuthQueueEvents() {
-  if (authQueueEventsInstalled) return
-  authQueueEventsInstalled = true
-
-  uni.$on(APP_EVENTS.AUTH_LOGIN_SUCCESS, () => {
-    settlePendingAuthRequests(true)
-  })
-
-  uni.$on(APP_EVENTS.AUTH_LOGIN_FAILED, () => {
-    settlePendingAuthRequests(false)
-  })
-
-  uni.$on(APP_EVENTS.AUTH_LOGIN_CANCELLED, () => {
-    settlePendingAuthRequests(false)
-  })
-}
-
 /**
  * 基于 uni.request 的 Promise 请求入口。
  * 该层只处理传输、鉴权和 HTTP 错误，业务响应码由领域服务解释。
  * @param {object} options 请求参数
  * @returns {Promise<*>} 默认返回 response.data
  */
-export function request(options = {}) {
+export async function request(options = {}) {
   const {
     url,
     method = 'GET',
@@ -97,8 +54,37 @@ export function request(options = {}) {
     loadingText = '加载中',
     auth = true,
     handleAuthError = true,
+    skipAuthGuard = false,
+    allowUnregistered = false,
     _authRetryCount = 0,
   } = options
+
+  const isAuthenticatedRequest = auth === true
+  const isOptionalAuthRequest = auth === 'optional'
+
+  if (
+    !skipAuthGuard
+    && (isAuthenticatedRequest || (isOptionalAuthRequest && hasStoredToken()))
+  ) {
+    let session
+    try {
+      session = await ensureAuthSession()
+    } catch (error) {
+      if (handleAuthError) uni.$emit(APP_EVENTS.AUTH_EXPIRED)
+      throw error
+    }
+
+    if (
+      isAuthenticatedRequest
+      && !allowUnregistered
+      && session.user?.registrationStatus === 'unregistered'
+    ) {
+      throw new RequestError('请先完成手机号注册', {
+        statusCode: 403,
+        code: 'REGISTRATION_REQUIRED',
+      })
+    }
+  }
 
   const token = auth ? storage.get(STORAGE_KEYS.TOKEN, '') : ''
   const requestHeader = {
@@ -125,26 +111,28 @@ export function request(options = {}) {
           return
         }
 
-        if (statusCode === 401) {
-          if (
-            auth &&
-            handleAuthError &&
-            _authRetryCount < MAX_AUTH_RETRIES
-          ) {
-            installAuthQueueEvents()
-            pendingAuthRequests.push({
-              options,
-              resolve,
-              reject,
-              response: responseData,
+        if (
+          statusCode === 401
+          && auth
+          && handleAuthError
+          && !skipAuthGuard
+          && _authRetryCount < MAX_AUTH_RETRIES
+        ) {
+          refreshAuthSession()
+            .then(() => request({
+              ...options,
+              _authRetryCount: _authRetryCount + 1,
+            }))
+            .then(resolve)
+            .catch(retryError => {
+              uni.$emit(APP_EVENTS.AUTH_EXPIRED)
+              reject(retryError)
             })
-            uni.$emit(APP_EVENTS.AUTH_EXPIRED)
-            return
-          }
+          return
+        }
 
-          if (handleAuthError) {
-            uni.$emit(APP_EVENTS.AUTH_EXPIRED)
-          }
+        if (statusCode === 401 && handleAuthError) {
+          uni.$emit(APP_EVENTS.AUTH_EXPIRED)
         }
 
         reject(
@@ -167,7 +155,7 @@ export function request(options = {}) {
 /**
  * 统一文件上传入口，响应体按 JSON 解析。
  */
-export function uploadFile(options = {}) {
+export async function uploadFile(options = {}) {
   const {
     url,
     filePath,
@@ -175,9 +163,29 @@ export function uploadFile(options = {}) {
     formData = {},
     header = {},
     auth = true,
+    handleAuthError = true,
     loading = false,
     loadingText = '上传中',
+    allowUnregistered = false,
+    _authRetryCount = 0,
   } = options
+
+  if (auth) {
+    let session
+    try {
+      session = await ensureAuthSession()
+    } catch (error) {
+      if (handleAuthError) uni.$emit(APP_EVENTS.AUTH_EXPIRED)
+      throw error
+    }
+
+    if (!allowUnregistered && session.user?.registrationStatus === 'unregistered') {
+      throw new RequestError('请先完成手机号注册', {
+        statusCode: 403,
+        code: 'REGISTRATION_REQUIRED',
+      })
+    }
+  }
 
   const token = auth ? storage.get(STORAGE_KEYS.TOKEN, '') : ''
   const requestHeader = { ...header }
@@ -204,7 +212,26 @@ export function uploadFile(options = {}) {
           return
         }
 
-        if (response.statusCode === 401) {
+        if (
+          response.statusCode === 401
+          && auth
+          && handleAuthError
+          && _authRetryCount < MAX_AUTH_RETRIES
+        ) {
+          refreshAuthSession()
+            .then(() => uploadFile({
+              ...options,
+              _authRetryCount: _authRetryCount + 1,
+            }))
+            .then(resolve)
+            .catch(retryError => {
+              uni.$emit(APP_EVENTS.AUTH_EXPIRED)
+              reject(retryError)
+            })
+          return
+        }
+
+        if (response.statusCode === 401 && handleAuthError) {
           uni.$emit(APP_EVENTS.AUTH_EXPIRED)
         }
 

@@ -11,9 +11,9 @@ Mock 数据不得直接拼接 `/static/images`；删除 Mock 场景时同步清�
 
 | 方法 | 模块 | 状态 |
 | --- | --- | --- |
-| `auth.login` | `modules/auth.js` | Mock |
-| `auth.verify` | `modules/auth.js` | Mock |
 | `auth.profile` | `modules/auth.js` | Mock |
+| `auth.token` | `modules/auth.js` | Mock |
+| `auth.register` | `modules/auth.js` | Mock |
 | `profile.public` | `modules/profile.js` | Mock |
 | `profile.update` | `modules/profile.js` | Mock |
 | `media.upload` | `modules/media.js` | Mock |

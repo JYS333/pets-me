@@ -9,10 +9,10 @@
       @login="userStore.login"
     />
     <auth-phone-sheet
-      :model-value="phoneAuthVisible"
-      :loading="phoneAuthLoading"
-      @update:model-value="handlePhoneVisibility"
-      @manual-submit="userStore.authorizePhoneManually"
+      :model-value="registrationVisible"
+      :loading="registrationLoading"
+      @update:model-value="handleRegistrationVisibility"
+      @register-submit="userStore.register"
     />
   </view>
 </template>
@@ -27,8 +27,8 @@ const userStore = useUserStore()
 const {
   loginLoading,
   loginVisible,
-  phoneAuthLoading,
-  phoneAuthVisible,
+  registrationLoading,
+  registrationVisible,
 } = storeToRefs(userStore)
 
 function handleLoginVisibility(visible) {
@@ -40,13 +40,13 @@ function handleLoginVisibility(visible) {
   userStore.closeLogin()
 }
 
-function handlePhoneVisibility(visible) {
+function handleRegistrationVisibility(visible) {
   if (visible) {
-    userStore.openPhoneVerification()
+    userStore.openRegistration()
     return
   }
 
-  userStore.closePhoneVerification()
+  userStore.closeRegistration()
 }
 </script>
 

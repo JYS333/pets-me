@@ -98,6 +98,31 @@ Review 范围：
 - 后端发帖只接收单个 `petId`，当前前端多宠关联逻辑需进入最终反向审计。
 - 视频上传已登记为 `/media/videos` 待补充契约，当前不调用。
 
+### 共养与成长接口接入
+
+状态：代码已接入，待微信开发者工具真实权限验证。
+
+Review 范围：
+
+- 共同养护成员读取、绑定、移除和主动退出。
+- 健康记录读取、新增、修改和删除。
+- 时间线读取、新增、删除、可见性和整条公开开关。
+
+验收标准：
+
+- 共养响应将 `viewerRole/userId` 转为页面使用的 `myRole/id`，并补充宠物摘要。
+- 健康记录限制为接口支持的疫苗和驱虫两种类型。
+- 时间线总开关映射 `timelinePublic ↔ public/private`。
+- 时间线新增照片转换为 `{ fileId }[]`。
+- 删除和 204 接口后按页面需要刷新共养总览。
+
+结果：
+
+- 已关闭 `pet.members`、`pet.member-bind`、`pet.member-remove`、`pet.member-leave`、`pet.care`、`pet.care-save`、`pet.care-update`、`pet.care-delete`、`pet.timeline`、`pet.timeline-save`、`pet.timeline-delete` 和 `pet.timeline-visibility` Mock。
+- 新增独立 `petGrowth` service，避免宠物主 service 继续膨胀。
+- 时间线编辑 `pet.timeline-update` 暂时保留 Mock：读取响应只给照片 URL，未给已有照片的 `fileId`，编辑保存会丢失服务端所需关联键。
+- 健康记录 UI 已收敛为接口支持的疫苗、驱虫两种类型，其他类型进入最终反向审计。
+
 ### 认证流程 v0.10 契约调整
 
 状态：前后端代码已实现，真实接口联调通过。

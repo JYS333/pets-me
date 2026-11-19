@@ -9,11 +9,11 @@ export async function uploadTimelinePhotos(photoDrafts = []) {
   const photos = []
   for (const photo of photoDrafts) {
     if (photo.remoteUrl || photo.url) {
-      photos.push(photo.remoteUrl || photo.url)
+      photos.push(photo.fileId || photo.remoteUrl || photo.url)
       continue
     }
     const uploaded = await uploadImage(photo)
-    photos.push(uploaded.url)
+    photos.push(uploaded.fileId)
   }
   return photos
 }

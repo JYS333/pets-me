@@ -3,6 +3,7 @@ export function normalizePetSummary(pet) {
   return {
     ...pet,
     ownerId: pet.ownerId || pet.adminUserId || '',
+    myRole: pet.myRole || pet.viewerRole || 'visitor',
   }
 }
 

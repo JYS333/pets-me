@@ -83,6 +83,20 @@ public class VoteController
                 userId, page == null ? 1 : page, pageSize == null ? 10 : pageSize));
     }
 
+    @Operation(
+            summary = "我参与的投票",
+            description = "按本人提交选票的时间倒序分页返回；只要提交过选票即算参与，不要求是发起人，"
+                    + "已截止的投票仍保留在历史里。只返回已发布的投票。")
+    @GetMapping("/participated")
+    public MiniApiResponse<PageResult<VotePostView>> participated(
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer pageSize)
+    {
+        long userId = FrontSecurityUtils.getLoginUser().getUserId();
+        return MiniApiResponse.success(communityService.participatedVotes(
+                userId, page == null ? 1 : page, pageSize == null ? 10 : pageSize));
+    }
+
     @Operation(summary = "提交投票与理由")
     @PostMapping("/{voteId}/participate")
     public MiniApiResponse<VoteView> participate(

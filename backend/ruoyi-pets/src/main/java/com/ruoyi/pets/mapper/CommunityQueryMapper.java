@@ -1,7 +1,9 @@
 package com.ruoyi.pets.mapper;
 
+import com.ruoyi.pets.domain.query.PostPetRow;
 import com.ruoyi.pets.domain.query.PostRow;
 import com.ruoyi.pets.domain.query.ReasonRow;
+import java.util.Collection;
 import java.util.List;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
@@ -56,6 +58,20 @@ public interface CommunityQueryMapper
             @Param("userId") Long userId,
             @Param("viewerId") Long viewerId,
             @Param("limit") int limit);
+
+    /** 我参与的投票：按本人选票时间倒序，只含已发布投票。 */
+    List<PostRow> selectParticipatedVotes(
+            @Param("userId") Long userId,
+            @Param("viewerId") Long viewerId,
+            @Param("offset") int offset,
+            @Param("limit") int limit);
+
+    long countParticipatedVotes(@Param("userId") Long userId);
+
+    /** 批量取帖子的关联宠物（最多 3 只），保持 sort_order 顺序。 */
+    List<PostPetRow> selectLinkedPets(
+            @Param("postIds") Collection<Long> postIds,
+            @Param("viewerId") Long viewerId);
 
     List<ReasonRow> selectReasons(
             @Param("voteId") Long voteId,

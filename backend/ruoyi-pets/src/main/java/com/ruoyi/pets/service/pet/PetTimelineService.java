@@ -22,6 +22,7 @@ import com.ruoyi.pets.service.support.ViewAssembler;
 import com.ruoyi.pets.support.TimeSupport;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Objects;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
@@ -340,7 +341,7 @@ public class PetTimelineService
             return;
         }
         if (role == PetAccess.Role.MEMBER && event.getCreatedBy() != null
-                && event.getCreatedBy() == userId)
+                && Objects.equals(event.getCreatedBy(), userId))
         {
             return;
         }
@@ -403,15 +404,23 @@ public class PetTimelineService
             Long viewerId,
             boolean timelinePublic)
     {
-        List<String> photos = photoMapper.selectList(new LambdaQueryWrapper<PetTimelinePhoto>()
-                        .eq(PetTimelinePhoto::getTimelineEventId, event.getId())
-                        .orderByAsc(PetTimelinePhoto::getSortOrder)
-                        .orderByAsc(PetTimelinePhoto::getId))
-                .stream()
-                .map(PetTimelinePhoto::getUrl)
-                .toList();
+        List<PetTimelinePhoto> photoRows = photoMapper.selectList(new LambdaQueryWrapper<PetTimelinePhoto>()
+                .eq(PetTimelinePhoto::getTimelineEventId, event.getId())
+                .orderByAsc(PetTimelinePhoto::getSortOrder)
+                .orderByAsc(PetTimelinePhoto::getId));
+        List<String> photos = photoRows.stream().map(PetTimelinePhoto::getUrl).toList();
+        // 编辑已有节点需要稳定 fileId，photos 只有 URL 无法回填
+        List<com.ruoyi.pets.domain.result.CommunityResponses.TimelinePhotoRef> photoFiles =
+                photoRows.stream()
+                        .map(row -> new com.ruoyi.pets.domain.result.CommunityResponses.TimelinePhotoRef(
+                                row.getMediaFileId() == null ? "" : Long.toString(row.getMediaFileId()),
+                                row.getUrl() == null ? "" : row.getUrl(),
+                                row.getWidth() == null ? 0 : row.getWidth(),
+                                row.getHeight() == null ? 0 : row.getHeight()))
+                        .toList();
 
-        boolean own = viewerId != null && event.getCreatedBy() != null && event.getCreatedBy() == viewerId;
+        // 必须用 equals：createdBy 是 Long，id 超过 127 时 == 比较引用会恒为 false
+        boolean own = viewerId != null && Objects.equals(event.getCreatedBy(), viewerId);
         boolean canEdit = role == PetAccess.Role.ADMIN || (role == PetAccess.Role.MEMBER && own);
         var createdByProfile = event.getCreatedBy() == null ? null : profileMapper.selectById(event.getCreatedBy());
         var updatedByProfile = event.getUpdatedBy() == null ? null : profileMapper.selectById(event.getUpdatedBy());
@@ -422,6 +431,7 @@ public class PetTimelineService
                 event.getTitle(),
                 event.getBody() == null ? "" : event.getBody(),
                 photos,
+                photoFiles,
                 TimeSupport.toOffsetDateTime(event.getOccurredAt()),
                 event.getVisibility(),
                 timelinePublic && "public".equals(event.getVisibility()),

@@ -7,6 +7,7 @@ import com.ruoyi.pets.domain.entity.MediaFile;
 import com.ruoyi.pets.domain.entity.PostImage;
 import com.ruoyi.pets.domain.entity.VoteImage;
 import com.ruoyi.pets.domain.entity.VoteOption;
+import com.ruoyi.pets.domain.query.PostPetRow;
 import com.ruoyi.pets.domain.query.PostRow;
 import com.ruoyi.pets.domain.result.CommunityResponses.CategoryRef;
 import com.ruoyi.pets.domain.result.CommunityResponses.FirstLevelRef;
@@ -109,8 +110,10 @@ public class ViewAssembler
 
     // ------------------------------------------------------------------ 帖子
 
-    public PostView toPostView(PostRow row)
+    /** 单条帖子视图；关联宠物由调用方批量取好再传入（避免列表 N+1）。 */
+    public PostView toPostView(PostRow row, List<LinkedPet> linkedPets)
     {
+        List<LinkedPet> pets = linkedPets == null ? List.of() : linkedPets;
         return new PostView(
                 Long.toString(row.getId()),
                 row.getCardType(),
@@ -122,11 +125,13 @@ public class ViewAssembler
                 postImages(row.getId()),
                 row.getCategoryL1Id() == null ? "" : row.getCategoryL1Id(),
                 row.getPetId() == null ? "" : Long.toString(row.getPetId()),
+                pets.stream().map(LinkedPet::id).toList(),
                 rowAuthor(row),
                 row.getLikeCount() == null ? 0 : row.getLikeCount(),
                 Boolean.TRUE.equals(row.getLiked()),
                 readStringList(row.getTags()),
-                linkedPet(row),
+                pets.isEmpty() ? linkedPet(row) : pets.get(0),
+                pets,
                 TimeSupport.toOffsetDateTime(row.getPublishedAt() == null
                         ? row.getCreatedAt()
                         : row.getPublishedAt()),
@@ -252,6 +257,57 @@ public class ViewAssembler
                 categoryRef(row.getPetCategoryId(), row.getPetCategoryName(),
                         row.getPetCategoryL1Id(), row.getPetCategoryL1Name()),
                 row.getPetAvatarUrl() == null ? "" : row.getPetAvatarUrl());
+    }
+
+    /**
+     * 批量取帖子关联宠物（最多 3 只，按 sort_order 排序）。
+     *
+     * <p>列表接口先调用一次本方法拿到 map，再逐条装配，避免每条帖子一次查询。</p>
+     */
+    public Map<Long, List<LinkedPet>> linkedPetsByPost(Collection<Long> postIds, Long viewerId)
+    {
+        if (postIds == null || postIds.isEmpty())
+        {
+            return Map.of();
+        }
+        Map<Long, List<LinkedPet>> grouped = new HashMap<>();
+        for (PostPetRow row : queryMapper.selectLinkedPets(postIds, viewerId))
+        {
+            grouped.computeIfAbsent(row.getPostId(), key -> new ArrayList<>())
+                    .add(new LinkedPet(
+                            Long.toString(row.getPetId()),
+                            row.getPetName() == null ? "" : row.getPetName(),
+                            row.getPetCategoryId(),
+                            categoryRef(row.getPetCategoryId(), row.getPetCategoryName(),
+                                    row.getPetCategoryL1Id(), row.getPetCategoryL1Name()),
+                            row.getPetAvatarUrl() == null ? "" : row.getPetAvatarUrl()));
+        }
+        return grouped;
+    }
+
+    /** 单条帖子视图（详情场景），关联宠物现查一次。 */
+    public PostView toPostView(PostRow row, Long viewerId)
+    {
+        List<LinkedPet> pets = linkedPetsByPost(List.of(row.getId()), viewerId)
+                .getOrDefault(row.getId(), List.of());
+        return toPostView(row, pets);
+    }
+
+    /** 批量装配帖子视图，关联宠物一次查完。 */
+    public List<PostView> toPostViews(List<PostRow> rows, Long viewerId)
+    {
+        if (rows == null || rows.isEmpty())
+        {
+            return List.of();
+        }
+        List<Long> postIds = rows.stream().map(PostRow::getId).filter(id -> id != null).toList();
+        Map<Long, List<LinkedPet>> pets = linkedPetsByPost(postIds, viewerId);
+        List<PostView> views = new ArrayList<>(rows.size());
+        for (PostRow row : rows)
+        {
+            views.add(toPostView(row, pets.getOrDefault(row.getId(), List.of())));
+        }
+        return views;
     }
 
     public PetImageView petImageView(Long id, Long fileId, String url, Integer width, Integer height, Integer sort)

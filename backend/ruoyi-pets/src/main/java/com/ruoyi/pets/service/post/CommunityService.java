@@ -11,6 +11,7 @@ import com.ruoyi.pets.domain.entity.MediaFile;
 import com.ruoyi.pets.domain.entity.Pet;
 import com.ruoyi.pets.domain.entity.Post;
 import com.ruoyi.pets.domain.entity.PostImage;
+import com.ruoyi.pets.domain.entity.PostPet;
 import com.ruoyi.pets.domain.entity.Report;
 import com.ruoyi.pets.domain.query.PostRow;
 import com.ruoyi.pets.domain.result.CommunityResponses.DeleteResult;
@@ -20,6 +21,7 @@ import com.ruoyi.pets.domain.result.CommunityResponses.PostView;
 import com.ruoyi.pets.domain.result.CommunityResponses.ReportResult;
 import com.ruoyi.pets.domain.result.CommunityResponses.Success;
 import com.ruoyi.pets.domain.result.CommunityResponses.VotePostView;
+import com.ruoyi.pets.domain.result.CommunityResponses.LinkedPet;
 import com.ruoyi.pets.domain.result.RegionRef;
 import com.ruoyi.pets.exception.PetsBusinessException;
 import com.ruoyi.pets.mapper.CommunityMutationMapper;
@@ -28,6 +30,7 @@ import com.ruoyi.pets.mapper.MediaFileMapper;
 import com.ruoyi.pets.mapper.PetCareMemberMapper;
 import com.ruoyi.pets.mapper.PetMapper;
 import com.ruoyi.pets.mapper.PostImageMapper;
+import com.ruoyi.pets.mapper.PostPetMapper;
 import com.ruoyi.pets.mapper.PostMapper;
 import com.ruoyi.pets.mapper.ReportMapper;
 import com.ruoyi.pets.mapper.VoteBallotMapper;
@@ -40,7 +43,9 @@ import com.ruoyi.pets.support.RegionSupport;
 import com.ruoyi.pets.support.TimeSupport;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -57,6 +62,7 @@ public class CommunityService
     private static final Set<String> SORTS = Set.of("recommended", "latest", "hot");
     private static final Set<String> REPORT_TARGETS = Set.of("post", "vote");
     private static final int MAX_IMAGES = 9;
+    private static final int MAX_LINKED_PETS = 3;
     private static final int DEFAULT_PAGE_SIZE = 10;
     private static final int MAX_PAGE_SIZE = 50;
 
@@ -64,6 +70,7 @@ public class CommunityService
     private final CommunityMutationMapper mutationMapper;
     private final PostMapper postMapper;
     private final PostImageMapper postImageMapper;
+    private final PostPetMapper postPetMapper;
     private final MediaFileMapper mediaFileMapper;
     private final PetMapper petMapper;
     private final PetCareMemberMapper memberMapper;
@@ -81,6 +88,7 @@ public class CommunityService
             CommunityMutationMapper mutationMapper,
             PostMapper postMapper,
             PostImageMapper postImageMapper,
+            PostPetMapper postPetMapper,
             MediaFileMapper mediaFileMapper,
             PetMapper petMapper,
             PetCareMemberMapper memberMapper,
@@ -97,6 +105,7 @@ public class CommunityService
         this.mutationMapper = mutationMapper;
         this.postMapper = postMapper;
         this.postImageMapper = postImageMapper;
+        this.postPetMapper = postPetMapper;
         this.mediaFileMapper = mediaFileMapper;
         this.petMapper = petMapper;
         this.memberMapper = memberMapper;
@@ -140,11 +149,13 @@ public class CommunityService
                 safeSize);
         long total = queryMapper.countFeed(viewerId, safeType, categoryL1Id, normalizedKeyword);
 
+        Map<Long, List<LinkedPet>> linkedPets = assembler.linkedPetsByPost(
+                rows.stream().map(PostRow::getId).toList(), viewerId);
         List<Object> items = new ArrayList<>(rows.size());
         for (PostRow row : rows)
         {
             items.add(row.getVoteId() == null
-                    ? assembler.toPostView(row)
+                    ? assembler.toPostView(row, linkedPets.getOrDefault(row.getId(), List.of()))
                     : assembler.toVotePostView(row));
         }
         return PageResult.of(items, safePage, safeSize, total);
@@ -177,7 +188,7 @@ public class CommunityService
             throw new PetsBusinessException(PetsErrorCode.POST_NOT_FOUND, "帖子不存在");
         }
         return row.getVoteId() == null
-                ? assembler.toPostView(row)
+                ? assembler.toPostView(row, viewerId)
                 : assembler.toVotePostView(row);
     }
 
@@ -185,11 +196,9 @@ public class CommunityService
     {
         int safePage = Math.max(page, 1);
         int safeSize = Math.min(Math.max(pageSize, 1), MAX_PAGE_SIZE);
-        List<PostView> items = queryMapper
-                .selectMyPosts(userId, userId, (safePage - 1) * safeSize, safeSize)
-                .stream()
-                .map(assembler::toPostView)
-                .toList();
+        List<PostView> items = assembler.toPostViews(
+                queryMapper.selectMyPosts(userId, userId, (safePage - 1) * safeSize, safeSize),
+                userId);
         return PageResult.of(items, safePage, safeSize, queryMapper.countMyPosts(userId));
     }
 
@@ -205,13 +214,31 @@ public class CommunityService
         return PageResult.of(items, safePage, safeSize, queryMapper.countMyVotes(userId));
     }
 
+    /**
+     * 我参与的投票（契约 §5.17.1）：按本人选票时间倒序，只含已发布投票。
+     *
+     * <p>与「我的投票」区分：只要提交过选票就算参与，不要求是发起人；已截止的投票仍保留在历史里。</p>
+     */
+    public PageResult<VotePostView> participatedVotes(long userId, int page, int pageSize)
+    {
+        int safePage = Math.max(page, 1);
+        int safeSize = Math.min(Math.max(pageSize, 1), MAX_PAGE_SIZE);
+        List<VotePostView> items = queryMapper
+                .selectParticipatedVotes(userId, userId, (safePage - 1) * safeSize, safeSize)
+                .stream()
+                .map(assembler::toVotePostView)
+                .toList();
+        return PageResult.of(items, safePage, safeSize, queryMapper.countParticipatedVotes(userId));
+    }
+
     // ------------------------------------------------------------------ 发布与删除
 
     @Transactional
     public PostView create(long userId, CreatePostCommand command, RegionRef region)
     {
         List<MediaFile> files = requireMedia(userId, command.images());
-        Pet linkedPet = resolveLinkedPet(userId, command.petId());
+        List<Pet> linkedPets = resolveLinkedPets(userId, command);
+        Pet linkedPet = linkedPets.isEmpty() ? null : linkedPets.get(0);
         LocalDateTime now = LocalDateTime.now();
 
         Post post = new Post();
@@ -234,6 +261,7 @@ public class CommunityService
         post.setCreatedAt(now);
         post.setUpdatedAt(now);
         postMapper.insert(post);
+        saveLinkedPets(userId, post.getId(), linkedPets);
 
         int sort = 0;
         for (MediaFile file : files)
@@ -284,7 +312,7 @@ public class CommunityService
         }
 
         PostRow row = queryMapper.selectPostRow(post.getId(), userId);
-        return assembler.toPostView(row);
+        return assembler.toPostView(row, userId);
     }
 
     @Transactional
@@ -306,6 +334,7 @@ public class CommunityService
                     .eq(com.ruoyi.pets.domain.entity.VoteBallot::getVoteId, postId));
             voteMapper.deleteById(postId);
         }
+        postPetMapper.delete(new LambdaQueryWrapper<PostPet>().eq(PostPet::getPostId, postId));
         postMapper.deleteById(postId);
         if ("published".equals(post.getReviewStatus()))
         {
@@ -456,7 +485,62 @@ public class CommunityService
         return files;
     }
 
-    private Pet resolveLinkedPet(long userId, String petIdValue)
+    /**
+     * 解析发帖关联的宠物：最多 3 只，保持请求顺序。
+     *
+     * <p>契约 §5.11：{@code petIds} 为准，{@code petId} 保留为单宠兼容字段；
+     * {@code petCategoryL1Ids} 与 {@code petIds} 一一对应，个数不一致视为参数非法（分类本身以宠物档案为准）。</p>
+     */
+    private List<Pet> resolveLinkedPets(long userId, CreatePostCommand command)
+    {
+        List<String> petIds = command.petIds() == null ? List.of() : command.petIds();
+        List<String> categories = command.petCategoryL1Ids() == null ? List.of() : command.petCategoryL1Ids();
+        List<String> effective = petIds.stream()
+                .filter(value -> value != null && !value.isBlank())
+                .distinct()
+                .toList();
+        if (effective.isEmpty())
+        {
+            Pet single = requireLinkedPet(userId, command.petId());
+            return single == null ? List.of() : List.of(single);
+        }
+        if (effective.size() > MAX_LINKED_PETS)
+        {
+            throw new PetsBusinessException(PetsErrorCode.INVALID_ARGUMENT, "最多关联 3 只宠物");
+        }
+        if (!categories.isEmpty() && categories.size() != effective.size())
+        {
+            throw new PetsBusinessException(PetsErrorCode.INVALID_ARGUMENT,
+                    "petCategoryL1Ids（" + categories.size() + " 个）必须与 petIds（"
+                            + effective.size() + " 个）一一对应");
+        }
+        List<Pet> pets = new ArrayList<>(effective.size());
+        for (String petId : effective)
+        {
+            pets.add(requireLinkedPet(userId, petId));
+        }
+        return pets;
+    }
+
+    private void saveLinkedPets(long userId, long postId, List<Pet> pets)
+    {
+        int order = 0;
+        for (Pet pet : pets)
+        {
+            PostPet row = new PostPet();
+            row.setPostId(postId);
+            row.setPetId(pet.getId());
+            row.setCategoryL1Id(pet.getCategoryL1Id() == null ? "" : pet.getCategoryL1Id());
+            row.setSortOrder(order++);
+            row.setCreatedBy(userId);
+            row.setUpdatedBy(userId);
+            row.setCreatedAt(java.time.LocalDateTime.now());
+            row.setUpdatedAt(java.time.LocalDateTime.now());
+            postPetMapper.insert(row);
+        }
+    }
+
+    private Pet requireLinkedPet(long userId, String petIdValue)
     {
         if (petIdValue == null || petIdValue.isBlank())
         {

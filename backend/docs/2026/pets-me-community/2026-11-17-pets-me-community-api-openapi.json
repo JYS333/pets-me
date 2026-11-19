@@ -1913,6 +1913,43 @@
         "security" : [ ]
       }
     },
+    "/api/v1/community/votes/participated" : {
+      "get" : {
+        "tags" : [ "投票" ],
+        "summary" : "我参与的投票",
+        "description" : "按本人提交选票的时间倒序分页返回；只要提交过选票即算参与，不要求是发起人，已截止的投票仍保留在历史里。只返回已发布的投票。",
+        "operationId" : "participated",
+        "parameters" : [ {
+          "name" : "page",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "pageSize",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MiniApiResponsePageResultVotePostView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/community/votes/mine" : {
       "get" : {
         "tags" : [ "投票" ],
@@ -2779,6 +2816,12 @@
               "type" : "string"
             }
           },
+          "photoFiles" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TimelinePhotoRef"
+            }
+          },
           "occurredAt" : {
             "type" : "string",
             "format" : "date-time"
@@ -2814,6 +2857,25 @@
           },
           "permissions" : {
             "$ref" : "#/components/schemas/TimelineEventPermissions"
+          }
+        }
+      },
+      "TimelinePhotoRef" : {
+        "type" : "object",
+        "properties" : {
+          "fileId" : {
+            "type" : "string"
+          },
+          "url" : {
+            "type" : "string"
+          },
+          "width" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "height" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },
@@ -3466,6 +3528,26 @@
           },
           "petId" : {
             "type" : "string"
+          },
+          "petIds" : {
+            "maxItems" : 3,
+            "minItems" : 0,
+            "type" : "array",
+            "items" : {
+              "maxLength" : 32,
+              "minLength" : 0,
+              "type" : "string"
+            }
+          },
+          "petCategoryL1Ids" : {
+            "maxItems" : 3,
+            "minItems" : 0,
+            "type" : "array",
+            "items" : {
+              "maxLength" : 64,
+              "minLength" : 0,
+              "type" : "string"
+            }
           }
         }
       },
@@ -3543,6 +3625,12 @@
           "petId" : {
             "type" : "string"
           },
+          "petIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
           "author" : {
             "$ref" : "#/components/schemas/UserSummary"
           },
@@ -3561,6 +3649,12 @@
           },
           "linkedPet" : {
             "$ref" : "#/components/schemas/LinkedPet"
+          },
+          "linkedPets" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LinkedPet"
+            }
           },
           "createdAt" : {
             "type" : "string",

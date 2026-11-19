@@ -224,11 +224,13 @@ public final class CommunityResponses
             List<PetImageView> images,
             String categoryL1Id,
             String petId,
+            List<String> petIds,
             UserSummary author,
             int likeCount,
             boolean isLiked,
             List<String> tags,
             LinkedPet linkedPet,
+            List<LinkedPet> linkedPets,
             OffsetDateTime createdAt,
             String reviewStatus,
             Long provinceId,
@@ -295,12 +297,25 @@ public final class CommunityResponses
     {
     }
 
+    /**
+     * 时间线节点照片的稳定引用：编辑已有节点时用它回填 `fileId`，
+     * `photos` 只给展示用的 URL。两者同序同数量。
+     */
+    public record TimelinePhotoRef(
+            String fileId,
+            String url,
+            int width,
+            int height)
+    {
+    }
+
     public record TimelineEventView(
             String id,
             String petId,
             String title,
             String body,
             List<String> photos,
+            List<TimelinePhotoRef> photoFiles,
             OffsetDateTime occurredAt,
             String visibility,
             boolean effectivePublic,

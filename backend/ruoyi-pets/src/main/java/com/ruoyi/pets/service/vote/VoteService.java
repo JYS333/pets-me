@@ -9,6 +9,7 @@ import com.ruoyi.pets.domain.command.CommunityCommands.PostImageCommand;
 import com.ruoyi.pets.domain.entity.MediaFile;
 import com.ruoyi.pets.domain.entity.Pet;
 import com.ruoyi.pets.domain.entity.Post;
+import com.ruoyi.pets.domain.entity.PostPet;
 import com.ruoyi.pets.domain.entity.Vote;
 import com.ruoyi.pets.domain.entity.VoteBallot;
 import com.ruoyi.pets.domain.entity.VoteImage;
@@ -30,6 +31,7 @@ import com.ruoyi.pets.mapper.MediaFileMapper;
 import com.ruoyi.pets.mapper.PetCareMemberMapper;
 import com.ruoyi.pets.mapper.PetMapper;
 import com.ruoyi.pets.mapper.PostMapper;
+import com.ruoyi.pets.mapper.PostPetMapper;
 import com.ruoyi.pets.mapper.VoteBallotMapper;
 import com.ruoyi.pets.mapper.VoteImageMapper;
 import com.ruoyi.pets.mapper.VoteMapper;
@@ -72,6 +74,7 @@ public class VoteService
     private final VoteImageMapper imageMapper;
     private final VoteBallotMapper ballotMapper;
     private final PostMapper postMapper;
+    private final PostPetMapper postPetMapper;
     private final PetMapper petMapper;
     private final PetCareMemberMapper memberMapper;
     private final MediaFileMapper mediaFileMapper;
@@ -88,6 +91,7 @@ public class VoteService
             VoteImageMapper imageMapper,
             VoteBallotMapper ballotMapper,
             PostMapper postMapper,
+            PostPetMapper postPetMapper,
             PetMapper petMapper,
             PetCareMemberMapper memberMapper,
             MediaFileMapper mediaFileMapper,
@@ -103,6 +107,7 @@ public class VoteService
         this.imageMapper = imageMapper;
         this.ballotMapper = ballotMapper;
         this.postMapper = postMapper;
+        this.postPetMapper = postPetMapper;
         this.petMapper = petMapper;
         this.memberMapper = memberMapper;
         this.mediaFileMapper = mediaFileMapper;
@@ -148,6 +153,20 @@ public class VoteService
         post.setCreatedAt(now);
         post.setUpdatedAt(now);
         postMapper.insert(post);
+        if (linkedPet != null)
+        {
+            // 与发帖共用 post_pets 关联口径，后续按分类筛选投票也能命中
+            PostPet postPet = new PostPet();
+            postPet.setPostId(post.getId());
+            postPet.setPetId(linkedPet.getId());
+            postPet.setCategoryL1Id(linkedPet.getCategoryL1Id() == null ? "" : linkedPet.getCategoryL1Id());
+            postPet.setSortOrder(0);
+            postPet.setCreatedBy(userId);
+            postPet.setUpdatedBy(userId);
+            postPet.setCreatedAt(now);
+            postPet.setUpdatedAt(now);
+            postPetMapper.insert(postPet);
+        }
 
         Vote vote = new Vote();
         vote.setPostId(post.getId());

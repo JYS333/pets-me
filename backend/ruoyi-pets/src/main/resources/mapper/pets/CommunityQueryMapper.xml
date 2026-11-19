@@ -69,7 +69,10 @@
             AND v.id IS NOT NULL
         </if>
         <if test="categoryL1Id != null and categoryL1Id != '' and categoryL1Id != 'all'">
-            AND p.category_l1_id = #{categoryL1Id}
+            <!-- 主分类或任一关联宠物命中即算该分类（发帖支持最多 3 只宠物） -->
+            AND (p.category_l1_id = #{categoryL1Id}
+                 OR EXISTS (SELECT 1 FROM post_pets pp
+                             WHERE pp.post_id = p.id AND pp.category_l1_id = #{categoryL1Id}))
         </if>
         <if test="keyword != null and keyword != ''">
             AND (p.content LIKE CONCAT('%', #{keyword}, '%')
@@ -193,6 +196,54 @@
           AND v.id IS NOT NULL
         ORDER BY COALESCE(p.published_at, p.created_at) DESC, p.id DESC
         LIMIT #{limit}
+    </select>
+
+    <select id="selectParticipatedVotes" resultType="com.ruoyi.pets.domain.query.PostRow">
+        SELECT
+        <include refid="rowColumns"/>
+        FROM posts p
+        <include refid="rowJoins"/>
+        WHERE p.review_status = 'published'
+          AND v.id IS NOT NULL
+          AND vb.id IS NOT NULL
+        ORDER BY vb.created_at DESC, vb.id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countParticipatedVotes" resultType="long">
+        SELECT COUNT(*)
+        FROM vote_ballots vb
+        JOIN votes v ON v.id = vb.vote_id
+        JOIN posts p ON p.id = v.post_id
+        WHERE vb.user_id = #{userId}
+          AND p.review_status = 'published'
+    </select>
+
+    <!--
+      帖子关联宠物：最多 3 只，按 sort_order 排序。
+      公开宠物或作者本人可见，与 Feed 里关联宠物的可见性规则保持一致。
+    -->
+    <select id="selectLinkedPets" resultType="com.ruoyi.pets.domain.query.PostPetRow">
+        SELECT pp.post_id,
+               pp.pet_id,
+               pp.category_l1_id AS pet_category_l1_id,
+               pp.sort_order,
+               pet.name AS pet_name,
+               pet.category_id AS pet_category_id,
+               pet.category_name_snapshot AS pet_category_name,
+               l1.name AS pet_category_l1_name,
+               pet.avatar_url AS pet_avatar_url
+          FROM post_pets pp
+          JOIN posts p ON p.id = pp.post_id
+          JOIN pets pet ON pet.id = pp.pet_id
+               AND pet.status = 'normal'
+               AND (pet.visibility = 'public' OR p.user_id = #{viewerId})
+          LEFT JOIN pm_pet_category l1 ON l1.id = pet.category_l1_id
+         WHERE pp.post_id IN
+        <foreach collection="postIds" item="postId" open="(" separator="," close=")">
+            #{postId}
+        </foreach>
+         ORDER BY pp.post_id, pp.sort_order, pp.pet_id
     </select>
 
     <select id="selectReasons" resultType="com.ruoyi.pets.domain.query.ReasonRow">

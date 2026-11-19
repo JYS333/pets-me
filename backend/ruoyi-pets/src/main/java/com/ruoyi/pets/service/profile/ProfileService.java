@@ -226,7 +226,7 @@ public class ProfileService
         List<Pet> pets = petMapper.selectPublicOwnedPets(targetUserId, PUBLIC_PET_LIMIT);
         List<PostRow> postRows = queryMapper.selectPublicPostsOfUser(targetUserId, viewerId, PUBLIC_POST_LIMIT);
         List<PostRow> voteRows = queryMapper.selectPublicVotesOfUser(targetUserId, viewerId, PUBLIC_POST_LIMIT);
-        List<PostView> posts = postRows.stream().map(assembler::toPostView).toList();
+        List<PostView> posts = assembler.toPostViews(postRows, viewerId);
         List<VotePostView> votes = voteRows.stream().map(assembler::toVotePostView).toList();
         boolean isFollowing = viewerId != null
                 && !viewerId.equals(targetUserId)

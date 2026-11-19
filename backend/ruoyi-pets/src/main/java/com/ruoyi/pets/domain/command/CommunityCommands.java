@@ -46,13 +46,22 @@ public final class CommunityCommands
     {
     }
 
+    /**
+     * 发帖请求。
+     *
+     * <p>{@code petIds} 为多宠关联（最多 3 只，契约 §5.11）；{@code petId} 保留为单个关联的兼容字段，
+     * 两者都传时以 {@code petIds} 为准。{@code petCategoryL1Ids} 与 {@code petIds} 一一对应，
+     * 只用于校验与兜底分类，实际分类以宠物档案为准。</p>
+     */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record CreatePostCommand(
             @Size(max = 1000) String content,
             @NotNull @Size(min = 1, max = 9) List<@Valid PostImageCommand> images,
             @Size(max = 5) List<@Size(max = 16) String> tags,
             String categoryL1Id,
-            String petId)
+            String petId,
+            @Size(max = 3) List<@Size(max = 32) String> petIds,
+            @Size(max = 3) List<@Size(max = 64) String> petCategoryL1Ids)
     {
     }
 

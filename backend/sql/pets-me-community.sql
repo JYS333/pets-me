@@ -456,6 +456,21 @@ CREATE TABLE IF NOT EXISTS `post_images` (
   CONSTRAINT `ck_post_images_order` CHECK (`sort_order` <= 8)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='帖子图片';
 
+CREATE TABLE IF NOT EXISTS `post_pets` (
+  `post_id` BIGINT NOT NULL COMMENT '帖子ID',
+  `pet_id` BIGINT NOT NULL COMMENT '关联宠物ID',
+  `category_l1_id` VARCHAR(64) NOT NULL DEFAULT '' COMMENT '宠物一级分类快照，供按分类筛选',
+  `sort_order` TINYINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '展示顺序，0 为首个关联宠物',
+  `created_by` BIGINT DEFAULT NULL COMMENT '创建人用户ID',
+  `updated_by` BIGINT DEFAULT NULL COMMENT '最后修改人用户ID',
+  `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
+  `updated_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
+  PRIMARY KEY (`post_id`, `pet_id`),
+  KEY `idx_post_pets_pet` (`pet_id`),
+  KEY `idx_post_pets_category` (`category_l1_id`),
+  CONSTRAINT `ck_post_pets_order` CHECK (`sort_order` <= 2)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='帖子关联宠物（最多 3 只）';
+
 CREATE TABLE IF NOT EXISTS `post_likes` (
   `post_id` BIGINT NOT NULL COMMENT '帖子ID',
   `user_id` BIGINT NOT NULL COMMENT '点赞用户ID',

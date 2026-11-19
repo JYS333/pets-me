@@ -54,7 +54,8 @@ public class FrontSecurityConfig
                                 "/api/v1/auth/wechat/login").permitAll()
                         .requestMatchers(HttpMethod.GET,
                                 "/api/v1/community/posts/mine",
-                                "/api/v1/community/votes/mine").authenticated()
+                                "/api/v1/community/votes/mine",
+                                "/api/v1/community/votes/participated").authenticated()
                         .requestMatchers(HttpMethod.GET,
                                 "/api/v1/community/feed",
                                 "/api/v1/community/posts/{postId}",

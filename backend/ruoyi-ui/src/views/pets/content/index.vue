@@ -68,6 +68,7 @@ export default {
           { prop: 'cardType', label: '类型', width: 90 },
           { prop: 'content', label: '内容', minWidth: 260 },
           { prop: 'categoryL1Id', label: '分类', width: 110 },
+          { prop: 'provinceName', label: 'IP 属地', width: 110 },
           { prop: 'reviewStatus', label: '审核状态', width: 110 },
           { prop: 'likeCount', label: '点赞', width: 80 },
           { prop: 'publishedAt', label: '发布时间', width: 170 }

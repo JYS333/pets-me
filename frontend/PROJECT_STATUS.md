@@ -152,10 +152,10 @@ Review 范围：
 
 状态：审计完成，缺口已登记到根目录接口契约。
 
-剩余 Mock：
+剩余 Mock：无（2026-11-19 后端补齐两个缺口后已全部关闭）。
 
-- `vote.participated-votes`：缺少“我参与的投票”独立接口。
-- `pet.timeline-update`：时间线读取未返回已有照片 `fileId`，编辑保存无法安全保留原照片。
+- `vote.participated-votes` → 接 `GET /community/votes/participated`。
+- `pet.timeline-update` → 事件响应新增 `photoFiles`，编辑用 `fileId` 回填。
 
 已归档的前端独有或待补能力：
 

@@ -37,9 +37,12 @@ export function createTimelineForm(event = null) {
     content,
     date: dateValue.format('YYYY-MM-DD'),
     time: dateValue.format('HH:mm'),
-    photos: (event?.photos || []).map(url => ({
+    // 编辑已有记录必须带上稳定 fileId（接口 photoFiles 与 photos 同序同数量），
+    // 否则保存时照片会被当成「全删」
+    photos: (event?.photos || []).map((url, index) => ({
       tempFilePath: url,
       remoteUrl: url,
+      fileId: event?.photoFiles?.[index]?.fileId || '',
     })),
   }
 }

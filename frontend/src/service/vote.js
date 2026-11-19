@@ -81,11 +81,14 @@ export function fetchMyVotes() {
 }
 
 export function fetchParticipatedVotes() {
-  if (isMockEnabled('vote.participated-votes')) {
-    return mockFetchParticipatedVotes()
-  }
+  if (isMockEnabled('vote.participated-votes')) return mockFetchParticipatedVotes()
 
-  throw new Error('参与投票接口待接入')
+  return request({
+    url: '/community/votes/participated',
+    method: 'GET',
+  })
+    .then(unwrapApiResponse)
+    .then(page => page.list || [])
 }
 
 export function createVote(payload) {

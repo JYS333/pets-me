@@ -26,9 +26,6 @@
     "name" : "宠物档案与成长",
     "description" : "宠物档案、照片墙、共同养护、健康记录与时间线"
   }, {
-    "name" : "认证与会话",
-    "description" : "微信登录、会话校验与手机号授权"
-  }, {
     "name" : "消息",
     "description" : "站内消息读取与已读"
   }, {
@@ -43,6 +40,9 @@
   }, {
     "name" : "用户与关注",
     "description" : "资料、公开主页、用户搜索与关注关系"
+  }, {
+    "name" : "认证与会话",
+    "description" : "微信登录、会话校验与手机号认证（当前使用白名单手工认证）"
   }, {
     "name" : "形象",
     "description" : "形象 manifest、配置与渲染结果"
@@ -911,13 +911,43 @@
     "/api/v1/auth/wechat/phone" : {
       "post" : {
         "tags" : [ "认证与会话" ],
-        "summary" : "手机号授权",
+        "summary" : "手机号授权（微信快速认证，小程序当前暂停使用）",
         "operationId" : "authorizePhone",
         "requestBody" : {
           "content" : {
             "application/json" : {
               "schema" : {
                 "$ref" : "#/components/schemas/WechatPhoneCommand"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MiniApiResponseWechatPhoneResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/wechat/phone/manual" : {
+      "post" : {
+        "tags" : [ "认证与会话" ],
+        "summary" : "白名单手机号手工认证",
+        "description" : "当前阶段小程序唯一的手机号验证入口：用户手工填写 11 位大陆手机号。\n服务端校验手机号格式、白名单、账号状态和手机号唯一性，白名单只保存在服务端。\n手机号不在白名单（或入口已关闭）返回 HTTP 403 与业务码 1203；\n手机号已被其他账号绑定返回 HTTP 409 与业务码 1205；\n认证成功后刷新当前 Token 的手机号绑定状态，业务动作无需重新登录。",
+        "operationId" : "authorizePhoneManually",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ManualPhoneCommand"
               }
             }
           },
@@ -3560,6 +3590,17 @@
             "type" : "string"
           },
           "authorizedAt" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ManualPhoneCommand" : {
+        "required" : [ "phone" ],
+        "type" : "object",
+        "properties" : {
+          "phone" : {
+            "minLength" : 1,
+            "pattern" : "^1[3-9]\\d{9}$",
             "type" : "string"
           }
         }

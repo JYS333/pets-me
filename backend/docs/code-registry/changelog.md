@@ -26,6 +26,13 @@
 | 2026-11-17 | 验证 | `CommunityFlowIntegrationTest` 重写为 v3 端到端（认证、分类、宠物/照片墙、共同养护、时间线、健康记录、发帖/点赞/举报、投票、榜单、消息）并通过 | `ruoyi-front/src/test/` |
 | 2026-11-17 | 实现 | 宠物分类与 MBTI 内容的 Java 侧落地：`PetCategoryService`、`MbtiService`、3 张新表实体与 Mapper、`/api/v1/pet-categories` 与 `/api/v1/mbti/questions`、`/api/v1/pets/{petId}/mbti-results` 接口 | `ruoyi-pets/`、`ruoyi-front/` |
 | 2026-11-17 | 验证 | 新增 `MbtiServiceTest`，覆盖题库下发、归属与分类校验、位键一致性、决胜题校验和投影回写 | `ruoyi-pets/src/test/` |
+| 2026-11-20 | 实现 | 合同待实现项落地：`POST /api/v1/auth/wechat/phone/manual` 白名单手机号手工认证。新增 `FrontManualPhoneAuthProperties`、`ManualPhoneWhitelist`、`ManualPhoneCommand`、`FrontAuthErrorCode`、`PhoneAuthChannel/PhoneAuthResult`、`PmPhoneAuthLog`+Mapper、`PhoneAuthAuditService`；`WechatAuthServiceImpl` 抽出统一 `bindPhone`（唯一性校验+幂等写入+审计），手工与微信快速认证共用 | `ruoyi-front/`、`sql/pets-me-front-auth.sql` |
+| 2026-11-20 | 实现 | `pm_user_phone.phone_hash` 由普通索引改为唯一索引 `uk_pm_user_phone_hash`，新增审计表 `pm_phone_auth_logs`；限流新增动作 `phone-manual` | `sql/pets-me-front-auth.sql`、`config/FrontRateLimitProperties.java` |
+| 2026-11-20 | 调整 | `PetsErrorCode.USER_NOT_FOUND` 业务码由 `1203` 改为 `1204`：`1203` 被根目录契约固定给 `MANUAL_PHONE_NOT_ALLOWED`，避免两个语义共用一个码 | `ruoyi-pets/domain/PetsErrorCode.java` |
+| 2026-11-20 | 验证 | 新增 `ManualPhoneWhitelistTest`（5 例）与 `ManualPhoneAuthIntegrationTest`（9 例，覆盖无 token/格式错误/非白名单/成功绑定/重复提交/手机号被占用/账号禁用/数据库白名单启停/重复新增）并通过；OpenAPI 快照重新生成 | `ruoyi-front/src/test/`、`docs/2026/pets-me-community/2026-11-17-pets-me-community-api-openapi.json` |
+| 2026-11-20 | 实现 | 白名单改为管理端可维护：新增 `pm_phone_whitelist` 表、`ruoyi-pets` 的 `PhoneWhitelistService`、`PhoneWhitelistAdminController`（`/pet-admin/phone-whitelist`）、`ruoyi-ui` 页面与菜单（21026-21029）、`api/pets/index.js` 4 个方法 | `ruoyi-pets/`、`ruoyi-admin/`、`ruoyi-ui/`、`sql/` |
+| 2026-11-20 | 重构 | 手机号加密下沉到共享库：`PhoneCryptoService`/`PhoneEncryptionResult`/`PhoneCryptoProperties` 从 `ruoyi-front` 移到 `ruoyi-pets`，配置前缀由 `front.phone.crypto` 改为 `pets.phone.crypto`；管理端通过 `RUOYI_PHONE_AES_KEY`/`RUOYI_PHONE_HMAC_KEY` 注入同一份密钥 | `ruoyi-pets/security`、`ruoyi-pets/config`、两端 `application.yml`、`docker-compose.yml` |
+| 2026-11-20 | 部署 | ECS 上线：`/data/logs` 日志目录、`pm_phone_auth_logs`/`pm_phone_whitelist` 建表、`pm_user_phone.phone_hash` 唯一索引、菜单 21026-21029 入库、front/admin jar 与 ruoyi-ui 产物更新；端到端验证管理端新增号码即时生效、停用后 403/1203、删除后清空 | `docker/DEPLOYMENT.md` |
 
 ## AI 生成代码待整理清单
 

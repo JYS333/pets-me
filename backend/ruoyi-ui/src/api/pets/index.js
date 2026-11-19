@@ -54,3 +54,20 @@ export function careReminders() {
 export function mediaCleanup() {
   return request({ url: '/pet-admin/moderation/tasks/media-cleanup', method: 'post' })
 }
+
+// 白名单手机号（小程序手工认证号码维护）
+export function listPhoneWhitelist(query) {
+  return request({ url: '/pet-admin/phone-whitelist/list', method: 'get', params: query })
+}
+
+export function addPhoneWhitelist(data) {
+  return request({ url: '/pet-admin/phone-whitelist', method: 'post', data })
+}
+
+export function updatePhoneWhitelist(data) {
+  return request({ url: '/pet-admin/phone-whitelist', method: 'put', data })
+}
+
+export function delPhoneWhitelist(id) {
+  return request({ url: `/pet-admin/phone-whitelist/${id}`, method: 'delete' })
+}

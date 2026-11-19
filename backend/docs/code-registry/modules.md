@@ -164,17 +164,26 @@
 
 ## 微信小程序认证
 
-- Controller：`ruoyi-front` 已实现 `POST /api/v1/auth/wechat/login`、`POST /api/v1/auth/wechat/phone`。
-- Service：`WechatAuthServiceImpl`、`FrontTokenService`、`PhoneCryptoService`；外部调用 `ForestWechatMiniProgramApi`。
+- Controller：`ruoyi-front` 已实现 `POST /api/v1/auth/wechat/login`、`GET /api/v1/auth/session`、
+  `POST /api/v1/auth/wechat/phone`（小程序暂停使用）、`POST /api/v1/auth/wechat/phone/manual`（当前唯一手机号入口）。
+- Service：`WechatAuthServiceImpl`、`PhoneAuthAuditService`、`FrontTokenService`、`PhoneCryptoService`、
+  `ManualPhoneWhitelist`；外部调用 `ForestWechatMiniProgramApi`。
 - 业务逻辑载体：`ruoyi-front` 是独立 Spring Boot 服务，默认端口 `8081`；`ruoyi-api` 是 Forest 外部接口库。
 - 核心业务流程：
   - 登录：`wx.login` code → Forest 调用微信 `jscode2session` → `openid` 和可选 `unionid` → 按 `(app_id, openid)` 查建 `pm_user` → 签发 JWT 会话标识 → Redis 保存 `FrontLoginUser`。
-  - 手机号：有效小程序 token → 微信 `stable_token` → `getuserphonenumber` → 手机号加密和 HMAC 索引写入 `pm_user_phone` → 返回脱敏手机号。
+  - 手机号（微信快速认证）：有效小程序 token → 微信 `stable_token` → `getuserphonenumber` → 手机号加密和 HMAC 索引写入 `pm_user_phone` → 返回脱敏手机号。
+  - 手机号（白名单手工认证，当前唯一入口）：有效小程序 token → 校验格式/白名单/账号状态/手机号唯一性 →
+    写 `pm_user_phone` → 刷新 `phoneBound` → 记 `pm_phone_auth_logs` 审计。
+    白名单来自 `front.phone.manual-auth.whitelist`（环境变量），为空即全拒；限流动作 `phone-manual` 默认 5 次/60 秒。
 - 关键依赖：Spring Security 双安全链、Redis、微信开放平台、MySQL、手机号加密密钥。
 - 借鉴指引：
   - 不使用管理端 `TokenService`、`LoginUser`、`RedisConfig` 或 `SecurityConfig`；前端服务使用 Spring Boot 自动装配的 `StringRedisTemplate` 和独立请求过滤器。
   - Controller 不得直接调用微信 HTTP；微信调用统一进入 `ruoyi-api` 模块。
   - 管理端 token 与小程序 token 必须双向拒绝，不能仅通过“是否已认证”判断。
+- 管理端：`PhoneWhitelistAdminController` `/pet-admin/phone-whitelist`（`pets:phoneWhitelist:list|add|edit|remove`）
+  维护 `pm_phone_whitelist`；页面 `ruoyi-ui/src/views/pets/phone-whitelist/index.vue`（菜单 21026，宠物社区 → 手机号白名单）。
+- 共享领域服务：`ruoyi-pets` 的 `PhoneWhitelistService`（判定 + CRUD）与 `PhoneCryptoService`／`PhoneCryptoProperties`
+  （两端共用 `pets.phone.crypto` 密钥）；小程序侧只通过 `ManualPhoneWhitelist` 做「数据库白名单 ∪ 环境变量兜底」判定。
 - 文档：[实施计划](../2026/wechat-mini-program-auth/2026-11-12-wechat-mini-program-auth-plan.md)、[认证设计](../2026/wechat-mini-program-auth/2026-11-12-wechat-mini-program-auth-design.md)、[OpenAPI](../2026/wechat-mini-program-auth/2026-11-12-wechat-mini-program-auth-openapi.json)。
 
 ## 宠物社区

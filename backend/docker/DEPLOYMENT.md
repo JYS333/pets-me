@@ -96,6 +96,9 @@ cd backend/ruoyi-ui && NODE_OPTIONS=--openssl-legacy-provider npm run build:prod
   手机号授权、订阅消息、内容安全仍为关闭状态（`WECHAT_*_ENABLED=false`）。
 - **小程序仍需 HTTPS 域名**才能正式上线：微信只接受 `https://` 且必须是在公众平台配置过的 request 合法域名，
   裸 IP + HTTP 仅可在开发者工具「不校验合法域名」下联调。
+- **管理端新增环境变量**（2026-11-20）：`RUOYI_PHONE_AES_KEY` / `RUOYI_PHONE_HMAC_KEY`，
+  必须与 `ruoyi-front` 的 `RUOYI_FRONT_PHONE_AES_KEY` / `RUOYI_FRONT_PHONE_HMAC_KEY` **值相同**
+  （compose 里直接用同一变量注入），否则管理端写入的白名单手机号 HMAC 索引与小程序侧对不上。
 - 管理端默认口令未改，首次登录后必须修改。
 - 安全组 80 未放行（见第二节）。
 
@@ -123,7 +126,58 @@ cd backend/ruoyi-ui && NODE_OPTIONS=--openssl-legacy-provider npm run build:prod
    `thread_support=false`，不加也能跑；加上更稳。注意 `SharedArrayBuffer` 需要安全上下文，
    若将来改成多线程导出，则**必须上 HTTPS**，否则单线程降级或直接失败。
 
-## 七、运维 MCP（ecs-mcp）
+## 七、手机号白名单运维（小程序手工认证）
+
+小程序当前唯一的手机号验证入口是白名单手工认证：用户在「手机号注册」浮层填 11 位大陆手机号，
+服务端依次校验格式 → 入口开关 → 白名单 → 账号状态 → 手机号唯一性，通过后绑定并刷新登录态。
+
+### 7.1 日常维护（推荐：管理端页面）
+
+管理端 <http://60.205.106.113:8080/> →「宠物社区 → 手机号白名单」（菜单 21026，权限 `pets:phoneWhitelist:*`）：
+
+- 新增：输入 11 位手机号 + 备注（可选过期时间），保存后**立即生效**，不需要重启任何服务；
+- 停用/启用：列表内开关，停用后该号立刻不能完成认证；
+- 删除：物理删除，删除后无法再认证；页面只显示脱敏号（`138****0000`），换号请先删后加。
+
+底层判定 = 数据库 `pm_phone_whitelist` 中「启用且未过期」的号码 **∪** 环境变量应急白名单。
+
+### 7.2 应急兜底（环境变量）
+
+管理端不可用时，可临时在 `/opt/pets-me/.env` 追加号码后重建 front：
+
+```bash
+cd /opt/pets-me
+sed -i 's|^RUOYI_FRONT_MANUAL_PHONE_WHITELIST=.*|RUOYI_FRONT_MANUAL_PHONE_WHITELIST=13800000000,13900001111|' .env
+docker compose up -d front     # 改 env 必须重建容器，restart 不会重新读 .env
+```
+
+用完记得清空，让数据库白名单重新成为唯一来源。
+
+### 7.3 验证与排错
+
+```bash
+# 未带 token：应返回 401 + code 1002
+curl -s -X POST http://127.0.0.1:8081/api/v1/auth/wechat/phone/manual   -H 'Content-Type: application/json' -d '{"phone":"13800000000"}' -w '
+HTTP %{http_code}
+'
+
+# 审计（成功/失败都落库，只有脱敏号与 HMAC 索引，没有明文）
+docker exec -it petsme-mysql mysql -uroot -p"$MYSQL_ROOT_PASSWORD" pets_me   -e "SELECT id,user_id,channel,phone_masked,result,reason,client_ip,created_at
+      FROM pm_phone_auth_logs ORDER BY id DESC LIMIT 20\G"
+
+# 当前白名单（脱敏）
+docker exec -it petsme-mysql mysql -uroot -p"$MYSQL_ROOT_PASSWORD" pets_me   -e "SELECT id,phone_masked,remark,enabled,expires_at FROM pm_phone_whitelist ORDER BY id;"
+```
+
+常见现象：
+
+| 现象 | 原因 | 处理 |
+| --- | --- | --- |
+| 号码明明加了还是 403/1203 | 只改了 `.env` 没重建容器，或加到了别的环境 | `docker compose up -d front`；用上面的 SQL 核对数据库白名单 |
+| 管理端新增的号码小程序不认 | 两端 `pets.phone.crypto` 密钥不一致（HMAC 对不上） | 核对 admin 与 front 的 AES/HMAC 密钥是否同一份 |
+| 429 + 1004 | 单用户 `phone-manual` 限流（默认 5 次/60 秒） | 等待窗口结束，或调整 `RUOYI_FRONT_RATE_LIMIT_PHONE_MANUAL` |
+
+## 八、运维 MCP（ecs-mcp）
 
 服务器运维已封装为 MCP 服务端，供 DSH 各会话调用（工具名 `mcp__ecs__*`）：
 
@@ -142,3 +196,4 @@ cd backend/ruoyi-ui && NODE_OPTIONS=--openssl-legacy-provider npm run build:prod
 | 2026-11-18 | 首次部署：Docker 化五服务上线，公网 `60.205.106.113` 登记；修复 Quartz 非法 cron、SQL 导入 utf8mb4 编码、nginx 1.31 内核不兼容三处问题 |
 | 2026-11-19 | 配置真实微信 AppID/Secret；修复 Forest `@BaseRequest` 模板 bug（原 `${wechat.miniprogram.base-url}` 含连字符直接抛 `ForestTemplateSyntaxError`，且 Forest `${}` 不读 Spring 配置），改用 `forest.variables.wechatMiniProgramBaseUrl`。变更文件：`ruoyi-api/.../WechatMiniProgramForestClient.java`、`ruoyi-front/.../application.yml`；旧 jar 备份在服务器 `jars/ruoyi-front.jar.bak` |
 | 2026-11-19 | 托管两款 Web 游戏（`/games/starflip/`、`/games/neon-rush/`），游戏目录独立挂载 `/srv/games`；新增运维 MCP `ecs-mcp`（实例信息配置化，支持换实例），已通过 `cordis.patch.yml` 热加载进运行中的 harness |
+| 2026-11-20 | 上线白名单手机号手工认证：新增 `pm_phone_auth_logs`（审计）、`pm_phone_whitelist`（管理端可维护白名单）两张表；`pm_user_phone.phone_hash` 由普通索引改为唯一索引 `uk_pm_user_phone_hash`（一个手机号只能绑一个账号）；菜单 21026-21029「宠物社区 → 手机号白名单」；admin 新增 `RUOYI_PHONE_AES_KEY` / `RUOYI_PHONE_HMAC_KEY`；`ruoyi-ui` 与两个 jar 重新构建上传（旧件在 `jars/*.bak`、`web.bak.*`）。已在生产验证：非白名单 403/1203、手机号被占用 409/1205、格式错误 400/1001、管理端新增号码即时生效、停用后立即拒绝、删除后清空 |

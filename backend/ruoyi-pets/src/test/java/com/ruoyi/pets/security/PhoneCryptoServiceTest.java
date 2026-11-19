@@ -1,9 +1,9 @@
-package com.ruoyi.front.security;
+package com.ruoyi.pets.security;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
-import com.ruoyi.front.config.PhoneCryptoProperties;
+import com.ruoyi.pets.config.PhoneCryptoProperties;
 import java.util.Base64;
 import org.junit.jupiter.api.Test;
 
@@ -18,7 +18,10 @@ class PhoneCryptoServiceTest
             key[i] = (byte) i;
         }
         String encoded = Base64.getEncoder().encodeToString(key);
-        PhoneCryptoService service = new PhoneCryptoService(new PhoneCryptoProperties(encoded, encoded));
+        PhoneCryptoProperties properties = new PhoneCryptoProperties();
+        properties.setAesKey(encoded);
+        properties.setHmacKey(encoded);
+        PhoneCryptoService service = new PhoneCryptoService(properties);
 
         PhoneEncryptionResult first = service.encrypt("86", "13812345678");
         PhoneEncryptionResult second = service.encrypt("86", "13812345678");

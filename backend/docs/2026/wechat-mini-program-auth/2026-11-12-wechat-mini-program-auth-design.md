@@ -110,7 +110,51 @@ ruoyi-api/
 | `created_at` | `DATETIME` | 创建时间 |
 | `updated_at` | `DATETIME` | 更新时间 |
 
-一期不设置 `phone_hash` 唯一约束，也不根据手机号自动合并账号。手机号仅作为已验证联系方式，不作为登录凭据。
+`phone_hash` 设有唯一索引 `uk_pm_user_phone_hash`：**一个手机号只能绑定一个账号**（2026-11-20 起）。
+手机号仍不是登录凭据，也不根据手机号自动合并账号；出现「手机号已被其他账号绑定」时由运营人工处理。
+
+并发绑定以唯一索引兜底：服务层先按 `phone_hash` 查一次给出可读错误，写入时捕获
+`DuplicateKeyException` 统一转换为 `409 + 1205`，不能只依赖先查后写。
+
+### 5.2.1 `pm_phone_auth_logs`（审计）
+
+| 字段 | 类型建议 | 约束与说明 |
+|---|---|---|
+| `id` | `BIGINT` | 主键 |
+| `user_id` | `BIGINT` | 可空，取不到身份时为空 |
+| `channel` | `VARCHAR(16)` | `manual` 白名单手工认证、`wechat` 微信快速认证 |
+| `country_code` | `VARCHAR(8)` | 默认 `86` |
+| `phone_masked` | `VARCHAR(32)` | 脱敏手机号，**禁止保存明文** |
+| `phone_hash` | `CHAR(64)` | HMAC 索引，用于与 `pm_user_phone` 比对；非大陆手机号为空 |
+| `result` | `VARCHAR(24)` | `success/not_whitelisted/manual_disabled/invalid_format/account_disabled/phone_taken/error` |
+| `reason` | `VARCHAR(255)` | 可直接展示或运维排查的原因 |
+| `client_ip` | `VARCHAR(64)` | 来源 IP，仅用于安全审计 |
+| `created_by` / `updated_by` | `BIGINT` | 操作人用户 ID |
+| `created_at` / `updated_at` | `DATETIME(3)` | 时间戳 |
+
+审计写入失败只告警，不影响认证主流程；格式校验类失败由控制器参数校验拦下，不产生审计行。
+
+### 5.2.2 `pm_phone_whitelist`（白名单，管理端维护）
+
+| 字段 | 类型建议 | 约束与说明 |
+|---|---|---|
+| `id` | `BIGINT` | 主键 |
+| `country_code` | `VARCHAR(8)` | 默认 `86` |
+| `phone_ciphertext` | `TEXT` | AES-GCM 密文，禁止明文 |
+| `phone_hash` | `CHAR(64)` | HMAC 索引，唯一键 `uk_pm_phone_whitelist_hash`，用于 O(1) 判定 |
+| `phone_masked` | `VARCHAR(32)` | 脱敏手机号，管理端列表展示 |
+| `remark` | `VARCHAR(255)` | 备注：用途或申请人 |
+| `enabled` | `TINYINT(1)` | 启用开关，默认启用 |
+| `expires_at` | `DATETIME(3)` | 过期时间，空表示长期有效 |
+| `created_by` / `updated_by` | `BIGINT` | 管理端操作人（`sys_user.user_id`） |
+| `created_at` / `updated_at` | `DATETIME(3)` | 时间戳 |
+
+手工认证判定 = **数据库中「启用且未过期」的号码 ∪ 环境变量应急白名单**。数据库白名单即时生效
+（每次判定现查），不依赖重启；环境变量白名单只在管理端不可用时兜底，默认留空。
+
+管理端接口（`/pet-admin/phone-whitelist`，权限 `pets:phoneWhitelist:*`）只做增删改查，
+手机号不支持改号；页面位于「宠物社区 → 手机号白名单」。管理端写入时用同一套 AES/HMAC 密钥，
+因此 `ruoyi-admin` 必须配置与 `ruoyi-front` 相同的 `RUOYI_PHONE_AES_KEY` / `RUOYI_PHONE_HMAC_KEY`。
 
 ### 5.3 会话
 
@@ -168,10 +212,64 @@ JWT 不保存 openid、unionid 或手机号。Redis TTL 是登录态是否有效
 4. 使用 `stable_token` 调用 `wxa/business/getuserphonenumber`。
 5. 校验 `purePhoneNumber` 和 `countryCode`，生成规范化手机号。
 6. 使用 AES-GCM 加密手机号，使用独立 HMAC key 生成 `phone_hash`。
-7. 按 `user_id` 新增或更新 `pm_user_phone`，同一用户重复授权保持幂等。
+7. 校验 `phone_hash` 未被其他账号占用（`409 + 1205`），再按 `user_id` 新增或更新 `pm_user_phone`，
+   同一用户重复授权保持幂等。
 8. 返回 `phoneBound=true`、脱敏手机号和授权时间，不返回明文手机号。
 
+> 该入口当前在小程序侧暂停使用，服务端保留并与手工认证共用同一套绑定、唯一性校验和审计逻辑。
+
 一次性 code 在请求超时后不自动重试，避免二次调用造成不可诊断的失败。仅 `stable_token` 获取等安全幂等请求可有限重试。
+
+## 8.1 白名单手机号手工认证流程
+
+`POST /api/v1/auth/wechat/phone/manual`（当前阶段小程序唯一的手机号验证入口）
+
+1. 从小程序认证上下文读取 `userId`，无有效 token 直接返回 `401 + 1002`。
+2. 控制器参数校验：`phone` 必须匹配 `^1[3-9]\d{9}$`，不通过返回 `400 + 1001`。
+3. 入口开关 `front.phone.manual-auth.enabled` 关闭，或手机号不在白名单，返回 `403 + 1203`
+   与可直接展示的 `msg`（「手机号不在白名单内，请联系管理员开通」），并记 `manual_disabled` / `not_whitelisted` 审计。
+4. 校验账号状态：`pm_user.status != 0` 返回 `403 + 1003`。
+5. 校验手机号唯一性：`phone_hash` 已被其他账号绑定时返回 `409 + 1205`。
+6. AES-GCM 加密手机号、生成 HMAC 索引，按 `user_id` 幂等写入 `pm_user_phone`（可换绑同一账号的其他白名单号码）。
+7. 刷新当前 Redis 登录态的 `phoneBound=true`，业务动作无需重新登录。
+8. 返回 `{ phoneBound, phoneMasked, authorizedAt }`，记 `success` 审计。
+
+白名单来源与维护：
+
+| 来源 | 维护方式 | 生效时机 | 用途 |
+|---|---|---|---|
+| 数据库 `pm_phone_whitelist` | 管理端「宠物社区 → 手机号白名单」增删改、启停、设过期时间 | 即时（每次判定现查） | 常态维护 |
+| 环境变量 `front.phone.manual-auth.whitelist` | 部署侧改 `.env` 后重启 front | 重启后 | 应急兜底（默认空） |
+
+```yaml
+front:
+  phone:
+    manual-auth:
+      enabled: ${RUOYI_FRONT_MANUAL_PHONE_ENABLED:true}
+      whitelist: ${RUOYI_FRONT_MANUAL_PHONE_WHITELIST:}   # 仅应急兜底
+pets:
+  phone:
+    crypto:
+      aes-key: ${RUOYI_FRONT_PHONE_AES_KEY}     # 管理端用 RUOYI_PHONE_AES_KEY，值必须相同
+      hmac-key: ${RUOYI_FRONT_PHONE_HMAC_KEY}
+```
+
+- 白名单只保存在服务端，禁止写进代码常量、接口响应或小程序包。
+- 两端共用同一套 AES/HMAC 密钥；密钥不同会导致管理端写入的号码在小程序侧永远匹配不上。
+- **白名单为空表示拒绝任何手工认证**，这是安全默认值：漏配时表现为「不在白名单」而不是「人人可注册」。
+- 环境变量支持逗号、分号、空白混合分隔；非法项忽略并告警（不打印号码）。
+- 限流动作 `phone-manual` 默认 5 次 / 60 秒，按用户计数。
+
+失败映射：
+
+| 场景 | HTTP | 业务码 | 前端提示 |
+|---|---|---|---|
+| 未携带或失效 token | 401 | `1002` | 登录状态已过期 |
+| 手机号格式错误 | 400 | `1001` | 请求参数错误（参数校验拦截） |
+| 不在白名单 / 入口关闭 | 403 | `1203` | 手机号不在白名单内，请联系管理员开通 |
+| 账号已禁用 | 403 | `1003` | 账号已被禁用 |
+| 手机号已被其他账号绑定 | 409 | `1205` | 该手机号已被其他账号绑定 |
+| 触发限流 | 429 | `1004` | 操作过于频繁，请稍后再试 |
 
 ## 9. 外部接口适配层
 

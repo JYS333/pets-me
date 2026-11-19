@@ -57,12 +57,16 @@ ruoyi-front/
 ```java
 public interface IWechatAuthService {
     WechatLoginResponse login(WechatLoginCommand command);
-    WechatPhoneResponse authorizePhone(long userId, WechatPhoneCommand command);
+    WechatPhoneResponse authorizePhone(long userId, WechatPhoneCommand command, String clientIp);
+    WechatPhoneResponse authorizePhoneManually(long userId, ManualPhoneCommand command, String clientIp);
 }
 ```
 
 - `login` 完成 code 换 openid、按 `(app_id, openid)` 查建用户和 token 签发。
-- `authorizePhone` 从认证上下文获得用户 ID，不信任请求体传入的用户 ID。
+- `authorizePhone` / `authorizePhoneManually` 从认证上下文获得用户 ID，不信任请求体传入的用户 ID；
+  两者共用 `bindPhone`（唯一性校验 + 幂等写入 + 登录态刷新 + 审计），只是手机号来源不同。
+- `authorizePhoneManually` 依次校验手机号格式、白名单（`ManualPhoneWhitelist`）、账号状态、手机号唯一性。
+- `clientIp` 只用于审计落库，不进业务判断。
 - 返回对象不包含 `openid`、`unionid`、`session_key` 或手机号明文。
 - 一次性 code、原始 token、Access Token 和手机号相关 record 覆盖 `toString` 并脱敏。
 
@@ -141,9 +145,33 @@ public interface PmUserMapper extends BaseMapper<PmUser> {
 
 public interface PmUserPhoneMapper extends BaseMapper<PmUserPhone> {
 }
+
+public interface PmPhoneAuthLogMapper extends BaseMapper<PmPhoneAuthLog> {
+}
 ```
 
+`pm_user_phone.phone_hash` 为唯一索引：同一手机号只能绑定一个账号。审计写入统一走
+`PhoneAuthAuditService`，只落脱敏值与 HMAC 索引，写失败仅告警。
+
 Service 使用 Lambda Wrapper 查询和更新。并发创建依赖 `UNIQUE(app_id, openid)`，捕获重复键后重新查询，不能只依赖先查后插。
+
+## 7.1 白名单管理端接口
+
+```java
+@RestController
+@RequestMapping("/pet-admin/phone-whitelist")
+public class PhoneWhitelistAdminController {
+    TableDataInfo list();                                   // GET /list
+    AjaxResult getInfo(long id);                            // GET /{id}
+    AjaxResult add(Map<String, Object> body);               // POST   { phone, remark, expiresAt }
+    AjaxResult update(Map<String, Object> body);            // PUT    { id, remark, enabled, expiresAt }
+    AjaxResult remove(long[] ids);                          // DELETE /{ids}
+}
+```
+
+- 权限：`pets:phoneWhitelist:list|add|edit|remove`；操作人取 `SecurityUtils.getUserId()` 写入 `created_by/updated_by`。
+- 响应只含脱敏手机号（`phoneMasked`）、备注、启用状态、有效期与审计列；实体上的 `phoneCiphertext`/`phoneHash` 用 `@JsonIgnore` 屏蔽。
+- 业务规则在 `ruoyi-pets` 的 `PhoneWhitelistService`：格式校验、重复检测、HMAC 判定、过期判断。
 
 ## 8. 与现有能力的复用边界
 

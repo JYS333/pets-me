@@ -1,6 +1,6 @@
-package com.ruoyi.front.security;
+package com.ruoyi.pets.security;
 
-import com.ruoyi.front.config.PhoneCryptoProperties;
+import com.ruoyi.pets.config.PhoneCryptoProperties;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
@@ -29,15 +29,17 @@ public class PhoneCryptoService
 
     public PhoneCryptoService(PhoneCryptoProperties properties)
     {
-        this.aesKey = new SecretKeySpec(decodeKey(properties.aesKey(), "front.phone.crypto.aes-key"), "AES");
-        this.hmacKey = new SecretKeySpec(decodeKey(properties.hmacKey(), "front.phone.crypto.hmac-key"), "HmacSHA256");
+        this.aesKey = new SecretKeySpec(
+                decodeKey(properties.getAesKey(), "pets.phone.crypto.aes-key"), "AES");
+        this.hmacKey = new SecretKeySpec(
+                decodeKey(properties.getHmacKey(), "pets.phone.crypto.hmac-key"), "HmacSHA256");
         if (aesKey.getEncoded().length != 32)
         {
-            throw new IllegalArgumentException("front.phone.crypto.aes-key 必须是 256 bit");
+            throw new IllegalArgumentException("pets.phone.crypto.aes-key 必须是 256 bit");
         }
         if (hmacKey.getEncoded().length < 32)
         {
-            throw new IllegalArgumentException("front.phone.crypto.hmac-key 至少需要 256 bit");
+            throw new IllegalArgumentException("pets.phone.crypto.hmac-key 至少需要 256 bit");
         }
     }
 
@@ -61,6 +63,20 @@ public class PhoneCryptoService
         {
             throw new IllegalStateException("手机号加密失败", e);
         }
+    }
+
+    /**
+     * 生成手机号 HMAC 索引，用于唯一性校验与审计比对。
+     *
+     * <p>索引不可逆且不依赖 AES 密钥，可以落库和进审计日志；明文手机号禁止落库或入日志。</p>
+     *
+     * @param countryCode 国家码
+     * @param phone 规范化手机号
+     * @return 十六进制 HMAC-SHA256
+     */
+    public String hash(String countryCode, String phone)
+    {
+        return hmac(countryCode, phone);
     }
 
     public String decrypt(String ciphertext)
@@ -121,6 +137,10 @@ public class PhoneCryptoService
 
     private byte[] decodeKey(String value, String propertyName)
     {
+        if (value == null || value.isBlank())
+        {
+            throw new IllegalArgumentException(propertyName + " 未配置");
+        }
         try
         {
             return Base64.getDecoder().decode(value);

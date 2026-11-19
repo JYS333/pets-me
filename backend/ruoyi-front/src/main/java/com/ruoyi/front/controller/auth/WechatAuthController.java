@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import com.ruoyi.front.config.FrontTokenProperties;
+import com.ruoyi.front.domain.command.ManualPhoneCommand;
 import com.ruoyi.front.domain.command.WechatLoginCommand;
 import com.ruoyi.front.domain.command.WechatPhoneCommand;
 import com.ruoyi.front.domain.response.WechatLoginResponse;
@@ -28,12 +29,13 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * 微信小程序认证接口。
  */
-@Tag(name = "认证与会话", description = "微信登录、会话校验与手机号授权")
+@Tag(name = "认证与会话", description = "微信登录、会话校验与手机号认证（当前使用白名单手工认证）")
 @RestController
 @RequestMapping("/api/v1/auth")
 public class WechatAuthController
 {
     private static final String EXPIRES_IN_HEADER = "EXPIRES-IN";
+    private static final String MANUAL_PHONE_RATE_LIMIT_ACTION = "phone-manual";
 
     private final IWechatAuthService authService;
     private final FrontTokenProperties tokenProperties;
@@ -64,13 +66,34 @@ public class WechatAuthController
         return MiniApiResponse.success(result);
     }
 
-    @Operation(summary = "手机号授权")
+    @Operation(summary = "手机号授权（微信快速认证，小程序当前暂停使用）")
     @PostMapping("/wechat/phone")
     public MiniApiResponse<WechatPhoneResponse> authorizePhone(
-            @Valid @RequestBody WechatPhoneCommand command)
+            @Valid @RequestBody WechatPhoneCommand command,
+            HttpServletRequest request)
     {
         FrontLoginUser loginUser = FrontSecurityUtils.getLoginUser();
-        return MiniApiResponse.success(authService.authorizePhone(loginUser.getUserId(), command));
+        return MiniApiResponse.success(
+                authService.authorizePhone(loginUser.getUserId(), command, clientIp(request)));
+    }
+
+    @Operation(
+            summary = "白名单手机号手工认证",
+            description = """
+                    当前阶段小程序唯一的手机号验证入口：用户手工填写 11 位大陆手机号。
+                    服务端校验手机号格式、白名单、账号状态和手机号唯一性，白名单只保存在服务端。
+                    手机号不在白名单（或入口已关闭）返回 HTTP 403 与业务码 1203；
+                    手机号已被其他账号绑定返回 HTTP 409 与业务码 1205；
+                    认证成功后刷新当前 Token 的手机号绑定状态，业务动作无需重新登录。""")
+    @PostMapping("/wechat/phone/manual")
+    public MiniApiResponse<WechatPhoneResponse> authorizePhoneManually(
+            @Valid @RequestBody ManualPhoneCommand command,
+            HttpServletRequest request)
+    {
+        FrontLoginUser loginUser = FrontSecurityUtils.getLoginUser();
+        rateLimiter.checkUser(MANUAL_PHONE_RATE_LIMIT_ACTION, loginUser.getUserId());
+        return MiniApiResponse.success(
+                authService.authorizePhoneManually(loginUser.getUserId(), command, clientIp(request)));
     }
 
     @Operation(summary = "校验并恢复会话")

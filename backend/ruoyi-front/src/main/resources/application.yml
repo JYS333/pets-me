@@ -78,6 +78,7 @@ front:
       post-create: ${RUOYI_FRONT_RATE_LIMIT_POST:10}
       vote-create: ${RUOYI_FRONT_RATE_LIMIT_VOTE:10}
       media-upload: ${RUOYI_FRONT_RATE_LIMIT_UPLOAD:30}
+      phone-manual: ${RUOYI_FRONT_RATE_LIMIT_PHONE_MANUAL:5}
   token:
     header: Authorization
     secret: ${RUOYI_FRONT_TOKEN_SECRET}
@@ -86,9 +87,13 @@ front:
     expire-minutes: ${RUOYI_FRONT_TOKEN_EXPIRE_MINUTES:10080}
     refresh-threshold-minutes: ${RUOYI_FRONT_TOKEN_REFRESH_THRESHOLD_MINUTES:30}
   phone:
-    crypto:
-      aes-key: ${RUOYI_FRONT_PHONE_AES_KEY}
-      hmac-key: ${RUOYI_FRONT_PHONE_HMAC_KEY}
+    # 白名单手机号手工认证：小程序当前唯一的手机号验证入口。
+    # 常态白名单维护在数据库表 pm_phone_whitelist（管理端「手机号白名单」页面）；
+    # 这里的 whitelist 只是应急兜底通道，默认留空，多个号码用逗号分隔。
+    manual-auth:
+      enabled: ${RUOYI_FRONT_MANUAL_PHONE_ENABLED:true}
+      whitelist: ${RUOYI_FRONT_MANUAL_PHONE_WHITELIST:}
+
 
 wechat:
   miniprogram:
@@ -119,6 +124,11 @@ forest:
     wechatMiniProgramBaseUrl: ${WECHAT_MINI_BASE_URL:https://api.weixin.qq.com}
 
 pets:
+  # 手机号加密：与 ruoyi-admin 共用同一套密钥，两端 HMAC 索引必须一致
+  phone:
+    crypto:
+      aes-key: ${RUOYI_FRONT_PHONE_AES_KEY}
+      hmac-key: ${RUOYI_FRONT_PHONE_HMAC_KEY}
   profile:
     default-avatar-url: ${PET_DEFAULT_AVATAR_URL:http://127.0.0.1:8081/media/default-avatar.png}
   media:

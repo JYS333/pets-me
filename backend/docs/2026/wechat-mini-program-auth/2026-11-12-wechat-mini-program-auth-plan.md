@@ -59,6 +59,7 @@ ruoyi-admin（独立管理端，默认 8080）
 | [x] | 实现登录、token 和手机号授权 | 独立 Controller、Service、Mapper、SecurityFilterChain | 单元测试和打包通过 |
 | [x] | 创建独立运行配置 | `application.yml`、本地 profile、日志和环境变量模板 | 默认端口 8081，敏感配置全部外置 |
 | [x] | 独立启动烟测 | `ruoyi-front.jar` | 未带 token 返回 401，空登录参数返回 400 |
+| [x] | 实现白名单手机号手工认证 | 白名单配置、`POST /api/v1/auth/wechat/phone/manual`、审计表 `pm_phone_auth_logs`、限流 `phone-manual` | 单元 + 端到端测试通过；非白名单 403/1203、手机号被占用 409/1205、成功后 `/auth/session` 的 `phoneBound=true` |
 | [ ] | 联调与发布评审 | 测试报告、发布方案 | 小程序真机、过期 token、越权 token 和限流场景通过 |
 
 ## 4. 联调前检查

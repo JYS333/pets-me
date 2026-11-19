@@ -21,6 +21,8 @@ public class PmUserPhone implements Serializable
     private String phoneCiphertext;
     private String phoneHash;
     private LocalDateTime authorizedAt;
+    private Long createdBy;
+    private Long updatedBy;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
@@ -82,6 +84,26 @@ public class PmUserPhone implements Serializable
     public void setAuthorizedAt(LocalDateTime authorizedAt)
     {
         this.authorizedAt = authorizedAt;
+    }
+
+    public Long getCreatedBy()
+    {
+        return createdBy;
+    }
+
+    public void setCreatedBy(Long createdBy)
+    {
+        this.createdBy = createdBy;
+    }
+
+    public Long getUpdatedBy()
+    {
+        return updatedBy;
+    }
+
+    public void setUpdatedBy(Long updatedBy)
+    {
+        this.updatedBy = updatedBy;
     }
 
     public LocalDateTime getCreatedAt()

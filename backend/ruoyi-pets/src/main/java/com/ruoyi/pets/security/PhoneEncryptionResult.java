@@ -1,4 +1,4 @@
-package com.ruoyi.front.security;
+package com.ruoyi.pets.security;
 
 /**
  * 手机号加密结果。

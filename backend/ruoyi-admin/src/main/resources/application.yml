@@ -33,6 +33,9 @@ server:
 
 # 日志配置
 logging:
+  # 必须显式指定，否则 classpath 里的 logback-plus.xml 不会被加载（Spring Boot 默认只认
+  # logback-spring.xml / logback.xml），结果只输出到控制台、不产生任何日志文件。
+  config: classpath:logback-plus.xml
   level:
     com.ruoyi: debug
     org.springframework: warn
@@ -108,6 +111,14 @@ mybatis-plus:
     use-generated-keys: true
     default-executor-type: simple
 #    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+
+# 宠物业务配置（管理端只用到手机号加密，密钥必须与 ruoyi-front 完全一致，
+# 否则管理端写入的白名单手机号 HMAC 索引与小程序侧对不上）
+pets:
+  phone:
+    crypto:
+      aes-key: ${RUOYI_PHONE_AES_KEY}
+      hmac-key: ${RUOYI_PHONE_HMAC_KEY}
 
 # PageHelper分页插件
 pagehelper:

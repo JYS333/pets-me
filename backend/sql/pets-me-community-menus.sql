@@ -50,7 +50,16 @@ INSERT INTO sys_menu (
   (21022, '数据修改', 21001, 12, '', '', '', '', 1, 0, 'F', '0', '0',
    'pets:data:edit', '#', 'admin', CURRENT_TIMESTAMP, '', NULL, '通用数据修改'),
   (21023, '数据删除', 21001, 13, '', '', '', '', 1, 0, 'F', '0', '0',
-   'pets:data:remove', '#', 'admin', CURRENT_TIMESTAMP, '', NULL, '通用数据删除')
+   'pets:data:remove', '#', 'admin', CURRENT_TIMESTAMP, '', NULL, '通用数据删除'),
+  (21026, '手机号白名单', 21000, 7, 'phone-whitelist', 'pets/phone-whitelist/index', '', '',
+   1, 0, 'C', '0', '0', 'pets:phoneWhitelist:list', 'lock', 'admin',
+   CURRENT_TIMESTAMP, '', NULL, '白名单手机号（小程序手工认证）'),
+  (21027, '白名单新增', 21026, 1, '', '', '', '', 1, 0, 'F', '0', '0',
+   'pets:phoneWhitelist:add', '#', 'admin', CURRENT_TIMESTAMP, '', NULL, ''),
+  (21028, '白名单修改', 21026, 2, '', '', '', '', 1, 0, 'F', '0', '0',
+   'pets:phoneWhitelist:edit', '#', 'admin', CURRENT_TIMESTAMP, '', NULL, ''),
+  (21029, '白名单删除', 21026, 3, '', '', '', '', 1, 0, 'F', '0', '0',
+   'pets:phoneWhitelist:remove', '#', 'admin', CURRENT_TIMESTAMP, '', NULL, '')
 ON DUPLICATE KEY UPDATE
   menu_name = VALUES(menu_name),
   parent_id = VALUES(parent_id),

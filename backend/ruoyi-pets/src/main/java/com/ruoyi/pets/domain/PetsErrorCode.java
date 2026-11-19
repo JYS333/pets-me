@@ -25,7 +25,8 @@ public final class PetsErrorCode
     public static final int PET_MEMBER_LIMIT_REACHED = 4007;
     public static final int ADMIN_CANNOT_LEAVE = 4008;
     public static final int TIMELINE_EVENT_NOT_FOUND = 4009;
-    public static final int USER_NOT_FOUND = 1203;
+    /** 目标用户不存在。1203 已被契约保留给「手机号不在白名单」，这里改用 1204。 */
+    public static final int USER_NOT_FOUND = 1204;
     public static final int INVALID_AVATAR_CONFIG = 5001;
     public static final int AVATAR_RENDER_UNAVAILABLE = 5002;
     public static final int INTERNAL_ERROR = 5000;

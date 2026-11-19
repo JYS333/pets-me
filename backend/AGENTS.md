@@ -62,7 +62,9 @@
 | 表 | 关键字段与约束 |
 |---|---|
 | `pm_user` | 已实现：`id`, `app_id`, `openid`, `unionid(可空)`, `status`, `created_at`, `updated_at`, `last_login_at`；唯一键 `(app_id, openid)` |
-| `pm_user_phone` | 已实现：`id`, `user_id(唯一)`, `country_code`, `phone_ciphertext`, `phone_hash`, `authorized_at`, `created_at`, `updated_at` |
+| `pm_user_phone` | 已实现：`id`, `user_id(唯一)`, `country_code`, `phone_ciphertext`, `phone_hash(唯一)`, `authorized_at`, `created_at`, `updated_at` |
+| `pm_phone_whitelist` | 已实现：白名单手机号（手工认证），`phone_ciphertext` + `phone_hash(唯一)` + `phone_masked` + `remark` + `enabled` + `expires_at`，由管理端维护 |
+| `pm_phone_auth_logs` | 已实现：手机号认证审计，成功与失败尝试都落库，只存脱敏值与 HMAC 索引 |
 
 ### 4.2 后续宠物业务表
 
@@ -152,7 +154,7 @@
 ## 7. 代码风格与日志规范
 
 - 默认遵循团队标准规范；本项目现有命名、接口返回、权限注解、数据权限和日志写法详见 [项目特有规范](docs/code-registry/code-style.md)。
-- 管理端页面按业务域组织在 `ruoyi-ui/src/views/pets/`（内容、审核举报、分类、MBTI、榜单、媒体清理），
+- 管理端页面按业务域组织在 `ruoyi-ui/src/views/pets/`（内容、审核举报、分类、MBTI、榜单、媒体清理、手机号白名单），
   api 模块在 `ruoyi-ui/src/api/pets/index.js`；通用资源式 `/pet-admin/{resource}` 作为兜底与只读查询入口。
 - 新增普通业务表时先创建 DDL，再使用 `ruoyi-generator` 导入表结构并生成 Domain、VO、Query/Insert/Edit DTO、Mapper、Mapper XML、Service/Impl、管理端 Controller、菜单 SQL 和管理页面。生成代码必须按 [执行计划](docs/2026/pets-me-community/2026-11-12-pets-me-community-plan.md) 归入 `ruoyi-pets`、`ruoyi-admin` 或 `ruoyi-ui`。
 - 不手写生成器已覆盖的单表 CRUD。手写内容限定为小程序 `/api/v1` 聚合接口、复杂查询、状态机、事务、幂等、权限、审核、消息和外部调用。

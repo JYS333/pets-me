@@ -2,7 +2,7 @@
 
 > 文档类型：shared-contract
 >
-> 版本：v0.8
+> 版本：v0.9
 >
 > 契约状态：in_review
 >
@@ -10,7 +10,7 @@
 >
 > 生效状态：pending
 >
-> 更新日期：2026-11-19
+> 更新日期：2026-11-20
 >
 > 负责人：前端、后端
 >
@@ -104,10 +104,12 @@
 | --- | --- | --- |
 | `AUTH_EXPIRED` | 401 | 登录状态失效 |
 | `FORBIDDEN` | 403 | 无权操作该用户或宠物 |
-| `MANUAL_PHONE_NOT_ALLOWED` | 403 | 手工填写手机号不在白名单，业务码使用 `1203` |
+| `MANUAL_PHONE_NOT_ALLOWED` | 403 | 手工填写手机号不在白名单或入口已关闭，业务码使用 `1203` |
+| `PHONE_ALREADY_BOUND` | 409 | 手机号已绑定其他账号，业务码使用 `1205` |
+| `ACCOUNT_DISABLED` | 403 | 账号已被禁用，业务码使用 `1003` |
 | `VALIDATION_ERROR` | 400 | 通用字段校验失败 |
 | `PROFILE_NOT_FOUND` | 404 | 用户主页不存在 |
-| `USER_NOT_FOUND` | 404 | 搜索或绑定目标用户不存在 |
+| `USER_NOT_FOUND` | 404 | 搜索或绑定目标用户不存在，业务码使用 `1204` |
 | `POST_NOT_FOUND` | 404 | 帖子不存在 |
 | `VOTE_NOT_FOUND` | 404 | 投票不存在 |
 | `VOTE_ALREADY_SUBMITTED` | 409 | 已经参与过该投票 |
@@ -133,7 +135,7 @@
 | 认证 | `POST` | `/auth/wechat/login` | 否 | 微信 `code` 登录 | 已有前后端实现 |
 | 认证 | `GET` | `/auth/session` | 是 | 校验并恢复会话 | 已有前端实现 |
 | 认证 | `POST` | `/auth/wechat/phone` | 是 | 微信手机号快速授权 | 后端已有；小程序当前暂停使用 |
-| 认证 | `POST` | `/auth/wechat/phone/manual` | 是 | 白名单手机号手工认证 | 待后端实现 |
+| 认证 | `POST` | `/auth/wechat/phone/manual` | 是 | 白名单手机号手工认证 | 已有前后端实现 |
 | 用户 | `GET` | `/users/me` | 是 | 获取当前用户资料 | 已有前端实现 |
 | 用户 | `PATCH` | `/users/me` | 是 | 更新当前用户资料 | 已有前端实现 |
 | 用户 | `GET` | `/users/search` | 可选 | 按昵称/公开用户号搜索用户 | 新增 |
@@ -623,22 +625,70 @@
 
 响应 `data`：同 `POST /auth/wechat/phone`。
 
+校验顺序（服务端，依次执行，命中即返回）：
+
+1. Token 有效（缺失或过期返回 HTTP `401` + `1002`）。
+2. 手机号格式 `^1[3-9]\d{9}$`（不通过返回 HTTP `400` + `1001`）。
+3. 手工认证入口开关与白名单（不通过返回 HTTP `403` + `1203`）。
+4. 账号状态正常（禁用返回 HTTP `403` + `1003`）。
+5. 手机号未被其他账号绑定（已被占用返回 HTTP `409` + `1205`）。
+6. 写入手机号、刷新 Token 绑定状态、记录审计。
+
 规则：
 
-- 仅允许白名单中的手机号完成手工认证；白名单必须由服务端配置，不能下发明文到小程序。
+- 仅允许白名单中的手机号完成手工认证；白名单只保存在服务端（数据库表 `pm_phone_whitelist`，
+  由管理端「手机号白名单」页面维护），不能下发明文到小程序。
 - 手工认证仅跳过微信手机号快速认证，不跳过手机号格式校验、账号状态校验和手机号唯一性校验。
 - 手机号不在白名单时返回 HTTP `403`，同时返回业务错误码 `1203` 和可直接展示的 `msg`。
-- 手工认证成功后刷新当前 Token 的手机号绑定状态，业务动作无需重新登录。
+- 手工认证成功后刷新当前 Token 的手机号绑定状态，业务动作无需重新登录；同一用户重复提交同一手机号幂等。
 - 当前阶段手工认证是小程序唯一手机号验证入口。
 - 小程序将认证失败 `msg` 统一通过 Toast 展示，不在注册浮层内渲染错误文案。
+- 同一手机号只能绑定一个账号：服务层先查再写，数据库 `pm_user_phone.phone_hash` 唯一索引兜底并发。
 
-当前实现状态（2026-11-19）：
+失败响应示例：
+
+| 场景 | HTTP | `code` | `msg` |
+| --- | --- | --- | --- |
+| 未携带或失效 Token | 401 | `1002` | 登录状态已过期 |
+| 手机号格式错误 | 400 | `1001` | 请输入正确的11位大陆手机号 |
+| 不在白名单或入口已关闭 | 403 | `1203` | 手机号不在白名单内，请联系管理员开通 |
+| 账号已禁用 | 403 | `1003` | 账号已被禁用 |
+| 手机号已被其他账号绑定 | 409 | `1205` | 该手机号已被其他账号绑定 |
+| 触发限流 | 429 | `1004` | 操作过于频繁，请稍后再试 |
+
+白名单维护（管理端，需要 `pets:phoneWhitelist:*` 权限）：
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| `GET` | `/pet-admin/phone-whitelist/list` | 分页列表，只返回脱敏手机号、备注、启用状态、有效期、创建时间 |
+| `GET` | `/pet-admin/phone-whitelist/{id}` | 单条详情（脱敏） |
+| `POST` | `/pet-admin/phone-whitelist` | 新增：`{ phone, remark, expiresAt }`，`phone` 必须匹配 `^1[3-9]\d{9}$` |
+| `PUT` | `/pet-admin/phone-whitelist` | 修改：`{ id, remark, enabled, expiresAt }`，不支持改号（换号先删后加） |
+| `DELETE` | `/pet-admin/phone-whitelist/{ids}` | 删除（物理删除），删除后该号码立即无法完成手工认证 |
+
+白名单判定 = 数据库中「启用且未过期」的号码 ∪ 环境变量应急白名单；数据库维护即时生效，不需要重启服务。
+手机号以 AES-GCM 密文 + HMAC 索引落库，管理端与小程序接口都只返回脱敏值。
+
+服务端配置：
+
+| 配置项 | 环境变量 | 说明 |
+| --- | --- | --- |
+| `front.phone.manual-auth.enabled` | `RUOYI_FRONT_MANUAL_PHONE_ENABLED` | 手工认证入口开关，默认 `true` |
+| `front.phone.manual-auth.whitelist` | `RUOYI_FRONT_MANUAL_PHONE_WHITELIST` | 应急兜底白名单（逗号/分号/空白分隔），默认空；常态维护走管理端 |
+| `front.rate-limit.limits.phone-manual` | `RUOYI_FRONT_RATE_LIMIT_PHONE_MANUAL` | 单用户窗口内最大尝试次数，默认 `5` 次 / 60 秒 |
+| `pets.phone.crypto.aes-key` | `RUOYI_FRONT_PHONE_AES_KEY`（小程序）/ `RUOYI_PHONE_AES_KEY`（管理端） | 两端必须是同一份值 |
+| `pets.phone.crypto.hmac-key` | `RUOYI_FRONT_PHONE_HMAC_KEY` / `RUOYI_PHONE_HMAC_KEY` | 两端必须是同一份值，否则白名单 HMAC 索引对不上 |
+
+审计：成功与失败尝试都写入 `pm_phone_auth_logs`，字段包含 `user_id`、`channel`（`manual`/`wechat`）、
+`phone_masked`、`phone_hash`、`result`、`reason`、`client_ip`，只保存脱敏手机号与 HMAC 索引，不保存明文。
+
+当前实现状态（2026-11-20）：后端已实现并通过本地单元与端到端测试，等待前端关闭 Mock 后正式联调。
 
 - 前端已在 `frontend/src/service/auth.js` 接入 `POST /auth/wechat/phone/manual`，提交 `{ phone }` 并携带当前 Bearer Token。
-- 前端已完成“手机号注册”浮层、11 位数字输入和确认注册动作，等待该接口完成后联调。
-- 当前 `backend/` 的 `WechatAuthController` 只提供 `/auth/wechat/login`、`/auth/wechat/phone` 和 `/auth/session`，尚无 `/auth/wechat/phone/manual` 实现。
-- 测试环境直接请求该路径时，因未携带有效 Token 返回 `401 + code 1002`；后端实现后仍需使用有效 Token 验证白名单手机号、非白名单 403/1203 和成功响应。
-- 后端实现前，前端不得将手机号注册标记为已联调完成。
+- 后端 `WechatAuthController#authorizePhoneManually` 已上线该路径，白名单、账号状态、唯一性、限流和审计均已接线。
+- 白名单支持管理端维护：`pm_phone_whitelist` 表 + `/pet-admin/phone-whitelist` 接口 + 管理端「宠物社区 → 手机号白名单」页面。
+- 端到端用例 `ManualPhoneAuthIntegrationTest` 覆盖：无 Token、格式错误、非白名单、成功绑定、重复提交、手机号被占用、账号禁用。
+- `pm_user_phone.phone_hash` 已改为唯一索引；`USER_NOT_FOUND` 的业务码由 `1203` 调整为 `1204`，把 `1203` 让给本契约的 `MANUAL_PHONE_NOT_ALLOWED`。
 
 ### 5.3 当前用户：`GET /users/me`
 

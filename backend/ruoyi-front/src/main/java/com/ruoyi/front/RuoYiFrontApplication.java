@@ -1,9 +1,9 @@
 package com.ruoyi.front;
 
+import com.ruoyi.front.config.FrontManualPhoneAuthProperties;
 import com.ruoyi.front.config.FrontRateLimitProperties;
 import com.ruoyi.front.config.FrontSubscribeProperties;
 import com.ruoyi.front.config.FrontTokenProperties;
-import com.ruoyi.front.config.PhoneCryptoProperties;
 import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -20,9 +20,9 @@ import org.springframework.scheduling.annotation.EnableAsync;
 @MapperScan({ "com.ruoyi.front.mapper", "com.ruoyi.pets.mapper" })
 @EnableConfigurationProperties({
         FrontTokenProperties.class,
-        PhoneCryptoProperties.class,
         FrontSubscribeProperties.class,
-        FrontRateLimitProperties.class })
+        FrontRateLimitProperties.class,
+        FrontManualPhoneAuthProperties.class })
 @EnableAsync
 public class RuoYiFrontApplication
 {

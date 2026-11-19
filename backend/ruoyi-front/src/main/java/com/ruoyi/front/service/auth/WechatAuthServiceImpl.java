@@ -5,6 +5,10 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.ruoyi.api.wechat.WechatMiniProgramApi;
 import com.ruoyi.api.wechat.model.WechatCodeSession;
 import com.ruoyi.api.wechat.model.WechatPhoneInfo;
+import com.ruoyi.front.domain.FrontAuthErrorCode;
+import com.ruoyi.front.domain.PhoneAuthChannel;
+import com.ruoyi.front.domain.PhoneAuthResult;
+import com.ruoyi.front.domain.command.ManualPhoneCommand;
 import com.ruoyi.front.domain.command.WechatLoginCommand;
 import com.ruoyi.front.domain.command.WechatPhoneCommand;
 import com.ruoyi.front.domain.entity.PmUser;
@@ -17,14 +21,16 @@ import com.ruoyi.front.mapper.PmUserPhoneMapper;
 import com.ruoyi.front.security.FrontLoginUser;
 import com.ruoyi.front.security.FrontSecurityUtils;
 import com.ruoyi.front.security.IMiniProgramTokenService;
+import com.ruoyi.front.security.ManualPhoneWhitelist;
 import com.ruoyi.front.security.MiniProgramToken;
-import com.ruoyi.front.security.PhoneCryptoService;
-import com.ruoyi.front.security.PhoneEncryptionResult;
+import com.ruoyi.pets.security.PhoneCryptoService;
+import com.ruoyi.pets.security.PhoneEncryptionResult;
 import com.ruoyi.pets.service.profile.ProfileService;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DuplicateKeyException;
@@ -33,12 +39,20 @@ import org.springframework.stereotype.Service;
 
 /**
  * 微信小程序登录与手机号授权实现。
+ *
+ * <p>当前阶段小程序唯一的手机号验证入口是 {@link #authorizePhoneManually}：用户手工填写
+ * 11 位大陆手机号，服务端依次校验格式、白名单、账号状态和手机号唯一性。微信手机号快速认证
+ * （{@link #authorizePhone}）的代码保留，小程序侧暂停使用。</p>
  */
 @Service
 public class WechatAuthServiceImpl implements IWechatAuthService
 {
     private static final Logger LOG = LoggerFactory.getLogger(WechatAuthServiceImpl.class);
     private static final int USER_STATUS_NORMAL = 0;
+    private static final String COUNTRY_CODE_CN = "86";
+    private static final Pattern MAINLAND_PHONE = Pattern.compile(ManualPhoneCommand.MAINLAND_PHONE_PATTERN);
+    private static final String PHONE_NOT_ALLOWED_MESSAGE = "手机号不在白名单内，请联系管理员开通";
+    private static final String PHONE_TAKEN_MESSAGE = "该手机号已被其他账号绑定";
     private static final DateTimeFormatter RESPONSE_TIME_FORMAT =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
@@ -48,6 +62,8 @@ public class WechatAuthServiceImpl implements IWechatAuthService
     private final IMiniProgramTokenService tokenService;
     private final PhoneCryptoService phoneCryptoService;
     private final ProfileService profileService;
+    private final ManualPhoneWhitelist manualPhoneWhitelist;
+    private final PhoneAuthAuditService phoneAuthAuditService;
 
     public WechatAuthServiceImpl(
             WechatMiniProgramApi wechatApi,
@@ -55,7 +71,9 @@ public class WechatAuthServiceImpl implements IWechatAuthService
             PmUserPhoneMapper userPhoneMapper,
             IMiniProgramTokenService tokenService,
             PhoneCryptoService phoneCryptoService,
-            ProfileService profileService)
+            ProfileService profileService,
+            ManualPhoneWhitelist manualPhoneWhitelist,
+            PhoneAuthAuditService phoneAuthAuditService)
     {
         this.wechatApi = wechatApi;
         this.userMapper = userMapper;
@@ -63,6 +81,8 @@ public class WechatAuthServiceImpl implements IWechatAuthService
         this.tokenService = tokenService;
         this.phoneCryptoService = phoneCryptoService;
         this.profileService = profileService;
+        this.manualPhoneWhitelist = manualPhoneWhitelist;
+        this.phoneAuthAuditService = phoneAuthAuditService;
     }
 
     @Override
@@ -85,7 +105,7 @@ public class WechatAuthServiceImpl implements IWechatAuthService
 
         if (user.getStatus() == null || user.getStatus() != USER_STATUS_NORMAL)
         {
-            throw new MiniApiException(1003, "账号已被禁用", HttpStatus.FORBIDDEN);
+            throw new MiniApiException(FrontAuthErrorCode.ACCOUNT_DISABLED, "账号已被禁用", HttpStatus.FORBIDDEN);
         }
 
         boolean phoneBound = userPhoneMapper.selectCount(
@@ -104,14 +124,102 @@ public class WechatAuthServiceImpl implements IWechatAuthService
     }
 
     @Override
-    public WechatPhoneResponse authorizePhone(long userId, WechatPhoneCommand command)
+    public WechatPhoneResponse authorizePhone(long userId, WechatPhoneCommand command, String clientIp)
     {
         WechatPhoneInfo phoneInfo = wechatApi.getPhoneNumber(command.code());
         String countryCode = normalizeCountryCode(phoneInfo.countryCode());
         String phone = normalizePhone(countryCode, phoneInfo);
-        PhoneEncryptionResult encrypted = phoneCryptoService.encrypt(countryCode, phone);
-        LocalDateTime now = LocalDateTime.now();
+        return bindPhone(userId, countryCode, phone, PhoneAuthChannel.WECHAT, clientIp);
+    }
 
+    @Override
+    public WechatPhoneResponse authorizePhoneManually(long userId, ManualPhoneCommand command, String clientIp)
+    {
+        String phone = normalizeManualPhone(userId, command, clientIp);
+        if (!manualPhoneWhitelist.isEnabled())
+        {
+            phoneAuthAuditService.record(userId, PhoneAuthChannel.MANUAL, COUNTRY_CODE_CN, phone,
+                    PhoneAuthResult.MANUAL_DISABLED, PHONE_NOT_ALLOWED_MESSAGE, clientIp);
+            throw new MiniApiException(FrontAuthErrorCode.MANUAL_PHONE_NOT_ALLOWED,
+                    PHONE_NOT_ALLOWED_MESSAGE, HttpStatus.FORBIDDEN);
+        }
+        if (!manualPhoneWhitelist.isAllowed(phone))
+        {
+            phoneAuthAuditService.record(userId, PhoneAuthChannel.MANUAL, COUNTRY_CODE_CN, phone,
+                    PhoneAuthResult.NOT_WHITELISTED, PHONE_NOT_ALLOWED_MESSAGE, clientIp);
+            throw new MiniApiException(FrontAuthErrorCode.MANUAL_PHONE_NOT_ALLOWED,
+                    PHONE_NOT_ALLOWED_MESSAGE, HttpStatus.FORBIDDEN);
+        }
+        requireActiveUser(userId, phone, clientIp);
+        try
+        {
+            return bindPhone(userId, COUNTRY_CODE_CN, phone, PhoneAuthChannel.MANUAL, clientIp);
+        }
+        catch (MiniApiException e)
+        {
+            // 具体失败点（手机号被占用、账号状态等）已在各自分支记录审计
+            throw e;
+        }
+        catch (RuntimeException e)
+        {
+            phoneAuthAuditService.record(userId, PhoneAuthChannel.MANUAL, COUNTRY_CODE_CN, phone,
+                    PhoneAuthResult.ERROR, "手机号认证失败", clientIp);
+            LOG.error("白名单手机号手工认证失败, userId={}", userId, e);
+            throw e;
+        }
+    }
+
+    /**
+     * 绑定手机号：唯一性校验 + 幂等写入 + 登录态刷新 + 成功审计。
+     */
+    private WechatPhoneResponse bindPhone(
+            long userId,
+            String countryCode,
+            String phone,
+            PhoneAuthChannel channel,
+            String clientIp)
+    {
+        PhoneEncryptionResult encrypted = phoneCryptoService.encrypt(countryCode, phone);
+        PmUserPhone holder = userPhoneMapper.selectOne(new LambdaQueryWrapper<PmUserPhone>()
+                .eq(PmUserPhone::getPhoneHash, encrypted.hash())
+                .last("LIMIT 1"));
+        if (holder != null && !holder.getUserId().equals(userId))
+        {
+            phoneAuthAuditService.record(userId, channel, countryCode, phone,
+                    PhoneAuthResult.PHONE_TAKEN, PHONE_TAKEN_MESSAGE, clientIp);
+            throw new MiniApiException(FrontAuthErrorCode.PHONE_ALREADY_BOUND,
+                    PHONE_TAKEN_MESSAGE, HttpStatus.CONFLICT);
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+        try
+        {
+            upsertPhone(userId, countryCode, encrypted, now);
+        }
+        catch (DuplicateKeyException e)
+        {
+            // 唯一索引是并发兜底：唯一键冲突只可能来自 phone_hash 被其他账号抢占
+            phoneAuthAuditService.record(userId, channel, countryCode, phone,
+                    PhoneAuthResult.PHONE_TAKEN, PHONE_TAKEN_MESSAGE, clientIp);
+            throw new MiniApiException(FrontAuthErrorCode.PHONE_ALREADY_BOUND,
+                    PHONE_TAKEN_MESSAGE, HttpStatus.CONFLICT);
+        }
+
+        FrontLoginUser loginUser = FrontSecurityUtils.getLoginUser();
+        loginUser.setPhoneBound(true);
+        tokenService.refreshToken(loginUser);
+        phoneAuthAuditService.record(userId, channel, countryCode, phone,
+                PhoneAuthResult.SUCCESS, "手机号绑定成功", clientIp);
+        return new WechatPhoneResponse(
+                true, phoneCryptoService.mask(countryCode, phone), now.format(RESPONSE_TIME_FORMAT));
+    }
+
+    private void upsertPhone(
+            long userId,
+            String countryCode,
+            PhoneEncryptionResult encrypted,
+            LocalDateTime now)
+    {
         PmUserPhone existing = userPhoneMapper.selectOne(
                 new LambdaQueryWrapper<PmUserPhone>().eq(PmUserPhone::getUserId, userId));
         if (existing == null)
@@ -122,27 +230,47 @@ public class WechatAuthServiceImpl implements IWechatAuthService
             entity.setPhoneCiphertext(encrypted.ciphertext());
             entity.setPhoneHash(encrypted.hash());
             entity.setAuthorizedAt(now);
+            entity.setCreatedBy(userId);
+            entity.setUpdatedBy(userId);
             entity.setCreatedAt(now);
             entity.setUpdatedAt(now);
-            try
-            {
-                userPhoneMapper.insert(entity);
-            }
-            catch (DuplicateKeyException e)
-            {
-                updatePhone(userId, countryCode, encrypted, now);
-            }
+            userPhoneMapper.insert(entity);
+            return;
         }
-        else
-        {
-            updatePhone(userId, countryCode, encrypted, now);
-        }
+        userPhoneMapper.update(null, new LambdaUpdateWrapper<PmUserPhone>()
+                .eq(PmUserPhone::getUserId, userId)
+                .set(PmUserPhone::getCountryCode, countryCode)
+                .set(PmUserPhone::getPhoneCiphertext, encrypted.ciphertext())
+                .set(PmUserPhone::getPhoneHash, encrypted.hash())
+                .set(PmUserPhone::getAuthorizedAt, now)
+                .set(PmUserPhone::getUpdatedBy, userId)
+                .set(PmUserPhone::getUpdatedAt, now));
+    }
 
-        FrontLoginUser loginUser = FrontSecurityUtils.getLoginUser();
-        loginUser.setPhoneBound(true);
-        tokenService.refreshToken(loginUser);
-        return new WechatPhoneResponse(
-                true, phoneCryptoService.mask(countryCode, phone), now.format(RESPONSE_TIME_FORMAT));
+    /** 手工认证前校验账号状态：白名单通过后仍不允许禁用账号完成绑定。 */
+    private void requireActiveUser(long userId, String phone, String clientIp)
+    {
+        PmUser user = userMapper.selectById(userId);
+        if (user == null || user.getStatus() == null || user.getStatus() != USER_STATUS_NORMAL)
+        {
+            phoneAuthAuditService.record(userId, PhoneAuthChannel.MANUAL, COUNTRY_CODE_CN, phone,
+                    PhoneAuthResult.ACCOUNT_DISABLED, "账号已被禁用", clientIp);
+            throw new MiniApiException(FrontAuthErrorCode.ACCOUNT_DISABLED, "账号已被禁用", HttpStatus.FORBIDDEN);
+        }
+    }
+
+    /** 手工手机号规范化：去首尾空白后必须命中大陆 11 位手机号规则。 */
+    private String normalizeManualPhone(long userId, ManualPhoneCommand command, String clientIp)
+    {
+        String raw = command == null || command.phone() == null ? "" : command.phone().trim();
+        if (!MAINLAND_PHONE.matcher(raw).matches())
+        {
+            phoneAuthAuditService.record(userId, PhoneAuthChannel.MANUAL, COUNTRY_CODE_CN, raw,
+                    PhoneAuthResult.INVALID_FORMAT, "请输入正确的11位大陆手机号", clientIp);
+            throw new MiniApiException(FrontAuthErrorCode.INVALID_ARGUMENT,
+                    "请输入正确的11位大陆手机号", HttpStatus.BAD_REQUEST);
+        }
+        return raw;
     }
 
     private PmUser findByAppIdAndOpenId(String appId, String openId)
@@ -179,21 +307,6 @@ public class WechatAuthServiceImpl implements IWechatAuthService
         }
     }
 
-    private void updatePhone(
-            long userId,
-            String countryCode,
-            PhoneEncryptionResult encrypted,
-            LocalDateTime now)
-    {
-        userPhoneMapper.update(null, new LambdaUpdateWrapper<PmUserPhone>()
-                .eq(PmUserPhone::getUserId, userId)
-                .set(PmUserPhone::getCountryCode, countryCode)
-                .set(PmUserPhone::getPhoneCiphertext, encrypted.ciphertext())
-                .set(PmUserPhone::getPhoneHash, encrypted.hash())
-                .set(PmUserPhone::getAuthorizedAt, now)
-                .set(PmUserPhone::getUpdatedAt, now));
-    }
-
     private void updateLastLoginAt(Long userId)
     {
         try
@@ -220,7 +333,7 @@ public class WechatAuthServiceImpl implements IWechatAuthService
 
     private String normalizePhone(String countryCode, WechatPhoneInfo phoneInfo)
     {
-        String phone = "86".equals(countryCode) ? phoneInfo.purePhoneNumber() : phoneInfo.phoneNumber();
+        String phone = COUNTRY_CODE_CN.equals(countryCode) ? phoneInfo.purePhoneNumber() : phoneInfo.phoneNumber();
         if (phone == null || !phone.matches("\\+?\\d{5,20}"))
         {
             throw new MiniApiException(1202, "微信手机号服务返回异常", HttpStatus.BAD_GATEWAY);

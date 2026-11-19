@@ -1,5 +1,7 @@
 import { isMockEnabled } from '@/mock/config'
 import { mockFetchPetCategories } from '@/mock/modules/petCategories'
+import request from '@/utils/request'
+import { unwrapApiResponse } from './response'
 
 let categoryTreeCache = null
 let categoryRequest = null
@@ -24,10 +26,11 @@ function normalizeCategoryTree(tree) {
 
 function getCategoryLoader() {
   if (!isMockEnabled('pet.categories')) {
-    // 正式接口契约确认前不猜测地址和字段，避免页面误用虚构契约。
-    return Promise.reject(
-      new Error('宠物分类正式接口尚未接入'),
-    )
+    return request({
+      url: '/pet-categories',
+      method: 'GET',
+      auth: false,
+    }).then(unwrapApiResponse)
   }
   return mockFetchPetCategories()
 }

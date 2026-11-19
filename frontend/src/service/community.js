@@ -9,6 +9,7 @@ import {
   mockTogglePostLike,
 } from '@/mock/modules/community'
 import request from '@/utils/request'
+import { unwrapApiResponse } from './response'
 
 export function fetchFeed(params) {
   if (isMockEnabled('community.feed')) return mockFetchFeed(params)
@@ -17,7 +18,8 @@ export function fetchFeed(params) {
     url: '/community/feed',
     method: 'GET',
     data: params,
-  })
+    auth: 'optional',
+  }).then(unwrapApiResponse)
 }
 
 export function fetchPostDetail(postId) {
@@ -26,7 +28,8 @@ export function fetchPostDetail(postId) {
   return request({
     url: `/community/posts/${postId}`,
     method: 'GET',
-  })
+    auth: 'optional',
+  }).then(unwrapApiResponse)
 }
 
 export function togglePostLike(postId, isLiked) {

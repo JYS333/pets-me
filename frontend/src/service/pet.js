@@ -71,7 +71,20 @@ export function fetchPets() {
 
 export function fetchPetDetail(petId) {
   if (isMockEnabled('pet.detail')) return mockFetchPetDetail(petId)
-  return request({ url: `/pets/${petId}`, method: 'GET', auth: false })
+  return request({
+    url: `/pets/${petId}`,
+    method: 'GET',
+    auth: 'optional',
+  })
+    .then(unwrapApiResponse)
+    .then(payload => (
+      payload?.pet
+        ? {
+            ...payload.pet,
+            wall: payload.wall,
+          }
+        : payload
+    ))
 }
 
 export function savePet(payload) {

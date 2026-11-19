@@ -5,6 +5,7 @@ import {
   mockUpdateCurrentProfile,
 } from '@/mock/modules/profile'
 import request from '@/utils/request'
+import { unwrapApiResponse } from './response'
 
 export function fetchPublicProfile(userId) {
   if (isMockEnabled('profile.public')) {
@@ -14,8 +15,8 @@ export function fetchPublicProfile(userId) {
   return request({
     url: `/users/${userId}/profile`,
     method: 'GET',
-    auth: false,
-  })
+    auth: 'optional',
+  }).then(unwrapApiResponse)
 }
 
 export function searchUsers(params) {

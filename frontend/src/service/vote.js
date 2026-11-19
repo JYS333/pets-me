@@ -10,6 +10,7 @@ import {
   mockSubmitVote,
 } from '@/mock/modules/vote'
 import request from '@/utils/request'
+import { unwrapApiResponse } from './response'
 
 export function fetchVoteDetail(voteId) {
   if (isMockEnabled('vote.detail')) return mockFetchVoteDetail(voteId)
@@ -17,7 +18,8 @@ export function fetchVoteDetail(voteId) {
   return request({
     url: `/community/votes/${voteId}`,
     method: 'GET',
-  })
+    auth: 'optional',
+  }).then(unwrapApiResponse)
 }
 
 export function submitVote(payload) {

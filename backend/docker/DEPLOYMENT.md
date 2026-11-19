@@ -96,6 +96,21 @@ docker exec petsme-nginx nginx -s reload      # 重建/重启容器后必须做�
 - `GET /api/v1/regions/tree` → 34 省 / 366 市 / 3439 区县，`上海市` 下 `310114 嘉定区` 编码正确。
 - `GET /prod-api/pet-admin/region/list?level=1` → 34 条；`?keyword=嘉定` → 唯一一条区县。
 
+> **静态产物必须拷进原目录，不要 `mv` 目录**：nginx 的 `./web:/usr/share/nginx/html:ro` 在容器启动时
+> 绑定到那个目录实例，`mv web web.bak && mv web.new web` 之后容器仍读旧目录（新 `app.*.js` 全 404，
+> 但 `curl /` 依旧 200）。正确做法：
+>
+> ```bash
+> tar xzf pets-web.tgz -C /tmp/web.new
+> find /opt/pets-me/web -mindepth 1 -delete
+> cp -a /tmp/web.new/. /opt/pets-me/web/
+> # 或者 docker compose up -d --force-recreate nginx
+> ```
+>
+> 验收：`grep -o 'app\.[a-z0-9]*\.js' web/index.html` 与
+> `docker exec petsme-nginx sh -c "grep -o 'app\.[a-z0-9]*\.js' /usr/share/nginx/html/index.html"`
+> 的 hash 必须一致。
+
 > 注意：`docker compose up -d` 重建容器会换容器 IP，而 nginx 的 `proxy_pass http://admin:8080/`
 > 只在配置加载时解析一次，必须 `nginx -s reload`，否则 `/prod-api/` 全部 502（2026-11-19 实际踩到）。
 

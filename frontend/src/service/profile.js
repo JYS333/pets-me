@@ -24,7 +24,25 @@ export function searchUsers(params) {
     return mockSearchUsers(params)
   }
 
-  throw new Error('用户搜索接口待接入')
+  return request({
+    url: '/users/search',
+    method: 'GET',
+    data: {
+      keyword: params.query,
+      page: params.page,
+      pageSize: params.pageSize,
+      petId: params.petId,
+    },
+    auth: 'optional',
+  })
+    .then(unwrapApiResponse)
+    .then(page => ({
+      ...page,
+      list: (page?.list || []).map(user => ({
+        ...user,
+        id: user.userId,
+      })),
+    }))
 }
 
 export function updateCurrentProfile(profile) {
@@ -37,5 +55,5 @@ export function updateCurrentProfile(profile) {
     method: 'PATCH',
     data: profile,
     auth: true,
-  })
+  }).then(unwrapApiResponse)
 }

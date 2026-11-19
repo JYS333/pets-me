@@ -28,6 +28,14 @@ import {
   mockTogglePetLike as toggleMockPetLike,
 } from '@/mock/modules/petRanking'
 import request from '@/utils/request'
+import {
+  createPetCommand,
+  normalizePetDetail,
+  normalizePetSummary,
+  normalizeWallCommand,
+  toPhotoCommands,
+  updatePetCommand,
+} from './petPayload'
 import { unwrapApiResponse } from './response'
 
 function normalizeTimeline(response, petId) {
@@ -64,9 +72,25 @@ function normalizeTimeline(response, petId) {
   }
 }
 
+async function resolvePetSortOrder() {
+  const pets = await fetchPets()
+  const used = new Set(pets.map(pet => Number(pet.sortOrder)))
+  const available = [0, 1, 2].find(index => !used.has(index))
+  if (available === undefined) {
+    throw new Error('宠物列表顺序已满')
+  }
+  return available
+}
+
 export function fetchPets() {
   if (isMockEnabled('pet.list')) return mockFetchPets()
-  return request({ url: '/pets', method: 'GET', auth: false })
+  return request({
+    url: '/pets',
+    method: 'GET',
+    auth: true,
+  })
+    .then(unwrapApiResponse)
+    .then(pets => (pets || []).map(normalizePetSummary))
 }
 
 export function fetchPetDetail(petId) {
@@ -77,23 +101,22 @@ export function fetchPetDetail(petId) {
     auth: 'optional',
   })
     .then(unwrapApiResponse)
-    .then(payload => (
-      payload?.pet
-        ? {
-            ...payload.pet,
-            wall: payload.wall,
-          }
-        : payload
-    ))
+    .then(normalizePetDetail)
 }
 
-export function savePet(payload) {
+export async function savePet(payload) {
   if (isMockEnabled('pet.save')) return mockSavePet(payload)
+  const command = payload.id
+    ? updatePetCommand(payload)
+    : createPetCommand(payload, await resolvePetSortOrder())
+
   return request({
     url: payload.id ? `/pets/${payload.id}` : '/pets',
-    method: payload.id ? 'PUT' : 'POST',
-    data: payload,
+    method: payload.id ? 'PATCH' : 'POST',
+    data: command,
   })
+    .then(unwrapApiResponse)
+    .then(normalizePetDetail)
 }
 
 export function deletePet(petId) {
@@ -101,7 +124,29 @@ export function deletePet(petId) {
   return request({
     url: `/pets/${petId}`,
     method: 'DELETE',
+  }).then(unwrapApiResponse)
+}
+
+export async function savePetWall(petId, { photos = [], wall }) {
+  const updatedPet = await request({
+    url: `/pets/${petId}`,
+    method: 'PATCH',
+    data: {
+      photos: toPhotoCommands(photos),
+    },
   })
+    .then(unwrapApiResponse)
+    .then(normalizePetDetail)
+
+  const wallCommand = normalizeWallCommand(wall, updatedPet.photos)
+
+  await request({
+    url: `/pets/${petId}/wall`,
+    method: 'PUT',
+    data: wallCommand,
+  }).then(unwrapApiResponse)
+
+  return fetchPetDetail(petId)
 }
 
 export function fetchPetRanking(params) {

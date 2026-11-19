@@ -1,6 +1,7 @@
 import { isMockEnabled } from '@/mock/config'
 import { mockUploadImage } from '@/mock/modules/media'
 import { uploadFile } from '@/utils/request'
+import { unwrapApiResponse } from './response'
 
 export function uploadImage(file) {
   if (isMockEnabled('media.upload')) {
@@ -14,5 +15,5 @@ export function uploadImage(file) {
       width: file.width || '',
       height: file.height || '',
     },
-  })
+  }).then(unwrapApiResponse)
 }

@@ -7,7 +7,7 @@ import {
 } from '@/components/business/pet-photo-wall/layouts'
 import { useNavbar } from '@/composables/useNavbar'
 import { APP_EVENTS } from '@/constants'
-import { fetchPetDetail, savePet } from '@/service/pet'
+import { fetchPetDetail, savePetWall } from '@/service/pet'
 import { useUserStore } from '@/store'
 import { usePetWallPhotos } from './usePetWallPhotos'
 function clone(value) {
@@ -190,7 +190,7 @@ export function usePetWall() {
         singlePhotoId: mapDraftPhotoId(draft.singlePhotoId, uploadedByTempPath),
         gap: PET_WALL_GAP,
       }
-      pet.value = await savePet({ id: petId.value, photos, wall })
+      pet.value = await savePetWall(petId.value, { photos, wall })
       pendingImages.value = []
       applyWall(pet.value.wall || wall)
       uni.$showToast('照片墙已保存')

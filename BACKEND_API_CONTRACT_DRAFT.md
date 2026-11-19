@@ -148,16 +148,16 @@
 | 认证 | `POST` | `/auth/token` | 否 | 微信 `code` 获取带有效期的 Token | 已有前后端实现 |
 | 认证 | `POST` | `/auth/register` | 是 | 未注册用户提交资料完成注册 | 已有前后端实现 |
 | 用户 | `GET` | `/users/me` | 是 | 获取当前用户全量基本信息 | 已有前后端实现 |
-| 用户 | `PATCH` | `/users/me` | 是 | 更新当前用户资料 | 已有前端实现 |
-| 用户 | `GET` | `/users/search` | 可选 | 按昵称/公开用户号搜索用户 | 新增 |
+| 用户 | `PATCH` | `/users/me` | 是 | 更新当前用户资料 | 已有前后端实现 |
+| 用户 | `GET` | `/users/search` | 可选 | 按昵称/公开用户号搜索用户 | 已有前后端实现 |
 | 用户 | `GET` | `/users/{userId}/profile` | 否 | 获取公开主页 | 已有前后端实现 |
 | 关注 | `POST` | `/users/{userId}/follow` | 是 | 关注用户，幂等 | 待实现 |
 | 关注 | `DELETE` | `/users/{userId}/follow` | 是 | 取消关注，幂等 | 待实现 |
 | 关注 | `GET` | `/users/{userId}/followers` | 否 | 分页获取粉丝列表 | 待实现 |
 | 关注 | `GET` | `/users/{userId}/following` | 否 | 分页获取关注列表 | 待实现 |
-| 媒体 | `POST` | `/media/images` | 是 | 上传图片 | 已有前端实现 |
 | 省市区 | `GET` | `/regions/tree` | 否 | 获取省/市/区县三级结构树（含编码与名称） | 已有后端实现 |
 | 省市区 | `GET` | `/regions/locate` | 否 | 按请求 IP（或显式 `ip`）返回所在省份 | 已有后端实现 |
+| 媒体 | `POST` | `/media/images` | 是 | 上传图片 | 已有前后端实现 |
 | 宠物分类 | `GET` | `/pet-categories` | 否 | 获取一、二级分类树 | 已有前后端实现 |
 | 社区 | `GET` | `/community/feed` | 否 | 获取帖子/投票信息流与搜索 | 已有前后端实现 |
 | 社区 | `GET` | `/community/posts/{postId}` | 否 | 获取帖子详情 | 已有前后端实现 |
@@ -175,12 +175,12 @@
 | 投票 | `GET` | `/community/votes/{voteId}/reasons` | 否 | 分页获取投票理由 | 已有前端实现 |
 | 投票 | `POST` | `/community/votes/{voteId}/dismiss` | 是 | 标记对该投票不感兴趣 | 已有前端实现 |
 | 投票 | `DELETE` | `/community/votes/{voteId}` | 是 | 删除本人投票 | 暂定 |
-| 宠物 | `GET` | `/pets?scope=care` | 是 | 获取本人主管理和共同养护的宠物 | 扩展 |
+| 宠物 | `GET` | `/pets?scope=care` | 是 | 获取本人主管理和共同养护的宠物 | 已有前后端实现 |
 | 宠物 | `GET` | `/pets/{petId}` | 否 | 获取宠物详情与照片墙 | 已有前后端实现 |
-| 宠物 | `POST` | `/pets` | 是 | 创建宠物档案 | 已有前端实现 |
-| 宠物 | `PATCH` | `/pets/{petId}` | 是 | 部分更新宠物档案 | 待调整 |
-| 宠物 | `PUT` | `/pets/{petId}/wall` | 是 | 完整替换照片墙配置 | 待调整 |
-| 宠物 | `DELETE` | `/pets/{petId}` | 是 | 删除宠物及其关联数据 | 已有前端实现 |
+| 宠物 | `POST` | `/pets` | 是 | 创建宠物档案 | 已有前后端实现 |
+| 宠物 | `PATCH` | `/pets/{petId}` | 是 | 部分更新宠物档案 | 已有前后端实现 |
+| 宠物 | `PUT` | `/pets/{petId}/wall` | 是 | 完整替换照片墙配置 | 已有前后端实现 |
+| 宠物 | `DELETE` | `/pets/{petId}` | 是 | 删除宠物及其关联数据 | 已有前后端实现 |
 | 共同养护 | `GET` | `/pets/{petId}/co-care` | 是 | 获取主管理员和当前成员 | 新增 |
 | 共同养护 | `POST` | `/pets/{petId}/members` | 是 | 主管理员直接绑定成员 | 新增 |
 | 共同养护 | `DELETE` | `/pets/{petId}/members/{userId}` | 是 | 主管理员移除成员 | 新增 |

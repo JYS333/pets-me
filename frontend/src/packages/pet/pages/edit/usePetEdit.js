@@ -17,6 +17,7 @@ import {
   personalityOptions,
 } from './petFormOptions'
 import {
+  buildPetPhotoPayload,
   resolveCoverImage,
   uploadImages,
 } from './petEditMedia'
@@ -214,15 +215,11 @@ export function usePetEdit() {
       )
       const uploadedPhotos = await uploadImages(initialPhotos.value)
       const existingPhotos = pet.value?.photos || []
-      const photoByUrl = new Map(
-        [...existingPhotos, ...uploadedPhotos].map(photo => [
-          photo.url,
-          photo,
-        ]),
-      )
-      if (cover?.url && !photoByUrl.has(cover.url)) {
-        photoByUrl.set(cover.url, cover)
-      }
+      const photoPayload = buildPetPhotoPayload({
+        cover,
+        existingPhotos,
+        uploadedPhotos,
+      })
 
       await savePet({
         id: petId.value || undefined,
@@ -234,8 +231,9 @@ export function usePetEdit() {
         neutered: form.neutered,
         personality: [...form.personality],
         intro: form.intro.trim(),
+        avatarFileId: photoPayload.avatarFileId,
         avatarUrl: cover?.url || pet.value?.avatarUrl || '',
-        photos: [...photoByUrl.values()],
+        photos: photoPayload.photos,
       })
 
       uni.$emit(APP_EVENTS.PET_CHANGED)

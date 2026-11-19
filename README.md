@@ -8,7 +8,7 @@
 >
 > 生效状态：active
 >
-> 更新日期：2026-11-17
+> 更新日期：2026-11-18
 >
 > 负责人：前端、后端
 >
@@ -42,4 +42,7 @@
 - 后端认证、社区、宠物、消息等核心能力已按 schema v3.0 全量同步，接口路径与字段对齐根目录契约；
   内容安全/订阅消息/限流/媒体回收/榜单结算已接线，管理端提供了分类、MBTI、审核举报、榜单与媒体清理页面。
 - 一键部署见 `backend/docker/`（MySQL + Redis + ruoyi-front + ruoyi-admin），OpenAPI 快照由测试生成。
+- 已部署环境登记见 [`backend/docker/DEPLOYMENT.md`](backend/docker/DEPLOYMENT.md)：阿里云 ECS
+  `i-2ze8uhsi4rslbg2g66np`（cn-beijing），公网 IP `60.205.106.113`，
+  管理端 <http://60.205.106.113:8080/>，小程序 API <http://60.205.106.113:8081/api/v1/>。
 - 根目录接口契约仍在评审，尚未达到 `frozen + active`，不得宣称已完成正式联调。

@@ -47,6 +47,17 @@ mybatis-plus:
     db-config:
       id-type: auto
 
+springdoc:
+  default-produces-media-type: application/json
+  default-consumes-media-type: application/json
+  api-docs:
+    path: /v3/api-docs
+    version: openapi_3_0
+  packages-to-scan: com.ruoyi.front.controller
+  paths-to-match: /api/v1/**
+  show-actuator: false
+  override-with-generic-response: false
+
 management:
   endpoints:
     web:
@@ -57,6 +68,8 @@ management:
       show-details: never
 
 front:
+  # OpenAPI 文档里展示的对外访问地址
+  public-base-url: ${RUOYI_FRONT_PUBLIC_BASE_URL:http://127.0.0.1:8081}
   rate-limit:
     enabled: ${RUOYI_FRONT_RATE_LIMIT_ENABLED:true}
     window-seconds: ${RUOYI_FRONT_RATE_LIMIT_WINDOW_SECONDS:60}
@@ -100,6 +113,10 @@ forest:
   read-timeout: 5000
   max-retry-count: 0
   log-enabled: false
+  # Forest 模板 ${} 只解析这里的变量，不读 Spring 配置；变量名不能含 '-'，
+  # 故微信 baseURL 用独立 Forest 变量暴露给 WechatMiniProgramForestClient 的 @BaseRequest。
+  variables:
+    wechatMiniProgramBaseUrl: ${WECHAT_MINI_BASE_URL:https://api.weixin.qq.com}
 
 pets:
   profile:

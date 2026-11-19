@@ -4,7 +4,9 @@ set -euo pipefail
 SQL_DIR=/docker-entrypoint-initdb.d/sql
 run() {
   echo "[init] $1"
-  mysql --protocol=socket -uroot -p"${MYSQL_ROOT_PASSWORD}" "${MYSQL_DATABASE}" < "${SQL_DIR}/$1"
+  # 必须显式指定 utf8mb4：容器内 locale 为 C/POSIX 时 mysql 客户端默认 latin1，
+  # 会把 UTF-8 中文二次编码成乱码（管理员 → ç®¡çå）。
+  mysql --default-character-set=utf8mb4 --protocol=socket -uroot -p"${MYSQL_ROOT_PASSWORD}" "${MYSQL_DATABASE}" < "${SQL_DIR}/$1"
 }
 run ry_20240629.sql
 run quartz.sql

@@ -20,7 +20,7 @@ import com.ruoyi.api.wechat.model.WechatSubscribeSendResponse;
 /**
  * 微信小程序 HTTP 客户端，仅负责协议映射。
  */
-@BaseRequest(baseURL = "${wechat.miniprogram.base-url}", contentType = "application/json")
+@BaseRequest(baseURL = "${wechatMiniProgramBaseUrl}", contentType = "application/json")
 public interface WechatMiniProgramForestClient
 {
     @Get(url = "/sns/jscode2session")

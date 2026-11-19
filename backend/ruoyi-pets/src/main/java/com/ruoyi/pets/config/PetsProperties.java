@@ -11,6 +11,7 @@ public class PetsProperties
     private final Media media = new Media();
     private final Audit audit = new Audit();
     private final Avatar avatar = new Avatar();
+    private final Region region = new Region();
 
     public Profile getProfile()
     {
@@ -30,6 +31,11 @@ public class PetsProperties
     public Avatar getAvatar()
     {
         return avatar;
+    }
+
+    public Region getRegion()
+    {
+        return region;
     }
 
     public static class Profile
@@ -209,6 +215,39 @@ public class PetsProperties
         public void setRenderVersion(String renderVersion)
         {
             this.renderVersion = renderVersion;
+        }
+    }
+
+    /**
+     * 省市区与 IP 归属地。
+     *
+     * <p>IP 库是打进 jar 的本地数据文件，换库只替换资源并重启，不做远程调用。</p>
+     */
+    public static class Region
+    {
+        /** 关闭后所有内容都不记录省份（解析降级为 located=false） */
+        private boolean enabled = true;
+        /** ip2region v4 xdb 资源位置 */
+        private String xdbLocation = "classpath:ip/ip2region_v4.xdb";
+
+        public boolean isEnabled()
+        {
+            return enabled;
+        }
+
+        public void setEnabled(boolean enabled)
+        {
+            this.enabled = enabled;
+        }
+
+        public String getXdbLocation()
+        {
+            return xdbLocation;
+        }
+
+        public void setXdbLocation(String xdbLocation)
+        {
+            this.xdbLocation = xdbLocation;
         }
     }
 }

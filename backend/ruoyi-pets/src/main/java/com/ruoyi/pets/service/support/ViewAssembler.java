@@ -130,7 +130,9 @@ public class ViewAssembler
                 TimeSupport.toOffsetDateTime(row.getPublishedAt() == null
                         ? row.getCreatedAt()
                         : row.getPublishedAt()),
-                row.getReviewStatus());
+                row.getReviewStatus(),
+                row.getProvinceId(),
+                row.getProvinceName());
     }
 
     public VotePostView toVotePostView(PostRow row)

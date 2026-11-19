@@ -18,6 +18,8 @@
         p.category_l1_id,
         p.tags,
         p.pet_id,
+        p.province_id,
+        p.province_name,
         p.review_status,
         p.like_count,
         p.published_at,

@@ -22,6 +22,7 @@ import com.ruoyi.pets.domain.result.CommunityResponses.UserSummary;
 import com.ruoyi.pets.domain.result.CommunityResponses.VotePostView;
 import com.ruoyi.pets.domain.result.CommunityResponses.VoteReasonView;
 import com.ruoyi.pets.domain.result.CommunityResponses.VoteView;
+import com.ruoyi.pets.domain.result.RegionRef;
 import com.ruoyi.pets.exception.PetsBusinessException;
 import com.ruoyi.pets.mapper.CommunityMutationMapper;
 import com.ruoyi.pets.mapper.CommunityQueryMapper;
@@ -37,6 +38,7 @@ import com.ruoyi.pets.service.audit.AuditService;
 import com.ruoyi.pets.service.media.MediaStorageService;
 import com.ruoyi.pets.service.message.MessageService;
 import com.ruoyi.pets.service.support.ViewAssembler;
+import com.ruoyi.pets.support.RegionSupport;
 import com.ruoyi.pets.support.TimeSupport;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -115,7 +117,7 @@ public class VoteService
     // ------------------------------------------------------------------ 发布
 
     @Transactional
-    public VotePostView create(long userId, CreateVoteCommand command)
+    public VotePostView create(long userId, CreateVoteCommand command, RegionRef region)
     {
         validateOptions(command.options());
         Pet linkedPet = resolveLinkedPet(userId, command.petId());
@@ -138,6 +140,7 @@ public class VoteService
                 : linkedPet.getCategoryL1Id());
         post.setTags("[]");
         post.setPetId(linkedPet == null ? null : linkedPet.getId());
+        RegionSupport.apply(post, region);
         post.setReviewStatus("pending");
         post.setLikeCount(0);
         post.setCreatedBy(userId);

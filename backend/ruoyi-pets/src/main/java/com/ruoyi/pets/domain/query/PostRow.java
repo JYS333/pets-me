@@ -21,6 +21,10 @@ public class PostRow
     private String categoryL1Id;
     private String tags;
     private Long petId;
+    /** 发布地省份ID（pm_region.id） */
+    private Long provinceId;
+    /** 发布地省份名称快照 */
+    private String provinceName;
     private String reviewStatus;
     private Integer likeCount;
     private LocalDateTime publishedAt;

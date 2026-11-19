@@ -16,9 +16,10 @@
 --   3. sql/pets-me-community-mbti.sql          MBTI 题库、类型与结果建表
 --   4. sql/pets-me-community-mbti-data.sql     MBTI 题库与 16 型内容种子
 --   5. sql/pets-me-community-pet-categories.sql 宠物一二级分类种子
---   6. sql/pets-me-community-dicts.sql         后台字典
---   7. sql/pets-me-community-menus.sql         后台菜单
---   8. sql/pets-me-community-jobs.sql          定时任务
+--   6. sql/pets-me-region.sql                  省市区行政区划 + 帖子发布地补列
+--   7. sql/pets-me-community-dicts.sql         后台字典
+--   8. sql/pets-me-community-menus.sql         后台菜单
+--   9. sql/pets-me-community-jobs.sql          定时任务
 
 SET NAMES utf8mb4;
 
@@ -413,6 +414,8 @@ CREATE TABLE IF NOT EXISTS `posts` (
   `category_l1_id` VARCHAR(64) NOT NULL DEFAULT '' COMMENT '一级分类ID，空串表示未分类',
   `tags` JSON NOT NULL COMMENT '话题标签字符串数组',
   `pet_id` BIGINT DEFAULT NULL COMMENT '关联宠物ID',
+  `province_id` BIGINT DEFAULT NULL COMMENT '发布地省份ID（pm_region.id，按请求 IP 解析）',
+  `province_name` VARCHAR(64) DEFAULT NULL COMMENT '发布地省份名称快照',
   `review_status` VARCHAR(16) NOT NULL DEFAULT 'pending' COMMENT '审核状态：draft|pending|published|rejected',
   `like_count` INT UNSIGNED NOT NULL DEFAULT 0 COMMENT '有效点赞数',
   `published_at` DATETIME(3) DEFAULT NULL COMMENT '首次审核通过时间',
@@ -426,6 +429,7 @@ CREATE TABLE IF NOT EXISTS `posts` (
   KEY `idx_posts_card` (`card_type`, `review_status`, `published_at` DESC),
   KEY `idx_posts_user_created` (`user_id`, `created_at` DESC, `id` DESC),
   KEY `idx_posts_pet` (`pet_id`),
+  KEY `idx_posts_province` (`province_id`),
   KEY `idx_posts_category` (`category_l1_id`, `review_status`),
   FULLTEXT KEY `ft_posts_content` (`content`) WITH PARSER ngram,
   CONSTRAINT `ck_posts_card_type` CHECK (`card_type` IN ('image', 'vote')),

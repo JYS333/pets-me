@@ -14,6 +14,7 @@ import com.ruoyi.pets.domain.result.CommunityResponses.Success;
 import com.ruoyi.pets.domain.result.CommunityResponses.VotePostView;
 import com.ruoyi.pets.domain.result.CommunityResponses.VoteReasonView;
 import com.ruoyi.pets.domain.result.CommunityResponses.VoteView;
+import com.ruoyi.front.service.region.ContentRegionResolver;
 import com.ruoyi.pets.service.post.CommunityService;
 import com.ruoyi.pets.service.vote.VoteService;
 import jakarta.validation.Valid;
@@ -37,15 +38,18 @@ public class VoteController
     private final VoteService voteService;
     private final CommunityService communityService;
     private final FrontRateLimiter rateLimiter;
+    private final ContentRegionResolver contentRegionResolver;
 
     public VoteController(
             VoteService voteService,
             CommunityService communityService,
-            FrontRateLimiter rateLimiter)
+            FrontRateLimiter rateLimiter,
+            ContentRegionResolver contentRegionResolver)
     {
         this.voteService = voteService;
         this.communityService = communityService;
         this.rateLimiter = rateLimiter;
+        this.contentRegionResolver = contentRegionResolver;
     }
 
     @Operation(summary = "发起投票")
@@ -54,7 +58,9 @@ public class VoteController
     {
         long userId = FrontSecurityUtils.getLoginUser().getUserId();
         rateLimiter.checkUser("vote-create", userId);
-        return MiniApiResponse.success(voteService.create(userId, command));
+        // 发布地省份与帖子同一口径：按真实客户端 IP 解析后随内容落快照
+        return MiniApiResponse.success(
+                voteService.create(userId, command, contentRegionResolver.currentProvince()));
     }
 
     @Operation(summary = "投票详情（匿名可读）")

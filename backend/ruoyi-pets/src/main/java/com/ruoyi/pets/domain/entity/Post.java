@@ -29,6 +29,10 @@ public class Post implements Serializable
     /** 话题标签 JSON 数组 */
     private String tags;
     private Long petId;
+    /** 发布地省份ID（pm_region.id，按请求 IP 解析，解析不到为 null） */
+    private Long provinceId;
+    /** 发布地省份名称快照 */
+    private String provinceName;
     /** draft/pending/published/rejected */
     private String reviewStatus;
     private Integer likeCount;

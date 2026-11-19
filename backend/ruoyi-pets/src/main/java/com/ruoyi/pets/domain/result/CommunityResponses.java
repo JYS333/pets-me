@@ -230,7 +230,9 @@ public final class CommunityResponses
             List<String> tags,
             LinkedPet linkedPet,
             OffsetDateTime createdAt,
-            String reviewStatus)
+            String reviewStatus,
+            Long provinceId,
+            String provinceName)
     {
     }
 

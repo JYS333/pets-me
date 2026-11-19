@@ -70,6 +70,8 @@ public class FrontSecurityConfig
                                 "/api/v1/users/{userId}/followers",
                                 "/api/v1/users/{userId}/following",
                                 "/api/v1/pet-categories",
+                                "/api/v1/regions/tree",
+                                "/api/v1/regions/locate",
                                 "/api/v1/avatar/manifest").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/info", "/error").permitAll()
                         // OpenAPI 快照由测试生成，运行期允许匿名读取文档端点

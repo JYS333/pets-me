@@ -14,6 +14,7 @@ import com.ruoyi.pets.domain.result.CommunityResponses.PageResult;
 import com.ruoyi.pets.domain.result.CommunityResponses.PostView;
 import com.ruoyi.pets.domain.result.CommunityResponses.ReportResult;
 import com.ruoyi.pets.domain.result.CommunityResponses.Success;
+import com.ruoyi.front.service.region.ContentRegionResolver;
 import com.ruoyi.pets.service.post.CommunityService;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -35,11 +36,14 @@ public class CommunityController
 {
     private final CommunityService communityService;
     private final FrontRateLimiter rateLimiter;
+    private final ContentRegionResolver contentRegionResolver;
 
-    public CommunityController(CommunityService communityService, FrontRateLimiter rateLimiter)
+    public CommunityController(CommunityService communityService, FrontRateLimiter rateLimiter,
+            ContentRegionResolver contentRegionResolver)
     {
         this.communityService = communityService;
         this.rateLimiter = rateLimiter;
+        this.contentRegionResolver = contentRegionResolver;
     }
 
     @Operation(
@@ -94,7 +98,9 @@ public class CommunityController
     {
         long userId = FrontSecurityUtils.getLoginUser().getUserId();
         rateLimiter.checkUser("post-create", userId);
-        return MiniApiResponse.success(communityService.create(userId, command));
+        // 发布地省份按真实客户端 IP 解析后随帖子落快照，解析不到写 NULL
+        return MiniApiResponse.success(
+                communityService.create(userId, command, contentRegionResolver.currentProvince()));
     }
 
     @Operation(summary = "删除帖子")

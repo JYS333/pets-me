@@ -153,6 +153,10 @@ pets:
   avatar:
     manifest-version: ${PET_AVATAR_MANIFEST_VERSION:2026-11-12-1}
     render-version: ${PET_AVATAR_RENDER_VERSION:local-1}
+  # IP 归属地：本地 ip2region v4 库（打在 jar 里），发帖/投票时按客户端 IP 落省份快照
+  region:
+    enabled: ${PET_REGION_IP_ENABLED:true}
+    xdb-location: ${PET_REGION_XDB_LOCATION:classpath:ip/ip2region_v4.xdb}
 
 logging:
   level:

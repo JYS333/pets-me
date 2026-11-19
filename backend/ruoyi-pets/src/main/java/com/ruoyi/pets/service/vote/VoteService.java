@@ -5,28 +5,41 @@ import com.ruoyi.pets.domain.PetsErrorCode;
 import com.ruoyi.pets.domain.command.CommunityCommands.CreateVoteCommand;
 import com.ruoyi.pets.domain.command.CommunityCommands.CreateVoteOptionCommand;
 import com.ruoyi.pets.domain.command.CommunityCommands.ParticipateVoteCommand;
+import com.ruoyi.pets.domain.command.CommunityCommands.PostImageCommand;
 import com.ruoyi.pets.domain.entity.MediaFile;
 import com.ruoyi.pets.domain.entity.Pet;
 import com.ruoyi.pets.domain.entity.Post;
 import com.ruoyi.pets.domain.entity.Vote;
 import com.ruoyi.pets.domain.entity.VoteBallot;
+import com.ruoyi.pets.domain.entity.VoteImage;
 import com.ruoyi.pets.domain.entity.VoteOption;
-import com.ruoyi.pets.domain.result.CommunityResponses.CursorPage;
-import com.ruoyi.pets.domain.result.CommunityResponses.PostView;
-import com.ruoyi.pets.domain.result.CommunityResponses.Reason;
+import com.ruoyi.pets.domain.query.PostRow;
+import com.ruoyi.pets.domain.query.ReasonRow;
+import com.ruoyi.pets.domain.result.CommunityResponses.DeleteResult;
+import com.ruoyi.pets.domain.result.CommunityResponses.PageResult;
+import com.ruoyi.pets.domain.result.CommunityResponses.Success;
+import com.ruoyi.pets.domain.result.CommunityResponses.UserSummary;
+import com.ruoyi.pets.domain.result.CommunityResponses.VotePostView;
+import com.ruoyi.pets.domain.result.CommunityResponses.VoteReasonView;
+import com.ruoyi.pets.domain.result.CommunityResponses.VoteView;
 import com.ruoyi.pets.exception.PetsBusinessException;
 import com.ruoyi.pets.mapper.CommunityMutationMapper;
+import com.ruoyi.pets.mapper.CommunityQueryMapper;
+import com.ruoyi.pets.mapper.MediaFileMapper;
+import com.ruoyi.pets.mapper.PetCareMemberMapper;
+import com.ruoyi.pets.mapper.PetMapper;
 import com.ruoyi.pets.mapper.PostMapper;
 import com.ruoyi.pets.mapper.VoteBallotMapper;
+import com.ruoyi.pets.mapper.VoteImageMapper;
 import com.ruoyi.pets.mapper.VoteMapper;
 import com.ruoyi.pets.mapper.VoteOptionMapper;
 import com.ruoyi.pets.service.audit.AuditService;
 import com.ruoyi.pets.service.media.MediaStorageService;
 import com.ruoyi.pets.service.message.MessageService;
-import com.ruoyi.pets.service.pet.PetService;
-import com.ruoyi.pets.service.post.CommunityService;
-import com.ruoyi.pets.service.profile.ProfileService;
+import com.ruoyi.pets.service.support.ViewAssembler;
+import com.ruoyi.pets.support.TimeSupport;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -34,90 +47,101 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * 投票：发布、详情、参与与取消、理由列表、不感兴趣与删除。
+ *
+ * <p>关键约束（共享开发方案 §5.3）：</p>
+ * <ul>
+ *   <li>投票与 posts 记录同一事务写入，帖子承载 Feed 卡片；</li>
+ *   <li>理由为非必填，NULL 与空串等价，reasonCount 只统计非空理由；</li>
+ *   <li>参与投票与计数递增同事务，唯一约束兜底重复投票。</li>
+ * </ul>
+ */
 @Service
 public class VoteService
 {
-    private static final Set<Integer> DURATIONS = Set.of(24, 48, 72);
-    private static final Set<String> SPECIES = Set.of("cat", "dog", "other");
+    private static final int MAX_OPTIONS = 4;
+    private static final int MIN_OPTIONS = 2;
+    private static final int MAX_REASON = 200;
+    private static final int MAX_VOTE_IMAGES = 3;
 
     private final VoteMapper voteMapper;
-    private final VoteOptionMapper voteOptionMapper;
-    private final VoteBallotMapper voteBallotMapper;
+    private final VoteOptionMapper optionMapper;
+    private final VoteImageMapper imageMapper;
+    private final VoteBallotMapper ballotMapper;
     private final PostMapper postMapper;
+    private final PetMapper petMapper;
+    private final PetCareMemberMapper memberMapper;
+    private final MediaFileMapper mediaFileMapper;
+    private final CommunityQueryMapper queryMapper;
     private final CommunityMutationMapper mutationMapper;
-    private final CommunityService communityService;
-    private final ProfileService profileService;
-    private final PetService petService;
-    private final MediaStorageService mediaStorageService;
     private final AuditService auditService;
     private final MessageService messageService;
+    private final MediaStorageService mediaStorageService;
+    private final ViewAssembler assembler;
 
     public VoteService(
             VoteMapper voteMapper,
-            VoteOptionMapper voteOptionMapper,
-            VoteBallotMapper voteBallotMapper,
+            VoteOptionMapper optionMapper,
+            VoteImageMapper imageMapper,
+            VoteBallotMapper ballotMapper,
             PostMapper postMapper,
+            PetMapper petMapper,
+            PetCareMemberMapper memberMapper,
+            MediaFileMapper mediaFileMapper,
+            CommunityQueryMapper queryMapper,
             CommunityMutationMapper mutationMapper,
-            CommunityService communityService,
-            ProfileService profileService,
-            PetService petService,
-            MediaStorageService mediaStorageService,
             AuditService auditService,
-            MessageService messageService)
+            MessageService messageService,
+            MediaStorageService mediaStorageService,
+            ViewAssembler assembler)
     {
         this.voteMapper = voteMapper;
-        this.voteOptionMapper = voteOptionMapper;
-        this.voteBallotMapper = voteBallotMapper;
+        this.optionMapper = optionMapper;
+        this.imageMapper = imageMapper;
+        this.ballotMapper = ballotMapper;
         this.postMapper = postMapper;
+        this.petMapper = petMapper;
+        this.memberMapper = memberMapper;
+        this.mediaFileMapper = mediaFileMapper;
+        this.queryMapper = queryMapper;
         this.mutationMapper = mutationMapper;
-        this.communityService = communityService;
-        this.profileService = profileService;
-        this.petService = petService;
-        this.mediaStorageService = mediaStorageService;
         this.auditService = auditService;
         this.messageService = messageService;
+        this.mediaStorageService = mediaStorageService;
+        this.assembler = assembler;
     }
 
+    // ------------------------------------------------------------------ 发布
+
     @Transactional
-    public PostView createVote(long userId, CreateVoteCommand command)
+    public VotePostView create(long userId, CreateVoteCommand command)
     {
-        profileService.ensureProfile(userId);
-        if (!DURATIONS.contains(command.durationHours()))
-        {
-            throw invalid("投票时长仅支持 24、48、72 小时");
-        }
-        if (command.options() == null || command.options().size() < 2 || command.options().size() > 4)
-        {
-            throw invalid("投票选项必须为 2 至 4 个");
-        }
-        Set<String> texts = new HashSet<>();
-        for (CreateVoteOptionCommand option : command.options())
-        {
-            String text = option.text() == null ? "" : option.text().trim();
-            if (text.isEmpty() || text.length() > 30 || !texts.add(text))
-            {
-                throw invalid("投票选项不能为空、重复或超过 30 字");
-            }
-        }
-
-        Pet pet = resolvePet(userId, command.petId());
-        String species = pet != null ? pet.getSpecies()
-                : SPECIES.contains(command.petSpecies()) ? command.petSpecies() : "other";
-        List<MediaFile> optionImages = command.options().stream()
-                .map(CreateVoteOptionCommand::imageFileId)
-                .map(id -> id == null || id.isBlank() ? null
-                        : mediaStorageService.requireOwnedFile(userId, parseId(id)))
-                .toList();
-
+        validateOptions(command.options());
+        Pet linkedPet = resolveLinkedPet(userId, command.petId());
+        List<MediaFile> images = requireMedia(userId, command.images());
         LocalDateTime now = LocalDateTime.now();
+        LocalDateTime deadline = now.plusHours(command.durationHours());
+
         Post post = new Post();
         post.setUserId(userId);
         post.setCardType("vote");
-        post.setContent("");
-        post.setSpecies(species);
-        post.setPetId(pet == null ? null : pet.getId());
+        post.setContent(command.question().trim());
+        post.setCoverUrl(images.isEmpty() ? "" : images.get(0).getUrl());
+        if (!images.isEmpty())
+        {
+            post.setImageWidth(images.get(0).getWidth());
+            post.setImageHeight(images.get(0).getHeight());
+        }
+        post.setCategoryL1Id(linkedPet == null
+                ? normalizeCategory(command.categoryL1Id())
+                : linkedPet.getCategoryL1Id());
+        post.setTags("[]");
+        post.setPetId(linkedPet == null ? null : linkedPet.getId());
         post.setReviewStatus("pending");
         post.setLikeCount(0);
+        post.setCreatedBy(userId);
+        post.setUpdatedBy(userId);
         post.setCreatedAt(now);
         post.setUpdatedAt(now);
         postMapper.insert(post);
@@ -126,176 +150,417 @@ public class VoteService
         vote.setPostId(post.getId());
         vote.setQuestion(command.question().trim());
         vote.setStatus("open");
-        vote.setDeadlineAt(now.plusHours(command.durationHours()));
+        vote.setDeadlineAt(deadline);
         vote.setTotalVotes(0);
+        vote.setCreatedBy(userId);
+        vote.setUpdatedBy(userId);
         vote.setCreatedAt(now);
         vote.setUpdatedAt(now);
         voteMapper.insert(vote);
 
-        for (int index = 0; index < command.options().size(); index++)
+        int sort = 0;
+        for (CreateVoteOptionCommand optionCommand : command.options())
         {
-            CreateVoteOptionCommand commandOption = command.options().get(index);
-            MediaFile image = optionImages.get(index);
             VoteOption option = new VoteOption();
             option.setVoteId(vote.getId());
-            option.setText(commandOption.text().trim());
-            option.setImageFileId(image == null ? null : image.getId());
-            option.setImageUrl(image == null ? null : image.getUrl());
-            option.setVoteCount(0);
-            option.setSortOrder(index);
-            voteOptionMapper.insert(option);
-            if (image != null)
-            {
-                mutationMapper.publishMedia(image.getId());
+            option.setText(optionCommand.text().trim());
+            if (optionCommand.imageFileId() != null && !optionCommand.imageFileId().isBlank()) {
+                MediaFile file = requireOwnedMedia(userId, optionCommand.imageFileId());
+                option.setImageFileId(file.getId());
+                option.setImageUrl(file.getUrl());
+                option.setImageWidth(file.getWidth());
+                option.setImageHeight(file.getHeight());
+                mutationMapper.publishMedia(file.getId());
             }
+            option.setVoteCount(0);
+            option.setSortOrder(sort++);
+            option.setCreatedBy(userId);
+            option.setUpdatedBy(userId);
+            optionMapper.insert(option);
         }
-        auditService.createPostTask(post.getId());
-        auditService.autoApprove(post.getId());
-        return communityService.getVotePost(vote.getId(), userId);
+        sort = 0;
+        for (MediaFile file : images)
+        {
+            VoteImage image = new VoteImage();
+            image.setVoteId(vote.getId());
+            image.setMediaFileId(file.getId());
+            image.setUrl(file.getUrl());
+            image.setWidth(file.getWidth());
+            image.setHeight(file.getHeight());
+            image.setSortOrder(sort++);
+            image.setCreatedBy(userId);
+            image.setUpdatedBy(userId);
+            imageMapper.insert(image);
+            mutationMapper.publishMedia(file.getId());
+        }
+
+        java.util.List<String> pictureUrls = new java.util.ArrayList<>(
+                images.stream().map(MediaFile::getUrl).toList());
+        String status = auditService.submit(
+                "vote", vote.getId(), userId, "publish", command.question(), pictureUrls);
+        post.setReviewStatus(status);
+        if ("published".equals(status))
+        {
+            post.setPublishedAt(now);
+        }
+        postMapper.updateById(post);
+        if ("published".equals(status))
+        {
+            mutationMapper.adjustProfileCounters(userId, 1, 1);
+        }
+        else if ("rejected".equals(status))
+        {
+            messageService.notify(
+                    userId,
+                    "system",
+                    "投票未通过审核",
+                    "投票标题命中内容安全策略，已被拦截",
+                    "vote",
+                    vote.getId(),
+                    null,
+                    "audit-reject:vote:" + vote.getId(),
+                    "audit-result");
+        }
+        return detail(vote.getId(), userId);
     }
 
-    @Transactional
-    public PostView participate(long userId, long voteId, ParticipateVoteCommand command)
+    // ------------------------------------------------------------------ 查询
+
+    public VotePostView detail(long voteId, Long viewerId)
     {
-        profileService.ensureProfile(userId);
+        Vote vote = requireVote(voteId);
+        Post post = postMapper.selectById(vote.getPostId());
+        if (post == null)
+        {
+            throw new PetsBusinessException(PetsErrorCode.VOTE_NOT_FOUND, "投票不存在");
+        }
+        if (!"published".equals(post.getReviewStatus())
+                && (viewerId == null || !post.getUserId().equals(viewerId)))
+        {
+            throw new PetsBusinessException(PetsErrorCode.VOTE_NOT_FOUND, "投票不存在");
+        }
+        PostRow row = queryMapper.selectPostRow(post.getId(), viewerId);
+        return assembler.toVotePostView(row);
+    }
+
+    public PageResult<VoteReasonView> reasons(long voteId, int page, int pageSize)
+    {
+        requireVote(voteId);
+        int safePage = Math.max(page, 1);
+        int safeSize = Math.min(Math.max(pageSize, 1), 50);
+        List<ReasonRow> rows = queryMapper.selectReasons(voteId, (safePage - 1) * safeSize, safeSize);
+        long total = queryMapper.countReasonEntries(voteId);
+        List<VoteReasonView> items = new ArrayList<>(rows.size());
+        for (ReasonRow row : rows)
+        {
+            items.add(new VoteReasonView(
+                    Long.toString(row.getId()),
+                    Long.toString(row.getVoteId()),
+                    Long.toString(row.getOptionId()),
+                    row.getOptionText(),
+                    row.getReason(),
+                    new UserSummary(
+                            Long.toString(row.getUserId()),
+                            row.getPublicUserNo(),
+                            row.getNickname(),
+                            row.getAvatarUrl() == null ? "" : row.getAvatarUrl()),
+                    TimeSupport.toOffsetDateTime(row.getCreatedAt())));
+        }
+        return PageResult.of(items, safePage, safeSize, total);
+    }
+
+    // ------------------------------------------------------------------ 参与
+
+    @Transactional
+    public VoteView participate(long userId, long voteId, ParticipateVoteCommand command)
+    {
         Vote vote = voteMapper.selectForUpdate(voteId);
         if (vote == null)
         {
-            throw voteNotFound();
+            throw new PetsBusinessException(PetsErrorCode.VOTE_NOT_FOUND, "投票不存在");
         }
-        if (!"open".equals(vote.getStatus())
+        if (!"open".equals(vote.getStatus()) || vote.getDeadlineAt() == null
                 || !vote.getDeadlineAt().isAfter(LocalDateTime.now()))
         {
-            throw new PetsBusinessException(PetsErrorCode.VOTE_CLOSED, "投票已截止或已关闭");
+            closeIfExpired(vote);
+            throw new PetsBusinessException(PetsErrorCode.VOTE_CLOSED, "投票已结束");
         }
-        long optionId = parseId(command.optionId());
-        VoteOption option = voteOptionMapper.selectOne(
-                new LambdaQueryWrapper<VoteOption>()
-                        .eq(VoteOption::getId, optionId)
-                        .eq(VoteOption::getVoteId, voteId)
-                        .last("LIMIT 1"));
-        if (option == null)
+        if (ballotMapper.selectCount(new LambdaQueryWrapper<VoteBallot>()
+                .eq(VoteBallot::getVoteId, voteId)
+                .eq(VoteBallot::getUserId, userId)) > 0)
         {
-            throw new PetsBusinessException(
-                    PetsErrorCode.INVALID_VOTE_OPTION, "投票选项无效");
+            throw new PetsBusinessException(PetsErrorCode.VOTE_ALREADY_SUBMITTED, "已经投过票了");
         }
-        String reason = command.reason() == null ? "" : command.reason().trim();
-        if (reason.isEmpty() || reason.length() > 200)
+        long optionId = parseId(command.optionId(), "选项 ID 格式非法");
+        VoteOption option = optionMapper.selectById(optionId);
+        if (option == null || !option.getVoteId().equals(voteId))
         {
-            throw new PetsBusinessException(
-                    PetsErrorCode.INVALID_VOTE_REASON, "请填写不超过 200 字的投票理由");
+            throw new PetsBusinessException(PetsErrorCode.INVALID_VOTE_OPTION, "选项不存在");
         }
+        String reason = normalizeReason(command.reason());
 
         VoteBallot ballot = new VoteBallot();
         ballot.setVoteId(voteId);
         ballot.setUserId(userId);
         ballot.setOptionId(optionId);
         ballot.setReason(reason);
-        ballot.setCreatedAt(LocalDateTime.now());
+        ballot.setCreatedBy(userId);
+        ballot.setUpdatedBy(userId);
         try
         {
-            voteBallotMapper.insert(ballot);
+            ballotMapper.insert(ballot);
         }
         catch (DuplicateKeyException e)
         {
-            throw new PetsBusinessException(
-                    PetsErrorCode.VOTE_ALREADY_SUBMITTED, "已经参与过这个投票");
-        }
-        if (voteOptionMapper.incrementVoteCount(voteId, optionId) != 1)
-        {
-            throw new PetsBusinessException(
-                    PetsErrorCode.INVALID_VOTE_OPTION, "投票选项无效");
-        }
-        if (mutationMapper.incrementVoteTotal(voteId) != 1)
-        {
-            throw new PetsBusinessException(PetsErrorCode.VOTE_CLOSED, "投票已截止或已关闭");
+            throw new PetsBusinessException(PetsErrorCode.VOTE_ALREADY_SUBMITTED, "已经投过票了");
         }
 
+        optionMapper.incrementVoteCount(voteId, optionId);
+        mutationMapper.incrementVoteTotal(voteId);
+        if (!vote.getCreatedBy().equals(userId))
+        {
+            messageService.notify(
+                    vote.getCreatedBy(),
+                    "interaction",
+                    "你的投票有新参与",
+                    "有人参与了「" + vote.getQuestion() + "」",
+                    "vote",
+                    voteId,
+                    null,
+                    "vote-ballot:" + voteId + ":" + userId);
+        }
+        return detail(voteId, userId).vote();
+    }
+
+    @Transactional
+    public VoteView cancel(long userId, long voteId)
+    {
+        Vote vote = voteMapper.selectForUpdate(voteId);
+        if (vote == null)
+        {
+            throw new PetsBusinessException(PetsErrorCode.VOTE_NOT_FOUND, "投票不存在");
+        }
+        if (!"open".equals(vote.getStatus())) {
+            throw new PetsBusinessException(PetsErrorCode.VOTE_CLOSED, "投票已结束，不能取消");
+        }
+        VoteBallot ballot = ballotMapper.selectOne(new LambdaQueryWrapper<VoteBallot>()
+                .eq(VoteBallot::getVoteId, voteId)
+                .eq(VoteBallot::getUserId, userId)
+                .last("LIMIT 1"));
+        if (ballot == null)
+        {
+            return detail(voteId, userId).vote();
+        }
+        ballotMapper.deleteById(ballot.getId());
+        optionMapper.decrementVoteCount(voteId, ballot.getOptionId());
+        mutationMapper.decrementVoteTotal(voteId);
+        return detail(voteId, userId).vote();
+    }
+
+    @Transactional
+    public Success dismiss(long userId, long voteId)
+    {
+        Vote vote = requireVote(voteId);
+        mutationMapper.insertDismissal(userId, vote.getPostId());
+        return new Success(true);
+    }
+
+    @Transactional
+    public DeleteResult delete(long userId, long voteId)
+    {
+        Vote vote = voteMapper.selectForUpdate(voteId);
+        if (vote == null)
+        {
+            throw new PetsBusinessException(PetsErrorCode.VOTE_NOT_FOUND, "投票不存在");
+        }
         Post post = postMapper.selectById(vote.getPostId());
-        if (post != null)
+        if (post == null || !post.getUserId().equals(userId))
         {
-            messageService.createInteraction(
-                    post.getUserId(),
-                    "你的投票收到了新参与",
-                    "有人参与了投票：“" + vote.getQuestion() + "”",
-                    "{\"type\":\"vote\",\"voteId\":\"" + voteId + "\"}");
+            throw new PetsBusinessException(PetsErrorCode.FORBIDDEN, "只能删除自己发起的投票");
         }
-        return communityService.getVotePost(voteId, userId);
-    }
-
-    public PostView detail(long voteId, Long viewerId)
-    {
-        return communityService.getVotePost(voteId, viewerId);
-    }
-
-    public CursorPage<Reason> reasons(
-            long voteId, Long viewerId, String cursor, Integer limit)
-    {
-        return communityService.reasons(voteId, viewerId, cursor, limit);
-    }
-
-    public CursorPage<PostView> mine(long userId, String cursor, Integer limit)
-    {
-        return communityService.myVotes(userId, cursor, limit);
-    }
-
-    public int closeExpired(int limit)
-    {
-        int closed = 0;
-        for (Vote vote : voteMapper.selectExpired(LocalDateTime.now(), limit))
+        List<VoteImage> voteImages = imageMapper.selectList(
+                new LambdaQueryWrapper<VoteImage>().eq(VoteImage::getVoteId, voteId));
+        List<VoteOption> voteOptions = optionMapper.selectList(
+                new LambdaQueryWrapper<VoteOption>().eq(VoteOption::getVoteId, voteId));
+        ballotMapper.delete(new LambdaQueryWrapper<VoteBallot>().eq(VoteBallot::getVoteId, voteId));
+        optionMapper.delete(new LambdaQueryWrapper<VoteOption>().eq(VoteOption::getVoteId, voteId));
+        imageMapper.delete(new LambdaQueryWrapper<VoteImage>().eq(VoteImage::getVoteId, voteId));
+        voteImages.forEach(image -> mediaStorageService.releaseIfUnreferenced(image.getMediaFileId()));
+        voteOptions.forEach(option -> mediaStorageService.releaseIfUnreferenced(option.getImageFileId()));
+        voteMapper.deleteById(voteId);
+        postMapper.deleteById(post.getId());
+        if ("published".equals(post.getReviewStatus()))
         {
-            if (voteMapper.closeOpenVote(vote.getId()) != 1)
+            mutationMapper.adjustProfileCounters(userId, -1, -1);
+        }
+        return new DeleteResult(Long.toString(voteId));
+    }
+
+    /** 定时任务调用：关闭已到期投票。 */
+    @Transactional
+    public int closeExpired(LocalDateTime now)
+    {
+        List<Vote> expired = voteMapper.selectExpired(now, 200);
+        int closed = 0;
+        for (Vote vote : expired)
+        {
+            if (closeIfExpired(vote))
             {
-                continue;
-            }
-            closed++;
-            Post post = postMapper.selectById(vote.getPostId());
-            if (post != null)
-            {
-                messageService.createService(
-                        post.getUserId(),
-                        "投票已截止",
-                        "“" + vote.getQuestion() + "”已截止，可以查看结果了。",
-                        "{\"type\":\"vote_closed\",\"voteId\":\"" + vote.getId() + "\"}",
-                        "vote-closed:" + vote.getId());
+                closed++;
+                if (vote.getCreatedBy() != null)
+                {
+                    messageService.notify(
+                            vote.getCreatedBy(),
+                            "service",
+                            "投票已结束",
+                            "「" + vote.getQuestion() + "」已到截止时间",
+                            "vote",
+                            vote.getId(),
+                            null,
+                            "vote-closed:" + vote.getId(),
+                            "vote-closed");
+                }
             }
         }
         return closed;
     }
 
-    private Pet resolvePet(long userId, String petId)
+    // ------------------------------------------------------------------ 内部
+
+    private boolean closeIfExpired(Vote vote)
     {
-        if (petId == null || petId.isBlank())
+        if (!"open".equals(vote.getStatus()))
+        {
+            return false;
+        }
+        LocalDateTime now = LocalDateTime.now();
+        if (vote.getDeadlineAt() != null && vote.getDeadlineAt().isAfter(now))
+        {
+            return false;
+        }
+        vote.setStatus("closed");
+        vote.setClosedAt(now);
+        vote.setUpdatedAt(now);
+        voteMapper.updateById(vote);
+        return true;
+    }
+
+    private Vote requireVote(long voteId)
+    {
+        Vote vote = voteMapper.selectById(voteId);
+        if (vote == null)
+        {
+            throw new PetsBusinessException(PetsErrorCode.VOTE_NOT_FOUND, "投票不存在");
+        }
+        return vote;
+    }
+
+    private void validateOptions(List<CreateVoteOptionCommand> options)
+    {
+        if (options == null || options.size() < MIN_OPTIONS || options.size() > MAX_OPTIONS)
+        {
+            throw new PetsBusinessException(PetsErrorCode.INVALID_VOTE_OPTION, "选项数量需为 2-4 个");
+        }
+        Set<String> texts = new HashSet<>();
+        for (CreateVoteOptionCommand option : options)
+        {
+            String text = option.text() == null ? "" : option.text().trim();
+            if (text.isEmpty() || text.length() > 30)
+            {
+                throw new PetsBusinessException(PetsErrorCode.INVALID_VOTE_OPTION, "选项文字需为 1-30 字");
+            }
+            if (!texts.add(text))
+            {
+                throw new PetsBusinessException(PetsErrorCode.INVALID_VOTE_OPTION, "选项文字不能重复");
+            }
+        }
+    }
+
+    private List<MediaFile> requireMedia(long userId, List<PostImageCommand> images)
+    {
+        if (images == null || images.isEmpty())
+        {
+            return List.of();
+        }
+        if (images.size() > MAX_VOTE_IMAGES)
+        {
+            throw new PetsBusinessException(PetsErrorCode.INVALID_MEDIA, "补充图片最多 3 张");
+        }
+        List<MediaFile> files = new ArrayList<>(images.size());
+        for (PostImageCommand image : images)
+        {
+            files.add(requireOwnedMedia(userId, image.fileId()));
+        }
+        return files;
+    }
+
+    private MediaFile requireOwnedMedia(long userId, String fileId)
+    {
+        Long id = parseId(fileId, "图片 ID 格式非法");
+        MediaFile file = mediaFileMapper.selectById(id);
+        if (file == null || file.getOwnerUserId() == null || file.getOwnerUserId() != userId)
+        {
+            throw new PetsBusinessException(PetsErrorCode.INVALID_MEDIA, "图片不存在或不属于当前用户");
+        }
+        return file;
+    }
+
+    private Pet resolveLinkedPet(long userId, String petIdValue)
+    {
+        if (petIdValue == null || petIdValue.isBlank())
         {
             return null;
         }
-        return petService.requireOwnedPet(parseId(petId), userId);
+        long petId = parseId(petIdValue, "宠物 ID 格式非法");
+        Pet pet = petMapper.selectById(petId);
+        if (pet == null || !"normal".equals(pet.getStatus()))
+        {
+            throw new PetsBusinessException(PetsErrorCode.PET_NOT_FOUND, "宠物不存在");
+        }
+        boolean isMember = memberMapper.selectCount(
+                new LambdaQueryWrapper<com.ruoyi.pets.domain.entity.PetCareMember>()
+                        .eq(com.ruoyi.pets.domain.entity.PetCareMember::getPetId, petId)
+                        .eq(com.ruoyi.pets.domain.entity.PetCareMember::getUserId, userId)) > 0;
+        if (pet.getAdminUserId() != userId && !isMember)
+        {
+            throw new PetsBusinessException(PetsErrorCode.NOT_PET_OWNER, "只能关联自己参与养护的宠物");
+        }
+        return pet;
     }
 
-    private long parseId(String id)
+    private String normalizeCategory(String categoryL1Id)
+    {
+        if (categoryL1Id == null)
+        {
+            return "";
+        }
+        String trimmed = categoryL1Id.trim();
+        return "all".equals(trimmed) ? "" : trimmed;
+    }
+
+    private String normalizeReason(String reason)
+    {
+        if (reason == null || reason.isBlank())
+        {
+            return null;
+        }
+        String trimmed = reason.trim();
+        if (trimmed.length() > MAX_REASON)
+        {
+            throw new PetsBusinessException(PetsErrorCode.INVALID_VOTE_REASON, "理由最多 200 字");
+        }
+        return trimmed;
+    }
+
+    private long parseId(String value, String message)
     {
         try
         {
-            long value = Long.parseLong(id);
-            if (value <= 0)
-            {
-                throw new NumberFormatException();
-            }
-            return value;
+            return Long.parseLong(value.trim());
         }
-        catch (NumberFormatException e)
+        catch (RuntimeException e)
         {
-            throw invalid("ID格式无效");
+            throw new PetsBusinessException(PetsErrorCode.INVALID_ARGUMENT, message);
         }
-    }
-
-    private PetsBusinessException invalid(String message)
-    {
-        return new PetsBusinessException(PetsErrorCode.INVALID_ARGUMENT, message);
-    }
-
-    private PetsBusinessException voteNotFound()
-    {
-        return new PetsBusinessException(PetsErrorCode.VOTE_NOT_FOUND, "投票不存在或不可见");
     }
 }

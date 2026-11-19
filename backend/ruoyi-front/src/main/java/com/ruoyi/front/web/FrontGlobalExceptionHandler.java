@@ -52,18 +52,25 @@ public class FrontGlobalExceptionHandler
                     PetsErrorCode.NOT_PET_OWNER -> HttpStatus.FORBIDDEN;
             case PetsErrorCode.POST_NOT_FOUND,
                     PetsErrorCode.VOTE_NOT_FOUND,
-                    PetsErrorCode.PET_NOT_FOUND -> HttpStatus.NOT_FOUND;
+                    PetsErrorCode.PET_NOT_FOUND,
+                    PetsErrorCode.USER_NOT_FOUND,
+                    PetsErrorCode.TIMELINE_EVENT_NOT_FOUND -> HttpStatus.NOT_FOUND;
             case PetsErrorCode.CONTENT_STATE_CONFLICT,
                     PetsErrorCode.VOTE_CLOSED,
                     PetsErrorCode.VOTE_ALREADY_SUBMITTED,
-                    PetsErrorCode.PET_LIMIT_REACHED -> HttpStatus.CONFLICT;
-            case PetsErrorCode.AVATAR_RENDER_UNAVAILABLE -> HttpStatus.SERVICE_UNAVAILABLE;
+                    PetsErrorCode.PET_LIMIT_REACHED,
+                    PetsErrorCode.PET_MEMBER_LIMIT_REACHED -> HttpStatus.CONFLICT;
+            case PetsErrorCode.AVATAR_RENDER_UNAVAILABLE,
+                    PetsErrorCode.MBTI_CONTENT_UNAVAILABLE -> HttpStatus.SERVICE_UNAVAILABLE;
             case PetsErrorCode.INVALID_ARGUMENT,
                     PetsErrorCode.INVALID_MEDIA,
                     PetsErrorCode.INVALID_REPORT,
                     PetsErrorCode.INVALID_VOTE_OPTION,
                     PetsErrorCode.INVALID_VOTE_REASON,
-                    PetsErrorCode.INVALID_AVATAR_CONFIG -> HttpStatus.BAD_REQUEST;
+                    PetsErrorCode.INVALID_AVATAR_CONFIG,
+                    PetsErrorCode.MBTI_RESULT_INVALID,
+                    PetsErrorCode.MBTI_CATEGORY_UNSUPPORTED,
+                    PetsErrorCode.ADMIN_CANNOT_LEAVE -> HttpStatus.BAD_REQUEST;
             default -> HttpStatus.INTERNAL_SERVER_ERROR;
         };
         return ResponseEntity.status(status)

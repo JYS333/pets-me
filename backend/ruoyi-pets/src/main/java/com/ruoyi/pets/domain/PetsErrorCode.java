@@ -19,6 +19,13 @@ public final class PetsErrorCode
     public static final int PET_NOT_FOUND = 4001;
     public static final int PET_LIMIT_REACHED = 4002;
     public static final int NOT_PET_OWNER = 4003;
+    public static final int MBTI_RESULT_INVALID = 4004;
+    public static final int MBTI_CATEGORY_UNSUPPORTED = 4005;
+    public static final int MBTI_CONTENT_UNAVAILABLE = 4006;
+    public static final int PET_MEMBER_LIMIT_REACHED = 4007;
+    public static final int ADMIN_CANNOT_LEAVE = 4008;
+    public static final int TIMELINE_EVENT_NOT_FOUND = 4009;
+    public static final int USER_NOT_FOUND = 1203;
     public static final int INVALID_AVATAR_CONFIG = 5001;
     public static final int AVATAR_RENDER_UNAVAILABLE = 5002;
     public static final int INTERNAL_ERROR = 5000;

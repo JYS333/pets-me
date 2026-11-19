@@ -1,104 +1,169 @@
 package com.ruoyi.pets.mapper;
 
-import com.ruoyi.pets.domain.entity.PostImage;
-import com.ruoyi.pets.domain.entity.VoteOption;
-import com.ruoyi.pets.domain.query.FeedQuery;
-import com.ruoyi.pets.domain.query.FeedRow;
+import com.ruoyi.pets.domain.query.PostRow;
 import com.ruoyi.pets.domain.query.ReasonRow;
-import com.ruoyi.pets.domain.entity.Pet;
-import java.time.LocalDateTime;
 import java.util.List;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 
+/**
+ * 社区聚合查询：Feed、帖子详情、我的内容、投票、理由、榜单。
+ *
+ * <p>SQL 主体在 resources/mapper/pets/CommunityQueryMapper.xml；这里只保留少量注解查询。</p>
+ */
 public interface CommunityQueryMapper
 {
-    List<FeedRow> selectFeed(FeedQuery query);
-
-    FeedRow selectPostRow(@Param("postId") Long postId, @Param("viewerId") Long viewerId);
-
-    List<FeedRow> selectMyPosts(
-            @Param("userId") Long userId,
+    List<PostRow> selectFeed(
             @Param("viewerId") Long viewerId,
-            @Param("cursorScore") Double cursorScore,
-            @Param("cursorId") Long cursorId,
+            @Param("contentType") String contentType,
+            @Param("categoryL1Id") String categoryL1Id,
+            @Param("sort") String sort,
+            @Param("keyword") String keyword,
+            @Param("viewerCategories") List<String> viewerCategories,
+            @Param("offset") int offset,
             @Param("limit") int limit);
 
-    List<FeedRow> selectMyVotes(
+    long countFeed(
+            @Param("viewerId") Long viewerId,
+            @Param("contentType") String contentType,
+            @Param("categoryL1Id") String categoryL1Id,
+            @Param("keyword") String keyword);
+
+    PostRow selectPostRow(@Param("postId") Long postId, @Param("viewerId") Long viewerId);
+
+    List<PostRow> selectMyPosts(
             @Param("userId") Long userId,
             @Param("viewerId") Long viewerId,
-            @Param("cursorScore") Double cursorScore,
-            @Param("cursorId") Long cursorId,
+            @Param("offset") int offset,
+            @Param("limit") int limit);
+
+    long countMyPosts(@Param("userId") Long userId);
+
+    List<PostRow> selectMyVotes(
+            @Param("userId") Long userId,
+            @Param("viewerId") Long viewerId,
+            @Param("offset") int offset,
+            @Param("limit") int limit);
+
+    long countMyVotes(@Param("userId") Long userId);
+
+    List<PostRow> selectPublicPostsOfUser(
+            @Param("userId") Long userId,
+            @Param("viewerId") Long viewerId,
+            @Param("limit") int limit);
+
+    List<PostRow> selectPublicVotesOfUser(
+            @Param("userId") Long userId,
+            @Param("viewerId") Long viewerId,
             @Param("limit") int limit);
 
     List<ReasonRow> selectReasons(
             @Param("voteId") Long voteId,
-            @Param("cursorScore") Double cursorScore,
-            @Param("cursorId") Long cursorId,
+            @Param("offset") int offset,
             @Param("limit") int limit);
 
     @Select("""
-            SELECT id, post_id, media_file_id, image_url, width, height, sort_order, created_at
-            FROM post_images
-            WHERE post_id = #{postId}
-            ORDER BY sort_order
+            SELECT COUNT(*)
+              FROM vote_ballots
+             WHERE vote_id = #{voteId}
+               AND reason IS NOT NULL
+               AND reason <> ''
             """)
-    List<PostImage> selectPostImages(@Param("postId") Long postId);
+    long countReasonEntries(@Param("voteId") Long voteId);
 
-    @Select("""
-            SELECT id, name, species, breed, avatar_url
-            FROM pets
-            WHERE id = #{petId} AND status = 'normal' AND visibility = 'public'
-            """)
-    Pet selectPublicPetCard(@Param("petId") Long petId);
-
-    List<VoteOption> selectVoteOptions(@Param("voteIds") List<Long> voteIds);
-
-    @Select("""
-            SELECT *
-            FROM post_images
-            WHERE media_file_id IN (
-                SELECT media_file_id FROM post_images WHERE post_id = #{postId}
-            )
-            """)
-    List<PostImage> findImagesReferencedByPost(@Param("postId") Long postId);
+    /** 校验 pm_user 是否存在且状态正常，避免为不存在的用户懒创建资料。 */
+    @Select("SELECT id FROM pm_user WHERE id = #{userId} AND status = 0")
+    Long selectActiveUserId(@Param("userId") Long userId);
 
     @Select("""
             SELECT COUNT(*)
-            FROM vote_ballots
-            WHERE vote_id = #{voteId}
-            """)
-    long countReasons(@Param("voteId") Long voteId);
-
-    @Select("""
-            SELECT COUNT(*)
-            FROM posts
-            WHERE user_id = #{userId} AND review_status = 'online'
+              FROM posts
+             WHERE user_id = #{userId}
+               AND review_status = 'published'
             """)
     long countPublishedPosts(@Param("userId") Long userId);
 
     @Select("""
             SELECT COUNT(*)
-            FROM votes v
-            JOIN posts p ON p.id = v.post_id
-            WHERE p.user_id = #{userId} AND p.review_status = 'online'
+              FROM votes v
+              JOIN posts p ON p.id = v.post_id
+             WHERE p.user_id = #{userId}
+               AND p.review_status = 'published'
             """)
     long countCreatedVotes(@Param("userId") Long userId);
 
     @Select("""
             SELECT COALESCE(SUM(p.like_count), 0)
-            FROM posts p
-            WHERE p.user_id = #{userId} AND p.review_status = 'online'
+              FROM posts p
+             WHERE p.user_id = #{userId}
+               AND p.review_status = 'published'
             """)
     long sumReceivedLikes(@Param("userId") Long userId);
 
+    // ---------------------------------------------------------------- 用户搜索与关注列表
+
     @Select("""
-            SELECT COUNT(*)
-            FROM vote_ballots vb
-            JOIN votes v ON v.id = vb.vote_id
-            WHERE vb.user_id = #{userId}
-              AND v.deadline_at > #{now}
-              AND v.status = 'open'
+            <script>
+            SELECT p.user_id, p.public_user_no, p.nickname, p.avatar_url, p.bio
+              FROM pm_user_profile p
+              JOIN pm_user u ON u.id = p.user_id
+             WHERE u.status = 0
+             <if test="keyword != null and keyword != ''">
+               AND (p.nickname LIKE CONCAT('%', #{keyword}, '%')
+                    OR p.public_user_no LIKE CONCAT(#{keyword}, '%'))
+             </if>
+             ORDER BY p.public_user_no
+             LIMIT #{limit} OFFSET #{offset}
+            </script>
             """)
-    long countOpenParticipations(@Param("userId") Long userId, @Param("now") LocalDateTime now);
+    List<com.ruoyi.pets.domain.query.UserRow> searchUsers(
+            @Param("keyword") String keyword,
+            @Param("offset") int offset,
+            @Param("limit") int limit);
+
+    @Select("""
+            <script>
+            SELECT COUNT(*)
+              FROM pm_user_profile p
+              JOIN pm_user u ON u.id = p.user_id
+             WHERE u.status = 0
+             <if test="keyword != null and keyword != ''">
+               AND (p.nickname LIKE CONCAT('%', #{keyword}, '%')
+                    OR p.public_user_no LIKE CONCAT(#{keyword}, '%'))
+             </if>
+            </script>
+            """)
+    long countSearchUsers(@Param("keyword") String keyword);
+
+    @Select("""
+            SELECT p.user_id, p.public_user_no, p.nickname, p.avatar_url, p.bio, f.created_at AS followed_at
+              FROM pm_user_follow f
+              JOIN pm_user_profile p ON p.user_id = f.followee_id
+             WHERE f.follower_id = #{userId}
+             ORDER BY f.created_at DESC, f.followee_id DESC
+             LIMIT #{limit} OFFSET #{offset}
+            """)
+    List<com.ruoyi.pets.domain.query.UserRow> selectFollowing(
+            @Param("userId") Long userId,
+            @Param("offset") int offset,
+            @Param("limit") int limit);
+
+    @Select("SELECT COUNT(*) FROM pm_user_follow WHERE follower_id = #{userId}")
+    long countFollowing(@Param("userId") Long userId);
+
+    @Select("""
+            SELECT p.user_id, p.public_user_no, p.nickname, p.avatar_url, p.bio, f.created_at AS followed_at
+              FROM pm_user_follow f
+              JOIN pm_user_profile p ON p.user_id = f.follower_id
+             WHERE f.followee_id = #{userId}
+             ORDER BY f.created_at DESC, f.follower_id DESC
+             LIMIT #{limit} OFFSET #{offset}
+            """)
+    List<com.ruoyi.pets.domain.query.UserRow> selectFollowers(
+            @Param("userId") Long userId,
+            @Param("offset") int offset,
+            @Param("limit") int limit);
+
+    @Select("SELECT COUNT(*) FROM pm_user_follow WHERE followee_id = #{userId}")
+    long countFollowers(@Param("userId") Long userId);
 }

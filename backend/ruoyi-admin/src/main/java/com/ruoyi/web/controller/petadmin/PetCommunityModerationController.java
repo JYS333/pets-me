@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -31,15 +32,14 @@ public class PetCommunityModerationController
 
     @PreAuthorize("@ss.hasPermi('pets:audit:edit')")
     @Log(title = "宠物内容审核", businessType = BusinessType.UPDATE)
-    @PostMapping("/posts/{postId}/review")
+    @PostMapping("/audits/{auditId}/review")
     public AjaxResult review(
-            @PathVariable long postId,
+            @PathVariable long auditId,
             @RequestBody Map<String, Object> body)
     {
         boolean approved = Boolean.TRUE.equals(body.get("approved"));
         String reason = body.get("reason") == null ? "" : body.get("reason").toString();
-        moderationService.reviewPost(
-                postId, SecurityUtils.getUserId(), approved, reason);
+        moderationService.review(auditId, SecurityUtils.getUserId(), approved, reason);
         return AjaxResult.success();
     }
 
@@ -83,22 +83,28 @@ public class PetCommunityModerationController
     @PostMapping("/tasks/care-reminders")
     public AjaxResult careReminders()
     {
-        return AjaxResult.success(Map.of("processed", taskService.sendCareReminders()));
+        return AjaxResult.success(Map.of("processed", taskService.remindCareDue()));
     }
 
-    @PreAuthorize("@ss.hasPermi('pets:milestone:edit')")
+    @PreAuthorize("@ss.hasPermi('pets:care:edit')")
     @PostMapping("/tasks/birthdays")
     public AjaxResult birthdays()
     {
-        return AjaxResult.success(Map.of("processed", taskService.createBirthdayMilestones()));
+        return AjaxResult.success(Map.of("processed", taskService.remindBirthdays()));
+    }
+
+    @PreAuthorize("@ss.hasPermi('pets:ranking:edit') or @ss.hasPermi('pets:audit:edit')")
+    @Log(title = "榜单结算", businessType = BusinessType.UPDATE)
+    @PostMapping("/tasks/settle-ranking")
+    public AjaxResult settleRanking(@RequestParam(required = false, defaultValue = "week") String period)
+    {
+        return AjaxResult.success(Map.of("published", taskService.settleRanking(period)));
     }
 
     @PreAuthorize("@ss.hasPermi('pets:mediaCleanup:edit')")
     @PostMapping("/tasks/media-cleanup")
     public AjaxResult mediaCleanup()
     {
-        int queued = taskService.queueExpiredMedia();
-        int processed = taskService.retryMediaCleanup();
-        return AjaxResult.success(Map.of("queued", queued, "processed", processed));
+        return AjaxResult.success(Map.of("processed", taskService.cleanupMedia()));
     }
 }

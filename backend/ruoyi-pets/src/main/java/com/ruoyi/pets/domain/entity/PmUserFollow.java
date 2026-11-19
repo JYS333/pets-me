@@ -5,22 +5,22 @@ import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import java.io.Serializable;
 import java.time.LocalDateTime;
+
 import lombok.Data;
 
+/**
+ * 用户关注关系，联合主键保证幂等。
+ */
 @Data
-@TableName("pet_timeline_items")
-public class PetTimelineItem implements Serializable
+@TableName("pm_user_follow")
+public class PmUserFollow implements Serializable
 {
     private static final long serialVersionUID = 1L;
-
-    @TableId(type = IdType.AUTO)
-    private Long id;
-    private Long petId;
-    private LocalDateTime happenedAt;
-    private String content;
-    private String imageUrl;
-    private Long refPostId;
-    private String sourceType;
-    private Long sourceId;
+    @TableId(type = IdType.INPUT)
+    private Long followerId;
+    private Long followeeId;
+    private Long createdBy;
+    private Long updatedBy;
     private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
 }

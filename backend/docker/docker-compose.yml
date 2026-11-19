@@ -1,0 +1,84 @@
+# Pets Me 本地/预发一键部署
+# 用法：cd backend/docker && cp .env.example .env && docker compose up -d --build
+name: pets-me
+
+services:
+  mysql:
+    image: mysql:8.0
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_0900_ai_ci
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-petsme_root}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-pets_me}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ../sql:/docker-entrypoint-initdb.d/sql:ro
+      - ./mysql-init.sh:/docker-entrypoint-initdb.d/00-init.sh:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-p${MYSQL_ROOT_PASSWORD:-petsme_root}"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+
+  front:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      args:
+        MODULE: ruoyi-front
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      RUOYI_FRONT_DB_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-pets_me}?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+      RUOYI_FRONT_DB_USERNAME: root
+      RUOYI_FRONT_DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-petsme_root}
+      RUOYI_FRONT_REDIS_HOST: redis
+      RUOYI_FRONT_TOKEN_SECRET: ${RUOYI_FRONT_TOKEN_SECRET:?required}
+      RUOYI_FRONT_PHONE_AES_KEY: ${RUOYI_FRONT_PHONE_AES_KEY:?required}
+      RUOYI_FRONT_PHONE_HMAC_KEY: ${RUOYI_FRONT_PHONE_HMAC_KEY:?required}
+      WECHAT_MINI_APP_ID: ${WECHAT_MINI_APP_ID:?required}
+      WECHAT_MINI_APP_SECRET: ${WECHAT_MINI_APP_SECRET:?required}
+      WECHAT_CONTENT_SECURITY_ENABLED: ${WECHAT_CONTENT_SECURITY_ENABLED:-false}
+      WECHAT_SUBSCRIBE_ENABLED: ${WECHAT_SUBSCRIBE_ENABLED:-false}
+      PET_MEDIA_LOCAL_ROOT: /data/media
+    ports:
+      - "8081:8081"
+    volumes:
+      - media-data:/data/media
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  admin:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      args:
+        MODULE: ruoyi-admin
+    environment:
+      RUOYI_DB_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-pets_me}?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+      RUOYI_DB_USERNAME: root
+      RUOYI_DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-petsme_root}
+      RUOYI_REDIS_HOST: redis
+      RUOYI_TOKEN_SECRET: ${RUOYI_TOKEN_SECRET:?required}
+    ports:
+      - "8080:8080"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+volumes:
+  mysql-data:
+  redis-data:
+  media-data:

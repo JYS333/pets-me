@@ -39,6 +39,7 @@ const mbtiQuestionsMock = await import('../src/mock/modules/mbtiQuestions.js')
 const mbtiMock = await import('../src/mock/modules/mbti.js')
 const messageMock = await import('../src/mock/modules/message.js')
 const mbtiScoring = await import('../src/utils/mbtiScoring.js')
+const mbtiConstants = await import('../src/constants/mbti.js')
 
 const categoryTree = await categoryMock.mockFetchPetCategories()
 assert.ok(categoryTree.some(category => category.id === 'cat'))
@@ -51,6 +52,30 @@ assert.equal(
     .flatMap(category => category.children)
     .filter(category => category.enabled).length,
   102,
+)
+assert.equal(
+  categoryTree
+    .filter(category => !category.enabled)
+    .flatMap(category => category.children)
+    .length,
+  7,
+)
+assert.equal(
+  categoryTree.flatMap(category => category.children).length,
+  110,
+)
+assert.deepEqual(
+  categoryMock.findMockPetCategory('dog-2')?.aliases,
+  ['泰迪'],
+)
+assert.deepEqual(
+  categoryMock.findMockPetCategory('chinchilla-guinea-pig-2')?.aliases,
+  ['豚鼠'],
+)
+assert.equal(
+  categoryTree.find(category => category.id === 'reptile')
+    ?.children.filter(category => !category.enabled).length,
+  1,
 )
 assert.equal(
   categoryMock.findMockPetCategory('dog-2')?.firstLevel.id,
@@ -348,6 +373,51 @@ const dogQuestions = await mbtiQuestionsMock.mockFetchMbtiQuestions({
   species: 'dog',
 })
 assert.equal(dogQuestions.length, 36)
+const catQuestions = await mbtiQuestionsMock.mockFetchMbtiQuestions({
+  species: 'cat',
+})
+assert.equal(catQuestions.length, 36)
+
+// 每维固定 8 道基础题 + 1 道决胜题，对应 4 维随机抽 4 题、2:2 平局决胜的计分规则。
+for (const dimension of ['E', 'A', 'B', 'N']) {
+  const pool = dogQuestions.filter(question => question.dimension === dimension)
+  assert.equal(pool.filter(question => !question.isTiebreaker).length, 8)
+  assert.equal(pool.filter(question => question.isTiebreaker).length, 1)
+  assert.ok(
+    pool.every(question => question.options.length === 2),
+    '每道题固定两个选项',
+  )
+}
+
+// 16 型与 bitKey 一一对应，文案以 宠物MBTI-16型结果.md 为唯一事实源。
+const mbtiTypeEntries = Object.entries(mbtiConstants.MBTI_RESULT_TYPES)
+assert.equal(mbtiTypeEntries.length, 16)
+assert.equal(
+  new Set(mbtiTypeEntries.map(([, type]) => type.word)).size,
+  16,
+)
+assert.deepEqual(Object.keys(mbtiConstants.MBTI_RESULT_TYPES).sort(), [
+  '0000', '0001', '0010', '0011',
+  '0100', '0101', '0110', '0111',
+  '1000', '1001', '1010', '1011',
+  '1100', '1101', '1110', '1111',
+])
+assert.equal(mbtiConstants.getMbtiResultType('1110').word, 'GOGO')
+assert.equal(mbtiConstants.getMbtiResultType('1111').name, '脱缰风火轮')
+assert.equal(mbtiConstants.getMbtiResultType('1100').word, 'SHADOW')
+assert.equal(mbtiConstants.getMbtiResultType('0000').word, 'REST')
+assert.equal(mbtiConstants.getMbtiResultType('0001').name, '睡不醒选手')
+assert.ok(
+  mbtiTypeEntries.every(
+    ([bitKey, type]) => /^[01]{4}$/.test(bitKey)
+      && type.word
+      && type.name
+      && type.portrait
+      && type.advice
+      && Array.isArray(type.tags)
+      && type.tags.length > 0,
+  ),
+)
 
 const trial = mbtiScoring.createMbtiTrial(dogQuestions, () => 0.5)
 const answers = []

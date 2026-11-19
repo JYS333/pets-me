@@ -47,6 +47,17 @@ mybatis-plus:
     db-config:
       id-type: auto
 
+springdoc:
+  default-produces-media-type: application/json
+  default-consumes-media-type: application/json
+  api-docs:
+    path: /v3/api-docs
+    version: openapi_3_0
+  packages-to-scan: com.ruoyi.front.controller
+  paths-to-match: /api/v1/**
+  show-actuator: false
+  override-with-generic-response: false
+
 management:
   endpoints:
     web:
@@ -57,6 +68,16 @@ management:
       show-details: never
 
 front:
+  # OpenAPI 文档里展示的对外访问地址
+  public-base-url: ${RUOYI_FRONT_PUBLIC_BASE_URL:http://127.0.0.1:8081}
+  rate-limit:
+    enabled: ${RUOYI_FRONT_RATE_LIMIT_ENABLED:true}
+    window-seconds: ${RUOYI_FRONT_RATE_LIMIT_WINDOW_SECONDS:60}
+    limits:
+      login: ${RUOYI_FRONT_RATE_LIMIT_LOGIN:10}
+      post-create: ${RUOYI_FRONT_RATE_LIMIT_POST:10}
+      vote-create: ${RUOYI_FRONT_RATE_LIMIT_VOTE:10}
+      media-upload: ${RUOYI_FRONT_RATE_LIMIT_UPLOAD:30}
   token:
     header: Authorization
     secret: ${RUOYI_FRONT_TOKEN_SECRET}
@@ -79,8 +100,9 @@ wechat:
     read-timeout: 5s
     access-token-safety-seconds: 300
   content-security:
-    enabled: ${WECHAT_CONTENT_SECURITY_ENABLED:true}
+    enabled: ${WECHAT_CONTENT_SECURITY_ENABLED:false}
   subscribe:
+    enabled: ${WECHAT_SUBSCRIBE_ENABLED:false}
     templates:
       care-reminder: ${WECHAT_TEMPLATE_CARE_REMINDER:}
       vote-closed: ${WECHAT_TEMPLATE_VOTE_CLOSED:}
@@ -91,6 +113,10 @@ forest:
   read-timeout: 5000
   max-retry-count: 0
   log-enabled: false
+  # Forest 模板 ${} 只解析这里的变量，不读 Spring 配置；变量名不能含 '-'，
+  # 故微信 baseURL 用独立 Forest 变量暴露给 WechatMiniProgramForestClient 的 @BaseRequest。
+  variables:
+    wechatMiniProgramBaseUrl: ${WECHAT_MINI_BASE_URL:https://api.weixin.qq.com}
 
 pets:
   profile:

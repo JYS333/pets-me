@@ -1,0 +1,36 @@
+{
+  "version": "2026-11-17-1",
+  "bases": [
+    { "id": "cat", "name": "猫咪", "categoryL1Id": "cat", "previewUrl": "", "imageUrl": "" },
+    { "id": "dog", "name": "狗狗", "categoryL1Id": "dog", "previewUrl": "", "imageUrl": "" }
+  ],
+  "coatColors": [
+    { "id": "orange", "name": "橘色", "categoryL1Id": "cat", "value": "#E8A15C" },
+    { "id": "cream", "name": "奶油", "categoryL1Id": "cat", "value": "#F5E2C8" },
+    { "id": "gray", "name": "灰色", "categoryL1Id": "cat", "value": "#9AA0A6" },
+    { "id": "black", "name": "玄色", "categoryL1Id": "cat", "value": "#2F3237" },
+    { "id": "brown", "name": "棕色", "categoryL1Id": "dog", "value": "#8D5B3F" },
+    { "id": "white", "name": "白色", "categoryL1Id": "dog", "value": "#F2F1EE" }
+  ],
+  "patterns": [
+    { "id": "plain", "name": "纯色", "categoryL1Id": "cat", "value": "plain" },
+    { "id": "stripe", "name": "条纹", "categoryL1Id": "cat", "value": "stripe" },
+    { "id": "patch", "name": "色块", "categoryL1Id": "dog", "value": "patch" },
+    { "id": "spot", "name": "斑点", "categoryL1Id": "dog", "value": "spot" }
+  ],
+  "eyeColors": [
+    { "id": "amber", "name": "琥珀", "categoryL1Id": "cat", "value": "#C98A2B" },
+    { "id": "green", "name": "碧色", "categoryL1Id": "cat", "value": "#4E8A5A" },
+    { "id": "blue", "name": "蓝色", "categoryL1Id": "dog", "value": "#4A6FA5" }
+  ],
+  "pawColors": [
+    { "id": "pink", "name": "粉色", "categoryL1Id": "cat", "value": "#E7B7B7" },
+    { "id": "sand", "name": "沙色", "categoryL1Id": "cat", "value": "#D7C3A5" }
+  ],
+  "tails": [
+    { "id": "short", "name": "短尾", "categoryL1Id": "cat", "value": "short" },
+    { "id": "long", "name": "长尾", "categoryL1Id": "cat", "value": "long" },
+    { "id": "curl", "name": "卷尾", "categoryL1Id": "dog", "value": "curl" }
+  ],
+  "animation": { "frameCount": 6, "frameDurationMs": 120 }
+}

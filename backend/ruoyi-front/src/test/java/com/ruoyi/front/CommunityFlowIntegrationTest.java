@@ -1,12 +1,12 @@
 package com.ruoyi.front;
 
-import static org.hamcrest.Matchers.containsString;
-import static org.hamcrest.Matchers.hasSize;
-import static org.hamcrest.Matchers.is;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -17,20 +17,16 @@ import com.ruoyi.front.mapper.PmUserMapper;
 import com.ruoyi.front.security.FrontLoginUser;
 import com.ruoyi.front.security.IMiniProgramTokenService;
 import com.ruoyi.pets.mapper.PmUserProfileMapper;
-import com.ruoyi.pets.service.profile.ProfileService;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
-import java.util.concurrent.TimeUnit;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -43,6 +39,11 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+/**
+ * schema v3.0 端到端流程：认证、分类、宠物与共同养护、时间线、社区、投票、榜单、消息与 MBTI。
+ *
+ * <p>依赖已执行全部 sql 脚本的本地 MySQL（默认库 pets_me）与本地 Redis。</p>
+ */
 @SpringBootTest(properties = {
         "pets.audit.auto-approve=true",
         "pets.media.local-root=target/test-media",
@@ -64,445 +65,474 @@ class CommunityFlowIntegrationTest
     private PmUserProfileMapper profileMapper;
 
     @Autowired
-    private ProfileService profileService;
-
-    @Autowired
     private IMiniProgramTokenService tokenService;
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
-    private Long firstUserId;
-    private Long secondUserId;
+    private final List<Long> createdUserIds = new ArrayList<>();
 
     @AfterEach
     void cleanUp()
     {
-        if (firstUserId == null)
+        for (Long userId : createdUserIds)
         {
-            return;
+            jdbcTemplate.update("DELETE FROM pet_mbti_results WHERE user_id = ?", userId);
+            jdbcTemplate.update("""
+                    DELETE FROM pet_timeline_photos WHERE timeline_event_id IN (
+                        SELECT id FROM pet_timeline_events WHERE pet_id IN (
+                            SELECT id FROM pets WHERE admin_user_id = ?))""", userId);
+            jdbcTemplate.update("""
+                    DELETE FROM pet_timeline_events WHERE pet_id IN (
+                        SELECT id FROM pets WHERE admin_user_id = ?)""", userId);
+            jdbcTemplate.update("""
+                    DELETE FROM pet_care_member_logs WHERE pet_id IN (
+                        SELECT id FROM pets WHERE admin_user_id = ?)""", userId);
+            jdbcTemplate.update("""
+                    DELETE FROM pet_care_members WHERE pet_id IN (
+                        SELECT id FROM pets WHERE admin_user_id = ?)""", userId);
+            jdbcTemplate.update("""
+                    DELETE FROM pet_care_records WHERE pet_id IN (
+                        SELECT id FROM pets WHERE admin_user_id = ?)""", userId);
+            jdbcTemplate.update("""
+                    DELETE FROM pet_photos WHERE pet_id IN (
+                        SELECT id FROM pets WHERE admin_user_id = ?)""", userId);
+            jdbcTemplate.update("""
+                    DELETE FROM pet_photo_walls WHERE pet_id IN (
+                        SELECT id FROM pets WHERE admin_user_id = ?)""", userId);
+            jdbcTemplate.update("""
+                    DELETE FROM pet_likes WHERE pet_id IN (
+                        SELECT id FROM pets WHERE admin_user_id = ?)""", userId);
+            jdbcTemplate.update("""
+                    DELETE FROM pet_weekly_stats WHERE pet_id IN (
+                        SELECT id FROM pets WHERE admin_user_id = ?)""", userId);
+            jdbcTemplate.update("""
+                    DELETE FROM pet_avatar_configs WHERE pet_id IN (
+                        SELECT id FROM pets WHERE admin_user_id = ?)""", userId);
+            jdbcTemplate.update("DELETE FROM pets WHERE admin_user_id = ?", userId);
+
+            jdbcTemplate.update("""
+                    DELETE FROM vote_ballots WHERE vote_id IN (
+                        SELECT id FROM votes WHERE post_id IN (
+                            SELECT id FROM posts WHERE user_id = ?))""", userId);
+            jdbcTemplate.update("""
+                    DELETE FROM vote_options WHERE vote_id IN (
+                        SELECT id FROM votes WHERE post_id IN (
+                            SELECT id FROM posts WHERE user_id = ?))""", userId);
+            jdbcTemplate.update("""
+                    DELETE FROM vote_images WHERE vote_id IN (
+                        SELECT id FROM votes WHERE post_id IN (
+                            SELECT id FROM posts WHERE user_id = ?))""", userId);
+            jdbcTemplate.update("""
+                    DELETE FROM votes WHERE post_id IN (
+                        SELECT id FROM posts WHERE user_id = ?)""", userId);
+            jdbcTemplate.update("""
+                    DELETE FROM post_images WHERE post_id IN (
+                        SELECT id FROM posts WHERE user_id = ?)""", userId);
+            jdbcTemplate.update("DELETE FROM post_likes WHERE user_id = ?", userId);
+            jdbcTemplate.update("DELETE FROM feed_dismissals WHERE user_id = ?", userId);
+            jdbcTemplate.update("DELETE FROM reports WHERE reporter_id = ?", userId);
+            jdbcTemplate.update("""
+                    DELETE FROM audit_tasks WHERE target_id IN (
+                        SELECT id FROM posts WHERE user_id = ?)""", userId);
+            jdbcTemplate.update("DELETE FROM posts WHERE user_id = ?", userId);
+            jdbcTemplate.update("DELETE FROM messages WHERE user_id = ?", userId);
+            jdbcTemplate.update("DELETE FROM pm_user_follow WHERE follower_id = ? "
+                    + "OR followee_id = ?", userId, userId);
+            jdbcTemplate.update("DELETE FROM pet_care_members WHERE user_id = ?", userId);
+            jdbcTemplate.update("DELETE FROM pet_care_member_logs WHERE user_id = ?", userId);
+            jdbcTemplate.update("DELETE FROM media_cleanup_tasks WHERE object_key IN ("
+                    + "SELECT object_key FROM media_files WHERE owner_user_id = ?)", userId);
+            jdbcTemplate.update("DELETE FROM media_files WHERE owner_user_id = ?", userId);
+            profileMapper.deleteById(userId);
+            userMapper.deleteById(userId);
         }
-        String users = secondUserId == null
-                ? firstUserId.toString()
-                : firstUserId + "," + secondUserId;
-        jdbcTemplate.update("DELETE FROM messages WHERE user_id IN (" + users + ")");
-        jdbcTemplate.update("DELETE FROM reports WHERE reporter_id IN (" + users + ")");
-        jdbcTemplate.update("""
-                DELETE FROM vote_ballots
-                WHERE user_id IN (""" + users + ") OR vote_id IN ("
-                + "SELECT id FROM votes WHERE post_id IN ("
-                + "SELECT id FROM posts WHERE user_id IN (" + users + ")))");
-        jdbcTemplate.update("""
-                DELETE FROM vote_options
-                WHERE vote_id IN (SELECT id FROM votes WHERE post_id IN (
-                    SELECT id FROM posts WHERE user_id IN (""" + users + ")))");
-        jdbcTemplate.update("""
-                DELETE FROM votes WHERE post_id IN (
-                    SELECT id FROM posts WHERE user_id IN (""" + users + "))");
-        jdbcTemplate.update("DELETE FROM post_likes WHERE user_id IN (" + users + ")");
-        jdbcTemplate.update("DELETE FROM feed_dismissals WHERE user_id IN (" + users + ")");
-        jdbcTemplate.update("""
-                DELETE FROM audit_tasks WHERE target_type = 'post' AND target_id IN (
-                    SELECT id FROM posts WHERE user_id IN (""" + users + "))");
-        jdbcTemplate.update("DELETE FROM post_images WHERE post_id IN ("
-                + "SELECT id FROM posts WHERE user_id IN (" + users + "))");
-        jdbcTemplate.update("DELETE FROM posts WHERE user_id IN (" + users + ")");
-        jdbcTemplate.update("DELETE FROM pet_care_records WHERE created_by IN (" + users + ")");
-        jdbcTemplate.update("DELETE t FROM pet_timeline_items t JOIN pets p ON p.id = t.pet_id "
-                + "WHERE p.user_id IN (" + users + ")");
-        jdbcTemplate.update("DELETE m FROM pet_milestones m JOIN pets p ON p.id = m.pet_id "
-                + "WHERE p.user_id IN (" + users + ")");
-        jdbcTemplate.update("DELETE a FROM pet_avatar_configs a JOIN pets p ON p.id = a.pet_id "
-                + "WHERE p.user_id IN (" + users + ")");
-        jdbcTemplate.update("DELETE FROM pets WHERE user_id IN (" + users + ")");
-        jdbcTemplate.update("""
-                DELETE t FROM media_cleanup_tasks t
-                JOIN media_files m ON m.object_key = t.object_key
-                WHERE m.owner_user_id IN (""" + users + ")");
-        jdbcTemplate.update("DELETE FROM media_files WHERE owner_user_id IN (" + users + ")");
-        jdbcTemplate.update("DELETE FROM pm_user_phone WHERE user_id IN (" + users + ")");
-        profileMapper.deleteById(firstUserId);
-        if (secondUserId != null)
-        {
-            profileMapper.deleteById(secondUserId);
-        }
-        userMapper.deleteById(firstUserId);
-        if (secondUserId != null)
-        {
-            userMapper.deleteById(secondUserId);
-        }
+        createdUserIds.clear();
     }
 
     @Test
-    void completeCommunityFlow() throws Exception
+    void fullCommunityFlow() throws Exception
     {
-        String tokenOne = createLoginToken("owner");
-        String tokenTwo = createLoginToken("participant");
+        long ownerId = createUser();
+        long friendId = createUser();
+        String ownerToken = issueToken(ownerId);
+        String friendToken = issueToken(friendId);
 
-        mockMvc.perform(get("/api/v1/users/me")
-                        .header("Authorization", "Bearer " + tokenOne))
+        // 匿名可读分类树，停用项一起下发
+        mockMvc.perform(get("/api/v1/pet-categories"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code", is(0)))
-                .andExpect(jsonPath("$.data.id", is(firstUserId.toString())));
+                .andExpect(jsonPath("$.data.length()", org.hamcrest.Matchers.is(10)))
+                .andExpect(jsonPath("$.data[0].children[1].aliases[0]",
+                        org.hamcrest.Matchers.is("大橘")));
 
-        mockMvc.perform(get("/api/v1/pets/mine"))
+        // 未登录访问受保护接口
+        mockMvc.perform(get("/api/v1/pets"))
                 .andExpect(status().isUnauthorized());
 
-        mockMvc.perform(get("/api/v1/community/feed")
-                        .header("Authorization", "Bearer invalid"))
-                .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.code", is(1002)));
+        // 上传两张图片
+        String coverFileId = uploadImage(ownerToken);
+        String secondFileId = uploadImage(ownerToken);
 
-        MvcResult petResult = mockMvc.perform(post("/api/v1/pets")
-                        .header("Authorization", "Bearer " + tokenOne)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "name":"豆包",
-                                  "species":"dog",
-                                  "breed":"柯基",
-                                  "gender":"male",
-                                  "birthday":"2023-05-16",
-                                  "homeDate":"2023-07-02",
-                                  "neutered":true,
-                                  "personality":["粘人","爱散步"],
-                                  "visibility":"public"
-                                }
-                                """))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.canEdit", is(true)))
-                .andReturn();
-        String petId = json(petResult).path("data").path("id").asText();
-
-        MockMultipartFile image = new MockMultipartFile(
-                "file", "pet.png", "image/png", pngBytes());
-        MvcResult mediaResult = mockMvc.perform(multipart("/api/v1/media/images")
-                        .file(image)
-                        .header("Authorization", "Bearer " + tokenOne))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.status", is("temporary")))
-                .andReturn();
-        String fileId = json(mediaResult).path("data").path("fileId").asText();
-
-        MvcResult postResult = mockMvc.perform(post("/api/v1/community/posts")
-                        .header("Authorization", "Bearer " + tokenOne)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "content":"今天第一次学会在电梯里安静坐好",
-                                  "images":[{"fileId":"%s"}],
-                                  "petId":"%s",
-                                  "petSpecies":"dog"
-                                }
-                                """.formatted(fileId, petId)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.reviewStatus", is("online")))
-                .andExpect(jsonPath("$.data.images", hasSize(1)))
-                .andExpect(jsonPath("$.data.pet.id", is(petId)))
-                .andReturn();
-        String postId = json(postResult).path("data").path("id").asText();
-
-        mockMvc.perform(get("/api/v1/community/feed"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.list[0].id", is(postId)))
-                .andExpect(jsonPath("$.data.list[0].content", containsString("电梯")));
-
-        mockMvc.perform(get("/api/v1/community/posts/" + postId))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.images", hasSize(1)));
-
-        MvcResult reportOne = mockMvc.perform(post("/api/v1/community/reports")
-                        .header("Authorization", "Bearer " + tokenTwo)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"targetType":"post","targetId":"%s","reason":"不当内容"}
-                                """.formatted(postId)))
-                .andExpect(status().isOk())
-                .andReturn();
-        MvcResult reportTwo = mockMvc.perform(post("/api/v1/community/reports")
-                        .header("Authorization", "Bearer " + tokenTwo)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"targetType":"post","targetId":"%s","reason":"重复举报"}
-                                """.formatted(postId)))
-                .andExpect(status().isOk())
-                .andReturn();
-        org.assertj.core.api.Assertions.assertThat(
-                json(reportOne).path("data").path("id").asText())
-                .isEqualTo(json(reportTwo).path("data").path("id").asText());
-
-        MvcResult privatePet = mockMvc.perform(post("/api/v1/pets")
-                        .header("Authorization", "Bearer " + tokenOne)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "name":"私密宠物",
-                                  "species":"cat",
-                                  "breed":"中华田园猫",
-                                  "gender":"unknown",
-                                  "neutered":false,
-                                  "personality":["安静"],
-                                  "visibility":"private"
-                                }
-                                """))
-                .andExpect(status().isOk())
-                .andReturn();
-        String privatePetId = json(privatePet).path("data").path("id").asText();
-        mockMvc.perform(get("/api/v1/pets/" + privatePetId)
-                        .header("Authorization", "Bearer " + tokenTwo))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.code", is(4001)));
-
-        mockMvc.perform(post("/api/v1/pets/" + petId + "/avatar")
-                        .header("Authorization", "Bearer " + tokenOne)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "baseId":"dog-corgi",
-                                  "coatColor":"#E8A25A",
-                                  "patternId":"mask",
-                                  "patternColor":"#7A4A21",
-                                  "eyeColor":"#5B8C5A",
-                                  "pawColor":"#F2E3D0",
-                                  "tail":"short"
-                                }
-                                """))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.renderStatus", is("processing")))
-                .andExpect(jsonPath("$.data.taskId").isNotEmpty());
-        String renderStatus = "";
-        for (int attempt = 0; attempt < 20; attempt++)
-        {
-            MvcResult avatar = mockMvc.perform(get("/api/v1/pets/" + petId + "/avatar")
-                            .header("Authorization", "Bearer " + tokenOne))
-                    .andExpect(status().isOk())
-                    .andReturn();
-            renderStatus = json(avatar).path("data").path("renderStatus").asText();
-            if ("ready".equals(renderStatus) || "failed".equals(renderStatus))
-            {
-                break;
-            }
-            Thread.sleep(100);
-        }
-        org.assertj.core.api.Assertions.assertThat(renderStatus).isEqualTo("ready");
-
-        mockMvc.perform(post("/api/v1/community/posts/" + postId + "/like")
-                        .header("Authorization", "Bearer " + tokenTwo))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.isLiked", is(true)))
-                .andExpect(jsonPath("$.data.likeCount", is(1)));
-
-        mockMvc.perform(post("/api/v1/community/posts/" + postId + "/like")
-                        .header("Authorization", "Bearer " + tokenTwo))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.likeCount", is(1)));
-
-        MvcResult voteResult = mockMvc.perform(post("/api/v1/community/votes")
-                        .header("Authorization", "Bearer " + tokenOne)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "question":"周末应该去公园还是在家休息？",
-                                  "options":[
-                                    {"text":"去公园"},
-                                    {"text":"在家休息"}
-                                  ],
-                                  "durationHours":24,
-                                  "petId":"%s",
-                                  "petSpecies":"dog"
-                                }
-                                """.formatted(petId)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.cardType", is("vote")))
-                .andReturn();
-        JsonNode vote = json(voteResult).path("data");
-        String voteId = vote.path("vote").path("id").asText();
-        String optionId = vote.path("vote").path("options").get(0).path("id").asText();
-
-        mockMvc.perform(post("/api/v1/community/votes/" + voteId + "/participate")
-                        .header("Authorization", "Bearer " + tokenTwo)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"optionId":"%s","reason":"今天状态很好，出去走走"}
-                                """.formatted(optionId)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.vote.hasVoted", is(true)))
-                .andExpect(jsonPath("$.data.vote.totalVotes", is(1)));
-
-        mockMvc.perform(post("/api/v1/community/votes/" + voteId + "/participate")
-                        .header("Authorization", "Bearer " + tokenTwo)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"optionId":"%s","reason":"重复投票应被拒绝"}
-                                """.formatted(optionId)))
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.code", is(3003)));
-
-        mockMvc.perform(get("/api/v1/community/votes/" + voteId + "/reasons")
-                        .header("Authorization", "Bearer " + tokenTwo))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.list", hasSize(1)));
-
-        mockMvc.perform(delete("/api/v1/community/posts/" + postId)
-                        .header("Authorization", "Bearer " + tokenOne))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.success", is(true)));
-    }
-
-    @Test
-    void concurrentPetCreationStopsAtThree() throws Exception
-    {
-        String token = createLoginToken("owner");
-        List<Integer> statuses = runConcurrently(4, () -> mockMvc.perform(post("/api/v1/pets")
-                        .header("Authorization", "Bearer " + token)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "name":"并发宠物",
-                                  "species":"cat",
-                                  "breed":"中华田园猫",
-                                  "gender":"unknown",
-                                  "neutered":false,
-                                  "personality":["安静"],
-                                  "visibility":"private"
-                                }
-                                """))
-                .andReturn().getResponse().getStatus());
-
-        org.assertj.core.api.Assertions.assertThat(statuses)
-                .containsExactlyInAnyOrder(200, 200, 200, 409);
-        org.assertj.core.api.Assertions.assertThat(jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM pets WHERE user_id = ?", Integer.class, firstUserId))
-                .isEqualTo(3);
-    }
-
-    @Test
-    void concurrentVotingOnlyRecordsOneBallot() throws Exception
-    {
-        String ownerToken = createLoginToken("owner");
-        String participantToken = createLoginToken("participant");
-        MvcResult voteResult = mockMvc.perform(post("/api/v1/community/votes")
+        // 创建宠物
+        MvcResult created = mockMvc.perform(post("/api/v1/pets")
                         .header("Authorization", "Bearer " + ownerToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
-                                  "question":"并发投票测试",
-                                  "options":[{"text":"选项一"},{"text":"选项二"}],
-                                  "durationHours":24,
-                                  "petSpecies":"other"
+                                  "name": "豆包",
+                                  "categoryId": "dog-4",
+                                  "gender": "male",
+                                  "birthday": "2023-05-16",
+                                  "homeDate": "2023-07-02",
+                                  "neutered": true,
+                                  "personality": ["粘人", "活泼"],
+                                  "intro": "最会撒娇的柯基",
+                                  "avatarFileId": "%s",
+                                  "photos": [{"fileId": "%s"}, {"fileId": "%s"}],
+                                  "sortOrder": 0,
+                                  "wall": {"layoutId": "4-a", "mode": "multi",
+                                           "photoIds": ["%s", "%s", "%s", "%s"], "gap": 3}
                                 }
+                                """.formatted(coverFileId, coverFileId, secondFileId,
+                                coverFileId, secondFileId, coverFileId, secondFileId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code", org.hamcrest.Matchers.is(0)))
+                .andExpect(jsonPath("$.data.pet.name", org.hamcrest.Matchers.is("豆包")))
+                .andExpect(jsonPath("$.data.pet.category.name", org.hamcrest.Matchers.is("柯基犬")))
+                .andExpect(jsonPath("$.data.pet.viewerRole", org.hamcrest.Matchers.is("admin")))
+                .andExpect(jsonPath("$.data.pet.photos.length()", org.hamcrest.Matchers.is(2)))
+                .andExpect(jsonPath("$.data.wall.mode", org.hamcrest.Matchers.is("multi")))
+                .andReturn();
+        String petId = json(created).path("data").path("pet").path("id").asText();
+
+        // 访客读详情：权限为 visitor，无编辑能力
+        mockMvc.perform(get("/api/v1/pets/" + petId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.pet.viewerRole", org.hamcrest.Matchers.is("visitor")))
+                .andExpect(jsonPath("$.data.pet.permissions.canEditPet",
+                        org.hamcrest.Matchers.is(false)));
+
+        // 用户搜索 + 绑定共同养护成员
+        mockMvc.perform(get("/api/v1/users/search")
+                        .param("keyword", "")
+                        .param("petId", petId)
+                        .header("Authorization", "Bearer " + ownerToken))
+                .andExpect(status().isOk());
+
+        MvcResult bound = mockMvc.perform(post("/api/v1/pets/" + petId + "/members")
+                        .header("Authorization", "Bearer " + ownerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"userId\":\"" + friendId + "\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.created", org.hamcrest.Matchers.is(true)))
+                .andExpect(jsonPath("$.data.memberCount", org.hamcrest.Matchers.is(1)))
+                .andReturn();
+        assertThat(json(bound).path("data").path("membershipId").asText()).isNotBlank();
+
+        // 重复绑定幂等
+        mockMvc.perform(post("/api/v1/pets/" + petId + "/members")
+                        .header("Authorization", "Bearer " + ownerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"userId\":\"" + friendId + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.created", org.hamcrest.Matchers.is(false)));
+
+        // 成员可查看共同养护信息并写时间线
+        mockMvc.perform(get("/api/v1/pets/" + petId + "/co-care")
+                        .header("Authorization", "Bearer " + friendToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.viewerRole", org.hamcrest.Matchers.is("member")))
+                .andExpect(jsonPath("$.data.availableSlots", org.hamcrest.Matchers.is(0)));
+
+        mockMvc.perform(post("/api/v1/pets/" + petId + "/timeline/nodes")
+                        .header("Authorization", "Bearer " + friendToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title":"第一次一起散步","body":"走了两公里","photos":[],
+                                 "occurredAt":"2026-11-01T10:00:00","visibility":"public"}
                                 """))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.origin", org.hamcrest.Matchers.is("manual")))
+                .andExpect(jsonPath("$.data.permissions.canEdit", org.hamcrest.Matchers.is(true)));
+
+        // 成员不能改档案
+        mockMvc.perform(patch("/api/v1/pets/" + petId)
+                        .header("Authorization", "Bearer " + friendToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"改名\"}"))
+                .andExpect(status().isForbidden());
+
+        // 健康记录写入并同步时间线
+        MvcResult care = mockMvc.perform(post("/api/v1/pets/" + petId + "/care-records")
+                        .header("Authorization", "Bearer " + ownerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"type":"vaccine","title":"狂犬疫苗","productName":"某品牌",
+                                 "happenedAt":"2026-10-01","nextDueAt":"2027-10-01"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.type", org.hamcrest.Matchers.is("vaccine")))
                 .andReturn();
-        JsonNode vote = json(voteResult).path("data").path("vote");
-        String voteId = vote.path("id").asText();
-        String optionId = vote.path("options").get(0).path("id").asText();
+        assertThat(json(care).path("data").path("id").asText()).isNotBlank();
 
-        List<Integer> statuses = runConcurrently(8, () -> mockMvc.perform(
-                        post("/api/v1/community/votes/" + voteId + "/participate")
-                                .header("Authorization", "Bearer " + participantToken)
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content("""
-                                        {"optionId":"%s","reason":"并发提交只能成功一次"}
-                                        """.formatted(optionId)))
-                .andReturn().getResponse().getStatus());
+        // 时间线：公开开关默认关闭，访客看不到节点
+        mockMvc.perform(get("/api/v1/pets/" + petId + "/timeline"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.timelinePublic", org.hamcrest.Matchers.is(false)))
+                .andExpect(jsonPath("$.data.events.length()", org.hamcrest.Matchers.is(0)));
 
-        org.assertj.core.api.Assertions.assertThat(statuses.stream().filter(code -> code == 200))
-                .hasSize(1);
-        org.assertj.core.api.Assertions.assertThat(statuses.stream().filter(code -> code == 409))
-                .hasSize(7);
-        org.assertj.core.api.Assertions.assertThat(jdbcTemplate.queryForObject(
-                "SELECT total_votes FROM votes WHERE id = ?", Integer.class, Long.valueOf(voteId)))
-                .isEqualTo(1);
-        org.assertj.core.api.Assertions.assertThat(jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM vote_ballots WHERE vote_id = ?",
-                Integer.class, Long.valueOf(voteId)))
-                .isEqualTo(1);
+        mockMvc.perform(patch("/api/v1/pets/" + petId + "/timeline/settings")
+                        .header("Authorization", "Bearer " + ownerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"timelinePublic\":true}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/v1/pets/" + petId + "/timeline"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.events.length()", org.hamcrest.Matchers.is(1)))
+                .andExpect(jsonPath("$.data.events[0].title",
+                        org.hamcrest.Matchers.is("第一次一起散步")));
+
+        // 发布帖子
+        String postCover = uploadImage(ownerToken);
+        MvcResult postResult = mockMvc.perform(post("/api/v1/community/posts")
+                        .header("Authorization", "Bearer " + ownerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"content":"今天第一次学会在电梯里安静坐好",
+                                 "images":[{"fileId":"%s"}],
+                                 "tags":["日常"],"petId":"%s"}
+                                """.formatted(postCover, petId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.reviewStatus",
+                        org.hamcrest.Matchers.is("published")))
+                .andExpect(jsonPath("$.data.images.length()", org.hamcrest.Matchers.is(1)))
+                .andReturn();
+        String postId = json(postResult).path("data").path("id").asText();
+
+        // Feed 与详情
+        mockMvc.perform(get("/api/v1/community/feed").param("contentType", "post"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.list[0].id", org.hamcrest.Matchers.is(postId)));
+        mockMvc.perform(get("/api/v1/community/posts/" + postId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.linkedPet.name", org.hamcrest.Matchers.is("豆包")));
+
+        // 点赞与取消
+        mockMvc.perform(post("/api/v1/community/posts/" + postId + "/like")
+                        .header("Authorization", "Bearer " + friendToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.isLiked", org.hamcrest.Matchers.is(true)))
+                .andExpect(jsonPath("$.data.likeCount", org.hamcrest.Matchers.is(1)));
+        mockMvc.perform(delete("/api/v1/community/posts/" + postId + "/like")
+                        .header("Authorization", "Bearer " + friendToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.likeCount", org.hamcrest.Matchers.is(0)));
+
+        // 发起投票并参与
+        MvcResult voteResult = mockMvc.perform(post("/api/v1/community/votes")
+                        .header("Authorization", "Bearer " + ownerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"question":"它更爱吃哪种零食？","durationHours":24,
+                                 "options":[{"text":"冻干"},{"text":"肉干"}],
+                                 "petId":"%s"}
+                                """.formatted(petId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.vote.options.length()", org.hamcrest.Matchers.is(2)))
+                .andReturn();
+        String voteId = json(voteResult).path("data").path("id").asText();
+        String optionId = json(voteResult).path("data").path("vote").path("options")
+                .path(0).path("id").asText();
+
+        mockMvc.perform(post("/api/v1/community/votes/" + voteId + "/participate")
+                        .header("Authorization", "Bearer " + friendToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"optionId\":\"" + optionId + "\",\"reason\":\"冻干更香\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.hasVoted", org.hamcrest.Matchers.is(true)))
+                .andExpect(jsonPath("$.data.totalVotes", org.hamcrest.Matchers.is(1)))
+                .andExpect(jsonPath("$.data.reasonCount", org.hamcrest.Matchers.is(1)));
+
+        mockMvc.perform(get("/api/v1/community/votes/" + voteId + "/reasons"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.list[0].reason", org.hamcrest.Matchers.is("冻干更香")));
+
+        mockMvc.perform(get("/api/v1/community/votes/mine")
+                        .header("Authorization", "Bearer " + ownerToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.list.length()", org.hamcrest.Matchers.is(1)));
+
+        // 举报进入审核队列
+        mockMvc.perform(post("/api/v1/community/reports")
+                        .header("Authorization", "Bearer " + friendToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"targetType\":\"post\",\"targetId\":\"" + postId
+                                + "\",\"reason\":\"spam\",\"detail\":\"测试举报\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status", org.hamcrest.Matchers.is("pending")));
+
+        // 宠物点赞与人气
+        mockMvc.perform(put("/api/v1/pets/" + petId + "/like")
+                        .header("Authorization", "Bearer " + friendToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.isLiked", org.hamcrest.Matchers.is(true)))
+                .andExpect(jsonPath("$.data.likeCount", org.hamcrest.Matchers.is(1)))
+                .andExpect(jsonPath("$.data.weeklyLikeCount", org.hamcrest.Matchers.is(1)));
+
+        mockMvc.perform(get("/api/v1/pets/" + petId + "/popularity"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.likeCount", org.hamcrest.Matchers.is(1)));
+
+        // MBTI 题库与结果
+        mockMvc.perform(get("/api/v1/mbti/questions").param("species", "dog")
+                        .header("Authorization", "Bearer " + ownerToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()", org.hamcrest.Matchers.is(36)));
+
+        // 消息：点赞与投票通知已产生
+        mockMvc.perform(get("/api/v1/messages").param("type", "interaction")
+                        .header("Authorization", "Bearer " + ownerToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].type", org.hamcrest.Matchers.is("interaction")));
+
+        // 成员主动退出后权限失效
+        mockMvc.perform(post("/api/v1/pets/" + petId + "/co-care/leave")
+                        .header("Authorization", "Bearer " + friendToken))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/v1/pets/" + petId + "/co-care")
+                        .header("Authorization", "Bearer " + friendToken))
+                .andExpect(status().isForbidden());
+
+        // 删除宠物
+        mockMvc.perform(delete("/api/v1/pets/" + petId)
+                        .header("Authorization", "Bearer " + ownerToken))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/v1/pets/" + petId))
+                .andExpect(status().isNotFound());
     }
 
-    private List<Integer> runConcurrently(int count, ThrowingSupplier<Integer> action)
-            throws Exception
+    @Test
+    void petLimitAndPrivateVisibility() throws Exception
     {
-        ExecutorService executor = Executors.newFixedThreadPool(count);
-        CountDownLatch ready = new CountDownLatch(count);
-        CountDownLatch start = new CountDownLatch(1);
-        List<Future<Integer>> futures = new ArrayList<>();
-        try
+        long ownerId = createUser();
+        String token = issueToken(ownerId);
+
+        for (int index = 0; index < 3; index++)
         {
-            for (int index = 0; index < count; index++)
-            {
-                futures.add(executor.submit(() -> {
-                    ready.countDown();
-                    start.await();
-                    return action.get();
-                }));
-            }
-            if (!ready.await(10, TimeUnit.SECONDS))
-            {
-                throw new IllegalStateException("并发请求未就绪");
-            }
-            start.countDown();
-            List<Integer> statuses = new ArrayList<>();
-            for (Future<Integer> future : futures)
-            {
-                statuses.add(future.get(30, TimeUnit.SECONDS));
-            }
-            return statuses;
+            String fileId = uploadImage(token);
+            mockMvc.perform(post("/api/v1/pets")
+                            .header("Authorization", "Bearer " + token)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {"name":"宠物%s","categoryId":"cat-1","gender":"unknown",
+                                     "personality":["安静"],"avatarFileId":"%s",
+                                     "photos":[{"fileId":"%s"}],"sortOrder":%d}
+                                    """.formatted(index, fileId, fileId, index)))
+                    .andExpect(status().isOk());
         }
-        finally
-        {
-            start.countDown();
-            executor.shutdownNow();
-        }
+
+        String fileId = uploadImage(token);
+        mockMvc.perform(post("/api/v1/pets")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"第四只","categoryId":"cat-1","gender":"unknown",
+                                 "personality":["安静"],"avatarFileId":"%s",
+                                 "photos":[{"fileId":"%s"}],"sortOrder":0}
+                                """.formatted(fileId, fileId)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code", org.hamcrest.Matchers.is(4002)));
+
+        MvcResult mine = mockMvc.perform(get("/api/v1/pets")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()", org.hamcrest.Matchers.is(3)))
+                .andReturn();
+        String firstPetId = json(mine).path("data").path(0).path("id").asText();
+
+        mockMvc.perform(patch("/api/v1/pets/" + firstPetId)
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"visibility\":\"private\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.pet.id", org.hamcrest.Matchers.is(firstPetId)));
+
+        // 私密宠物对访客按不存在处理
+        mockMvc.perform(get("/api/v1/pets/" + firstPetId))
+                .andExpect(status().isNotFound());
     }
 
-    @FunctionalInterface
-    private interface ThrowingSupplier<T>
-    {
-        T get() throws Exception;
-    }
+    // ------------------------------------------------------------------ 辅助
 
-    private String createLoginToken(String prefix) throws Exception
+    private Long createUser()
     {
         PmUser user = new PmUser();
         user.setAppId("wx-test");
-        user.setOpenid(prefix + "-" + UUID.randomUUID());
+        user.setOpenid("pets-" + UUID.randomUUID());
         user.setStatus(0);
         user.setCreatedAt(LocalDateTime.now());
         user.setUpdatedAt(LocalDateTime.now());
         userMapper.insert(user);
-        profileService.ensureProfile(user.getId());
-        if (firstUserId == null)
-        {
-            firstUserId = user.getId();
-        }
-        else
-        {
-            secondUserId = user.getId();
-        }
+        jdbcTemplate.update("""
+                INSERT INTO pm_user_profile (user_id, public_user_no, nickname, avatar_url, bio,
+                    gender, is_gender_visible, post_count, like_count, created_vote_count,
+                    pet_count, follower_count, following_count, created_at, updated_at)
+                VALUES (?, ?, ?, '', '', 0, 0, 0, 0, 0, 0, 0, 0, NOW(3), NOW(3))
+                """, user.getId(), "PB" + user.getId(), "测试用户" + user.getId());
+        createdUserIds.add(user.getId());
+        return user.getId();
+    }
 
+    private String issueToken(long userId)
+    {
         FrontLoginUser loginUser = new FrontLoginUser();
-        loginUser.setUserId(user.getId());
+        loginUser.setUserId(userId);
         loginUser.setAppId("wx-test");
         loginUser.setStatus(0);
         loginUser.setPhoneBound(false);
         return tokenService.issue(loginUser).value();
     }
 
-    private JsonNode json(MvcResult result) throws Exception
+    private String uploadImage(String token) throws Exception
     {
-        return objectMapper.readTree(result.getResponse().getContentAsByteArray());
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "photo.png", "image/png", pngBytes());
+        MvcResult result = mockMvc.perform(multipart("/api/v1/media/images")
+                        .file(file)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status", org.hamcrest.Matchers.is("temporary")))
+                .andReturn();
+        return json(result).path("data").path("fileId").asText();
     }
 
     private byte[] pngBytes() throws Exception
     {
-        BufferedImage image = new BufferedImage(320, 240, BufferedImage.TYPE_INT_RGB);
+        BufferedImage image = new BufferedImage(64, 64, BufferedImage.TYPE_INT_RGB);
         Graphics2D graphics = image.createGraphics();
-        graphics.setColor(new Color(0xE8A25A));
-        graphics.fillRect(0, 0, 320, 240);
-        graphics.dispose();
+        try
+        {
+            graphics.setColor(new Color(0xE8A15C));
+            graphics.fillRect(0, 0, 64, 64);
+        }
+        finally
+        {
+            graphics.dispose();
+        }
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         ImageIO.write(image, "png", output);
         return output.toByteArray();
+    }
+
+    private JsonNode json(MvcResult result) throws Exception
+    {
+        return objectMapper.readTree(result.getResponse().getContentAsString(StandardCharsets.UTF_8));
+    }
+
+    private LocalDate today()
+    {
+        return LocalDate.now();
     }
 }

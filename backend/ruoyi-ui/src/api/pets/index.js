@@ -1,0 +1,56 @@
+import request from '@/utils/request'
+
+// 通用资源式数据接口（/pet-admin/{resource}）
+export function listResource(resource, query) {
+  return request({ url: `/pet-admin/${resource}/list`, method: 'get', params: query })
+}
+
+export function getResource(resource, id) {
+  return request({ url: `/pet-admin/${resource}/${id}`, method: 'get' })
+}
+
+export function addResource(resource, data) {
+  return request({ url: `/pet-admin/${resource}`, method: 'post', data })
+}
+
+export function updateResource(resource, data) {
+  return request({ url: `/pet-admin/${resource}`, method: 'put', data })
+}
+
+export function delResource(resource, ids) {
+  return request({ url: `/pet-admin/${resource}/${ids}`, method: 'delete' })
+}
+
+// 内容审核
+export function reviewAudit(auditId, data) {
+  return request({ url: `/pet-admin/moderation/audits/${auditId}/review`, method: 'post', data })
+}
+
+export function takeDownPost(postId, data) {
+  return request({ url: `/pet-admin/moderation/posts/${postId}/take-down`, method: 'post', data })
+}
+
+export function handleReport(reportId, data) {
+  return request({ url: `/pet-admin/moderation/reports/${reportId}/handle`, method: 'post', data })
+}
+
+// 任务与榜单
+export function settleRanking(period) {
+  return request({
+    url: '/pet-admin/moderation/tasks/settle-ranking',
+    method: 'post',
+    params: { period }
+  })
+}
+
+export function closeVotes() {
+  return request({ url: '/pet-admin/moderation/tasks/close-votes', method: 'post' })
+}
+
+export function careReminders() {
+  return request({ url: '/pet-admin/moderation/tasks/care-reminders', method: 'post' })
+}
+
+export function mediaCleanup() {
+  return request({ url: '/pet-admin/moderation/tasks/media-cleanup', method: 'post' })
+}

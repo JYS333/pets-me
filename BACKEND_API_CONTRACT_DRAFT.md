@@ -2,7 +2,7 @@
 
 > 文档类型：shared-contract
 >
-> 版本：v0.4
+> 版本：v0.5
 >
 > 契约状态：in_review
 >
@@ -106,11 +106,7 @@
 | `FORBIDDEN` | 403 | 无权操作该用户或宠物 |
 | `VALIDATION_ERROR` | 400 | 通用字段校验失败 |
 | `PROFILE_NOT_FOUND` | 404 | 用户主页不存在 |
-| `USER_NOT_FOUND` | 404 | 搜索或绑定时目标用户不存在 |
-| `MEMBER_ALREADY_BOUND` | 409 | 目标用户已经是当前宠物的副养护人 |
-| `MEMBER_LIMIT_REACHED` | 409 | 当前宠物副养护人名额已满 |
-| `CANNOT_BIND_SELF` | 409 | 主养护人不能邀请自己 |
-| `PET_ACCESS_LIMIT` | 409 | 目标用户已有 3 只宠物或共养关系 |
+| `USER_NOT_FOUND` | 404 | 搜索或绑定目标用户不存在 |
 | `POST_NOT_FOUND` | 404 | 帖子不存在 |
 | `VOTE_NOT_FOUND` | 404 | 投票不存在 |
 | `VOTE_ALREADY_SUBMITTED` | 409 | 已经参与过该投票 |
@@ -118,6 +114,15 @@
 | `INVALID_OPTION` | 400 | 投票选项无效 |
 | `PET_NOT_FOUND` | 404 | 宠物不存在 |
 | `PET_LIMIT` | 409 | 当前用户宠物数量已达上限 |
+| `PET_ADMIN_REQUIRED` | 403 | 操作要求宠物主管理员身份 |
+| `PET_CARE_ACCESS_DENIED` | 403 | 当前用户不是有效共同养护成员 |
+| `MEMBER_LIMIT_REACHED` | 409 | 共同养护成员名额已满 |
+| `CANNOT_BIND_SELF` | 409 | 不能绑定主管理员本人 |
+| `ADMIN_CANNOT_LEAVE` | 409 | 主管理员不能退出共同养护成员身份 |
+| `ADMIN_CANNOT_BE_REMOVED` | 409 | 不能移除主管理员 |
+| `TIMELINE_NOT_PUBLIC` | 403 | 时间线总开关未开放 |
+| `TIMELINE_NODE_NOT_FOUND` | 404 | 节点不存在、归属错误或无权读取 |
+| `TIMELINE_NODE_MANAGE_DENIED` | 403 | 无权管理该时间线节点 |
 | `INVALID_PERIOD` | 400 | 榜单周期无效 |
 
 ## 三、接口总览
@@ -128,8 +133,12 @@
 | 认证 | `GET` | `/auth/session` | 是 | 校验并恢复会话 | 已有前端实现 |
 | 用户 | `GET` | `/users/me` | 是 | 获取当前用户资料 | 已有前端实现 |
 | 用户 | `PATCH` | `/users/me` | 是 | 更新当前用户资料 | 已有前端实现 |
+| 用户 | `GET` | `/users/search` | 可选 | 按昵称/公开用户号搜索用户 | 新增 |
 | 用户 | `GET` | `/users/{userId}/profile` | 否 | 获取公开主页 | 已有前端实现 |
-| 用户 | `GET` | `/users/search` | 可选 | 按昵称或用户号搜索公开用户摘要 | 暂定 |
+| 关注 | `POST` | `/users/{userId}/follow` | 是 | 关注用户，幂等 | 待实现 |
+| 关注 | `DELETE` | `/users/{userId}/follow` | 是 | 取消关注，幂等 | 待实现 |
+| 关注 | `GET` | `/users/{userId}/followers` | 否 | 分页获取粉丝列表 | 待实现 |
+| 关注 | `GET` | `/users/{userId}/following` | 否 | 分页获取关注列表 | 待实现 |
 | 媒体 | `POST` | `/media/images` | 是 | 上传图片 | 已有前端实现 |
 | 宠物分类 | `GET` | `/pet-categories` | 否 | 获取一、二级分类树 | 字段已知，路径待定 |
 | 社区 | `GET` | `/community/feed` | 否 | 获取帖子/投票信息流与搜索 | 已有前端实现 |
@@ -137,6 +146,7 @@
 | 社区 | `GET` | `/community/posts/mine` | 是 | 获取我的帖子 | 已有前端实现 |
 | 社区 | `POST` | `/community/posts` | 是 | 发布帖子 | 已有前端实现 |
 | 社区 | `DELETE` | `/community/posts/{postId}` | 是 | 删除帖子 | 暂定 |
+| 社区 | `POST` | `/community/reports` | 是 | 举报帖子或投票 | 已有后端实现 |
 | 社区 | `POST` | `/community/posts/{postId}/like` | 是 | 点赞帖子 | 已有前端实现 |
 | 社区 | `DELETE` | `/community/posts/{postId}/like` | 是 | 取消点赞帖子 | 已有前端实现 |
 | 投票 | `POST` | `/community/votes` | 是 | 发起投票 | 已有前端实现 |
@@ -147,23 +157,27 @@
 | 投票 | `GET` | `/community/votes/{voteId}/reasons` | 否 | 分页获取投票理由 | 已有前端实现 |
 | 投票 | `POST` | `/community/votes/{voteId}/dismiss` | 是 | 标记对该投票不感兴趣 | 已有前端实现 |
 | 投票 | `DELETE` | `/community/votes/{voteId}` | 是 | 删除本人投票 | 暂定 |
-| 宠物 | `GET` | `/pets` | 是 | 获取当前用户宠物列表 | 已有前端实现 |
+| 宠物 | `GET` | `/pets?scope=care` | 是 | 获取本人主管理和共同养护的宠物 | 扩展 |
 | 宠物 | `GET` | `/pets/{petId}` | 否 | 获取宠物详情与照片墙 | 已有前端实现 |
 | 宠物 | `POST` | `/pets` | 是 | 创建宠物档案 | 已有前端实现 |
-| 宠物 | `PUT` | `/pets/{petId}` | 是 | 更新宠物档案或照片墙 | 已有前端实现，语义待确认 |
+| 宠物 | `PATCH` | `/pets/{petId}` | 是 | 部分更新宠物档案 | 待调整 |
+| 宠物 | `PUT` | `/pets/{petId}/wall` | 是 | 完整替换照片墙配置 | 待调整 |
 | 宠物 | `DELETE` | `/pets/{petId}` | 是 | 删除宠物及其关联数据 | 已有前端实现 |
-| 共同养护 | `GET` | `/pets/{petId}/members` | 是 | 获取当前宠物主养护人、副养护人和当前用户角色 | 暂定 |
-| 共同养护 | `POST` | `/pets/{petId}/members` | 是 | 主养护人邀请一位副养护人 | 暂定 |
-| 共同养护 | `DELETE` | `/pets/{petId}/members/{userId}` | 是 | 主养护人移除副养护人 | 暂定 |
-| 共同养护 | `DELETE` | `/pets/{petId}/members/me` | 是 | 副养护人自行退出 | 暂定 |
+| 共同养护 | `GET` | `/pets/{petId}/co-care` | 是 | 获取主管理员和当前成员 | 新增 |
+| 共同养护 | `POST` | `/pets/{petId}/members` | 是 | 主管理员直接绑定成员 | 新增 |
+| 共同养护 | `DELETE` | `/pets/{petId}/members/{userId}` | 是 | 主管理员移除成员 | 新增 |
+| 共同养护 | `POST` | `/pets/{petId}/co-care/leave` | 是 | 当前普通成员主动退出 | 新增 |
 | 宠物健康 | `GET` | `/pets/{petId}/care-records` | 是 | 获取疫苗/驱虫记录 | 已有前端实现 |
 | 宠物健康 | `POST` | `/pets/{petId}/care-records` | 是 | 新增疫苗/驱虫记录 | 已有前端实现 |
+| 宠物健康 | `PUT` | `/pets/{petId}/care-records/{recordId}` | 是 | 修改疫苗/驱虫记录 | 待实现 |
 | 宠物健康 | `DELETE` | `/pets/{petId}/care-records/{recordId}` | 是 | 删除照顾记录并移除时间线投影 | 暂定 |
-| 宠物成长 | `GET` | `/pets/{petId}/timeline` | 可选 | 获取时间线可见性与记录 | 待调整 |
-| 宠物成长 | `POST` | `/pets/{petId}/timeline` | 是 | 新增手动时间线记录 | 暂定 |
-| 宠物成长 | `PUT` | `/pets/{petId}/timeline/{timelineId}` | 是 | 修改时间线记录 | 暂定 |
-| 宠物成长 | `DELETE` | `/pets/{petId}/timeline/{timelineId}` | 是 | 删除手动时间线记录 | 暂定 |
-| 宠物成长 | `PUT` | `/pets/{petId}/timeline/visibility` | 是 | 修改时间线可见性 | 暂定 |
+| 宠物成长 | `GET` | `/pets/{petId}/timeline` | 可选 | 获取按权限过滤的时间线 | 扩展 |
+| 宠物成长 | `GET` | `/pets/{petId}/timeline/nodes/{nodeId}` | 可选 | 获取单个节点 | 新增 |
+| 宠物成长 | `POST` | `/pets/{petId}/timeline/nodes` | 是 | 新增手写节点 | 扩展 |
+| 宠物成长 | `PATCH` | `/pets/{petId}/timeline/nodes/{nodeId}` | 是 | 部分修改节点 | 扩展 |
+| 宠物成长 | `PATCH` | `/pets/{petId}/timeline/nodes/{nodeId}/visibility` | 是 | 修改单条可见性 | 新增 |
+| 宠物成长 | `DELETE` | `/pets/{petId}/timeline/nodes/{nodeId}` | 是 | 删除节点 | 扩展 |
+| 宠物成长 | `PATCH` | `/pets/{petId}/timeline/settings` | 是 | 修改整条时间线对外开关 | 新增 |
 | 宠物榜单 | `GET` | `/rankings/pets` | 否 | 获取已结算周榜/月榜 | 已有前端实现 |
 | 宠物榜单 | `GET` | `/pets/{petId}/popularity` | 否 | 获取宠物获赞与周榜信息 | 已有前端实现 |
 | 宠物榜单 | `PUT` | `/pets/{petId}/like` | 是 | 点赞或取消点赞宠物 | 已有前端实现 |
@@ -180,10 +194,9 @@
 | 字段 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
 | `id` | string | 是 | 用户 ID |
-| `userNo` | string | 否 | 稳定用户号；搜索结果和公开主页应返回 |
+| `publicUserNo` | string | 否 | 公开用户号，用于用户搜索和区分同名用户 |
 | `nickname` | string | 是 | 用户名，最多 20 字符 |
 | `avatarUrl` | string | 是 | 头像地址，无头像时为空字符串 |
-| `bio` | string | 否 | 公开简介，搜索摘要可选返回 |
 
 ### 4.2 `UserStats`
 
@@ -192,14 +205,15 @@
 | `postCount` | integer | 是 | 已发布帖子数 |
 | `likeCount` | integer | 是 | 帖子累计获赞数 |
 | `createdVoteCount` | integer | 是 | 发起投票数 |
-| `followerCount` | integer | 是 | 关注者数；前端“伙伴”计数语义待确认 |
+| `followerCount` | integer | 是 | 粉丝数 |
+| `followingCount` | integer | 是 | 当前用户关注的人数 |
 
 ### 4.3 `UserProfile`
 
 | 字段 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
 | `id` | string | 是 | 用户 ID |
-| `userNo` | string | 是 | 稳定用户号，服务端生成且不可重复 |
+| `publicUserNo` | string | 是 | 公开用户号 |
 | `nickname` | string | 是 | 用户名，最多 20 字符 |
 | `avatarUrl` | string | 是 | 头像地址 |
 | `bio` | string | 是 | 简介，最多 60 字符，可为空 |
@@ -217,6 +231,21 @@
 | `pets` | PetSummary[] | 是 | 公开宠物，建议最多 3 只 |
 | `posts` | Post[] | 是 | 公开帖子，建议最多 8 条 |
 | `votes` | VotePost[] | 是 | 公开投票，建议最多 8 条 |
+| `isFollowing` | boolean | 是 | 当前用户是否已关注该主页用户；匿名或本人主页为 `false` |
+
+公开主页的 `pets` 只包含该用户作为主管理员的宠物；共同养护宠物不在多个成员主页重复出现。
+
+### 4.4.1 `UserSearchItem`
+
+| 字段 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `userId` | string | 是 | 稳定用户 ID |
+| `publicUserNo` | string | 是 | 公开用户号 |
+| `nickname` | string | 是 | 公开昵称 |
+| `avatarUrl` | string | 是 | 公开头像 |
+| `bio` | string | 是 | 公开简介 |
+| `isSelf` | boolean | 是 | 是否为当前登录用户 |
+| `bindingStatus` | string | 否 | 带 `petId` 时返回：`available/already_member/self/full` |
 
 ### 4.5 `MediaFile`
 
@@ -228,13 +257,14 @@
 | `height` | integer | 是 | 图片原始高度 |
 | `mime` | string | 是 | MIME 类型，例如 `image/jpeg` |
 | `size` | integer | 是 | 文件字节数 |
-| `status` | string | 是 | 当前 Mock 为 `published`，正式枚举待确认 |
+| `status` | string | 是 | `temporary/published/rejected` |
 
 ### 4.6 `PetPhoto`
 
 | 字段 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
 | `id` | string | 是 | 照片 ID |
+| `fileId` | string | 是 | 媒体文件 ID |
 | `url` | string | 是 | 图片地址 |
 | `width` | integer | 是 | 图片宽度 |
 | `height` | integer | 是 | 图片高度 |
@@ -246,7 +276,7 @@
 | `layoutId` | string | 是 | 模板 ID，例如 `4-a` |
 | `mode` | string | 是 | `multi` 多图模板、`single` 单图切割 |
 | `photoIds` | string[] | 是 | 按模板窗口顺序排列的照片 ID |
-| `singlePhotoId` | string | 是 | 单图模式使用的照片 ID |
+| `singlePhotoId` | string | 否 | 单图模式使用的照片 ID；`mode=single` 时必填 |
 | `gap` | integer | 是 | 当前固定为 `3` |
 
 当前多图模板数量支持 `3/4/6/8/9` 张；单图模式支持 `4/9` 张模板。
@@ -275,13 +305,29 @@
 | `enabled` | boolean | 是 | 是否启用 |
 | `children` | PetCategorySecondLevel[] | 是 | 二级分类 |
 
+### 4.9.1 `CoCarePermissions`
+
+| 字段 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `canBindMember` | boolean | 是 | 当前用户是否可绑定成员 |
+| `canRemoveMember` | boolean | 是 | 当前用户是否可移除成员 |
+| `canLeave` | boolean | 是 | 当前用户是否可主动退出 |
+| `canEditPet` | boolean | 是 | 是否可编辑宠物档案 |
+| `canDeletePet` | boolean | 是 | 是否可删除宠物 |
+| `canEditPhotoWall` | boolean | 是 | 是否可操作照片墙 |
+| `canCreateTimelineEvent` | boolean | 是 | 是否可新建时间线节点 |
+| `canSetTimelinePublic` | boolean | 是 | 是否可修改整条时间线开关 |
+
 ### 4.10 `PetSummary`
 
 | 字段 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
 | `id` | string | 是 | 宠物 ID |
-| `ownerId` | string | 是 | 主人用户 ID |
-| `owner` | UserSummary | 是 | 主人摘要 |
+| `adminUserId` | string | 是 | 唯一主管理员用户 ID |
+| `owner` | UserSummary | 是 | 主管理员摘要 |
+| `viewerRole` | string | 是 | `admin/member/visitor` |
+| `memberCount` | integer | 是 | 当前普通成员数，不含主管理员 |
+| `memberLimit` | integer | 是 | 普通成员上限，一期为 `1` |
 | `name` | string | 是 | 宠物名，最多 30 字符 |
 | `categoryId` | string | 是 | 二级分类 ID |
 | `category` | object | 是 | `{ id, name, firstLevel: { id, code?, name } }` |
@@ -294,9 +340,9 @@
 | `mbti` | object/null | 是 | 最新性格摘要，见 4.18 |
 | `avatarUrl` | string | 是 | 封面照片地址 |
 | `photos` | PetPhoto[] | 是 | 公开照片 |
-| `myRole` | string | 否 | 当前查看者角色 `admin/member/visitor`，携带有效 Token 时返回 |
-| `memberCount` | integer | 否 | 当前副养护人人数；仅共同养护人可见 |
-| `memberLimit` | integer | 否 | 当前成员名额，当前为 `1`，支持未来扩展 |
+| `sortOrder` | integer | 是 | 当前用户宠物列表顺序，取值 `0-2` |
+| `timelinePublic` | boolean | 是 | 时间线是否对外开放 |
+| `permissions` | CoCarePermissions | 是 | 当前访问者在本次宠物上下文中的权限 |
 
 ### 4.11 `PetDetail`
 
@@ -323,7 +369,6 @@
 | `author` | UserSummary | 是 | 作者 |
 | `likeCount` | integer | 是 | 点赞数 |
 | `isLiked` | boolean | 是 | 当前用户是否点赞；匿名时为 `false` |
-| `body` | string | 否 | 详情长正文 |
 | `tags` | string[] | 否 | 话题标签 |
 | `linkedPet` | LinkedPet/null | 否 | 关联宠物摘要 |
 | `createdAt` | string | 是 | 发布时间 |
@@ -337,6 +382,7 @@
 | --- | --- | --- | --- |
 | `id` | string | 是 | 选项 ID |
 | `text` | string | 是 | 选项文字，最多 30 字符 |
+| `image` | MediaFile/null | 否 | 选项配图，每项最多 1 张 |
 | `voteCount` | integer | 是 | 当前票数 |
 
 ### 4.14 `Vote`
@@ -393,14 +439,16 @@
 | `type` | string | 是 | `vaccine` 疫苗、`deworm` 驱虫 |
 | `title` | string | 是 | 记录名称 |
 | `productName` | string | 是 | 产品名称，可为空字符串 |
-| `happenedAt` | string | 是 | 发生日期，可为空字符串 |
+| `happenedAt` | string | 是 | 发生日期，合法 `YYYY-MM-DD` |
+| `nextDueAt` | string | 是 | 下次到期日期，可为空字符串 |
 
 `PetTimeline`：
 
 | 字段 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
 | `petId` | string | 是 | 宠物 ID |
-| `visibility` | string | 是 | 整条时间线总开关；`private` 关闭对外展示，`public` 允许展示公开节点 |
+| `viewerRole` | string | 是 | `admin/member/visitor` |
+| `timelinePublic` | boolean | 是 | 整条时间线对外开关 |
 | `events` | TimelineEvent[] | 是 | 当前用户有权查看的时间线记录 |
 
 `TimelineEvent`：
@@ -413,16 +461,16 @@
 | `body` | string | 是 | 记录正文，可为空字符串 |
 | `photos` | string[] | 是 | 图片地址，最多 3 张 |
 | `occurredAt` | string | 是 | 发生时间，ISO 8601 |
+| `visibility` | string | 是 | `public/private` |
+| `effectivePublic` | boolean | 是 | `timelinePublic && visibility=public` 的计算结果 |
 | `createdAt` | string | 是 | 创建时间 |
 | `updatedAt` | string | 是 | 更新时间 |
-| `createdById` | string | 是 | 原撰写用户 ID；编辑时不变 |
-| `updatedById` | string | 是 | 最后更新用户 ID |
-| `createdBy` | UserSummary | 否 | 原撰写人摘要；仅共同养护人视图返回 |
-| `updatedBy` | UserSummary | 否 | 最后更新人摘要；仅共同养护人视图返回 |
-| `visibility` | string | 是 | 单条节点 `private/public`；公开仍受整条总开关限制 |
+| `createdBy` | UserSummary/null | 是 | 原作者；历史作者不可用时为 `null` |
+| `updatedBy` | UserSummary/null | 是 | 最后修改人 |
 | `origin` | string | 是 | `manual` 养护人手写、`care` 照顾事项自动同步 |
 | `careType` | string | 否 | `vaccine/deworm`，手动记录为空字符串 |
 | `sourceId` | string | 否 | 来源照顾记录 ID，手动记录为空字符串 |
+| `permissions` | object | 是 | `{ canEdit, canDelete, canUpdateVisibility }` |
 
 ### 4.18 `PetMbtiSummary`
 
@@ -503,13 +551,13 @@
 | 字段 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
 | `id` | string | 是 | 消息 ID |
-| `type` | string | 是 | `interaction` 或 `system` |
+| `type` | string | 是 | `interaction/service/system` |
 | `title` | string | 是 | 消息标题 |
 | `body` | string | 是 | 消息正文 |
 | `createdAt` | string | 是 | 消息时间 |
 | `isRead` | boolean | 是 | 是否已读 |
-| `targetType` | string | 否 | 建议新增：`post/vote/pet/user/none` |
-| `targetId` | string | 否 | 建议新增：跳转目标 ID |
+| `targetType` | string | 是 | `post/vote/pet/user/none` |
+| `targetId` | string | 否 | 跳转目标 ID；`targetType=none` 时为空字符串 |
 
 ## 五、接口明细
 
@@ -564,62 +612,67 @@
 - 携带 Token 时，`posts[].isLiked`、`votes[].vote.hasVoted` 应返回当前用户状态。
 - 私密字段是否展示由服务端结合 `isGenderVisible` 控制。
 
-### 5.5.1 搜索用户：`GET /users/search`
+### 5.5.0 用户搜索：`GET /users/search`
+
+社区搜索和共同养护绑定入口共用。
 
 Query：
 
-| 字段 | 类型 | 必填 | 说明 |
-| --- | --- | --- | --- |
-| `query` | string | 是 | 昵称或稳定用户号，去首尾空格后非空 |
-| `page` | integer | 否 | 从 `1` 开始 |
-| `pageSize` | integer | 否 | 默认 `10`，建议不超过 `20` |
+| 字段 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `keyword` | string | 是 | | 去首尾空格后不能为空 |
+| `page` | integer | 否 | `1` | 页码 |
+| `pageSize` | integer | 否 | `20` | 每页数量，上限 `50` |
+| `petId` | string | 否 | | 绑定入口传入；传入时调用者必须是该宠物主管理员 |
 
-响应 `data`：`{ list, page, pageSize, total, hasMore }`，其中 `list` 为公开 `UserSummary[]`。
+响应 `data`：`PageResult<UserSearchItem>`。
 
-说明：
+匹配规则：
 
-- 仅返回公开摘要，不返回生日、健康资料、共同养护关系等隐私数据。
-- 昵称和用户号匹配不区分英文大小写；最终匹配规则由后端统一并说明。
-- 主养护人邀请入口和社区搜索复用同一接口。
+- 昵称使用 ngram 模糊匹配。
+- `publicUserNo` 支持精确和前缀匹配。
+- 不返回手机号、OpenID、UnionID 或内部鉴权字段。
+- 传入 `petId` 时判断顺序为：`self`、`already_member`、`full`、`available`。
+- 空 `keyword` 返回 `INVALID_ARGUMENT`，不得返回全量用户。
 
-### 5.5.2 共同养护关系
+### 5.5.1 关注用户：`POST /users/{userId}/follow`
 
-`GET /pets/{petId}/members`
+权限：登录用户；不能关注自己。
 
-权限：当前宠物主养护人或副养护人。
+接口幂等：重复关注返回成功，不重复写入关系，不重复增加计数。
 
 响应 `data`：
 
 | 字段 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
-| `pet` | object | 是 | `{ id, name, avatarUrl, ownerId, gender, birthday }` |
-| `myRole` | string | 是 | `admin/member`，分别对应主养护人和副养护人 |
-| `memberLimit` | integer | 是 | 当前名额，一期固定 `1` |
-| `admin` | UserSummary | 是 | 主养护人公开摘要 |
-| `members` | object[] | 是 | 副养护人公开摘要及 `joinedAt` |
+| `isFollowing` | boolean | 是 | 固定为 `true` |
+| `followerCount` | integer | 是 | 被关注用户更新后的粉丝数 |
 
-`POST /pets/{petId}/members`
+### 5.5.2 取消关注：`DELETE /users/{userId}/follow`
 
-请求体：`{ userId }`。
+权限：登录用户。
 
-权限：仅主养护人。
+接口幂等：未关注时取消也返回成功，不重复递减计数。
 
-约束：
+响应 `data`：同关注接口，`isFollowing=false`。
 
-- 使用稳定 `userId` 绑定，不使用昵称。
-- 服务端原子校验主管理身份、自绑定、重复绑定、成员名额和目标用户 3 只宠物上限。
-- 绑定立即生效，不需要目标用户二次确认。
-- 目标用户可同时作为多只宠物的副养护人。
+### 5.5.3 粉丝列表：`GET /users/{userId}/followers`
 
-`DELETE /pets/{petId}/members/{userId}`
+Query：`page`、`pageSize`，规则同 §2.4。
 
-权限：仅主养护人；移除后历史节点和署名保留。
+响应 `data`：`PageResult<FollowUserItem>`。
 
-`DELETE /pets/{petId}/members/me`
+`FollowUserItem`：
 
-权限：仅当前有效副养护人；主养护人不能通过此接口退出。
+| 字段 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `user` | UserSummary | 是 | 粉丝用户摘要 |
+| `isFollowing` | boolean | 是 | 当前访问者是否关注该粉丝；匿名时 `false` |
+| `followedAt` | string | 是 | 成为粉丝的时间 |
 
-公开主页 `pets` 只返回用户拥有的宠物，不反显共同养护宠物；个宠详情仅在当前查看者为主养护人或副养护人时返回共同养护关系摘要。
+### 5.5.4 关注列表：`GET /users/{userId}/following`
+
+Query 和响应结构同粉丝列表，`followedAt` 表示该用户关注目标的时间。
 
 ### 5.6 上传图片：`POST /media/images`
 
@@ -707,6 +760,27 @@ Query：
 
 权限：仅作者本人。
 
+### 5.12.1 举报帖子或投票：`POST /community/reports`
+
+权限：登录用户；同一用户对同一目标只允许一条有效举报，重复提交幂等。
+
+请求体：
+
+| 字段 | 类型 | 必填 | 约束 | 说明 |
+| --- | --- | --- | --- | --- |
+| `targetType` | string | 是 | `post/vote` | 举报目标类型 |
+| `targetId` | string | 是 | 目标必须可见 | 被举报内容 ID |
+| `reason` | string | 是 | `1-64` 字符 | 举报原因 |
+| `detail` | string | 否 | 最多 `500` 字符 | 补充说明 |
+
+响应 `data`：
+
+| 字段 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `id` | string | 是 | 举报 ID |
+| `status` | string | 是 | `pending/accepted/rejected` |
+| `createdAt` | string | 是 | 举报时间 |
+
 ### 5.13 帖子点赞：`POST /community/posts/{postId}/like`
 
 请求体：无。
@@ -731,13 +805,20 @@ Query：
 | 字段 | 类型 | 必填 | 约束 | 说明 |
 | --- | --- | --- | --- | --- |
 | `question` | string | 是 | 去首尾空格后 `1` 至 `100` 字符 | 投票问题 |
-| `options` | string[] | 是 | `2` 至 `4` 项；每项 `1` 至 `30` 字符；不得重复 | 投票选项 |
+| `options` | VoteOptionInput[] | 是 | `2` 至 `4` 项；文字不得重复 | 投票选项与可选配图 |
 | `images` | MediaFile[] | 是 | `0` 至 `3` 项，可为空数组 | 补充图片 |
 | `durationHours` | integer | 是 | `24/48/72` | 开放时长 |
 | `petId` | string | 是 | 可为空字符串 | 关联宠物 |
 | `petCategoryL1Id` | string | 是 | 可为空字符串；关联宠物时建议必填 | 一级分类冗余字段 |
 
 响应 `data`：创建后的 `VotePost`。
+
+`VoteOptionInput`：
+
+| 字段 | 类型 | 必填 | 约束 | 说明 |
+| --- | --- | --- | --- | --- |
+| `text` | string | 是 | `1-30` 字符 | 选项文字 |
+| `image` | MediaFile/null | 否 | 每个选项最多 1 张 | 选项配图 |
 
 ### 5.16 投票详情：`GET /community/votes/{voteId}`
 
@@ -817,13 +898,19 @@ Query：
 
 ### 5.23 我的宠物：`GET /pets`
 
+Query：
+
+| 字段 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `scope` | string | 否 | `owned` | `owned` 仅主管理、`care` 主管理加当前共同养护 |
+
 响应 `data`：`PetSummary[]`。
 
 说明：
 
-- 当前产品最多添加 `3` 只宠物。
-- 返回当前用户的宠物，并按用户设定顺序稳定排序。
-- 当前 service 标记为匿名可访问，但页面只会在登录后调用；建议正式契约改为鉴权接口。
+- 主管理员新增宠物仍受最多 `3` 只限制；共同养护宠物不计入本人创建上限。
+- `scope=care` 时按 `petId` 去重，每只宠物返回 `viewerRole`。
+- 主管理宠物按 `sortOrder` 排序；共同养护宠物排在其后，按 `joinedAt` 倒序。
 
 ### 5.24 宠物详情：`GET /pets/{petId}`
 
@@ -831,7 +918,7 @@ Query：
 
 响应 `data`：`PetDetail`。
 
-匿名可访问。公开照片墙、关联主人、“我的宠物”判断均由响应中的 `ownerId` 完成。
+匿名可访问。公开照片墙、主管理员和当前访问者角色均由 `adminUserId/viewerRole/permissions` 返回。
 
 ### 5.25 创建宠物：`POST /pets`
 
@@ -847,28 +934,31 @@ Query：
 | `neutered` | boolean | 是 | | 是否绝育 |
 | `personality` | string[] | 是 | `1` 至 `5` 个 | 性格标签 |
 | `intro` | string | 是 | 最多 `120` 字符 | 简介 |
-| `avatarUrl` | string | 是 | 非空 | 封面地址 |
-| `photos` | PetPhoto[] | 是 | 建议最多 `9` 项，需包含封面 | 照片墙候选照片 |
+| `avatarFileId` | string | 是 | 当前用户已上传的媒体 ID | 封面媒体 |
+| `photos` | MediaFile[] | 是 | `1` 至 `9` 项，第一项为封面 | 照片墙候选照片 |
+| `sortOrder` | integer | 是 | `0-2` | 用户宠物列表顺序 |
+| `wall` | PetWall | 否 | | 创建时可直接保存照片墙 |
 
 响应 `data`：创建后的 `PetDetail`。
 
 当前性格标签选项：`亲人、黏人、活泼、安静、好奇、独立、慢热、胆小`。
 
-### 5.26 更新宠物：`PUT /pets/{petId}`
+`avatarFileId` 必须与 `photos[0].fileId` 一致。创建请求中的 `wall.photoIds` 使用 `photos[].fileId`，
+响应中的 `wall.photoIds` 使用持久化后的 `PetPhoto.id`。
 
-请求体字段同创建接口，全部字段可传。
+### 5.26 更新宠物：`PATCH /pets/{petId}`
 
-照片墙页面当前还会提交部分更新：
-
-| 字段 | 类型 | 必填 | 说明 |
-| --- | --- | --- | --- |
-| `id` | string | 是 | 宠物 ID；正式接口建议从路径读取 |
-| `photos` | PetPhoto[] | 是 | 更新后的完整照片集合 |
-| `wall` | PetWall | 是 | 更新后的照片墙 |
+请求体字段同创建接口，但所有业务字段均可选；字段缺失表示不修改，显式传空字符串表示清空。
 
 响应 `data`：更新后的 `PetDetail`。
 
-冲突：若后端坚持 `PUT` 的完整替换语义，建议改为 `PATCH /pets/{petId}`，或在本文中明确哪些字段允许部分更新。
+### 5.26.1 更新照片墙：`PUT /pets/{petId}/wall`
+
+权限：仅宠物主管理员。
+
+请求体：`PetWall`。`photoIds` 和 `singlePhotoId` 只能引用该宠物已有的 `pet_photos.id`。
+
+响应 `data`：更新后的 `PetWall`。
 
 ### 5.27 删除宠物：`DELETE /pets/{petId}`
 
@@ -878,13 +968,68 @@ Query：
 | --- | --- | --- | --- |
 | `id` | string | 是 | 被删除的宠物 ID |
 
-权限：仅宠物主人。需明确照片墙、健康记录、时间线、帖子关联、投票关联和榜单数据的级联策略。
+权限：仅宠物主管理员。删除后主管理员身份、共同养护关系和权限同步失效；历史帖子和投票按原账号规则处理。
+
+### 5.27.1 共同养护管理：`GET /pets/{petId}/co-care`
+
+权限：主管理员或当前有效共同养护成员。
+
+响应 `data`：
+
+| 字段 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `petId` | string | 是 | 宠物 ID |
+| `viewerRole` | string | 是 | `admin/member` |
+| `admin` | UserSummary | 是 | 唯一主管理员 |
+| `members` | CoCareMember[] | 是 | 当前有效成员 |
+| `memberCount` | integer | 是 | 当前成员数，不含主管理员 |
+| `memberLimit` | integer | 是 | 一期为 `1` |
+| `availableSlots` | integer | 是 | `memberLimit - memberCount` |
+| `timelinePublic` | boolean | 是 | 时间线对外开关 |
+| `permissions` | CoCarePermissions | 是 | 当前用户权限 |
+
+`CoCareMember`：`membershipId`、`userId`、`nickname`、`avatarUrl`、`joinedAt`、`boundById`。
+
+### 5.27.2 绑定共同养护成员：`POST /pets/{petId}/members`
+
+权限：仅宠物主管理员。
+
+请求体：
+
+| 字段 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `userId` | string | 是 | 目标用户 ID |
+
+服务端必须在同一事务内锁定宠物事实并校验：主管理员身份、目标用户有效、非主管理员本人、
+相同关系优先幂等、成员名额、唯一 `(petId,userId)` 和唯一槽位。
+
+响应 `data`：`membershipId`、`petId`、`userId`、`role=member`、`joinedAt`、
+`created`、`memberCount`、`memberLimit`、`availableSlots`。
+
+首次创建 `201`，重复有效关系 `200 + created=false`。
+
+### 5.27.3 移除共同养护成员：`DELETE /pets/{petId}/members/{userId}`
+
+权限：仅宠物主管理员；目标必须是当前有效普通成员，不允许移除主管理员。
+
+成功返回 `204`；已无有效关系时仍按幂等成功处理。删除关系后写 `pet_care_member_logs`，
+保留时间线节点、原作者和账号数据。
+
+### 5.27.4 主动退出共同养护：`POST /pets/{petId}/co-care/leave`
+
+权限：仅当前有效普通成员，不能代他人退出，主管理员调用返回 `ADMIN_CANNOT_LEAVE`。
+
+成功返回 `204`；重复退出按幂等成功处理。退出后立即失效权限，历史节点署名不变。
 
 ### 5.28 健康记录列表：`GET /pets/{petId}/care-records`
+
+权限：仅宠物主管理员；共同养护成员不获得健康记录权限。
 
 响应 `data`：`CareRecord[]`，建议按发生时间倒序。
 
 ### 5.29 新增健康记录：`POST /pets/{petId}/care-records`
+
+权限：仅宠物主管理员。
 
 请求体：
 
@@ -893,31 +1038,75 @@ Query：
 | `type` | string | 是 | `vaccine/deworm` | 记录类型 |
 | `title` | string | 是 | 去首尾空格后非空 | 名称 |
 | `productName` | string | 是 | 可为空字符串 | 产品名称 |
-| `happenedAt` | string | 是 | 日期或空字符串 | 发生日期 |
+| `happenedAt` | string | 是 | 合法 `YYYY-MM-DD` | 发生日期 |
+| `nextDueAt` | string | 是 | `YYYY-MM-DD` 或空字符串 | 下次到期日期 |
 
 响应 `data`：创建后的 `CareRecord`。
 
+### 5.29.1 修改健康记录：`PUT /pets/{petId}/care-records/{recordId}`
+
+权限：仅宠物主管理员。请求体同新增健康记录，完整替换可编辑字段。
+
+修改后必须同步更新来源时间线事件中可共享的标题、发生时间和 `careType`。
+
+响应 `data`：更新后的 `CareRecord`。
+
 ### 5.30 宠物时间线：`GET /pets/{petId}/timeline`
 
-鉴权：可选 Token。主养护人和副养护人可读取全部时间线；访客仅在整条 `visibility=public` 时读取单条 `visibility=public` 的记录。私密时间线不向访客返回 `events` 内容，也不能返回共同养护人身份。
+鉴权：可选 Token。
+
+Query：`order=desc|asc`、`year`、`month`、`page`、`pageSize`。
+
+- 主管理员和当前有效成员可读取全部未删除节点，包括其他成员创建的 `private` 节点。
+- 外部访客仅在 `timelinePublic=true` 时读取，且只返回 `visibility=public` 的节点。
+- 总开关关闭时，外部列表和节点详情均不可读取。
+- 分页总数和游标必须基于当前访问者可见结果计算。
 
 响应 `data`：`PetTimeline`。`events` 按 `occurredAt`、`createdAt`、`id` 稳定排序。
 
-### 5.30.1 新增时间线记录：`POST /pets/{petId}/timeline`
+### 5.30.0 时间线节点详情：`GET /pets/{petId}/timeline/nodes/{nodeId}`
 
-权限：主养护人或当前有效副养护人。请求字段：`title`、`body`、`photos`、`occurredAt`、`visibility`。响应 `data`：创建后的 `TimelineEvent`。
+按当前访问者重新执行节点读取权限；节点不属于路径宠物、已删除或访客无权查看时返回 `TIMELINE_NODE_NOT_FOUND`。
 
-### 5.30.2 修改时间线记录：`PUT /pets/{petId}/timeline/{timelineId}`
+### 5.30.1 新增时间线节点：`POST /pets/{petId}/timeline/nodes`
 
-权限：主养护人可修改全部节点；副养护人只能修改自己撰写的节点。请求字段：`title`、`body`、`photos`、`occurredAt`、`visibility`。自动来源记录修改后保留 `origin/careType/sourceId`，服务端需同步来源事项的可共享字段。修改后保留原作者署名，并更新最后修改人和时间。
+权限：主管理员或当前有效成员。
 
-### 5.30.3 删除时间线记录：`DELETE /pets/{petId}/timeline/{timelineId}`
+请求字段：`title`、`body`、`photos`、`occurredAt`、`visibility`。
 
-权限：主养护人可删除全部手动节点；副养护人只能删除自己撰写的节点。仅允许删除 `origin=manual`；`origin=care` 必须进入来源照顾记录页处理。
+- `occurredAt` 缺省为服务端当前时间。
+- `visibility` 缺省为 `private`。
+- `createdBy`、`updatedBy` 均由服务端取当前登录用户。
+- 响应 `data`：创建后的 `TimelineEvent`，HTTP `201`。
 
-### 5.30.4 修改时间线可见性：`PUT /pets/{petId}/timeline/visibility`
+### 5.30.2 修改时间线节点：`PATCH /pets/{petId}/timeline/nodes/{nodeId}`
 
-请求字段：`visibility=private|public`。权限：仅主养护人。该总开关关闭时所有节点不对外展示，但保留单条可见性设置。
+只能按白名单部分更新 `title/body/photos/occurredAt/visibility`。字段缺失不修改，不能修改 `id/petId/createdBy/createdAt`。
+
+权限：
+
+- 主管理员可管理全部节点。
+- 当前有效成员只能管理 `createdBy=本人` 的节点。
+- 退出或移除后的历史作者不再获得节点管理权。
+- 每次修改刷新 `updatedBy/updatedAt`，原作者不变。
+
+响应 `data`：更新后的 `TimelineEvent`。
+
+### 5.30.3 修改单条可见性：`PATCH /pets/{petId}/timeline/nodes/{nodeId}/visibility`
+
+请求字段：`visibility=public|private`。权限同节点编辑。
+
+只更新节点可见性和 `updatedBy/updatedAt`，不得覆盖标题、正文、照片或发生时间。
+
+### 5.30.4 删除时间线节点：`DELETE /pets/{petId}/timeline/nodes/{nodeId}`
+
+权限同节点编辑，成功返回 `204`。自动来源节点删除时必须同步处理来源关联，不能留下可再次同步的孤儿事实。
+
+### 5.30.5 修改时间线总开关：`PATCH /pets/{petId}/timeline/settings`
+
+请求字段：`timelinePublic`。权限：仅宠物主管理员。
+
+只更新 `pets.timeline_public`，不得批量修改任何节点的 `visibility`、作者或更新时间。
 
 ### 5.31 宠物榜单：`GET /rankings/pets`
 
@@ -1014,7 +1203,7 @@ Query：
 
 响应 `data`：`MbtiResultRecord`。
 
-权限：仅宠物主人；当前只允许猫、狗。
+权限：仅宠物主管理员；当前只允许猫、狗。
 
 ### 5.37 MBTI 历史：`GET /pets/{petId}/mbti-results`
 
@@ -1022,11 +1211,13 @@ Query：
 
 ### 5.38 消息列表：`GET /messages`
 
-请求：无业务参数。
+Query：
 
-响应 `data`：`Message[]`，按时间倒序。
+| 字段 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `type` | string | 否 | `all` | `all/interaction/service/system` |
 
-当前前端只保留 `interaction` 和 `system`，即使服务端仍存在 `service` 类型也会过滤。建议正式接口直接支持该过滤或不再下发 `service`。
+响应 `data`：`Message[]`，按时间倒序。`service` 是正式消息类型，不得由前端永久过滤。
 
 ### 5.39 标记消息已读：`POST /messages/read`
 
@@ -1034,7 +1225,7 @@ Query：
 
 | 字段 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
-| `type` | string | 是 | `all/interaction/system` |
+| `type` | string | 是 | `all/interaction/service/system` |
 
 响应 `data`：
 
@@ -1048,19 +1239,16 @@ Query：
 
 1. 响应包装：采用统一 `{ code, message, data }`，还是直接返回业务对象。
 2. 公开接口鉴权：Feed、帖子详情、投票详情、宠物详情是否允许携带可选 Token，以返回个性化状态。
-3. 图片业务提交：发帖、投票、宠物保存传完整 `MediaFile[]`，还是只传 `fileId[]`。
-4. 帖子删除和投票删除：当前前端有明确交互和 Mock，但正式路径仍为暂定。
-5. 取消投票：当前前端允许在投票结果态取消；后端是否允许、截止后是否允许、理由是否保留。
-6. 宠物更新：照片墙当前需要部分更新，`PUT` 是否接受部分字段，或改用 `PATCH`/独立照片墙接口。
-7. 宠物列表鉴权：当前 service 是匿名访问，但业务上“我的宠物”应登录后访问。
-8. 公开主页“伙伴”计数：前端当前把 `followerCount` 展示为伙伴数，语义可能不正确；应改为宠物数还是新增 `petCount`。
-9. 消息跳转：当前前端按消息类型硬编码帖子和提示；建议后端下发 `targetType + targetId`。
-10. 我的帖子/我的投票：当前返回数组，是否统一改为分页，以支持后续数据量增长。
-11. 宠物分类接口：路径、缓存时间和分类管理方式尚未确定。
-12. MBTI 接口：路径、题库版本、结果是否由前端计算、防重复测试和历史保留策略尚未确定。
-13. 删除宠物：关联帖子、投票、健康记录、时间线、照片和榜单数据的级联或脱敏策略尚未确定。
-14. 榜单规则：推荐排序、同分并列、榜单生成频率、发布后实时点赞数是否展示，需要服务端给出稳定定义。
-15. 错误码是否采用本文建议枚举，以及字段校验错误是否需要返回 `details`。
+3. 帖子删除和投票删除：当前前端有明确交互和 Mock，但正式路径仍为暂定。
+4. 取消投票：当前前端允许在投票结果态取消；后端是否允许、截止后是否允许、理由是否保留。
+5. 我的帖子/我的投票：当前返回数组，是否统一改为分页，以支持后续数据量增长。
+6. 宠物分类接口：缓存时间、后台维护方式和正式分类树数据尚未确定。
+7. MBTI：后端必须复核哪些结果字段、题库版本升级规则和结果保留策略尚未确定。
+8. 删除宠物：关联帖子、投票、健康记录、时间线、照片和榜单数据的级联或脱敏策略尚未确定。
+9. 榜单规则：推荐排序、同分并列、榜单生成频率、发布后实时点赞数是否展示，需要服务端给出稳定定义。
+10. 错误码是否采用本文建议枚举，以及字段校验错误是否需要返回 `details`。
+11. 同一普通成员退出后重新绑定，是否恢复其对旧节点的管理权。
+12. 共同养护成员上限从 `1` 提升到 `2` 的产品时间和后台配置方式。
 
 ## 七、前端现有 Mock 边界
 
@@ -1070,7 +1258,6 @@ Query：
 - Feed、帖子详情、帖子点赞、帖子发布和我的帖子。
 - 投票详情、提交/取消、理由、不感兴趣、发起和我的投票。
 - 宠物列表/详情/保存/删除、照片墙、分类、健康记录和时间线读写。
-- 用户搜索、共同养护关系、邀请、移除和退出。
 - 人气榜、宠物获赞统计和宠物点赞。
 - 猫狗 MBTI 题库、结果上传和历史结果。
 - 图片上传、消息列表和已读。
@@ -1081,7 +1268,8 @@ Query：
 
 | 日期 | 版本 | 内容 |
 | --- | --- | --- |
-| 2026-11-17 | v0.4 | 补充用户号与用户搜索、共同养护关系、角色权限和时间线单条可见性 |
+| 2026-11-17 | v0.5 | 增加用户搜索与个宠共同养护；时间线改为总开关、单条可见性和原创作者/修改人；健康记录仍仅主管理员 |
+| 2026-11-17 | v0.4 | 对齐 schema v3：补关注、举报、服务消息、健康记录修改；时间线沿用宠物可见性；`PATCH /pets` + 独立照片墙；投票选项支持配图；统一媒体状态 |
 | 2026-11-16 | v0.3 | 删除与时间线重复的大事年表页面、路由和接口契约 |
 | 2026-11-16 | v0.2 | 补充时间线可见性、读写删、照顾记录删除及扩展事件模型 |
 | 2026-11-16 | v0.1 | 基于当前前端页面、service 和 Mock 创建首版后端契约草案 |

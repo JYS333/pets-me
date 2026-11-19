@@ -27,7 +27,7 @@
 - 当前管理端业务域为认证授权、系统管理、运行监控、文件与验证码、定时任务、代码生成；小程序登录、token 鉴权、手机号授权和宠物社区核心接口已在 `ruoyi-front` 实现。`ruoyi-pets` 承载用户资料、宠物、Feed、投票、消息、审核和形象领域。
 - 前端已在 `frontend/src/mock/` 建立认证、媒体、社区、投票、宠物、消息和形象编辑器共 26 个 Mock 方法；2026-11-12 已全部关闭并通过 service 层切换真实接口。Mock 继续保留为离线演示和契约测试资产。
 - PRD 明确要求的字段优先于 Mock 字段缺口：帖子详情多图、投票选项配图、举报、宠物可见性、`canEdit` 和形象异步状态必须进入接口与数据模型。
-- 跨端接口的唯一边界目标来自根目录 [BACKEND_API_CONTRACT_DRAFT.md](../BACKEND_API_CONTRACT_DRAFT.md)。[社区需求基线](docs/2026/pets-me-community/2026-11-12-pets-me-community-requirements.md)、[系统设计](docs/2026/pets-me-community/2026-11-12-pets-me-community-design.md)、[当前实现契约](docs/2026/pets-me-community/2026-11-12-pets-me-community-api-contract.md)、[字段映射规范](docs/2026/pets-me-community/2026-11-12-pets-me-community-field-mapping.md) 和 [执行计划](docs/2026/pets-me-community/2026-11-12-pets-me-community-plan.md) 仅作为后端实现、数据模型和迁移依据；与根目录契约冲突时按共享文档状态规则处理。
+- 跨端接口的唯一边界目标来自根目录 [BACKEND_API_CONTRACT_DRAFT.md](../BACKEND_API_CONTRACT_DRAFT.md)。[社区需求基线](docs/2026/pets-me-community/2026-11-12-pets-me-community-requirements.md)、[系统设计](docs/2026/pets-me-community/2026-11-12-pets-me-community-design.md)、[当前实现契约](docs/2026/pets-me-community/2026-11-12-pets-me-community-api-contract.md)、[字段映射规范](docs/2026/pets-me-community/2026-11-12-pets-me-community-field-mapping.md) 和 [执行计划](docs/2026/pets-me-community/2026-11-12-pets-me-community-plan.md) 仅作为后端实现和数据模型依据；与根目录契约冲突时按共享文档状态规则处理。
 - 管理端认证使用 `LoginUser`、JWT 会话标识和 Redis `LoginUser` 缓存，接口权限使用 `@PreAuthorize`，数据权限使用 `@DataScope`。
 - 小程序首个需求为微信 code 登录、独立 token 鉴权和手机号授权。计划文档位于 `docs/2026/wechat-mini-program-auth/`，包含实施计划、认证设计、代码接口规划和 OpenAPI。
 - 模块接口清单、Service 归属、核心流程和借鉴指引详见 [业务模块地图](docs/code-registry/modules.md)。
@@ -66,18 +66,27 @@
 
 ### 4.2 后续宠物业务表
 
-宠物社区的完整字段、索引、状态机和约束只维护在 [系统设计](docs/2026/pets-me-community/2026-11-12-pets-me-community-design.md) 的“数据模型”章节。当前规划的业务域包括：
+宠物社区的完整字段、索引、状态机和约束只维护在 [数据库结构设计（v3.0）](docs/2026/pets-me-community/2026-11-17-pets-me-schema-v3-design.md)。当前目标业务域包括：
 
-- 用户资料与统计：`pm_user_profile`
-- 宠物与成长记录：`pets`、`pet_care_records`、`pet_timeline_items`、`pet_milestones`
+- 用户资料与统计：`pm_user_profile`，公开用户号用于用户搜索
+- 关注关系：`pm_user_follow`（粉丝数/关注数计数在 `pm_user_profile`，同一事务维护）
+- 分类树：`pm_pet_category`
+- 宠物与成长记录：`pets`、`pet_photos`、`pet_photo_walls`、`pet_care_records`、`pet_timeline_events`、`pet_timeline_photos`
+- 共同养护：`pets.admin_user_id`、`pet_care_members`、`pet_care_member_logs`
+- 宠物人气与榜单：`pet_likes`、`pet_weekly_stats`、`pet_ranking_periods`、`pet_ranking_snapshots`
 - 内容与互动：`media_files`、`posts`、`post_images`、`post_likes`、`feed_dismissals`
-- 投票：`votes`、`vote_options`、`vote_ballots`
+- 投票：`votes`、`vote_options`、`vote_images`、`vote_ballots`
 - 消息、审核与举报：`messages`、`audit_tasks`、`reports`
 - 媒体清理：`media_cleanup_tasks`
+- 性格测试（一期，2026-11-16 由二期移入）：`mbti_questions`、`mbti_types`、`pet_mbti_results`，建表脚本 `sql/pets-me-community-mbti.sql`，内容种子 `sql/pets-me-community-mbti-data.sql`（题库 72 题 + 16 型文案），必须与社区 DDL 一起执行；宠物列表的最新结果由 `pets.mbti_type_code` / `pets.mbti_bit_key` / `pets.mbti_tested_at` 投影，三列同生同灭。
 
-上述表已由 `sql/pets-me-community.sql` 创建，并由 `ruoyi-pets` 提供实体、Mapper 与领域服务。代码生成器导入、逐列配置和 ZIP 回填仍未执行。
+全部宠物业务 Java 已按 v3.0 落地（2026-11-17）：实体、Mapper、Service 与小程序/管理端接口均使用 v3 列，`PetMilestone`、`PetTimelineItem` 已删除；领域服务包括 `ProfileService`、`FollowService`、`PetCategoryService`、`PetService`、`PetAccess`、`PetCoCareService`、`PetTimelineService`、`CommunityService`、`VoteService`、`RankingService`、`MessageService`、`AuditService`、`ModerationService`、`MediaStorageService`、`AvatarService`、`PetsTaskService`、`MbtiService`。
+
+上述一期表由 `sql/pets-me-community.sql`（schema v3.0）和 `sql/pets-me-community-mbti.sql` 创建；分类树与 MBTI 内容分别由 `sql/pets-me-community-pet-categories.sql`（`docs/2026/宠物分类.md`）和 `sql/pets-me-community-mbti-data.sql`（`docs/2026/宠物MBTI-题库与计分规则.md`、`docs/2026/宠物MBTI-16型结果.md`）灌入，三份内容文档是唯一事实源，前端 `constants/mbti.js` 与 Mock 分类树/题库必须与其逐字一致。项目按全新库设计，不保留历史库迁移脚本；旧 `species/breed`、`pet_milestones`、`pet_timeline_items` 不得继续出现在新增代码中。Java 侧已完成 v3 同步，宠物主流程不再引用 `species/breed`、`pet_milestones`、`pet_timeline_items`。
 
 数据库字段统一使用 snake_case，小程序接口 JSON 统一使用 camelCase。Mock 中存在且需要持久化的事实字段优先落表；`isLiked`、`hasVoted`、`selectedOptionId`、`reminder` 等用户态或聚合字段通过联表和计算返回，不建立全局同名列。完整映射见 [字段映射规范](docs/2026/pets-me-community/2026-11-12-pets-me-community-field-mapping.md)。
+
+所有业务表必须包含 `created_by` 和 `updated_by`，值为操作用户 ID；系统自动任务无法归属具体用户时允许为空。时间线事件的 `created_by` 是原作者，后续编辑只更新 `updated_by`，不得覆盖原作者。
 
 ## 5. API 规范与核心业务流程
 
@@ -87,21 +96,21 @@
 
 - 小程序接口前缀为 `/api/v1`，REST 风格；统一响应 `{code,msg,data}`，`code=0` 成功；业务错误码分段规划为 1xxx 通用、2xxx 社区、3xxx 投票、4xxx 个宠。
 - 鉴权：除登录和明确声明的浏览接口外全部需要小程序 token；Header 使用 `Authorization: Bearer <token>`。
-- 分页：统一使用项目游标规范 `cursor + limit`，默认 20、上限 50；返回 `list`、`nextCursor`、`hasMore`。Mock 中的 `page/pageSize` 不作为正式接口规范。
+- 分页：按根目录接口契约统一页码分页 `page + pageSize`，默认 10、上限 50；返回 `list`、`page`、`pageSize`、`total`、`hasMore`。游标 `cursor + limit` 是待删除的历史实现，不再是目标规范。
 - 浏览放行接口仅限 feed 列表/详情/宠物主页公开信息，不得返回隐私字段。
 - HTTP 状态表达传输和认证语义，业务码表达具体原因；不要统一返回 HTTP 200 掩盖 401、403 或 429。
 - Mock 只提供接口业务字段名和层级；列表形态、状态值、分页、路径、鉴权、数据归属和隐私边界按项目规范执行。
 
 ### 5.2 feed 流
 
-- 输入：`category`、`sort(recommend|new|hot)`、`search`、`cursor`、`limit`。
+- 输入：`contentType`、`category`、`sort(recommended|latest|hot)`、`query`、`page`、`pageSize`。
 - recommend：时间衰减 + 用户宠物标签匹配（物种/品种），权重可配置；过滤用户已投 vote、已 dismiss 和已截止 vote。
 - hot：`like_count` + 投票参与度加权 / 时间衰减。
 - 返回项包含 `cardType`、`coverUrl`、`imageWidth` 和 `imageHeight`，供前端布局占位。
 
 ### 5.3 投票
 
-- 投票与发放同一事务：校验未截止、未投过（唯一约束兜底）、理由非空，插入选票并原子递增选项票数和总票数。
+- 投票与发放同一事务：校验未截止、未投过（唯一约束兜底），插入选票并原子递增选项票数和总票数；理由为非必填（≤200 字），NULL 与空串等价，`reasonCount` 只统计非空理由。
 - 定时任务每分钟扫描 `votes.deadline_at`，关闭到期投票并通知发起人。
 - 投票提交同时递增 `vote_options.vote_count` 和 `votes.total_votes`；`reasonCount` 由 `vote_ballots` 聚合。
 - 理由列表按 `vote_id` 分页，返回投票者展示信息、选项、理由和时间。
@@ -110,19 +119,24 @@
 
 - 前端提交配置 → 校验基底、颜色和花纹归属 → 入队 → worker 按版本化 manifest 叠图 → 写入本地媒体目录 → 回写 `pet_avatar_configs`。
 - 静态图导出 PNG；动画模板逐帧执行同一管线。失败重试 3 次，仍失败则返回可提示错误。
-- manifest 一期存本地只读配置目录并版本化，后续可迁移 OSS；新增品种优先通过美术目录和 manifest 完成，避免业务代码硬编码。
+- manifest 一期存 `ruoyi-pets/src/main/resources/pets/avatar-manifest.json` 并版本化，启动时加载、缺失时退回内置最小值；
+  静态图 + 动画帧（帧数与时长来自 `manifest.animation`）写入本地媒体目录，`frame_urls` 记录帧地址。
 
 ### 5.5 审核流
 
-- 发布同步机审：`msgSecCheck` 检查文本，`imgSecCheck/mediaCheckAsync` 检查图片。
-- 机审通过置 `online`；不通过置 `rejected` 并通知原因。
+- 发布同步机审：文本走 `msgSecCheck`（`ContentSecurityPort`），图片走 `mediaCheckAsync` 异步提交并把
+  `trace_id` 写入 `audit_tasks.provider_trace_id`；未开启 `wechat.content-security.enabled` 时由
+  `NoopContentSecurity` 放行（本地与测试环境默认关闭）。
+- 机审 risky 直接落 `rejected` 并发站内消息，review 转人工队列；机审不可用时按 review 处理，避免漏审。
+- 机审通过置 `published`；不通过置 `rejected` 并通知原因。审核状态枚举与契约一致：`draft|pending|published|rejected`，管理端「下架」也落 `rejected` 并在 `audit_tasks.reject_reason` 记录原因。
 - 写入 `audit_tasks` 供后台抽查；人工驳回必须填写原因，站内系统消息通知作者。
 - 举报进入同一审核队列，不能绕过机器或人工审核直接发布。
 
 ### 5.6 消息
 
-- 互动、服务、系统三类消息统一入 `messages`，`payload` 保存类型化 JSON。
-- 服务事件发生时同时尝试发送微信订阅消息；模板由运营配置，发送失败不影响站内消息。
+- 互动、服务、系统三类消息统一入 `messages`，`payload` 保存类型化 JSON；`dedupe_key` 保证重复事件只落一条。
+- 服务事件同时尝试发送微信订阅消息（`SubscribeMessagePort`，模板键 `care-reminder`/`vote-closed`/`audit-result`）；
+  未开启 `wechat.subscribe.enabled` 时使用 `NoopSubscribeMessage`，发送失败不影响站内消息。
 
 ## 6. 定时任务清单
 
@@ -138,6 +152,8 @@
 ## 7. 代码风格与日志规范
 
 - 默认遵循团队标准规范；本项目现有命名、接口返回、权限注解、数据权限和日志写法详见 [项目特有规范](docs/code-registry/code-style.md)。
+- 管理端页面按业务域组织在 `ruoyi-ui/src/views/pets/`（内容、审核举报、分类、MBTI、榜单、媒体清理），
+  api 模块在 `ruoyi-ui/src/api/pets/index.js`；通用资源式 `/pet-admin/{resource}` 作为兜底与只读查询入口。
 - 新增普通业务表时先创建 DDL，再使用 `ruoyi-generator` 导入表结构并生成 Domain、VO、Query/Insert/Edit DTO、Mapper、Mapper XML、Service/Impl、管理端 Controller、菜单 SQL 和管理页面。生成代码必须按 [执行计划](docs/2026/pets-me-community/2026-11-12-pets-me-community-plan.md) 归入 `ruoyi-pets`、`ruoyi-admin` 或 `ruoyi-ui`。
 - 不手写生成器已覆盖的单表 CRUD。手写内容限定为小程序 `/api/v1` 聚合接口、复杂查询、状态机、事务、幂等、权限、审核、消息和外部调用。
 - 生成前必须配置字段查询、必填、控件和字典属性；DDL 变化后执行 `synchDb`。默认通过 ZIP 下载后归位，不开启自定义路径覆盖，不使用存在 SQL 拼接风险的 `genValue` 写种子数据。
@@ -161,6 +177,9 @@
 - 文件命名：`yyyy-MM-dd-描述-plan.md`、`yyyy-MM-dd-描述-prd.md`、`yyyy-MM-dd-描述-design.md` 等。
 - 接口文档统一生成 OpenAPI 3.0 JSON：`yyyy-MM-dd-描述-openapi.json`，与需求文档放在同一目录；字段说明、取值来源和枚举值写入 schema 的 `description`。如同步 Apifox，凭据不得写入仓库。
 - 当前实现 OpenAPI 必须明确标记 `x-contract-status`、`x-implementation-status`、`x-effective-status` 和 `x-supersedes`；不得只写“正式”或“尚未实现”等容易失真的自由文本。
+- 小程序 OpenAPI 由 springdoc 运行期生成（`OpenApiConfig` 提供元信息与 Bearer 方案），快照由
+  `ApiDocsSnapshotTest` 写入 `docs/2026/pets-me-community/2026-11-17-pets-me-community-api-openapi.json`；
+  新增接口必须带 `@Tag` 与 `@Operation(summary/description)`，匿名接口标 `@SecurityRequirements`，否则快照测试会失败。
 - 开发前先确认需求目录是否存在，已存在时沿用；计划文档需在文内维护步骤执行状态。
 - 微信小程序认证需求目录：[微信小程序登录与手机号授权](docs/2026/wechat-mini-program-auth/2026-11-12-wechat-mini-program-auth-plan.md)。
 - 宠物社区需求目录：[需求基线](docs/2026/pets-me-community/2026-11-12-pets-me-community-requirements.md)、[系统设计](docs/2026/pets-me-community/2026-11-12-pets-me-community-design.md)、[接口与 Mock 对照](docs/2026/pets-me-community/2026-11-12-pets-me-community-api-contract.md)、[字段映射](docs/2026/pets-me-community/2026-11-12-pets-me-community-field-mapping.md)、[执行计划](docs/2026/pets-me-community/2026-11-12-pets-me-community-plan.md)。
@@ -182,7 +201,9 @@
 
 ## 12. 安全、合规与性能
 
-- 登录、手机号授权、发帖和投票按用户、IP 或会话限流，使用 Redis 计数并设置明确窗口。
+- 限流已实现：`FrontRateLimiter` 用 Redis 固定窗口计数，覆盖 `login`、`post-create`、`vote-create`、`media-upload`，
+  窗口与阈值由 `front.rate-limit.*` 配置，超限返回 `1004`；Redis 异常时放行并告警。
+- 删除宠物/帖子/投票后调用 `MediaStorageService#releaseIfUnreferenced`，按引用计数决定是否回收媒体文件。
 - 一期媒体保存在服务器本地目录，业务库保存 `fileId`、`object_key` 和访问地址；保留 OSS/CDN 配置结构，后续再切换对象存储。
 - 微信内容安全、订阅消息模板、本地媒体目录和未来 OSS 凭据必须保留配置项，具体值只允许来自环境变量或配置中心。
 - 疫苗、档案细节等隐私字段只在主人上下文返回；公开接口必须使用字段白名单。
@@ -190,5 +211,5 @@
 - 删除业务数据使用物理删除；删除事务提交后清理关联本地图片，失败任务进入 `media_cleanup_tasks` 重试。
 - 小程序前端服务配置见 `ruoyi-front/src/main/resources/application.yml`，环境变量模板见 `ruoyi-front/.env.example`；敏感值不得提交。
 - 小程序建表脚本为 `sql/pets-me-front-auth.sql`，执行前必须确认目标库。
-- 高频索引：`posts(review_status, created_at)`、`posts(user_id, created_at)`、`votes(status, deadline_at)`、`vote_ballots(vote_id)`、`vote_ballots(vote_id, user_id 唯一)`、`pet_timeline_items(pet_id, happened_at)`、`messages(user_id, is_read, created_at)`。
-- 计数列（`posts.like_count`、`votes.total_votes`、`vote_options.vote_count`）落库并配合缓存；`reasonCount` 从 `vote_ballots` 聚合。Feed 一期实时计算，达到容量阈值前不做预生成。
+- 高频索引：`posts(review_status, published_at DESC, id DESC)`、`posts(review_status, like_count DESC, published_at DESC)`、`posts(user_id, created_at DESC)`、`votes(status, deadline_at)`、`vote_ballots(vote_id)`、`vote_ballots(vote_id, user_id 唯一)`、`pet_timeline_events(pet_id, occurred_at DESC, created_at DESC, id DESC)`、`messages(user_id, created_at DESC, id DESC)`、`messages(user_id, message_type, is_read)`；完整清单见 [数据库结构设计（v3.0）](docs/2026/pets-me-community/2026-11-17-pets-me-schema-v3-design.md)。
+- 计数列（`posts.like_count`、`pets.like_count`、`votes.total_votes`、`vote_options.vote_count`、`pm_user_profile.post_count/like_count/created_vote_count/pet_count/follower_count/following_count`）落库并配合缓存；`reasonCount` 从 `vote_ballots` 聚合（只统计非空理由），读查询必须走 `vote_id` 索引子查询，禁止全表 `GROUP BY`。Feed 一期实时计算，达到容量阈值前不做预生成。

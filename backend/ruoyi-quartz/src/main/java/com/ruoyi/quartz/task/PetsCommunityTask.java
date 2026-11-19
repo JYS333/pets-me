@@ -23,17 +23,31 @@ public class PetsCommunityTask
 
     public void careReminders()
     {
-        taskService.sendCareReminders();
+        taskService.remindCareDue();
     }
 
-    public void birthdayMilestones()
+    public void birthdayReminders()
     {
-        taskService.createBirthdayMilestones();
+        taskService.remindBirthdays();
     }
 
     public void mediaCleanup()
     {
-        taskService.queueExpiredMedia();
-        taskService.retryMediaCleanup();
+        taskService.cleanupMedia();
+    }
+
+    public void aggregateStats()
+    {
+        taskService.aggregateStats();
+    }
+
+    public void settleWeeklyRanking()
+    {
+        taskService.settleRanking("week");
+    }
+
+    public void settleMonthlyRanking()
+    {
+        taskService.settleRanking("month");
     }
 }

@@ -1,14 +1,23 @@
 package com.ruoyi.front.controller.community;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import com.ruoyi.front.security.FrontRateLimiter;
 import com.ruoyi.front.security.FrontSecurityUtils;
 import com.ruoyi.front.web.MiniApiResponse;
 import com.ruoyi.pets.domain.command.CommunityCommands.CreateVoteCommand;
 import com.ruoyi.pets.domain.command.CommunityCommands.ParticipateVoteCommand;
-import com.ruoyi.pets.domain.result.CommunityResponses.CursorPage;
-import com.ruoyi.pets.domain.result.CommunityResponses.PostView;
-import com.ruoyi.pets.domain.result.CommunityResponses.Reason;
+import com.ruoyi.pets.domain.result.CommunityResponses.DeleteResult;
+import com.ruoyi.pets.domain.result.CommunityResponses.PageResult;
+import com.ruoyi.pets.domain.result.CommunityResponses.Success;
+import com.ruoyi.pets.domain.result.CommunityResponses.VotePostView;
+import com.ruoyi.pets.domain.result.CommunityResponses.VoteReasonView;
+import com.ruoyi.pets.domain.result.CommunityResponses.VoteView;
+import com.ruoyi.pets.service.post.CommunityService;
 import com.ruoyi.pets.service.vote.VoteService;
 import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -17,33 +26,60 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+/**
+ * 投票发起、详情、参与、理由与不感兴趣，契约 §5.15–5.22。
+ */
+@Tag(name = "投票", description = "投票发布、参与、理由与不感兴趣")
 @RestController
 @RequestMapping("/api/v1/community/votes")
 public class VoteController
 {
     private final VoteService voteService;
+    private final CommunityService communityService;
+    private final FrontRateLimiter rateLimiter;
 
-    public VoteController(VoteService voteService)
+    public VoteController(
+            VoteService voteService,
+            CommunityService communityService,
+            FrontRateLimiter rateLimiter)
     {
         this.voteService = voteService;
+        this.communityService = communityService;
+        this.rateLimiter = rateLimiter;
     }
 
+    @Operation(summary = "发起投票")
     @PostMapping
-    public MiniApiResponse<PostView> create(@Valid @RequestBody CreateVoteCommand command)
+    public MiniApiResponse<VotePostView> create(@Valid @RequestBody CreateVoteCommand command)
     {
         long userId = FrontSecurityUtils.getLoginUser().getUserId();
-        return MiniApiResponse.success(voteService.createVote(userId, command));
+        rateLimiter.checkUser("vote-create", userId);
+        return MiniApiResponse.success(voteService.create(userId, command));
     }
 
+    @Operation(summary = "投票详情（匿名可读）")
+    @SecurityRequirements
     @GetMapping("/{voteId}")
-    public MiniApiResponse<PostView> detail(@PathVariable long voteId)
+    public MiniApiResponse<VotePostView> detail(@PathVariable long voteId)
     {
-        return MiniApiResponse.success(voteService.detail(
-                voteId, FrontSecurityUtils.getUserIdOrNull()));
+        return MiniApiResponse.success(
+                voteService.detail(voteId, FrontSecurityUtils.getUserIdOrNull()));
     }
 
+    @Operation(summary = "我的投票", description = "`data.list` 为 `VotePostView` 数组，按发帖时间倒序。")
+    @GetMapping("/mine")
+    public MiniApiResponse<PageResult<VotePostView>> mine(
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer pageSize)
+    {
+        long userId = FrontSecurityUtils.getLoginUser().getUserId();
+        return MiniApiResponse.success(communityService.myVotes(
+                userId, page == null ? 1 : page, pageSize == null ? 10 : pageSize));
+    }
+
+    @Operation(summary = "提交投票与理由")
     @PostMapping("/{voteId}/participate")
-    public MiniApiResponse<PostView> participate(
+    public MiniApiResponse<VoteView> participate(
             @PathVariable long voteId,
             @Valid @RequestBody ParticipateVoteCommand command)
     {
@@ -51,22 +87,39 @@ public class VoteController
         return MiniApiResponse.success(voteService.participate(userId, voteId, command));
     }
 
-    @GetMapping("/{voteId}/reasons")
-    public MiniApiResponse<CursorPage<Reason>> reasons(
-            @PathVariable long voteId,
-            @RequestParam(required = false) String cursor,
-            @RequestParam(required = false) Integer limit)
-    {
-        return MiniApiResponse.success(voteService.reasons(
-                voteId, FrontSecurityUtils.getUserIdOrNull(), cursor, limit));
-    }
-
-    @GetMapping("/mine")
-    public MiniApiResponse<CursorPage<PostView>> mine(
-            @RequestParam(required = false) String cursor,
-            @RequestParam(required = false) Integer limit)
+    @Operation(summary = "取消已提交投票")
+    @DeleteMapping("/{voteId}/participate")
+    public MiniApiResponse<VoteView> cancel(@PathVariable long voteId)
     {
         long userId = FrontSecurityUtils.getLoginUser().getUserId();
-        return MiniApiResponse.success(voteService.mine(userId, cursor, limit));
+        return MiniApiResponse.success(voteService.cancel(userId, voteId));
+    }
+
+    @Operation(summary = "投票理由列表（匿名可读）")
+    @SecurityRequirements
+    @GetMapping("/{voteId}/reasons")
+    public MiniApiResponse<PageResult<VoteReasonView>> reasons(
+            @PathVariable long voteId,
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer pageSize)
+    {
+        return MiniApiResponse.success(voteService.reasons(
+                voteId, page == null ? 1 : page, pageSize == null ? 10 : pageSize));
+    }
+
+    @Operation(summary = "对投票不感兴趣")
+    @PostMapping("/{voteId}/dismiss")
+    public MiniApiResponse<Success> dismiss(@PathVariable long voteId)
+    {
+        long userId = FrontSecurityUtils.getLoginUser().getUserId();
+        return MiniApiResponse.success(voteService.dismiss(userId, voteId));
+    }
+
+    @Operation(summary = "删除本人投票")
+    @DeleteMapping("/{voteId}")
+    public MiniApiResponse<DeleteResult> delete(@PathVariable long voteId)
+    {
+        long userId = FrontSecurityUtils.getLoginUser().getUserId();
+        return MiniApiResponse.success(voteService.delete(userId, voteId));
     }
 }

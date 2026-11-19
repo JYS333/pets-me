@@ -29,6 +29,9 @@ function createFirstLevel(id, name, entries, enabled = true) {
 }
 
 // Mock 只模拟后端分类树；正式分类由后端维护，前端不把这份数据当静态选项。
+// 内容事实源：backend/docs/2026/宠物分类.md，落库脚本
+// backend/sql/pets-me-community-pet-categories.sql。一级 id、二级 id（一级 id-序号）、
+// 别名和启停必须与该脚本逐一对应；改这里必须同步改脚本。
 export const MOCK_PET_CATEGORY_TREE = [
   createFirstLevel('cat', '猫咪', [
     '狸花猫',

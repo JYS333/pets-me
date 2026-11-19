@@ -1,0 +1,144 @@
+# Pets Me 部署环境登记
+
+> 文档范围：backend 部署记录（非共享契约，不参与根目录契约状态流转）
+>
+> 更新日期：2026-11-18
+>
+> 负责人：后端
+>
+> 密钥说明：本文**不记录任何口令与密钥**，实际值只存在于服务器 `/opt/pets-me/.env`（权限 600，不入库）
+
+## 一、环境清单
+
+| 项 | 值 |
+| --- | --- |
+| 环境代号 | `aliyun-beijing-prod` |
+| 云厂商 | 阿里云 ECS（华北 2 / cn-beijing） |
+| 实例 ID | `i-2ze8uhsi4rslbg2g66np` |
+| 实例规格 | `ecs.e-c1m2.large`（2 vCPU / 3.6 GB），系统盘 40 GB |
+| 操作系统 | CentOS Linux 7.9.2009 (Core)，内核 3.10 |
+| **公网 IP** | **`60.205.106.113`** |
+| 内网 IP | `172.29.190.0` |
+| 安全组 | `sg-2ze8uhsi4rslbg2hp36t`（入方向已放行：22 / 3389 / 8080 / 8081） |
+| 连接方式 | 阿里云 Workbench CLI（免公网 IP SSH）：`workbench exec -i i-2ze8uhsi4rslbg2g66np -r cn-beijing -c "<cmd>"` |
+| 部署根目录 | `/opt/pets-me` |
+| 运维手册 | 服务器同目录 `/opt/pets-me/DEPLOY.md` |
+
+## 二、访问地址
+
+| 用途 | 地址 |
+| --- | --- |
+| 管理端页面（ruoyi-ui） | http://60.205.106.113:8080/ |
+| 管理端 API（nginx 反代 `/prod-api/`） | http://60.205.106.113:8080/prod-api/ |
+| 小程序 API（ruoyi-front） | http://60.205.106.113:8081/api/v1/ |
+| 小程序 API（经 nginx） | http://60.205.106.113:8080/api/v1/ |
+| 健康检查 | http://60.205.106.113:8080/healthz |
+| **游戏厅（TIC-80 + Godot）** | **http://60.205.106.113:8080/games/** |
+| Starflip（TIC-80 主机游戏） | http://60.205.106.113:8080/games/starflip/ |
+| 霓虹突围 Neon Rush（Godot 4） | http://60.205.106.113:8080/games/neon-rush/ |
+
+> **端口 80 待放行**：容器内 nginx 同时监听 80 与 8080（宿主机映射 `80:80` 与 `8080:80`），
+> 但安全组未开放 TCP 80。控制台补一条 TCP 80 入方向规则后，可用 `http://60.205.106.113/`。
+
+## 三、运行形态
+
+服务器仅承担运行时，**不在服务器上编译**（4 GB 内存跑 Maven/Node 构建风险高）。
+产物在本地构建后经 Workbench CLI（走 OSS 中转）上传。
+
+```
+/opt/pets-me
+├── docker-compose.yml       # mysql / redis / admin / front / nginx 五服务
+├── .env                     # 全部口令与密钥（600，禁止入库）
+├── jars/ruoyi-admin.jar     # 本地 JDK21 构建
+├── jars/ruoyi-front.jar     # 本地 JDK21 构建
+├── web/                     # ruoyi-ui 生产构建产物
+├── sql/                     # 初始化 SQL（10 个，按序导入）
+├── mysql-init.sh            # 初始化顺序脚本
+├── nginx/default.conf       # 站点配置
+└── DEPLOY.md                # 运维手册
+```
+
+| 服务 | 镜像 | 端口 | 说明 |
+| --- | --- | --- | --- |
+| mysql | `mysql:8.0` | 3306（仅容器内网） | `pets_me` 库，64 张表 |
+| redis | `redis:7-alpine` | 6379（仅容器内网） | 128 MB 上限，`allkeys-lru` |
+| admin | `eclipse-temurin:21-jre` | 8080 | 挂载预构建 jar，`-Xmx512m` |
+| front | `eclipse-temurin:21-jre` | 8081 | 挂载预构建 jar，`-Xmx512m` |
+| nginx | `nginx:1.29-alpine` | 80 / 8080 | 托管 SPA + 反代两套 API |
+
+宿主机已加 4 GB swap；docker 已 `systemctl enable` 开机自启；各服务 `restart: unless-stopped`。
+
+## 四、本地构建环境
+
+| 工具 | 版本/路径 |
+| --- | --- |
+| JDK | 21（`/opt/homebrew/opt/openjdk@21`；本机默认是 8，必须显式 `JAVA_HOME`） |
+| Maven | 3.10.1 |
+| Node | 22 + `NODE_OPTIONS=--openssl-legacy-provider`（vue-cli 4 / webpack 4 必需） |
+
+构建命令：
+
+```bash
+# 后端
+cd backend && JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home \
+  mvn -pl ruoyi-admin -am package -DskipTests        # 或 -pl ruoyi-front
+
+# 管理端页面
+cd backend/ruoyi-ui && NODE_OPTIONS=--openssl-legacy-provider npm run build:prod
+```
+
+## 五、当前状态与未完成项
+
+- 已部署并验证：管理端页面、管理端 API、小程序 API 公网可访问；`admin/admin123` 可登录并取得 `*:*:*`。
+- **微信凭据已配置真实值**（AppID `wx1913441095e6ca44`，Secret 见服务器 `.env`），
+  已验证微信链路打通：假 code 调用返回微信真实错误 `40029 invalid code`，应用映射为 `1101 登录凭证已失效`，
+  证明请求已出网到微信且 appid/secret 校验通过（secret 错误会返回 `40125`）。
+  手机号授权、订阅消息、内容安全仍为关闭状态（`WECHAT_*_ENABLED=false`）。
+- **小程序仍需 HTTPS 域名**才能正式上线：微信只接受 `https://` 且必须是在公众平台配置过的 request 合法域名，
+  裸 IP + HTTP 仅可在开发者工具「不校验合法域名」下联调。
+- 管理端默认口令未改，首次登录后必须修改。
+- 安全组 80 未放行（见第二节）。
+
+## 六、Web 游戏托管（/games/）
+
+两台游戏的 Web 产物由同一台 nginx 托管，独立目录挂载，不影响管理端。
+
+| 游戏 | 引擎 | 来源产物 | 服务器路径 |
+| --- | --- | --- | --- |
+| Starflip | TIC-80 | `~/ai/tic80/out/web/`（`tic80.js` + `tic80.wasm` + `cart.tic`） | `/opt/pets-me/games/starflip/` |
+| 霓虹突围 Neon Rush | Godot 4 | `~/ai/game/godot/export/web/`（`index.{html,js,wasm,pck}`） | `/opt/pets-me/games/neon-rush/` |
+
+实现要点（踩过的坑都在这里）：
+
+1. **挂载点不能嵌套**：`/usr/share/nginx/html` 已是只读挂载，再在其下挂 `games` 会报
+   `mkdir ... read-only file system`。改为挂到 `/srv/games`，用 `alias` 映射。
+2. **location 里不要写 `types {}`**：在 location 内声明 `types` 会**整体替换**继承来的
+   `mime.types`，导致 js/html/wasm 全变成 `application/octet-stream`（Godot 的
+   `WebAssembly.instantiateStreaming` 需要 `application/wasm`）。`.pck` 交给全局 `default_type` 即可。
+3. **单文件 bind mount 换文件后必须重启容器**：替换宿主机上的 `default.conf` 后
+   `nginx -s reload` **读到的还是旧 inode**，必须 `docker compose restart nginx`。
+4. 文件权限：`nginx` worker 以非 root 运行，静态文件需 `a+rX`，
+   否则表现为 **403 而非 404**。
+5. 已在 `/games/` 加 `COOP: same-origin` + `COEP: require-corp`。本 Godot 导出为
+   `thread_support=false`，不加也能跑；加上更稳。注意 `SharedArrayBuffer` 需要安全上下文，
+   若将来改成多线程导出，则**必须上 HTTPS**，否则单线程降级或直接失败。
+
+## 七、运维 MCP（ecs-mcp）
+
+服务器运维已封装为 MCP 服务端，供 DSH 各会话调用（工具名 `mcp__ecs__*`）：
+
+- 代码：`~/code/ecs-mcp/`（`server.js` + `test-client.mjs` + `README.md`）
+- 目标配置：`~/.ecs-mcp/config.json`（实例 ID / 地域 / IP / 工作目录，**不硬编码在代码里**）
+- 注册位置：`~/.dsh/profiles/web/cordis.patch.yml` 的 `- insert:` 条目 `mcp-ecs`
+- 工具：`ecs_exec` / `ecs_upload` / `ecs_download` / `ecs_compose` / `ecs_http_probe` /
+  `ecs_list_instances` / `ecs_add_target` / `ecs_set_default_target` / `ecs_get_target` / `ecs_list_targets`
+- **换 ECS 实例**：调 `ecs_add_target` 改 instanceId/region 即可（或直接改 config.json），
+  不需要改代码或 DSH 配置
+
+## 八、变更记录
+
+| 日期 | 变更 |
+| --- | --- |
+| 2026-11-18 | 首次部署：Docker 化五服务上线，公网 `60.205.106.113` 登记；修复 Quartz 非法 cron、SQL 导入 utf8mb4 编码、nginx 1.31 内核不兼容三处问题 |
+| 2026-11-19 | 配置真实微信 AppID/Secret；修复 Forest `@BaseRequest` 模板 bug（原 `${wechat.miniprogram.base-url}` 含连字符直接抛 `ForestTemplateSyntaxError`，且 Forest `${}` 不读 Spring 配置），改用 `forest.variables.wechatMiniProgramBaseUrl`。变更文件：`ruoyi-api/.../WechatMiniProgramForestClient.java`、`ruoyi-front/.../application.yml`；旧 jar 备份在服务器 `jars/ruoyi-front.jar.bak` |
+| 2026-11-19 | 托管两款 Web 游戏（`/games/starflip/`、`/games/neon-rush/`），游戏目录独立挂载 `/srv/games`；新增运维 MCP `ecs-mcp`（实例信息配置化，支持换实例），已通过 `cordis.patch.yml` 热加载进运行中的 harness |

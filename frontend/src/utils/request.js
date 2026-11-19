@@ -23,7 +23,10 @@ function buildUrl(path = '') {
 }
 
 function resolveErrorMessage(statusCode, data) {
-  if (data && typeof data === 'object' && data.message) return data.message
+  if (data && typeof data === 'object') {
+    if (data.message) return data.message
+    if (data.msg) return data.msg
+  }
 
   const messages = {
     400: '请求参数有误',

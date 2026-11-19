@@ -8,6 +8,7 @@
     :aria-disabled="disabled || loading"
     hover-class="pm-button--pressed"
     @tap="handleTap"
+    @getphonenumber="handleGetPhoneNumber"
   >
     <pm-loading
       v-if="loading"
@@ -88,7 +89,7 @@ const props = defineProps({
   },
 })
 
-const emit = defineEmits(['click'])
+const emit = defineEmits(['click', 'getphonenumber'])
 
 const resolvedAriaLabel = computed(
   () => props.ariaLabel || props.label || undefined,
@@ -114,6 +115,11 @@ const buttonClasses = computed(() => [
 function handleTap(event) {
   if (props.disabled || props.loading) return
   emit('click', event)
+}
+
+function handleGetPhoneNumber(event) {
+  if (props.disabled || props.loading) return
+  emit('getphonenumber', event)
 }
 </script>
 

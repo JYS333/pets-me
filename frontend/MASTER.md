@@ -170,7 +170,7 @@ frontend/
 | 操作面板 | `src/components/common/pm-action-sheet/index.vue` | 底部操作选项和危险动作入口 | `v-model` 控制，传 `title`、`actions`，监听 `select`；动作支持 `icon`、`rotate`、`tone`、`openType` |
 | 头像 | `src/components/common/pm-avatar/index.vue` | 用户/宠物头像、爪印默认态和加载失败兜底 | 传 `src`、`name`、`size`、`shape` |
 | 品牌字标 | `src/components/common/pm-brand/index.vue` | 首页导航和登录场景的 `Pets Me.` 文字品牌 | 传 `size`，默认 `42rpx`；文字黑色、句点主题红 |
-| 按钮 | `src/components/common/pm-button/index.vue` | 统一按钮、前置图标、加载态与重复提交保护 | 传 `variant`、`size`、`icon`、`iconSize`、`iconRotate`、`loading`、`iconOnly`、`pill`；加载时前置图标原位替换为 Spinner 并禁用；紧凑胶囊用 `size="compact"`，危险操作用 `variant="danger"`，导航图标用 `variant="bare"` |
+| 按钮 | `src/components/common/pm-button/index.vue` | 统一按钮、前置图标、加载态与重复提交保护 | 传 `variant`、`size`、`icon`、`iconSize`、`iconRotate`、`loading`、`iconOnly`、`pill`、`openType`；支持转发 `getphonenumber` 事件；加载时前置图标原位替换为 Spinner 并禁用；紧凑胶囊用 `size="compact"`，危险操作用 `variant="danger"`，导航图标用 `variant="bare"` |
 | 空态 | `src/components/common/pm-empty/index.vue` | 统一空态、可选品牌爪印和动作入口 | 传 `title`、`description`、`compact`、`showIcon`，使用默认插槽放动作 |
 | 筛选面板 | `src/components/common/pm-filter-sheet/index.vue` | 统一收纳分类、排序和扩展条件 | 用 `v-model` 控制显示，传 `groups`、`value`，监听 `confirm` |
 | 图片 | `src/components/common/pm-image/index.vue` | 懒加载、比例容器、骨架、失败和重试 | 传 `src`、`width`、`height`、`radius`、`mode`、`retryable`、`transparent`；透明插画传 `transparent` |
@@ -192,6 +192,7 @@ frontend/
 | 标签 | `src/components/common/pm-tag/index.vue` | 状态、分类和轻量元信息 | 传 `label`、`tone`、`variant`、`size`、`dot` |
 | 应用壳 | `src/components/business/app-shell/index.vue` | 页面内容容器和全局登录半屏 | 页面根节点包裹内容，不需要显式传参 |
 | 登录半屏 | `src/components/business/auth-login-sheet/index.vue` | 登录引导、隐私协议确认和暂不登录动作 | `v-model` 控制，监听 `login`；登录前必须勾选隐私协议 |
+| 手机号验证 | `src/components/business/auth-phone-sheet/index.vue` | 白名单手机号手工验证；微信快速认证代码保留但暂停使用 | `v-model` 控制，传 `loading`、`error`；监听 `manual-submit`、`clear-error`；输入使用数字键盘、数字过滤和 `11` 位上限 |
 | 晒图卡 | `src/components/business/feed-post-card/index.vue` | Feed 双列晒图卡与点赞 | 传 `item`，监听 `open`、`like` |
 | 投票卡 | `src/components/business/feed-vote-card/index.vue` | Feed 通栏投票概览 | 传 `item`，监听 `open` |
 | 图片选择 | `src/components/business/image-picker/index.vue` | 选图、压缩、预览和删除 | `v-model` 控制，传 `max`、`disabled` |
@@ -274,7 +275,7 @@ frontend/
 | 状态 | 归属 |
 | --- | --- |
 | 启动参数 | `useAppStore.launchOptions` |
-| 登录 Token、当前用户资料 | `useUserStore` |
+| 登录 Token、当前用户资料、手机号验证状态和浮层 | `useUserStore` |
 | 页面筛选、输入、弹窗开关 | 页面或页面组件局部状态 |
 | 草稿、临时图片和进行中上传 | 页面或对应 composable |
 | 多个页面共享的社区领域状态 | 对应领域 store |
@@ -350,14 +351,15 @@ request({
 - 文件放在 `src/service/<domain>.js`。
 - 页面只调用 service 方法；service 调用 `request`，页面不直接调用 `request`。
 - 业务响应码、分页包装和空数据归一化留在 service 层。
-- 接口契约确定前，`VITE_API_BASE_URL` 保持为空，不创建猜测性接口。
+- 统一响应信封兼容 `code=0/200`，认证 service 已接入统一解包。
+- 接口契约确定前，不创建猜测性接口。
 - 文件上传能力接入时先扩展统一请求层，再供 service 使用。
 
 当前 service：
 
 | 模块 | 职责 |
 | --- | --- |
-| `src/service/auth.js` | 登录、会话校验和当前用户 |
+| `src/service/auth.js` | 微信登录、会话校验、当前用户、手机号快速授权和白名单手工认证 |
 | `src/service/community.js` | Feed（帖子/投票内容类型）、帖子、点赞、删除、隐藏投票和发布 |
 | `src/service/vote.js` | 投票详情、提交、理由、发布/参与记录和删除 |
 | `src/service/pet.js` | 宠物、共同养护关系、独立点赞、获赞统计、已结算排行、照片墙、健康记录和时间线读写 |

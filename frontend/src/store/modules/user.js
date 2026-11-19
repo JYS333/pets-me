@@ -2,6 +2,8 @@ import { defineStore } from 'pinia'
 import { APP_EVENTS, STORAGE_KEYS } from '@/constants'
 import { isMockEnabled } from '@/mock/config'
 import {
+  authorizeWechatPhone,
+  authorizeWechatPhoneManually,
   loginWithWeChat,
   verifySession,
 } from '@/service/auth'
@@ -29,23 +31,38 @@ export const useUserStore = defineStore('user', {
   state: () => ({
     token: storage.get(STORAGE_KEYS.TOKEN, ''),
     profile: storage.get(STORAGE_KEYS.USER_PROFILE, null),
+    phoneBound: false,
     authStatus: storage.get(STORAGE_KEYS.TOKEN, '')
       ? 'unknown'
       : 'guest',
     loginVisible: false,
     loginLoading: false,
     loginError: '',
+    phoneAuthVisible: false,
+    phoneAuthLoading: false,
+    phoneAuthError: '',
   }),
   getters: {
     isLoggedIn: state =>
-      state.authStatus === 'authenticated' && Boolean(state.token),
+      state.authStatus === 'authenticated'
+      && Boolean(state.token)
+      && state.phoneBound,
     isGuest: state => state.authStatus === 'guest',
+    isPhoneVerificationPending: state =>
+      Boolean(state.token)
+      && !state.phoneBound
+      && state.authStatus === 'phone_required',
   },
   actions: {
     applySession(session) {
       this.token = session?.token || ''
       this.profile = session?.user || null
-      this.authStatus = this.token ? 'authenticated' : 'guest'
+      this.phoneBound = Boolean(session?.phoneBound)
+      this.authStatus = !this.token
+        ? 'guest'
+        : this.phoneBound
+          ? 'authenticated'
+          : 'phone_required'
 
       if (this.token) {
         storage.set(STORAGE_KEYS.TOKEN, this.token)
@@ -61,7 +78,11 @@ export const useUserStore = defineStore('user', {
     },
     setToken(token) {
       this.token = token || ''
-      this.authStatus = this.token ? 'authenticated' : 'guest'
+      this.authStatus = !this.token
+        ? 'guest'
+        : this.phoneBound
+          ? 'authenticated'
+          : 'phone_required'
       if (this.token) {
         storage.set(STORAGE_KEYS.TOKEN, this.token)
       } else {
@@ -79,13 +100,21 @@ export const useUserStore = defineStore('user', {
     clearSession() {
       this.token = ''
       this.profile = null
+      this.phoneBound = false
       this.authStatus = 'guest'
       this.loginLoading = false
+      this.phoneAuthVisible = false
+      this.phoneAuthLoading = false
+      this.phoneAuthError = ''
       storage.remove(STORAGE_KEYS.TOKEN)
       storage.remove(STORAGE_KEYS.USER_PROFILE)
     },
     openLogin() {
       if (this.loginLoading) return
+      if (this.isPhoneVerificationPending) {
+        this.openPhoneVerification()
+        return
+      }
       this.loginError = ''
       this.loginVisible = true
     },
@@ -95,6 +124,31 @@ export const useUserStore = defineStore('user', {
       this.loginError = ''
       resolveAuthWaiters(false)
       uni.$emit(APP_EVENTS.AUTH_LOGIN_CANCELLED)
+    },
+    openPhoneVerification() {
+      if (this.phoneAuthLoading) return
+      this.phoneAuthError = ''
+      this.phoneAuthVisible = true
+    },
+    closePhoneVerification() {
+      if (this.phoneAuthLoading) return
+      this.phoneAuthVisible = false
+      this.phoneAuthError = ''
+      this.clearSession()
+      resolveAuthWaiters(false)
+      uni.$emit(APP_EVENTS.AUTH_LOGIN_CANCELLED)
+    },
+    finishPhoneVerification(result) {
+      if (!result?.phoneBound) {
+        throw new Error('手机号验证未完成')
+      }
+
+      this.phoneBound = true
+      this.authStatus = 'authenticated'
+      this.phoneAuthVisible = false
+      this.phoneAuthError = ''
+      resolveAuthWaiters(true)
+      uni.$emit(APP_EVENTS.AUTH_LOGIN_SUCCESS)
     },
     async bootstrapSession() {
       const token = this.token || storage.get(STORAGE_KEYS.TOKEN, '')
@@ -109,6 +163,10 @@ export const useUserStore = defineStore('user', {
       try {
         const session = await verifySession(token)
         this.applySession(session)
+        if (!this.phoneBound) {
+          this.openPhoneVerification()
+          return false
+        }
         return true
       } catch {
         this.clearSession()
@@ -133,20 +191,61 @@ export const useUserStore = defineStore('user', {
         }
 
         this.applySession(session)
-        this.loginVisible = false
         this.loginLoading = false
+        this.loginVisible = false
+        if (!this.phoneBound) {
+          this.openPhoneVerification()
+          return true
+        }
+
         resolveAuthWaiters(true)
         uni.$emit(APP_EVENTS.AUTH_LOGIN_SUCCESS)
         return true
       } catch (error) {
-        this.authStatus = 'guest'
-        this.loginLoading = false
+        this.clearSession()
         this.loginError = error?.message || '登录失败，请重试'
         resolveAuthWaiters(false)
         uni.$showToast(this.loginError)
         uni.$emit(APP_EVENTS.AUTH_LOGIN_FAILED)
         return false
       }
+    },
+    async authorizePhone(code) {
+      if (this.phoneAuthLoading) return false
+
+      this.phoneAuthLoading = true
+      this.phoneAuthError = ''
+
+      try {
+        const result = await authorizeWechatPhone(code)
+        this.finishPhoneVerification(result)
+        return true
+      } catch (error) {
+        this.phoneAuthError = error?.message || '手机号认证失败，请重试'
+        return false
+      } finally {
+        this.phoneAuthLoading = false
+      }
+    },
+    async authorizePhoneManually(phone) {
+      if (this.phoneAuthLoading) return false
+
+      this.phoneAuthLoading = true
+      this.phoneAuthError = ''
+
+      try {
+        const result = await authorizeWechatPhoneManually(phone)
+        this.finishPhoneVerification(result)
+        return true
+      } catch (error) {
+        this.phoneAuthError = error?.message || '手机号验证失败，请重试'
+        return false
+      } finally {
+        this.phoneAuthLoading = false
+      }
+    },
+    setPhoneAuthError(message) {
+      this.phoneAuthError = message || ''
     },
     async waitForAuthentication() {
       if (this.isLoggedIn) return true
@@ -157,7 +256,11 @@ export const useUserStore = defineStore('user', {
 
       return new Promise(resolve => {
         authWaiters.push(resolve)
-        this.openLogin()
+        if (this.isPhoneVerificationPending) {
+          this.openPhoneVerification()
+        } else {
+          this.openLogin()
+        }
       })
     },
   },

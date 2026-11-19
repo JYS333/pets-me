@@ -101,7 +101,7 @@ frontend/
 | 宠物 | `/packages/pet/pages/mbti/index` | 猫狗专属 MBTI 答题、平局决胜与结果上传 |
 | 宠物 | `/packages/pet/pages/mbti-result/index` | 性格画像、四维百分比与历史结果 |
 | 个人 | `/packages/profile/pages/posts/index` | 我的帖子、双列瀑布流与长按删除 |
-| 个人 | `/packages/profile/pages/votes/index` | 我的投票、纵向列表与长按删除 |
+| 个人 | `/packages/profile/pages/votes/index` | 我的投票、发布/参与双 Tab、纵向列表与发布记录长按删除 |
 | 个人 | `/packages/profile/pages/user/index` | 个人公开主页 |
 | 个人 | `/packages/profile/pages/edit/index` | 用户资料编辑 |
 | 个人 | `/packages/profile/pages/settings/index` | 设置与清缓存 |
@@ -359,7 +359,7 @@ request({
 | --- | --- |
 | `src/service/auth.js` | 登录、会话校验和当前用户 |
 | `src/service/community.js` | Feed（帖子/投票内容类型）、帖子、点赞、删除、隐藏投票和发布 |
-| `src/service/vote.js` | 投票详情、提交、理由、我的投票和删除 |
+| `src/service/vote.js` | 投票详情、提交、理由、发布/参与记录和删除 |
 | `src/service/pet.js` | 宠物、共同养护关系、独立点赞、获赞统计、已结算排行、照片墙、健康记录和时间线读写 |
 | `src/service/petCategory.js` | 动态宠物分类树、二级分类解析和猫狗测试能力判断 |
 | `src/service/petMbti.js` | MBTI 题库、结果上传和历史结果 |
@@ -472,14 +472,14 @@ MBTI 前端契约：
 | --- | --- |
 | `VITE_APP_ID` | 微信小程序 AppID |
 | `VITE_APP_NAME` | 应用名称 |
-| `VITE_API_BASE_URL` | 后端 API 根地址；当前为空，域名确定后再配置 |
+| `VITE_API_BASE_URL` | 后端 API 根地址；开发环境使用测试地址，生产地址待提供 |
 | `VITE_REQUEST_TIMEOUT` | 请求超时，单位毫秒 |
 
 约定：
 
 - 业务代码只从 `@/config` 读取配置。
-- 当前不建立本地 API 环境文件；本地开发默认使用 Mock。
-- 测试和生产域名就绪后，只增加测试、生产对应配置，不增加预发环境。
+- 开发环境通过 `.env.development` 连接测试 API；Mock 开关仍由 `src/mock/config.js` 独立控制。
+- 生产域名就绪后通过 `.env.production` 配置，不增加预发环境。
 - 新增配置时同步更新 `.env`、`vite.config.js`、`shims-uni.d.ts` 和 `src/config/index.js`。
 - AppID 同时存在于 `.env` 与 `src/manifest.json`，更换 AppID 时必须同步修改两处。
 - `.env.local` 和 `.env.*.local` 不提交。

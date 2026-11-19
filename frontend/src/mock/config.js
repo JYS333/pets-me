@@ -20,6 +20,7 @@ export const MOCK_METHODS = Object.freeze({
   'vote.submit': true,
   'vote.reasons': true,
   'vote.my-votes': true,
+  'vote.participated-votes': true,
   'community.create-post': true,
   'vote.create-vote': true,
   'vote.delete-vote': true,

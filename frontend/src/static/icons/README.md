@@ -22,6 +22,7 @@
 | 导航 | `close-fill.svg` | 输入清除、实心关闭 |
 | 基础操作 | `search.svg` | 搜索 |
 | 基础操作 | `filter.svg` | 筛选 |
+| 基础操作 | `history.svg` | 参与历史、历史记录 |
 | 基础操作 | `delete.svg` | 删除 |
 | 基础操作 | `download.svg` | 保存、下载 |
 | 基础操作 | `upload.svg` | 上传 |

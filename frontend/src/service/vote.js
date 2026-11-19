@@ -4,6 +4,7 @@ import {
   mockCreateVote,
   mockDeleteVote,
   mockFetchMyVotes,
+  mockFetchParticipatedVotes,
   mockFetchVoteDetail,
   mockFetchVoteReasons,
   mockSubmitVote,
@@ -63,6 +64,14 @@ export function fetchMyVotes() {
     url: '/community/votes/mine',
     method: 'GET',
   })
+}
+
+export function fetchParticipatedVotes() {
+  if (isMockEnabled('vote.participated-votes')) {
+    return mockFetchParticipatedVotes()
+  }
+
+  throw new Error('参与投票接口待接入')
 }
 
 export function createVote(payload) {

@@ -23,6 +23,7 @@ import {
   getCommunityStreamStatus,
   loadCommunityStream,
 } from './communityFeedStream'
+import { createCommunityNavigation } from './communityNavigation'
 import { useCommunityHeader } from './useCommunityHeader'
 import { useCommunityVoteMenu } from './useCommunityVoteMenu'
 
@@ -43,6 +44,13 @@ export function useCommunityFeed() {
   const postStream = createCommunityStream('post')
   const voteStream = createCommunityStream('vote')
   const categoryTree = ref([])
+  const {
+    openSearch,
+    openRanking,
+    openVoteHistory,
+    openDetail,
+    openAuthor,
+  } = createCommunityNavigation()
 
   const activeStream = computed(() =>
     activeContentType.value === 'post' ? postStream : voteStream,
@@ -175,37 +183,6 @@ export function useCommunityFeed() {
     stream.isRefreshing = false
   }
 
-  function openSearch() {
-    uni.$router.navigateTo({
-      url: '/packages/community/pages/search/index',
-    })
-  }
-
-  function openRanking() {
-    uni.$router.navigateTo({
-      url: '/packages/community/pages/ranking/index',
-    })
-  }
-
-  function openDetail(item) {
-    const path =
-      item.cardType === 'vote'
-        ? '/packages/community/pages/vote-detail/index'
-        : '/packages/community/pages/post-detail/index'
-    const query =
-      item.cardType === 'vote'
-        ? `voteId=${item.id}`
-        : `postId=${item.id}`
-    uni.$router.navigateTo({ url: `${path}?${query}` })
-  }
-
-  function openAuthor(item) {
-    if (!item.author?.id) return
-    uni.$router.navigateTo({
-      url: `/packages/profile/pages/user/index?userId=${item.author.id}`,
-    })
-  }
-
   async function handleLike({ item, liked }) {
     if (!(await requireAuthentication())) return
 
@@ -290,6 +267,7 @@ export function useCommunityFeed() {
     refreshActiveStream,
     openSearch,
     openRanking,
+    openVoteHistory,
     openDetail,
     openAuthor,
     openVoteMenu,

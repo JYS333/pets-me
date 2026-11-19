@@ -20,6 +20,14 @@
             我发起的提问，与认真做过的选择。
           </text>
 
+          <view class="profile-votes__tabs">
+            <pm-tabs
+              :model-value="activeTab"
+              :items="voteHistoryTabs"
+              @change="selectTab($event.value)"
+            />
+          </view>
+
           <view v-if="!hasAccess" class="profile-votes__state">
             <pm-empty
               title="登录后，查看你的投票"
@@ -53,17 +61,30 @@
 
           <pm-empty
             v-else-if="hasLoaded && !votes.length"
-            title="还没有投票记录"
-            description="去社区看看，或发起一个想听大家意见的问题。"
+            :title="emptyTitle"
+            :description="emptyDescription"
           >
-            <pm-button icon="publish" @click="createVote">发起投票</pm-button>
+            <pm-button
+              v-if="activeTab === 'published'"
+              icon="publish"
+              @click="createVote"
+            >
+              发起投票
+            </pm-button>
+            <pm-button
+              v-else
+              icon="vote"
+              @click="browseVotes"
+            >
+              去参与投票
+            </pm-button>
           </pm-empty>
 
           <view v-else-if="hasLoaded" class="profile-votes__list">
             <profile-vote-list
               :items="votes"
               @open="openVote"
-              @longpress="handleVoteLongPress"
+              @longpress="handleTabLongPress"
             />
           </view>
         </view>
@@ -86,99 +107,37 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
-import { storeToRefs } from 'pinia'
-import { onShow } from '@dcloudio/uni-app'
 import AppShell from '@/components/business/app-shell/index.vue'
 import ProfileVoteList from '@/components/business/profile-vote-list/index.vue'
-import { useContentDeletion } from '@/composables/useContentDeletion'
-import { useNavbar } from '@/composables/useNavbar'
-import { requireAuthentication } from '@/composables/useAuthGuard'
-import { useUserStore } from '@/store'
-import { fetchMyVotes } from '@/service/vote'
-
-const { isLoggedIn } = storeToRefs(useUserStore())
-const { totalHeight } = useNavbar()
-const hasAccess = ref(false)
-const isLoading = ref(false)
-const hasLoaded = ref(false)
-const votes = ref([])
-const errorMessage = ref('')
-
-const contentHeight = computed(
-  () => `calc(100vh - ${totalHeight}rpx)`,
-)
+import {
+  useVoteHistory,
+  voteHistoryTabs,
+} from './useVoteHistory'
 
 const {
+  hasAccess,
+  activeTab,
+  contentHeight,
+  votes,
+  isLoading,
+  hasLoaded,
+  errorMessage,
+  emptyTitle,
+  emptyDescription,
   isDeleteModalVisible,
   isDeleting,
   deleteModalTitle,
   deleteModalContent,
-  handleVoteLongPress,
-  shouldIgnoreTap,
+  requestAccess,
+  selectTab,
+  loadVotes,
+  openVote,
+  handleTabLongPress,
+  createVote,
+  browseVotes,
   confirmDelete,
   resetDeleteState,
-} = useContentDeletion({
-  canDelete: () => hasAccess.value,
-  removeVote(vote) {
-    const index = votes.value.findIndex(item => item.id === vote.id)
-    if (index >= 0) votes.value.splice(index, 1)
-  },
-})
-
-async function requestAccess() {
-  if (!(await requireAuthentication())) return
-  hasAccess.value = true
-  await loadVotes()
-}
-
-async function loadVotes(options = {}) {
-  if (!hasAccess.value) return
-  const { silent = false } = options
-  const shouldShowLoading = !silent || !hasLoaded.value
-  if (shouldShowLoading) isLoading.value = true
-  errorMessage.value = ''
-  try {
-    votes.value = await fetchMyVotes()
-    hasLoaded.value = true
-  } catch {
-    if (!hasLoaded.value) {
-      errorMessage.value = '投票暂时没有加载出来。'
-    }
-  } finally {
-    isLoading.value = false
-  }
-}
-
-function openVote(voteItem) {
-  if (shouldIgnoreTap()) return
-  uni.$router.navigateTo({
-    url: `/packages/community/pages/vote-detail/index?voteId=${voteItem.id}`,
-  })
-}
-
-function createVote() {
-  uni.$router.navigateTo({
-    url: '/packages/compose/pages/vote/index',
-  })
-}
-
-watch(
-  isLoggedIn,
-  async loggedIn => {
-    hasAccess.value = loggedIn
-    if (loggedIn && !hasLoaded.value) await loadVotes()
-    if (!loggedIn) {
-      votes.value = []
-      hasLoaded.value = false
-    }
-  },
-  { immediate: true },
-)
-
-onShow(() => {
-  if (isLoggedIn.value && hasLoaded.value) loadVotes({ silent: true })
-})
+} = useVoteHistory()
 </script>
 
 <style lang="scss" scoped>
@@ -196,6 +155,10 @@ onShow(() => {
     margin-top: var(--pm-space-2);
     color: var(--pm-color-text-muted);
     font-size: var(--pm-font-size-caption);
+  }
+
+  &__tabs {
+    margin-top: var(--pm-space-4);
   }
 
   &__state {

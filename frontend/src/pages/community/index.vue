@@ -51,18 +51,31 @@
           @change="selectContentType($event.value)"
         />
 
-        <view
-          class="community__filter pm-inline-text pm-inline-text--sm"
-          :class="{ 'community__filter--active': filterCount }"
-          role="button"
-          aria-label="打开筛选"
-          @tap="isFilterVisible = true"
-        >
-          <pm-icon name="filter" :size="32" />
-          <text>筛选</text>
-          <text v-if="filterCount" class="community__filter-count">
-            {{ filterCount }}
-          </text>
+        <view class="community__toolbar-actions">
+          <view
+            v-if="activeContentType === 'vote'"
+            class="community__toolbar-action pm-inline-text pm-inline-text--sm"
+            role="button"
+            aria-label="查看已参与的投票"
+            @tap="openVoteHistory"
+          >
+            <pm-icon name="history" :size="32" />
+            <text>已参与</text>
+          </view>
+
+          <view
+            class="community__toolbar-action community__filter pm-inline-text pm-inline-text--sm"
+            :class="{ 'community__filter--active': filterCount }"
+            role="button"
+            aria-label="打开筛选"
+            @tap="isFilterVisible = true"
+          >
+            <pm-icon name="filter" :size="32" />
+            <text>筛选</text>
+            <text v-if="filterCount" class="community__filter-count">
+              {{ filterCount }}
+            </text>
+          </view>
         </view>
       </view>
 
@@ -243,6 +256,7 @@ const {
   refreshActiveStream,
   openSearch,
   openRanking,
+  openVoteHistory,
   openDetail,
   openAuthor,
   openVoteMenu,

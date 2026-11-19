@@ -4,6 +4,7 @@ import {
   mockGetVoteReasons,
   mockInsertVotePost,
 } from './community.js'
+import { votePosts } from './communityData.js'
 import {
   MOCK_SCENARIOS,
   MockError,
@@ -13,6 +14,16 @@ import {
 } from '../helpers.js'
 
 const ownedVoteIds = []
+const publishedVoteIds = ['vote-1', 'vote-2']
+const seededParticipatedVoteIds = ['vote-3', 'vote-5']
+
+seededParticipatedVoteIds.forEach(voteId => {
+  const post = mockGetVoteRecord(voteId)
+  if (!post) return
+  post.vote.hasVoted = true
+  post.vote.selectedOptionId =
+    post.vote.options[1]?.id || post.vote.options[0]?.id || ''
+})
 
 function clone(value) {
   return JSON.parse(JSON.stringify(value))
@@ -99,7 +110,7 @@ export async function mockFetchVoteReasons(params = {}) {
 export async function mockFetchMyVotes() {
   await waitForMock()
   throwIfMockError('Mock 我的投票加载失败')
-  const records = ['vote-1', 'vote-2', ...ownedVoteIds]
+  const records = [...publishedVoteIds, ...ownedVoteIds]
     .map(mockGetVoteRecord)
     .filter(Boolean)
 
@@ -109,6 +120,22 @@ export async function mockFetchMyVotes() {
         new Date(right.createdAt).getTime() -
         new Date(left.createdAt).getTime(),
     ),
+  )
+}
+
+export async function mockFetchParticipatedVotes() {
+  await waitForMock()
+  throwIfMockError('Mock 参与投票加载失败')
+  if (getMockScenario() === MOCK_SCENARIOS.EMPTY) return []
+
+  return clone(
+    [...votePosts]
+      .filter(post => post.vote?.hasVoted)
+      .sort(
+        (left, right) =>
+          new Date(right.createdAt).getTime() -
+          new Date(left.createdAt).getTime(),
+      ),
   )
 }
 

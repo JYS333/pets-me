@@ -1,5 +1,8 @@
 package com.ruoyi.front.controller.pet;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import com.ruoyi.front.security.FrontSecurityUtils;
 import com.ruoyi.front.web.MiniApiResponse;
 import com.ruoyi.pets.domain.command.CommunityCommands.BindMemberCommand;
@@ -41,6 +44,7 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * 宠物档案、照片墙、共同养护、健康记录与时间线，契约 §5.23–5.34。
  */
+@Tag(name = "宠物档案与成长", description = "宠物档案、照片墙、共同养护、健康记录与时间线")
 @RestController
 @RequestMapping("/api/v1/pets")
 public class PetController
@@ -61,6 +65,7 @@ public class PetController
 
     // ------------------------------------------------------------------ 档案
 
+    @Operation(summary = "我的宠物列表（scope=owned|care）")
     @GetMapping
     public MiniApiResponse<List<PetSummary>> mine(
             @RequestParam(required = false, defaultValue = "owned") String scope)
@@ -69,6 +74,8 @@ public class PetController
         return MiniApiResponse.success(petService.listMine(userId, scope));
     }
 
+    @Operation(summary = "宠物详情（匿名可读）")
+    @SecurityRequirements
     @GetMapping("/{petId}")
     public MiniApiResponse<PetDetail> detail(@PathVariable long petId)
     {
@@ -76,6 +83,7 @@ public class PetController
                 petId, FrontSecurityUtils.getUserIdOrNull()));
     }
 
+    @Operation(summary = "创建宠物档案")
     @PostMapping
     public MiniApiResponse<PetDetail> create(@Valid @RequestBody CreatePetCommand command)
     {
@@ -83,6 +91,7 @@ public class PetController
         return MiniApiResponse.success(petService.create(userId, command));
     }
 
+    @Operation(summary = "部分更新宠物档案")
     @PatchMapping("/{petId}")
     public MiniApiResponse<PetDetail> patch(
             @PathVariable long petId,
@@ -92,6 +101,7 @@ public class PetController
         return MiniApiResponse.success(petService.patch(userId, petId, command));
     }
 
+    @Operation(summary = "替换照片墙配置")
     @PutMapping("/{petId}/wall")
     public MiniApiResponse<PetWallView> updateWall(
             @PathVariable long petId,
@@ -101,6 +111,7 @@ public class PetController
         return MiniApiResponse.success(petService.updateWall(userId, petId, command));
     }
 
+    @Operation(summary = "删除宠物")
     @DeleteMapping("/{petId}")
     public MiniApiResponse<DeleteResult> delete(@PathVariable long petId)
     {
@@ -110,6 +121,7 @@ public class PetController
 
     // ------------------------------------------------------------------ 共同养护
 
+    @Operation(summary = "共同养护信息")
     @GetMapping("/{petId}/co-care")
     public MiniApiResponse<CoCareView> coCare(@PathVariable long petId)
     {
@@ -117,6 +129,7 @@ public class PetController
         return MiniApiResponse.success(coCareService.view(userId, petId));
     }
 
+    @Operation(summary = "绑定共同养护成员")
     @PostMapping("/{petId}/members")
     public ResponseEntity<MiniApiResponse<BindMemberResult>> bindMember(
             @PathVariable long petId,
@@ -129,6 +142,7 @@ public class PetController
                 .body(MiniApiResponse.success(result));
     }
 
+    @Operation(summary = "移除共同养护成员")
     @DeleteMapping("/{petId}/members/{memberUserId}")
     public ResponseEntity<Void> removeMember(
             @PathVariable long petId,
@@ -139,6 +153,7 @@ public class PetController
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "成员主动退出共同养护")
     @PostMapping("/{petId}/co-care/leave")
     public ResponseEntity<Void> leave(@PathVariable long petId)
     {
@@ -149,6 +164,7 @@ public class PetController
 
     // ------------------------------------------------------------------ 健康记录
 
+    @Operation(summary = "健康记录列表")
     @GetMapping("/{petId}/care-records")
     public MiniApiResponse<List<CareRecordView>> careRecords(@PathVariable long petId)
     {
@@ -156,6 +172,7 @@ public class PetController
         return MiniApiResponse.success(petService.listCareRecords(userId, petId));
     }
 
+    @Operation(summary = "新增健康记录")
     @PostMapping("/{petId}/care-records")
     public MiniApiResponse<CareRecordView> addCareRecord(
             @PathVariable long petId,
@@ -165,6 +182,7 @@ public class PetController
         return MiniApiResponse.success(petService.createCareRecord(userId, petId, command));
     }
 
+    @Operation(summary = "修改健康记录")
     @PutMapping("/{petId}/care-records/{recordId}")
     public MiniApiResponse<CareRecordView> updateCareRecord(
             @PathVariable long petId,
@@ -176,6 +194,7 @@ public class PetController
                 petService.updateCareRecord(userId, petId, recordId, command));
     }
 
+    @Operation(summary = "删除健康记录")
     @DeleteMapping("/{petId}/care-records/{recordId}")
     public MiniApiResponse<DeleteResult> deleteCareRecord(
             @PathVariable long petId,
@@ -188,6 +207,8 @@ public class PetController
 
     // ------------------------------------------------------------------ 时间线
 
+    @Operation(summary = "时间线列表（匿名可读公开节点）")
+    @SecurityRequirements
     @GetMapping("/{petId}/timeline")
     public MiniApiResponse<PetTimeline> timeline(@PathVariable long petId)
     {
@@ -195,6 +216,8 @@ public class PetController
                 timelineService.list(petId, FrontSecurityUtils.getUserIdOrNull()));
     }
 
+    @Operation(summary = "时间线节点详情")
+    @SecurityRequirements
     @GetMapping("/{petId}/timeline/nodes/{nodeId}")
     public MiniApiResponse<TimelineEventView> timelineNode(
             @PathVariable long petId,
@@ -204,6 +227,7 @@ public class PetController
                 timelineService.node(petId, nodeId, FrontSecurityUtils.getUserIdOrNull()));
     }
 
+    @Operation(summary = "新增时间线节点")
     @PostMapping("/{petId}/timeline/nodes")
     public MiniApiResponse<TimelineEventView> createTimelineNode(
             @PathVariable long petId,
@@ -213,6 +237,7 @@ public class PetController
         return MiniApiResponse.success(timelineService.create(userId, petId, command));
     }
 
+    @Operation(summary = "修改时间线节点")
     @PatchMapping("/{petId}/timeline/nodes/{nodeId}")
     public MiniApiResponse<TimelineEventView> patchTimelineNode(
             @PathVariable long petId,
@@ -223,6 +248,7 @@ public class PetController
         return MiniApiResponse.success(timelineService.patch(userId, petId, nodeId, command));
     }
 
+    @Operation(summary = "修改节点可见性")
     @PatchMapping("/{petId}/timeline/nodes/{nodeId}/visibility")
     public MiniApiResponse<TimelineEventView> updateNodeVisibility(
             @PathVariable long petId,
@@ -234,6 +260,7 @@ public class PetController
                 timelineService.updateVisibility(userId, petId, nodeId, command.visibility()));
     }
 
+    @Operation(summary = "删除时间线节点")
     @DeleteMapping("/{petId}/timeline/nodes/{nodeId}")
     public MiniApiResponse<DeleteResult> deleteTimelineNode(
             @PathVariable long petId,
@@ -244,6 +271,7 @@ public class PetController
         return MiniApiResponse.success(new DeleteResult(Long.toString(nodeId)));
     }
 
+    @Operation(summary = "修改整条时间线对外开关")
     @PatchMapping("/{petId}/timeline/settings")
     public MiniApiResponse<DeleteResult> updateTimelineSettings(
             @PathVariable long petId,

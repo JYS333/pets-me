@@ -177,6 +177,9 @@
 - 文件命名：`yyyy-MM-dd-描述-plan.md`、`yyyy-MM-dd-描述-prd.md`、`yyyy-MM-dd-描述-design.md` 等。
 - 接口文档统一生成 OpenAPI 3.0 JSON：`yyyy-MM-dd-描述-openapi.json`，与需求文档放在同一目录；字段说明、取值来源和枚举值写入 schema 的 `description`。如同步 Apifox，凭据不得写入仓库。
 - 当前实现 OpenAPI 必须明确标记 `x-contract-status`、`x-implementation-status`、`x-effective-status` 和 `x-supersedes`；不得只写“正式”或“尚未实现”等容易失真的自由文本。
+- 小程序 OpenAPI 由 springdoc 运行期生成（`OpenApiConfig` 提供元信息与 Bearer 方案），快照由
+  `ApiDocsSnapshotTest` 写入 `docs/2026/pets-me-community/2026-11-17-pets-me-community-api-openapi.json`；
+  新增接口必须带 `@Tag` 与 `@Operation(summary/description)`，匿名接口标 `@SecurityRequirements`，否则快照测试会失败。
 - 开发前先确认需求目录是否存在，已存在时沿用；计划文档需在文内维护步骤执行状态。
 - 微信小程序认证需求目录：[微信小程序登录与手机号授权](docs/2026/wechat-mini-program-auth/2026-11-12-wechat-mini-program-auth-plan.md)。
 - 宠物社区需求目录：[需求基线](docs/2026/pets-me-community/2026-11-12-pets-me-community-requirements.md)、[系统设计](docs/2026/pets-me-community/2026-11-12-pets-me-community-design.md)、[接口与 Mock 对照](docs/2026/pets-me-community/2026-11-12-pets-me-community-api-contract.md)、[字段映射](docs/2026/pets-me-community/2026-11-12-pets-me-community-field-mapping.md)、[执行计划](docs/2026/pets-me-community/2026-11-12-pets-me-community-plan.md)。

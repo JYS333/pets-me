@@ -1,5 +1,8 @@
 package com.ruoyi.front.controller.auth;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import com.ruoyi.front.config.FrontTokenProperties;
 import com.ruoyi.front.domain.command.WechatLoginCommand;
 import com.ruoyi.front.domain.command.WechatPhoneCommand;
@@ -25,6 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * 微信小程序认证接口。
  */
+@Tag(name = "认证与会话", description = "微信登录、会话校验与手机号授权")
 @RestController
 @RequestMapping("/api/v1/auth")
 public class WechatAuthController
@@ -45,6 +49,8 @@ public class WechatAuthController
         this.rateLimiter = rateLimiter;
     }
 
+    @Operation(summary = "微信 code 登录")
+    @SecurityRequirements
     @PostMapping("/wechat/login")
     public MiniApiResponse<WechatLoginResponse> login(
             @Valid @RequestBody WechatLoginCommand command,
@@ -58,6 +64,7 @@ public class WechatAuthController
         return MiniApiResponse.success(result);
     }
 
+    @Operation(summary = "手机号授权")
     @PostMapping("/wechat/phone")
     public MiniApiResponse<WechatPhoneResponse> authorizePhone(
             @Valid @RequestBody WechatPhoneCommand command)
@@ -66,6 +73,7 @@ public class WechatAuthController
         return MiniApiResponse.success(authService.authorizePhone(loginUser.getUserId(), command));
     }
 
+    @Operation(summary = "校验并恢复会话")
     @GetMapping("/session")
     public MiniApiResponse<Session> session()
     {

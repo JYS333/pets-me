@@ -1,5 +1,8 @@
 package com.ruoyi.front.controller.user;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import com.ruoyi.front.security.FrontSecurityUtils;
 import com.ruoyi.front.web.MiniApiResponse;
 import com.ruoyi.pets.domain.command.CommunityCommands.UpdateProfileCommand;
@@ -25,6 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * 用户资料、公开主页、用户搜索与关注，契约 §5.3–5.5.4。
  */
+@Tag(name = "用户与关注", description = "资料、公开主页、用户搜索与关注关系")
 @RestController
 @RequestMapping("/api/v1/users")
 public class UserController
@@ -38,6 +42,7 @@ public class UserController
         this.followService = followService;
     }
 
+    @Operation(summary = "当前用户资料")
     @GetMapping("/me")
     public MiniApiResponse<UserProfile> me()
     {
@@ -45,6 +50,7 @@ public class UserController
         return MiniApiResponse.success(profileService.getMe(userId));
     }
 
+    @Operation(summary = "更新当前用户资料")
     @PatchMapping("/me")
     public MiniApiResponse<UserProfile> updateMe(@Valid @RequestBody UpdateProfileCommand command)
     {
@@ -52,6 +58,8 @@ public class UserController
         return MiniApiResponse.success(profileService.updateMe(userId, command));
     }
 
+    @Operation(summary = "按昵称/公开用户号搜索用户")
+    @SecurityRequirements
     @GetMapping("/search")
     public MiniApiResponse<PageResult<UserSearchItem>> search(
             @RequestParam(required = false) String keyword,
@@ -69,6 +77,8 @@ public class UserController
                 bindingPetId));
     }
 
+    @Operation(summary = "公开主页（匿名可读）")
+    @SecurityRequirements
     @GetMapping("/{userId}/profile")
     public MiniApiResponse<PublicProfile> profile(@PathVariable long userId)
     {
@@ -76,6 +86,7 @@ public class UserController
                 profileService.getPublicProfile(userId, FrontSecurityUtils.getUserIdOrNull()));
     }
 
+    @Operation(summary = "关注用户")
     @PostMapping("/{userId}/follow")
     public MiniApiResponse<FollowState> follow(@PathVariable long userId)
     {
@@ -83,6 +94,7 @@ public class UserController
         return MiniApiResponse.success(followService.follow(viewerId, userId));
     }
 
+    @Operation(summary = "取消关注")
     @DeleteMapping("/{userId}/follow")
     public MiniApiResponse<FollowState> unfollow(@PathVariable long userId)
     {
@@ -90,6 +102,8 @@ public class UserController
         return MiniApiResponse.success(followService.unfollow(viewerId, userId));
     }
 
+    @Operation(summary = "粉丝列表")
+    @SecurityRequirements
     @GetMapping("/{userId}/followers")
     public MiniApiResponse<PageResult<UserSummary>> followers(
             @PathVariable long userId,
@@ -100,6 +114,8 @@ public class UserController
                 userId, page == null ? 1 : page, pageSize == null ? 20 : pageSize));
     }
 
+    @Operation(summary = "关注列表")
+    @SecurityRequirements
     @GetMapping("/{userId}/following")
     public MiniApiResponse<PageResult<UserSummary>> following(
             @PathVariable long userId,

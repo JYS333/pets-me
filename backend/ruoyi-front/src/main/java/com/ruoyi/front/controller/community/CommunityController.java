@@ -1,5 +1,8 @@
 package com.ruoyi.front.controller.community;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import com.ruoyi.front.security.FrontRateLimiter;
 import com.ruoyi.front.security.FrontSecurityUtils;
 import com.ruoyi.front.web.MiniApiResponse;
@@ -25,6 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * 社区 Feed、帖子、点赞与举报，契约 §5.8–5.14。
  */
+@Tag(name = "社区帖子", description = "Feed、帖子、点赞与举报")
 @RestController
 @RequestMapping("/api/v1/community")
 public class CommunityController
@@ -38,6 +42,11 @@ public class CommunityController
         this.rateLimiter = rateLimiter;
     }
 
+    @Operation(
+            summary = "社区信息流与搜索（匿名可读）",
+            description = "`data.list` 为多态数组：晒图帖为 `PostView`（cardType=image），投票为 "
+                    + "`VotePostView`（cardType=vote，内嵌 vote 主体）。用 cardType 区分，不要依赖字段是否为空。")
+    @SecurityRequirements
     @GetMapping("/feed")
     public MiniApiResponse<PageResult<Object>> feed(
             @RequestParam(required = false) String contentType,
@@ -57,6 +66,10 @@ public class CommunityController
                 pageSize == null ? 10 : pageSize));
     }
 
+    @Operation(
+            summary = "帖子详情（匿名可读）",
+            description = "`data` 为多态对象：晒图帖返回 `PostView`，投票返回 `VotePostView`，按 `cardType` 区分。")
+    @SecurityRequirements
     @GetMapping("/posts/{postId}")
     public MiniApiResponse<Object> detail(@PathVariable long postId)
     {
@@ -64,6 +77,7 @@ public class CommunityController
                 communityService.detail(postId, FrontSecurityUtils.getUserIdOrNull()));
     }
 
+    @Operation(summary = "我的帖子")
     @GetMapping("/posts/mine")
     public MiniApiResponse<PageResult<PostView>> mine(
             @RequestParam(required = false) Integer page,
@@ -74,6 +88,7 @@ public class CommunityController
                 userId, page == null ? 1 : page, pageSize == null ? 10 : pageSize));
     }
 
+    @Operation(summary = "发布帖子")
     @PostMapping("/posts")
     public MiniApiResponse<PostView> create(@Valid @RequestBody CreatePostCommand command)
     {
@@ -82,6 +97,7 @@ public class CommunityController
         return MiniApiResponse.success(communityService.create(userId, command));
     }
 
+    @Operation(summary = "删除帖子")
     @DeleteMapping("/posts/{postId}")
     public MiniApiResponse<DeleteResult> delete(@PathVariable long postId)
     {
@@ -89,6 +105,7 @@ public class CommunityController
         return MiniApiResponse.success(communityService.delete(userId, postId));
     }
 
+    @Operation(summary = "点赞帖子")
     @PostMapping("/posts/{postId}/like")
     public MiniApiResponse<LikeState> like(@PathVariable long postId)
     {
@@ -96,6 +113,7 @@ public class CommunityController
         return MiniApiResponse.success(communityService.like(userId, postId));
     }
 
+    @Operation(summary = "取消点赞")
     @DeleteMapping("/posts/{postId}/like")
     public MiniApiResponse<LikeState> unlike(@PathVariable long postId)
     {
@@ -103,6 +121,7 @@ public class CommunityController
         return MiniApiResponse.success(communityService.unlike(userId, postId));
     }
 
+    @Operation(summary = "举报帖子或投票")
     @PostMapping("/reports")
     public MiniApiResponse<ReportResult> report(@Valid @RequestBody CreateReportCommand command)
     {
@@ -110,6 +129,7 @@ public class CommunityController
         return MiniApiResponse.success(communityService.report(userId, command));
     }
 
+    @Operation(summary = "对帖子不感兴趣")
     @PostMapping("/posts/{postId}/dismiss")
     public MiniApiResponse<Success> dismissPost(@PathVariable long postId)
     {

@@ -1,5 +1,8 @@
 package com.ruoyi.front.controller.ranking;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import com.ruoyi.front.security.FrontSecurityUtils;
 import com.ruoyi.front.web.MiniApiResponse;
 import com.ruoyi.pets.domain.result.CommunityResponses.LikeState;
@@ -16,6 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * 宠物人气榜与点赞，契约 §5.32–5.34。
  */
+@Tag(name = "宠物榜单", description = "已结算榜单、人气与点赞")
 @RestController
 @RequestMapping("/api/v1")
 public class RankingController
@@ -27,6 +31,8 @@ public class RankingController
         this.rankingService = rankingService;
     }
 
+    @Operation(summary = "已结算周榜/月榜（匿名可读）")
+    @SecurityRequirements
     @GetMapping("/rankings/pets")
     public MiniApiResponse<RankingView> rankings(
             @RequestParam(required = false, defaultValue = "week") String period,
@@ -35,6 +41,8 @@ public class RankingController
         return MiniApiResponse.success(rankingService.rankings(period, category));
     }
 
+    @Operation(summary = "宠物人气与周榜信息")
+    @SecurityRequirements
     @GetMapping("/pets/{petId}/popularity")
     public MiniApiResponse<PetPopularity> popularity(@PathVariable long petId)
     {
@@ -42,6 +50,7 @@ public class RankingController
                 rankingService.popularity(petId, FrontSecurityUtils.getUserIdOrNull()));
     }
 
+    @Operation(summary = "点赞或取消点赞宠物")
     @PutMapping("/pets/{petId}/like")
     public MiniApiResponse<LikeState> like(
             @PathVariable long petId,

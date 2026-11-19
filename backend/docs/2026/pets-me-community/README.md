@@ -17,7 +17,7 @@
 | [当前接口实现快照](2026-11-12-pets-me-community-api-contract.md) | 后端现有接口、字段、响应和错误码，供差异分析 |
 | [字段映射规范](2026-11-12-pets-me-community-field-mapping.md) | Mock camelCase、数据库 snake_case、表列归属和派生字段规则 |
 | [执行计划](2026-11-12-pets-me-community-plan.md) | 分阶段任务、代码生成器流程、自动生成与手写边界 |
-| [**v3.0 OpenAPI 快照**](2026-11-17-pets-me-community-api-openapi.json) | 由 `ApiDocsSnapshotTest` 从运行中的接口定义生成，48 条路径 |
+| [**v3.0 OpenAPI 快照**](2026-11-17-pets-me-community-api-openapi.json) | 由 `ApiDocsSnapshotTest` 从 `/v3/api-docs` 生成：48 路径 / 62 操作 / 121 schema，含 Bearer 鉴权、11 个中文分组标签、每个操作的中文摘要，16 个匿名可读操作显式标注 `security: []` |
 | [历史 OpenAPI 快照](2026-11-12-pets-me-community-openapi.json) | v1 实现快照，已 `superseded`，仅保留追溯 |
 
 ## 输入与边界
@@ -55,6 +55,10 @@ pnpm --dir ..\frontend check:foundation
 管理端页面位于 `ruoyi-ui/src/views/pets/`：`content` 内容管理（宠物/帖子/投票）、`moderation` 审核与举报、
 `category` 分类维护、`mbti` 题库与 16 型文案、`ranking` 榜单与结算、`media/cleanup` 媒体清理，
 另有隐藏的 `community/index` 通用数据页兜底；接口模块在 `ruoyi-ui/src/api/pets/index.js`。
+
+再生成 OpenAPI：改动接口后执行
+`mvn -pl ruoyi-front -am test -Dtest=ApiDocsSnapshotTest`，测试会把 `/v3/api-docs` 的最新定义写回本目录的
+`2026-11-17-pets-me-community-api-openapi.json`（手改 JSON 会被覆盖）。
 
 本地部署验证（2026-11-17）：`ruoyi-front.jar` 与 `ruoyi-admin.jar` 均以真实 MySQL/Redis 启动成功；
 前端 API 匿名/鉴权/OpenAPI 端点、管理端登录、6 个 `/pet-admin` 资源列表与榜单结算全部实测通过；

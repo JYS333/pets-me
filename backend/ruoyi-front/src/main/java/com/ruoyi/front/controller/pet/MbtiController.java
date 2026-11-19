@@ -1,5 +1,7 @@
 package com.ruoyi.front.controller.pet;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import com.ruoyi.front.security.FrontSecurityUtils;
 import com.ruoyi.front.web.MiniApiResponse;
 import com.ruoyi.pets.domain.command.MbtiCommands.SaveMbtiResultCommand;
@@ -21,6 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
  *
  * <p>结果由端上按题库计算后上传，服务端只做结构、位键和归属校验并落库。</p>
  */
+@Tag(name = "性格测试", description = "MBTI 题库、结果保存与历史")
 @RestController
 @RequestMapping("/api/v1")
 public class MbtiController
@@ -32,6 +35,7 @@ public class MbtiController
         this.mbtiService = mbtiService;
     }
 
+    @Operation(summary = "获取猫/狗性格测试题库")
     @GetMapping("/mbti/questions")
     public MiniApiResponse<List<MbtiModels.Question>> questions(
             @RequestParam(required = false) String species)
@@ -39,6 +43,7 @@ public class MbtiController
         return MiniApiResponse.success(mbtiService.listQuestions(species));
     }
 
+    @Operation(summary = "保存性格测试结果")
     @PostMapping("/pets/{petId}/mbti-results")
     public MiniApiResponse<ResultRecord> save(
             @PathVariable long petId,
@@ -48,6 +53,7 @@ public class MbtiController
         return MiniApiResponse.success(mbtiService.saveResult(userId, petId, command.result()));
     }
 
+    @Operation(summary = "性格测试历史")
     @GetMapping("/pets/{petId}/mbti-results")
     public MiniApiResponse<List<ResultRecord>> history(@PathVariable long petId)
     {

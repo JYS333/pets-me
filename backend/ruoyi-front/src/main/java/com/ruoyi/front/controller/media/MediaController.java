@@ -1,5 +1,7 @@
 package com.ruoyi.front.controller.media;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import com.ruoyi.front.security.FrontRateLimiter;
 import com.ruoyi.front.security.FrontSecurityUtils;
 import com.ruoyi.front.web.MiniApiResponse;
@@ -14,6 +16,7 @@ import org.springframework.web.multipart.MultipartFile;
 /**
  * 图片上传，契约 §5.6。
  */
+@Tag(name = "媒体", description = "图片上传")
 @RestController
 @RequestMapping("/api/v1/media")
 public class MediaController
@@ -27,6 +30,7 @@ public class MediaController
         this.rateLimiter = rateLimiter;
     }
 
+    @Operation(summary = "上传图片")
     @PostMapping("/images")
     public MiniApiResponse<MediaView> upload(@RequestParam("file") MultipartFile file)
     {

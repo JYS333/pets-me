@@ -1,5 +1,7 @@
 package com.ruoyi.front.controller.message;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import com.ruoyi.front.security.FrontSecurityUtils;
 import com.ruoyi.front.web.MiniApiResponse;
 import com.ruoyi.pets.domain.command.CommunityCommands.ReadMessagesCommand;
@@ -18,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * 站内消息读取与已读，契约 §5.38–5.39。
  */
+@Tag(name = "消息", description = "站内消息读取与已读")
 @RestController
 @RequestMapping("/api/v1/messages")
 public class MessageController
@@ -29,6 +32,7 @@ public class MessageController
         this.messageService = messageService;
     }
 
+    @Operation(summary = "消息列表")
     @GetMapping
     public MiniApiResponse<List<MessageView>> list(@RequestParam(required = false) String type)
     {
@@ -36,6 +40,7 @@ public class MessageController
         return MiniApiResponse.success(messageService.list(userId, type));
     }
 
+    @Operation(summary = "按分类标记已读")
     @PostMapping("/read")
     public MiniApiResponse<Success> read(@Valid @RequestBody ReadMessagesCommand command)
     {

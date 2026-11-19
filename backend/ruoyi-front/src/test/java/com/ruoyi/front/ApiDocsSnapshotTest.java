@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -44,14 +44,14 @@ class ApiDocsSnapshotTest
                 .andExpect(status().isOk())
                 .andReturn();
         String body = result.getResponse().getContentAsString(StandardCharsets.UTF_8);
-        ObjectNode root = (ObjectNode) objectMapper.readTree(body);
+        JsonNode root = objectMapper.readTree(body);
 
-        ObjectNode info = (ObjectNode) root.get("info");
-        info.put("title", "Pets Me 小程序接口（schema v3.0）");
-        info.put("x-contract-status", "in_review");
-        info.put("x-implementation-status", "implemented");
-        info.put("x-effective-status", "active");
-        info.put("x-supersedes", "2026-11-12-pets-me-community-openapi.json");
+        // 文档元信息由 OpenApiConfig 提供，这里只做快照与体检，避免与运行期定义漂移。
+        assertThat(root.path("info").path("title").asText())
+                .isEqualTo("Pets Me 小程序接口（schema v3.0）");
+        assertThat(root.path("components").path("securitySchemes").path("bearerAuth").path("scheme").asText())
+                .isEqualTo("bearer");
+        assertThat(root.path("tags").size()).isGreaterThan(5);
 
         Path target = SNAPSHOT.toAbsolutePath().normalize();
         Files.createDirectories(target.getParent());
@@ -59,6 +59,21 @@ class ApiDocsSnapshotTest
                 StandardCharsets.UTF_8);
 
         assertThat(target).exists();
-        assertThat(root.path("paths").size()).isGreaterThan(20);
+        assertThat(root.path("paths").size()).isGreaterThanOrEqualTo(45);
+        // 每个操作都必须有中文摘要，否则文档不可读。
+        long described = 0;
+        long total = 0;
+        for (var path : root.path("paths").properties())
+        {
+            for (var operation : path.getValue().properties())
+            {
+                total++;
+                if (!operation.getValue().path("summary").asText("").isBlank())
+                {
+                    described++;
+                }
+            }
+        }
+        assertThat(total).isEqualTo(described);
     }
 }

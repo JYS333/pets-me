@@ -9,10 +9,12 @@ import com.ruoyi.front.domain.FrontAuthErrorCode;
 import com.ruoyi.front.domain.PhoneAuthChannel;
 import com.ruoyi.front.domain.PhoneAuthResult;
 import com.ruoyi.front.domain.command.ManualPhoneCommand;
+import com.ruoyi.front.domain.command.RegisterCommand;
 import com.ruoyi.front.domain.command.WechatLoginCommand;
 import com.ruoyi.front.domain.command.WechatPhoneCommand;
 import com.ruoyi.front.domain.entity.PmUser;
 import com.ruoyi.front.domain.entity.PmUserPhone;
+import com.ruoyi.front.domain.response.TokenResponse;
 import com.ruoyi.front.domain.response.WechatLoginResponse;
 import com.ruoyi.front.domain.response.WechatPhoneResponse;
 import com.ruoyi.front.exception.MiniApiException;
@@ -25,10 +27,12 @@ import com.ruoyi.front.security.ManualPhoneWhitelist;
 import com.ruoyi.front.security.MiniProgramToken;
 import com.ruoyi.pets.security.PhoneCryptoService;
 import com.ruoyi.pets.security.PhoneEncryptionResult;
+import com.ruoyi.pets.domain.result.CommunityResponses.UserProfile;
 import com.ruoyi.pets.service.profile.ProfileService;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.regex.Pattern;
 import org.slf4j.Logger;
@@ -55,6 +59,7 @@ public class WechatAuthServiceImpl implements IWechatAuthService
     private static final String PHONE_TAKEN_MESSAGE = "该手机号已被其他账号绑定";
     private static final DateTimeFormatter RESPONSE_TIME_FORMAT =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+    private static final String REGISTRATION_STATUS_REGISTERED = "registered";
 
     private final WechatMiniProgramApi wechatApi;
     private final PmUserMapper userMapper;
@@ -88,6 +93,14 @@ public class WechatAuthServiceImpl implements IWechatAuthService
     @Override
     public WechatLoginResponse login(WechatLoginCommand command)
     {
+        TokenIssued issued = issueToken(command);
+        return new WechatLoginResponse(
+                issued.token().value(), "Bearer", issued.expiresIn(), issued.phoneBound());
+    }
+
+    /** 登录与 Token 接口共用的身份识别与签发流程。 */
+    private TokenIssued issueToken(WechatLoginCommand command)
+    {
         WechatCodeSession session = wechatApi.codeToSession(command.code());
         PmUser user = findByAppIdAndOpenId(session.appId(), session.openid());
         if (user == null)
@@ -120,7 +133,88 @@ public class WechatAuthServiceImpl implements IWechatAuthService
         profileService.ensureProfile(user.getId());
 
         long expiresIn = Math.max(1L, Duration.between(Instant.now(), token.expiresAt()).toSeconds());
-        return new WechatLoginResponse(token.value(), "Bearer", expiresIn, phoneBound);
+        return new TokenIssued(token, expiresIn, phoneBound);
+    }
+
+    /** Token 签发结果。 */
+    private record TokenIssued(MiniProgramToken token, long expiresIn, boolean phoneBound)
+    {
+    }
+
+    /** 是否已完成注册：有手机号或有注册时间都视为已注册（兼容历史数据）。 */
+    private boolean isRegistered(long userId)
+    {
+        UserProfile profile = profileService.getMe(userId);
+        return profile != null && REGISTRATION_STATUS_REGISTERED.equals(profile.registrationStatus());
+    }
+
+    /** 注册手机号规范化：去首尾空白后必须命中大陆 11 位手机号规则。 */
+    private String normalizeRegisterPhone(long userId, RegisterCommand command, String clientIp)
+    {
+        String raw = command == null || command.phone() == null ? "" : command.phone().trim();
+        if (!MAINLAND_PHONE.matcher(raw).matches())
+        {
+            phoneAuthAuditService.record(userId, PhoneAuthChannel.REGISTER, COUNTRY_CODE_CN, raw,
+                    PhoneAuthResult.INVALID_FORMAT, "请输入正确的11位大陆手机号", clientIp);
+            throw new MiniApiException(FrontAuthErrorCode.INVALID_ARGUMENT,
+                    "请输入正确的11位大陆手机号", HttpStatus.BAD_REQUEST);
+        }
+        return raw;
+    }
+
+    @Override
+    public TokenResponse token(WechatLoginCommand command)
+    {
+        TokenIssued issued = issueToken(command);
+        return new TokenResponse(issued.token().value(), "Bearer", issued.expiresIn(),
+                Instant.ofEpochMilli(issued.token().expiresAt().toEpochMilli())
+                        .atZone(ZoneId.of("Asia/Shanghai"))
+                        .toOffsetDateTime()
+                        .toString());
+    }
+
+    @Override
+    public UserProfile register(long userId, RegisterCommand command, String clientIp)
+    {
+        // 已注册用户重复提交保持幂等：直接返回当前资料，不重复写库
+        if (isRegistered(userId))
+        {
+            return profileService.getMe(userId);
+        }
+        String phone = normalizeRegisterPhone(userId, command, clientIp);
+        if (!manualPhoneWhitelist.isEnabled())
+        {
+            phoneAuthAuditService.record(userId, PhoneAuthChannel.REGISTER, COUNTRY_CODE_CN, phone,
+                    PhoneAuthResult.MANUAL_DISABLED, PHONE_NOT_ALLOWED_MESSAGE, clientIp);
+            throw new MiniApiException(FrontAuthErrorCode.MANUAL_PHONE_NOT_ALLOWED,
+                    PHONE_NOT_ALLOWED_MESSAGE, HttpStatus.FORBIDDEN);
+        }
+        if (!manualPhoneWhitelist.isAllowed(phone))
+        {
+            phoneAuthAuditService.record(userId, PhoneAuthChannel.REGISTER, COUNTRY_CODE_CN, phone,
+                    PhoneAuthResult.NOT_WHITELISTED, PHONE_NOT_ALLOWED_MESSAGE, clientIp);
+            throw new MiniApiException(FrontAuthErrorCode.MANUAL_PHONE_NOT_ALLOWED,
+                    PHONE_NOT_ALLOWED_MESSAGE, HttpStatus.FORBIDDEN);
+        }
+        requireActiveUser(userId, phone, PhoneAuthChannel.REGISTER, clientIp);
+        try
+        {
+            bindPhone(userId, COUNTRY_CODE_CN, phone, PhoneAuthChannel.REGISTER, clientIp);
+            return profileService.completeRegistration(
+                    userId, command.nickname(), command.gender(), command.city());
+        }
+        catch (MiniApiException e)
+        {
+            // 具体失败点（手机号被占用、账号状态等）已在各自分支记录审计
+            throw e;
+        }
+        catch (RuntimeException e)
+        {
+            phoneAuthAuditService.record(userId, PhoneAuthChannel.REGISTER, COUNTRY_CODE_CN, phone,
+                    PhoneAuthResult.ERROR, "注册失败", clientIp);
+            LOG.error("用户注册失败, userId={}", userId, e);
+            throw e;
+        }
     }
 
     @Override
@@ -247,13 +341,18 @@ public class WechatAuthServiceImpl implements IWechatAuthService
                 .set(PmUserPhone::getUpdatedAt, now));
     }
 
-    /** 手工认证前校验账号状态：白名单通过后仍不允许禁用账号完成绑定。 */
+    /** 绑定手机号前校验账号状态：白名单通过后仍不允许禁用账号完成注册。 */
     private void requireActiveUser(long userId, String phone, String clientIp)
+    {
+        requireActiveUser(userId, phone, PhoneAuthChannel.MANUAL, clientIp);
+    }
+
+    private void requireActiveUser(long userId, String phone, PhoneAuthChannel channel, String clientIp)
     {
         PmUser user = userMapper.selectById(userId);
         if (user == null || user.getStatus() == null || user.getStatus() != USER_STATUS_NORMAL)
         {
-            phoneAuthAuditService.record(userId, PhoneAuthChannel.MANUAL, COUNTRY_CODE_CN, phone,
+            phoneAuthAuditService.record(userId, channel, COUNTRY_CODE_CN, phone,
                     PhoneAuthResult.ACCOUNT_DISABLED, "账号已被禁用", clientIp);
             throw new MiniApiException(FrontAuthErrorCode.ACCOUNT_DISABLED, "账号已被禁用", HttpStatus.FORBIDDEN);
         }

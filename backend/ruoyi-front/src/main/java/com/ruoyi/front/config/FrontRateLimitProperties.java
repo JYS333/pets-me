@@ -18,7 +18,8 @@ public class FrontRateLimitProperties
             "post-create", 10,
             "vote-create", 10,
             "media-upload", 30,
-            "phone-manual", 5));
+            "phone-manual", 5,
+            "register", 5));
     /** 窗口长度（秒） */
     private long windowSeconds = 60;
 

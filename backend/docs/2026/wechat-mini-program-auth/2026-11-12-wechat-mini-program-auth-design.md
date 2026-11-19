@@ -156,6 +156,18 @@ ruoyi-api/
 手机号不支持改号；页面位于「宠物社区 → 手机号白名单」。管理端写入时用同一套 AES/HMAC 密钥，
 因此 `ruoyi-admin` 必须配置与 `ruoyi-front` 相同的 `RUOYI_PHONE_AES_KEY` / `RUOYI_PHONE_HMAC_KEY`。
 
+### 5.2.3 `pm_user_profile`（注册资料）
+
+2026-11-20 起注册同时采集昵称、性别、城市，资料侧新增两列：
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `city` | `VARCHAR(32)` | 城市，注册时选填，默认空串；仅在本人资料与管理端可见 |
+| `registered_at` | `DATETIME(3)` | 完成手机号注册的时间；为空且无手机号即 `registrationStatus=unregistered` |
+
+昵称、性别复用已有列：`nickname`（1-20 字，注册必填）、`gender`（0 不公开 / 1 男 / 2 女）、
+`is_gender_visible`（`gender=0` 时必须为 0，由 CHECK 约束兜底）。
+
 ### 5.3 会话
 
 不新增 `user_tokens` 数据库表。小程序登录态保存在 Redis：
@@ -270,6 +282,40 @@ pets:
 | 账号已禁用 | 403 | `1003` | 账号已被禁用 |
 | 手机号已被其他账号绑定 | 409 | `1205` | 该手机号已被其他账号绑定 |
 | 触发限流 | 429 | `1004` | 操作过于频繁，请稍后再试 |
+
+## 8.2 用户注册流程（契约 v0.10）
+
+认证拆成三段：`POST /auth/token`（拿 Token）→ `GET /users/me`（拿资料与注册状态）→ `POST /auth/register`（未注册时注册）。
+
+`POST /api/v1/auth/token`（匿名）
+
+1. 校验微信 code，按 `(app_id, openid)` 查建 `pm_user`。
+2. 校验账号状态后签发 Token，并把 `FrontLoginUser` 写入 Redis。
+3. 只返回 `{ token, tokenType, expiresIn, expiresAt }`，**不返回**注册状态与用户资料。
+4. 迁移期保留 `POST /api/v1/auth/wechat/login`（额外返回 `phoneBound`）。
+
+`GET /api/v1/users/me`
+
+- 返回全量 `UserProfile`：`city`、`phoneBound`、`phoneMasked`、`registrationStatus`、`accountStatus`、`createdAt`、`updatedAt`。
+- 手机号绑定状态与账号状态来自认证域，经 `UserAccountPort` 由 `ruoyi-front` 的 `FrontUserAccountAdapter`
+  提供（解密后脱敏，不返回明文）；未提供实现时按「未绑定 + 正常」兜底。
+
+`POST /api/v1/auth/register`（需要 Token）
+
+| 字段 | 必填 | 约束 |
+|---|---|---|
+| `phone` | 是 | `^1[3-9]\d{9}$` |
+| `nickname` | 是 | 去空格后 1-20 字符 |
+| `gender` | 否 | `0/1/2`，不传按 0（不公开） |
+| `city` | 否 | 最多 32 字符，不传按空串 |
+
+执行顺序：Token → 参数校验 → 已注册幂等返回 → 注册开关与白名单 → 账号状态 → 手机号唯一性 →
+绑定手机号（同事务）→ 写入昵称/性别/城市与 `registered_at` → 刷新 Token 的 `phoneBound` → 记审计（`channel=register`）→
+返回新 `UserProfile`。
+
+- 已注册用户重复提交直接返回当前资料，不重复写库、不重复写审计。
+- 网络抖动导致的前端重试不会产生第二个账号或第二个用户号。
+- 旧入口 `POST /auth/wechat/phone/manual` 保留，走同一套绑定与审计逻辑，但不写昵称/性别/城市。
 
 ## 9. 外部接口适配层
 

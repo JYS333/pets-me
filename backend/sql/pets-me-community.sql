@@ -35,6 +35,8 @@ CREATE TABLE IF NOT EXISTS `pm_user_profile` (
   `gender` TINYINT NOT NULL DEFAULT 0 COMMENT '性别：0 不公开、1 男、2 女',
   `is_gender_visible` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '性别是否公开',
   `birthday` DATE DEFAULT NULL COMMENT '生日，可空',
+  `city` VARCHAR(32) NOT NULL DEFAULT '' COMMENT '城市，注册时选填，最多 32 字',
+  `registered_at` DATETIME(3) DEFAULT NULL COMMENT '完成手机号注册的时间，空表示未注册',
   `post_count` INT UNSIGNED NOT NULL DEFAULT 0 COMMENT '已发布帖子数',
   `like_count` INT UNSIGNED NOT NULL DEFAULT 0 COMMENT '帖子累计获赞数',
   `created_vote_count` INT UNSIGNED NOT NULL DEFAULT 0 COMMENT '发起的投票数',
@@ -50,6 +52,7 @@ CREATE TABLE IF NOT EXISTS `pm_user_profile` (
   KEY `idx_pm_user_profile_nickname` (`nickname`),
   FULLTEXT KEY `ft_pm_user_profile_nickname` (`nickname`) WITH PARSER ngram,
   KEY `idx_pm_user_profile_created_at` (`created_at`),
+  KEY `idx_pm_user_profile_registered_at` (`registered_at`, `user_id`),
   CONSTRAINT `ck_pm_user_profile_gender` CHECK (`gender` IN (0, 1, 2)),
   CONSTRAINT `ck_pm_user_profile_gender_visible`
     CHECK (`gender` <> 0 OR `is_gender_visible` = 0),

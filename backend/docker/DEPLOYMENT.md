@@ -177,6 +177,23 @@ docker exec -it petsme-mysql mysql -uroot -p"$MYSQL_ROOT_PASSWORD" pets_me   -e 
 | 管理端新增的号码小程序不认 | 两端 `pets.phone.crypto` 密钥不一致（HMAC 对不上） | 核对 admin 与 front 的 AES/HMAC 密钥是否同一份 |
 | 429 + 1004 | 单用户 `phone-manual` 限流（默认 5 次/60 秒） | 等待窗口结束，或调整 `RUOYI_FRONT_RATE_LIMIT_PHONE_MANUAL` |
 
+### 7.4 查看注册用户（管理端）
+
+「宠物社区 → 注册用户」（菜单 21030，权限 `pets:user:list`，只读）支持：
+
+- 关键字：昵称 / 公开用户号模糊匹配；输入**完整 11 位手机号**时按 HMAC 精确命中（不会退化成全量返回）；
+- 城市模糊筛选、注册状态（已注册/未注册）、账号状态（正常/禁用）筛选；
+- 列表与详情只显示脱敏手机号（`139****1234`），不返回密文或明文。
+
+命令核对：
+
+```bash
+docker exec -it petsme-mysql mysql -uroot -p"$MYSQL_ROOT_PASSWORD" pets_me -e "
+SELECT u.id, p.nickname, p.gender, p.city, p.registered_at, u.status
+FROM pm_user u LEFT JOIN pm_user_profile p ON p.user_id = u.id
+ORDER BY p.registered_at IS NULL, p.registered_at DESC LIMIT 20;"
+```
+
 ## 八、运维 MCP（ecs-mcp）
 
 服务器运维已封装为 MCP 服务端，供 DSH 各会话调用（工具名 `mcp__ecs__*`）：
@@ -196,4 +213,5 @@ docker exec -it petsme-mysql mysql -uroot -p"$MYSQL_ROOT_PASSWORD" pets_me   -e 
 | 2026-11-18 | 首次部署：Docker 化五服务上线，公网 `60.205.106.113` 登记；修复 Quartz 非法 cron、SQL 导入 utf8mb4 编码、nginx 1.31 内核不兼容三处问题 |
 | 2026-11-19 | 配置真实微信 AppID/Secret；修复 Forest `@BaseRequest` 模板 bug（原 `${wechat.miniprogram.base-url}` 含连字符直接抛 `ForestTemplateSyntaxError`，且 Forest `${}` 不读 Spring 配置），改用 `forest.variables.wechatMiniProgramBaseUrl`。变更文件：`ruoyi-api/.../WechatMiniProgramForestClient.java`、`ruoyi-front/.../application.yml`；旧 jar 备份在服务器 `jars/ruoyi-front.jar.bak` |
 | 2026-11-19 | 托管两款 Web 游戏（`/games/starflip/`、`/games/neon-rush/`），游戏目录独立挂载 `/srv/games`；新增运维 MCP `ecs-mcp`（实例信息配置化，支持换实例），已通过 `cordis.patch.yml` 热加载进运行中的 harness |
+| 2026-11-20 | 认证三段式上线：新增 `POST /api/v1/auth/token`（匿名换 Token）与 `POST /api/v1/auth/register`（手机号+昵称必填、性别/城市选填），`GET /users/me` 返回全量资料（`city/phoneBound/phoneMasked/registrationStatus/accountStatus/createdAt/updatedAt`）；`pm_user_profile` 增量列 `city`、`registered_at` + 索引；管理端新增「注册用户」只读页（菜单 21030）；front 新增环境变量 `RUOYI_FRONT_USER_REGISTER_ENABLED`、`RUOYI_FRONT_RATE_LIMIT_REGISTER`。生产已验证：注册落库（昵称/性别/城市）、重复提交幂等、非白名单 403/1203、昵称为空 400、手机号被占用 409/1205、管理端列表/城市筛选/手机号精确搜索/详情，测试数据已清理 |
 | 2026-11-20 | 上线白名单手机号手工认证：新增 `pm_phone_auth_logs`（审计）、`pm_phone_whitelist`（管理端可维护白名单）两张表；`pm_user_phone.phone_hash` 由普通索引改为唯一索引 `uk_pm_user_phone_hash`（一个手机号只能绑一个账号）；菜单 21026-21029「宠物社区 → 手机号白名单」；admin 新增 `RUOYI_PHONE_AES_KEY` / `RUOYI_PHONE_HMAC_KEY`；`ruoyi-ui` 与两个 jar 重新构建上传（旧件在 `jars/*.bak`、`web.bak.*`）。已在生产验证：非白名单 403/1203、手机号被占用 409/1205、格式错误 400/1001、管理端新增号码即时生效、停用后立即拒绝、删除后清空 |

@@ -79,6 +79,7 @@ front:
       vote-create: ${RUOYI_FRONT_RATE_LIMIT_VOTE:10}
       media-upload: ${RUOYI_FRONT_RATE_LIMIT_UPLOAD:30}
       phone-manual: ${RUOYI_FRONT_RATE_LIMIT_PHONE_MANUAL:5}
+      register: ${RUOYI_FRONT_RATE_LIMIT_REGISTER:5}
   token:
     header: Authorization
     secret: ${RUOYI_FRONT_TOKEN_SECRET}
@@ -86,8 +87,12 @@ front:
     audience: wechat-mini-program
     expire-minutes: ${RUOYI_FRONT_TOKEN_EXPIRE_MINUTES:10080}
     refresh-threshold-minutes: ${RUOYI_FRONT_TOKEN_REFRESH_THRESHOLD_MINUTES:30}
+  user:
+    # 用户注册入口开关；关闭后所有注册请求按「不在白名单」拒绝
+    register:
+      enabled: ${RUOYI_FRONT_USER_REGISTER_ENABLED:true}
   phone:
-    # 白名单手机号手工认证：小程序当前唯一的手机号验证入口。
+    # 白名单手机号注册/认证：小程序当前唯一的注册入口。
     # 常态白名单维护在数据库表 pm_phone_whitelist（管理端「手机号白名单」页面）；
     # 这里的 whitelist 只是应急兜底通道，默认留空，多个号码用逗号分隔。
     manual-auth:

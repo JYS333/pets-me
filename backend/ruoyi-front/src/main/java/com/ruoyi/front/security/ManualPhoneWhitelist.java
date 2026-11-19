@@ -1,6 +1,7 @@
 package com.ruoyi.front.security;
 
 import com.ruoyi.front.config.FrontManualPhoneAuthProperties;
+import com.ruoyi.front.config.FrontUserRegistrationProperties;
 import com.ruoyi.pets.service.auth.PhoneWhitelistService;
 import java.util.Collections;
 import java.util.LinkedHashSet;
@@ -32,24 +33,32 @@ public class ManualPhoneWhitelist
     private static final Pattern SEPARATORS = Pattern.compile("[,;，；\\s]+");
 
     private final FrontManualPhoneAuthProperties properties;
+    private final FrontUserRegistrationProperties registrationProperties;
     private final PhoneWhitelistService phoneWhitelistService;
     private final Set<String> envPhones;
 
     public ManualPhoneWhitelist(
             FrontManualPhoneAuthProperties properties,
+            FrontUserRegistrationProperties registrationProperties,
             PhoneWhitelistService phoneWhitelistService)
     {
         this.properties = properties;
+        this.registrationProperties = registrationProperties;
         this.phoneWhitelistService = phoneWhitelistService;
         this.envPhones = parse(properties.getWhitelist());
-        LOG.info("白名单手机号手工认证配置已加载: enabled={}, 环境变量白名单数量={}, 数据库白名单由管理端维护",
-                properties.isEnabled(), envPhones.size());
+        LOG.info("用户注册白名单配置已加载: registerEnabled={}, legacyEnabled={}, 环境变量白名单数量={}, 数据库白名单由管理端维护",
+                registrationProperties.isEnabled(), properties.isEnabled(), envPhones.size());
     }
 
-    /** 手工认证入口是否开启。 */
+    /**
+     * 注册入口是否开启。
+     *
+     * <p>`front.user.register.enabled` 是契约主开关，旧配置 `front.phone.manual-auth.enabled`
+     * 作为迁移期兼容开关，两者任一关闭都视为关闭入口。</p>
+     */
     public boolean isEnabled()
     {
-        return properties.isEnabled();
+        return registrationProperties.isEnabled() && properties.isEnabled();
     }
 
     /** 环境变量白名单条目数量，仅用于日志与运维排查。 */

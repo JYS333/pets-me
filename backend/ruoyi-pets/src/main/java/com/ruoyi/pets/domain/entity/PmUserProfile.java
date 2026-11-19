@@ -28,6 +28,10 @@ public class PmUserProfile implements Serializable
     private Integer gender;
     private Boolean isGenderVisible;
     private LocalDate birthday;
+    /** 城市，注册时选填，最多 32 字 */
+    private String city;
+    /** 完成手机号注册的时间，空表示未注册 */
+    private LocalDateTime registeredAt;
     private Integer postCount;
     private Integer likeCount;
     private Integer createdVoteCount;

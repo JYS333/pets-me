@@ -38,11 +38,11 @@
     "name" : "投票",
     "description" : "投票发布、参与、理由与不感兴趣"
   }, {
+    "name" : "认证与会话",
+    "description" : "微信 Token 获取、用户注册与（迁移期的）登录会话接口"
+  }, {
     "name" : "用户与关注",
     "description" : "资料、公开主页、用户搜索与关注关系"
-  }, {
-    "name" : "认证与会话",
-    "description" : "微信登录、会话校验与手机号认证（当前使用白名单手工认证）"
   }, {
     "name" : "形象",
     "description" : "形象 manifest、配置与渲染结果"
@@ -940,7 +940,7 @@
     "/api/v1/auth/wechat/phone/manual" : {
       "post" : {
         "tags" : [ "认证与会话" ],
-        "summary" : "白名单手机号手工认证",
+        "summary" : "白名单手机号手工认证（旧入口，保留兼容；新流程请用 POST /auth/register）",
         "description" : "当前阶段小程序唯一的手机号验证入口：用户手工填写 11 位大陆手机号。\n服务端校验手机号格式、白名单、账号状态和手机号唯一性，白名单只保存在服务端。\n手机号不在白名单（或入口已关闭）返回 HTTP 403 与业务码 1203；\n手机号已被其他账号绑定返回 HTTP 409 与业务码 1205；\n认证成功后刷新当前 Token 的手机号绑定状态，业务动作无需重新登录。",
         "operationId" : "authorizePhoneManually",
         "requestBody" : {
@@ -995,6 +995,67 @@
           }
         },
         "security" : [ ]
+      }
+    },
+    "/api/v1/auth/token" : {
+      "post" : {
+        "tags" : [ "认证与会话" ],
+        "summary" : "获取 Token",
+        "description" : "微信 code 换取带有效期的 Token，只签发访问凭证：\n不返回手机号绑定状态、注册状态和用户资料，这些统一从 GET /users/me 读取。\n同一微信身份重复调用复用已有账号，不重复创建用户。",
+        "operationId" : "token",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WechatLoginCommand"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MiniApiResponseTokenResponse"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ ]
+      }
+    },
+    "/api/v1/auth/register" : {
+      "post" : {
+        "tags" : [ "认证与会话" ],
+        "summary" : "用户注册",
+        "description" : "当前阶段小程序唯一的注册入口：手机号必填，昵称必填，性别与城市选填。\n服务端依次校验手机号格式、注册入口开关与白名单、账号状态、手机号唯一性，\n写入手机号与资料后返回完整 UserProfile；已注册用户重复提交保持幂等。\n手机号不在白名单（或注册入口已关闭）返回 HTTP 403 与业务码 1203；\n手机号已被其他账号绑定返回 HTTP 409 与业务码 1205。",
+        "operationId" : "register",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RegisterCommand"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MiniApiResponseUserProfile"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/users/me" : {
@@ -3649,19 +3710,50 @@
           }
         }
       },
-      "UpdateProfileCommand" : {
+      "MiniApiResponseTokenResponse" : {
         "type" : "object",
         "properties" : {
+          "code" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "msg" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/TokenResponse"
+          }
+        }
+      },
+      "TokenResponse" : {
+        "type" : "object",
+        "properties" : {
+          "token" : {
+            "type" : "string"
+          },
+          "tokenType" : {
+            "type" : "string"
+          },
+          "expiresIn" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "expiresAt" : {
+            "type" : "string"
+          }
+        }
+      },
+      "RegisterCommand" : {
+        "required" : [ "nickname", "phone" ],
+        "type" : "object",
+        "properties" : {
+          "phone" : {
+            "minLength" : 1,
+            "pattern" : "^1[3-9]\\d{9}$",
+            "type" : "string"
+          },
           "nickname" : {
             "maxLength" : 20,
-            "minLength" : 0,
-            "type" : "string"
-          },
-          "avatarFileId" : {
-            "type" : "string"
-          },
-          "bio" : {
-            "maxLength" : 60,
             "minLength" : 0,
             "type" : "string"
           },
@@ -3671,10 +3763,9 @@
             "type" : "integer",
             "format" : "int32"
           },
-          "isGenderVisible" : {
-            "type" : "boolean"
-          },
-          "birthday" : {
+          "city" : {
+            "maxLength" : 32,
+            "minLength" : 0,
             "type" : "string"
           }
         }
@@ -3722,6 +3813,27 @@
           "birthday" : {
             "type" : "string"
           },
+          "city" : {
+            "type" : "string"
+          },
+          "phoneBound" : {
+            "type" : "boolean"
+          },
+          "phoneMasked" : {
+            "type" : "string"
+          },
+          "registrationStatus" : {
+            "type" : "string"
+          },
+          "accountStatus" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "type" : "string"
+          },
           "stats" : {
             "$ref" : "#/components/schemas/UserStats"
           }
@@ -3749,6 +3861,36 @@
           "followingCount" : {
             "type" : "integer",
             "format" : "int64"
+          }
+        }
+      },
+      "UpdateProfileCommand" : {
+        "type" : "object",
+        "properties" : {
+          "nickname" : {
+            "maxLength" : 20,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "avatarFileId" : {
+            "type" : "string"
+          },
+          "bio" : {
+            "maxLength" : 60,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "gender" : {
+            "maximum" : 2,
+            "minimum" : 0,
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "isGenderVisible" : {
+            "type" : "boolean"
+          },
+          "birthday" : {
+            "type" : "string"
           }
         }
       },

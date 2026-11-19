@@ -48,7 +48,10 @@ public class FrontSecurityConfig
                         .authenticationEntryPoint(authenticationEntryPoint)
                         .accessDeniedHandler(accessDeniedHandler))
                 .authorizeHttpRequests(requests -> requests
-                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/wechat/login").permitAll()
+                        // 换取 Token 的入口必须匿名可访问；注册需要有效 Token
+                        .requestMatchers(HttpMethod.POST,
+                                "/api/v1/auth/token",
+                                "/api/v1/auth/wechat/login").permitAll()
                         .requestMatchers(HttpMethod.GET,
                                 "/api/v1/community/posts/mine",
                                 "/api/v1/community/votes/mine").authenticated()

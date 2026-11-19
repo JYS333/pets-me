@@ -59,7 +59,10 @@ INSERT INTO sys_menu (
   (21028, '白名单修改', 21026, 2, '', '', '', '', 1, 0, 'F', '0', '0',
    'pets:phoneWhitelist:edit', '#', 'admin', CURRENT_TIMESTAMP, '', NULL, ''),
   (21029, '白名单删除', 21026, 3, '', '', '', '', 1, 0, 'F', '0', '0',
-   'pets:phoneWhitelist:remove', '#', 'admin', CURRENT_TIMESTAMP, '', NULL, '')
+   'pets:phoneWhitelist:remove', '#', 'admin', CURRENT_TIMESTAMP, '', NULL, ''),
+  (21030, '注册用户', 21000, 8, 'registered-users', 'pets/registered-users/index', '', '',
+   1, 0, 'C', '0', '0', 'pets:user:list', 'user', 'admin',
+   CURRENT_TIMESTAMP, '', NULL, '小程序手机号注册用户信息（只读）')
 ON DUPLICATE KEY UPDATE
   menu_name = VALUES(menu_name),
   parent_id = VALUES(parent_id),

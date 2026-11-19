@@ -6,6 +6,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.ruoyi.front.config.FrontManualPhoneAuthProperties;
+import com.ruoyi.front.config.FrontUserRegistrationProperties;
 import com.ruoyi.pets.service.auth.PhoneWhitelistService;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -75,6 +76,8 @@ class ManualPhoneWhitelistTest
         FrontManualPhoneAuthProperties properties = new FrontManualPhoneAuthProperties();
         properties.setEnabled(enabled);
         properties.setWhitelist(raw);
-        return new ManualPhoneWhitelist(properties, service);
+        FrontUserRegistrationProperties registration = new FrontUserRegistrationProperties();
+        registration.setEnabled(enabled);
+        return new ManualPhoneWhitelist(properties, registration, service);
     }
 }

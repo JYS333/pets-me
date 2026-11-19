@@ -236,6 +236,7 @@
 | `gender` | integer | 是 | `0` 不公开、`1` 男生、`2` 女生 |
 | `isGenderVisible` | boolean | 是 | `gender` 为 `0` 时必须为 `false` |
 | `birthday` | string | 是 | 生日日期，可为空字符串 |
+| `city` | string | 是 | 城市，未填为空字符串 |
 | `phoneBound` | boolean | 是 | 是否已有已验证手机号 |
 | `phoneMasked` | string | 否 | 脱敏手机号；未绑定时为空字符串 |
 | `registrationStatus` | string | 是 | `unregistered` 或 `registered` |
@@ -663,14 +664,18 @@
 | 字段 | 类型 | 必填 | 约束 | 说明 |
 | --- | --- | --- | --- | --- |
 | `phone` | string | 是 | 必须匹配 `^1[3-9]\d{9}$` | 中国大陆 11 位手机号 |
+| `nickname` | string | 是 | 去首尾空格后 `1` 至 `20` 字符 | 昵称；注册时决定用户对外展示名 |
+| `gender` | integer | 否 | `0/1/2`，默认 `0` | 性别：`0` 不公开、`1` 男生、`2` 女生；不传按不公开处理 |
+| `city` | string | 否 | 最多 `32` 字符 | 城市；不传按空字符串处理，仅本人与管理端可见 |
 
 响应 `data`：注册后的完整 `UserProfile`，结构与 `GET /users/me` 一致。
 
 校验顺序（服务端，依次执行，命中即返回）：
 
 1. Token 有效（缺失或过期返回 HTTP `401` + `1002`）。
-2. 手机号格式 `^1[3-9]\d{9}$`（不通过返回 HTTP `400` + `1001`）。
-3. 当前用户尚未注册；已注册用户再次提交时返回当前 `UserProfile`，保持幂等。
+2. 参数校验：手机号 `^1[3-9]\d{9}$`、昵称去空格后 `1-20` 字符、`gender` 为 `0/1/2`、`city` 不超过 `32` 字符
+   （不通过返回 HTTP `400` + `1001`）。
+3. 当前用户尚未注册；已注册用户再次提交时返回当前 `UserProfile`，保持幂等（不重复写库、不重复写审计）。
 4. 注册入口开关与白名单（不通过返回 HTTP `403` + `1203`）。
 5. 账号状态正常（禁用返回 HTTP `403` + `1003`）。
 6. 手机号未被其他账号绑定（已被占用返回 HTTP `409` + `1205`）。
@@ -680,7 +685,8 @@
 
 - 仅允许白名单中的手机号完成注册；白名单只保存在服务端（数据库表 `pm_phone_whitelist`，
   由管理端「手机号白名单」页面维护），不能下发明文到小程序。
-- 注册接口仅收集前端当前需要的 `phone`；微信身份、账号状态和创建人信息均从当前 Token 上下文获取。
+- 注册采集：`phone`（必填）、`nickname`（必填）、`gender` 与 `city`（选填）；微信身份、账号状态和创建人信息均从当前 Token 上下文获取。
+- 注册成功后 `pm_user_profile` 写入昵称、性别、城市和 `registered_at`，与手机号绑定在同一事务内完成。
 - 注册不能跳过手机号格式校验、账号状态校验和手机号唯一性校验。
 - 手机号不在白名单时返回 HTTP `403`，同时返回业务错误码 `1203` 和可直接展示的 `msg`。
 - 注册成功后返回 `registrationStatus=registered` 的完整 `UserProfile`，前端更新本地资料后放行原业务请求。
@@ -699,6 +705,17 @@
 | 账号已禁用 | 403 | `1003` | 账号已被禁用 |
 | 手机号已被其他账号绑定 | 409 | `1205` | 该手机号已被其他账号绑定 |
 | 触发限流 | 429 | `1004` | 操作过于频繁，请稍后再试 |
+
+注册用户查看（管理端，需要 `pets:user:list` 权限，只读）：
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| `GET` | `/pet-admin/users/list` | 分页查询注册用户；支持 `keyword`（昵称/用户号/完整手机号）、`city`、`registered`（`registered`/`unregistered`）、`accountStatus`（`active`/`disabled`） |
+| `GET` | `/pet-admin/users/{userId}` | 单个用户详情，字段与列表行一致 |
+
+列表行返回：`userId`、`publicUserNo`、`nickname`、`avatarUrl`、`bio`、`gender`、`isGenderVisible`、`birthday`、`city`、
+`phoneMasked`、`phoneBound`、`registrationStatus`、`accountStatus`、`registeredAt`、`userCreatedAt`、`lastLoginAt`，
+以及 `postCount/likeCount/createdVoteCount/petCount/followerCount/followingCount` 统计。
 
 白名单维护（管理端，需要 `pets:phoneWhitelist:*` 权限）：
 
@@ -726,10 +743,13 @@
 审计：成功与失败尝试都写入 `pm_phone_auth_logs`，字段包含 `user_id`、`channel`（`register`/`wechat`）、
 `phone_masked`、`phone_hash`、`result`、`reason`、`client_ip`，只保存脱敏手机号与 HMAC 索引，不保存明文。
 
-当前实现状态（2026-11-19）：现有后端实现基于旧版“登录 + 手机号手工认证”模型，需按本节迁移为“Token + 用户信息 + 注册”。
+当前实现状态（2026-11-20）：后端已按本节完成「Token + 用户信息 + 注册」三段式迁移，旧接口保留兼容。
 
-- 前端目标接口调整为 `POST /auth/token`、`GET /users/me` 和 `POST /auth/register`；现有 `/auth/wechat/login` 与 `/auth/wechat/phone/manual` 迁移完成前不继续联调新流程。
-- 后端现有 `/auth/wechat/login` 和 `WechatAuthController#authorizePhoneManually` 可作为迁移基础，但接口名称、响应职责和注册状态语义需要调整。
+- `POST /auth/token` 已实现：只签发 `{ token, tokenType, expiresIn, expiresAt }`，不返回资料和注册状态。
+- `POST /auth/register` 已实现：`phone` + `nickname`（必填）+ `gender`/`city`（选填），返回完整 `UserProfile`。
+- `GET /users/me` 已升级为全量资料：`city`、`phoneBound`、`phoneMasked`、`registrationStatus`、`accountStatus`、`createdAt`、`updatedAt`。
+- 迁移期兼容：`POST /auth/wechat/login`、`GET /auth/session`、`POST /auth/wechat/phone/manual` 保留可用（旧手工认证走同一套注册逻辑，昵称/性别/城市不写入）。
+- 管理端新增「宠物社区 → 注册用户」只读页面，复用 `/pet-admin/users` 查询认证域 + 社区资料 + 脱敏手机号。
 - 白名单支持管理端维护：`pm_phone_whitelist` 表 + `/pet-admin/phone-whitelist` 接口 + 管理端「宠物社区 → 手机号白名单」页面。
 - 端到端用例 `ManualPhoneAuthIntegrationTest` 覆盖：无 Token、格式错误、非白名单、成功绑定、重复提交、手机号被占用、账号禁用。
 - `pm_user_phone.phone_hash` 已改为唯一索引；`USER_NOT_FOUND` 的业务码由 `1203` 调整为 `1204`，把 `1203` 让给本契约的 `REGISTRATION_PHONE_NOT_ALLOWED`。

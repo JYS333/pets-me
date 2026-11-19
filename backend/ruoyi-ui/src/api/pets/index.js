@@ -71,3 +71,12 @@ export function updatePhoneWhitelist(data) {
 export function delPhoneWhitelist(id) {
   return request({ url: `/pet-admin/phone-whitelist/${id}`, method: 'delete' })
 }
+
+// 注册用户查看（小程序手机号注册）
+export function listRegisteredUsers(query) {
+  return request({ url: '/pet-admin/users/list', method: 'get', params: query })
+}
+
+export function getRegisteredUser(userId) {
+  return request({ url: `/pet-admin/users/${userId}`, method: 'get' })
+}

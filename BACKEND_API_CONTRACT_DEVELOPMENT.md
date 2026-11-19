@@ -1,4 +1,4 @@
-# Pets Me 小程序接口契约落地方案（v2.4）
+# Pets Me 小程序接口契约落地方案（v2.5）
 
 > 文档类型：shared-plan
 >
@@ -263,14 +263,16 @@ schema v3.0 已直接按目标契约设计：
 7. 成员退出后重新绑定是否恢复旧节点管理权。
 8. 共同养护普通成员上限从 `1` 提升到 `2` 的时间与配置方式。
 
-待实现项：按 v0.10 契约将现有“登录 + 手工认证”迁移为“Token + 用户信息 + 注册”。
+待实现项：无（v0.10 的三段式迁移已于 2026-11-20 完成后端落地，见 v2.5）。
 
-仍待前端动作：实现请求层 Token 前置校验，并将认证 service 切换到 v0.10 路径；联调通过前不得标记「已联调完成」。
+仍待前端动作：实现请求层 Token 前置校验，并将认证 service 切换到 v0.10 路径（`/auth/token`、`/auth/register`）；
+旧 `/auth/wechat/login`、`/auth/session`、`/auth/wechat/phone/manual` 在迁移期仍然可用，联调通过前不得标记「已联调完成」。
 
 ## 9. 变更记录
 
 | 日期 | 版本 | 内容 |
 | --- | --- | --- |
+| 2026-11-20 | v2.5 | 三段式后端落地：`POST /auth/token`（只签发 Token）、`POST /auth/register`（手机号+昵称必填、性别/城市选填）、`GET /users/me` 返回全量资料；`pm_user_profile` 增 `city`/`registered_at`；管理端新增注册用户只读页（`/pet-admin/users`、菜单 21030）；新增 `UserAccountPort` 端口、审计渠道 `register`、限流动作 `register` |
 | 2026-11-19 | v2.4 | 认证目标调整为 Token、全量用户信息和注册三段式，旧登录/会话/手工认证接口进入迁移状态 |
 | 2026-11-19 | v2.3 | 白名单手机号手工认证后端落地（`POST /auth/wechat/phone/manual`）；白名单改由管理端维护（新表 `pm_phone_whitelist` + `/pet-admin/phone-whitelist` + 管理端「手机号白名单」页面），环境变量白名单降为应急兜底；新增审计表 `pm_phone_auth_logs`、限流 `phone-manual`、OpenAPI 快照；`pm_user_phone.phone_hash` 改唯一索引；手机号加密下沉到 `ruoyi-pets`（两端共用 `pets.phone.crypto`）；`USER_NOT_FOUND` 业务码改为 `1204`，`1203` 让给 `MANUAL_PHONE_NOT_ALLOWED`；目标契约升级至 v0.9 |
 | 2026-11-19 | v2.2 | 合入登录、会话、响应信封和白名单手机号认证结论，目标契约升级至 v0.8 |

@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.pets.mapper.RegisteredUserQueryMapper">
+
+    <!-- 手机号只取密文，脱敏在服务层完成；接口不得返回密文或明文 -->
+    <sql id="registeredUserColumns">
+        u.id                AS userId,
+        u.status            AS userStatus,
+        u.app_id            AS appId,
+        u.created_at        AS userCreatedAt,
+        u.last_login_at     AS lastLoginAt,
+        p.public_user_no    AS publicUserNo,
+        p.nickname          AS nickname,
+        p.avatar_url        AS avatarUrl,
+        p.bio               AS bio,
+        p.gender            AS gender,
+        p.is_gender_visible AS isGenderVisible,
+        p.birthday          AS birthday,
+        p.city              AS city,
+        p.registered_at     AS registeredAt,
+        p.post_count        AS postCount,
+        p.like_count        AS likeCount,
+        p.created_vote_count AS createdVoteCount,
+        p.pet_count         AS petCount,
+        p.follower_count    AS followerCount,
+        p.following_count   AS followingCount,
+        ph.phone_ciphertext AS phoneCiphertext,
+        ph.country_code     AS phoneCountryCode
+    </sql>
+
+    <sql id="registeredUserJoins">
+        FROM pm_user u
+        LEFT JOIN pm_user_profile p ON p.user_id = u.id
+        LEFT JOIN pm_user_phone ph ON ph.user_id = u.id
+    </sql>
+
+    <sql id="registeredUserFilters">
+        <!-- 完整手机号按 HMAC 精确命中；昵称/用户号按模糊匹配。两者互斥，由服务层决定传哪个 -->
+        <if test="phoneHash != null and phoneHash != ''">
+            AND ph.phone_hash = #{phoneHash}
+        </if>
+        <if test="keyword != null and keyword != ''">
+            AND (p.nickname LIKE CONCAT('%', #{keyword}, '%')
+                 OR p.public_user_no LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+        <if test="cityKeyword != null and cityKeyword != ''">
+            AND p.city LIKE CONCAT('%', #{cityKeyword}, '%')
+        </if>
+        <if test="registered == 'registered'">
+            AND (p.registered_at IS NOT NULL OR ph.user_id IS NOT NULL)
+        </if>
+        <if test="registered == 'unregistered'">
+            AND p.registered_at IS NULL AND ph.user_id IS NULL
+        </if>
+        <if test="accountStatus == 'active'">
+            AND u.status = 0
+        </if>
+        <if test="accountStatus == 'disabled'">
+            AND u.status != 0
+        </if>
+    </sql>
+
+    <select id="selectRegisteredUsers" resultType="com.ruoyi.pets.domain.query.RegisteredUserRow">
+        SELECT
+        <include refid="registeredUserColumns"/>
+        <include refid="registeredUserJoins"/>
+        WHERE 1 = 1
+        <include refid="registeredUserFilters"/>
+        ORDER BY COALESCE(p.registered_at, u.created_at) DESC, u.id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countRegisteredUsers" resultType="long">
+        SELECT COUNT(*)
+        <include refid="registeredUserJoins"/>
+        WHERE 1 = 1
+        <include refid="registeredUserFilters"/>
+    </select>
+
+    <select id="selectRegisteredUser" resultType="com.ruoyi.pets.domain.query.RegisteredUserRow">
+        SELECT
+        <include refid="registeredUserColumns"/>
+        <include refid="registeredUserJoins"/>
+        WHERE u.id = #{userId}
+    </select>
+
+</mapper>

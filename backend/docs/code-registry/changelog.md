@@ -52,3 +52,7 @@
 
 - `StringUtils`、`DictUtils` 与 `ISysDictTypeService` 都提供字典转换/读取入口，但职责分别是转换工具、缓存工具和业务查询，暂不按重复能力处理。
 - `PRD.md`、小程序认证需求和 `AGENTS.md` 中的目标业务设计尚未经过代码验证；登记册只把它们作为规划输入。
+| 2026-11-20 | 实现 | 认证三段式迁移：新增 `POST /api/v1/auth/token`（匿名，返回 token/tokenType/expiresIn/expiresAt）与 `POST /api/v1/auth/register`（phone+nickname 必填、gender/city 选填），`GET /users/me` 升级为全量 `UserProfile`（city/phoneBound/phoneMasked/registrationStatus/accountStatus/createdAt/updatedAt）；新增 `UserAccountPort` + `FrontUserAccountAdapter`、`ProfileService#completeRegistration`、审计渠道 `register`、限流动作 `register` | `ruoyi-front/`、`ruoyi-pets/` |
+| 2026-11-20 | 数据库 | `pm_user_profile` 增加 `city`（VARCHAR(32)）与 `registered_at`（DATETIME(3)）及索引 `idx_pm_user_profile_registered_at` | `sql/pets-me-community.sql` |
+| 2026-11-20 | 实现 | 管理端「注册用户」只读页：`RegisteredUserQueryMapper`（`mapper/pets/RegisteredUserMapper.xml`）聚合 `pm_user`+`pm_user_profile`+`pm_user_phone`，`RegisteredUserService` 解密后脱敏；`RegisteredUserAdminController` `/pet-admin/users`（`pets:user:list`）、页面 `views/pets/registered-users`、菜单 21030 | `ruoyi-pets/`、`ruoyi-admin/`、`ruoyi-ui/`、`sql/` |
+| 2026-11-20 | 验证 | 新增 `RegisterFlowIntegrationTest`（10 例）覆盖 Token 匿名契约、注册落库（昵称/性别/城市）、选填缺省、幂等、非白名单、参数校验、手机号被占用、管理端注册用户查询与筛选 | `ruoyi-front/src/test/` |

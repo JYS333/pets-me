@@ -180,8 +180,14 @@
   - 不使用管理端 `TokenService`、`LoginUser`、`RedisConfig` 或 `SecurityConfig`；前端服务使用 Spring Boot 自动装配的 `StringRedisTemplate` 和独立请求过滤器。
   - Controller 不得直接调用微信 HTTP；微信调用统一进入 `ruoyi-api` 模块。
   - 管理端 token 与小程序 token 必须双向拒绝，不能仅通过“是否已认证”判断。
+- 注册链路：`POST /auth/token` → `GET /users/me` → `POST /auth/register`；注册写入 `pm_user_phone` 与
+  `pm_user_profile`（昵称/性别/城市/`registered_at`），审计记 `channel=register`。
+- 账号状态端口：`ruoyi-pets` 的 `UserAccountPort`，由 `ruoyi-front` 的 `FrontUserAccountAdapter` 实现，
+  为 `UserProfile` 提供 `phoneBound/phoneMasked/accountStatus`（解密后脱敏）。
 - 管理端：`PhoneWhitelistAdminController` `/pet-admin/phone-whitelist`（`pets:phoneWhitelist:list|add|edit|remove`）
   维护 `pm_phone_whitelist`；页面 `ruoyi-ui/src/views/pets/phone-whitelist/index.vue`（菜单 21026，宠物社区 → 手机号白名单）。
+- 管理端：`RegisteredUserAdminController` `/pet-admin/users` 只读查询注册用户（`RegisteredUserService` 聚合三方表并脱敏手机号），
+  页面 `ruoyi-ui/src/views/pets/registered-users/index.vue`（菜单 21030）。
 - 共享领域服务：`ruoyi-pets` 的 `PhoneWhitelistService`（判定 + CRUD）与 `PhoneCryptoService`／`PhoneCryptoProperties`
   （两端共用 `pets.phone.crypto` 密钥）；小程序侧只通过 `ManualPhoneWhitelist` 做「数据库白名单 ∪ 环境变量兜底」判定。
 - 文档：[实施计划](../2026/wechat-mini-program-auth/2026-11-12-wechat-mini-program-auth-plan.md)、[认证设计](../2026/wechat-mini-program-auth/2026-11-12-wechat-mini-program-auth-design.md)、[OpenAPI](../2026/wechat-mini-program-auth/2026-11-12-wechat-mini-program-auth-openapi.json)。

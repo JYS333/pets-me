@@ -40,6 +40,9 @@
 - 登录流程：`wx.login` 的一次性 code → 微信 `jscode2session` → `openid` 和可选 `unionid` → 小程序用户查找/创建 → 签发 token。
 - 手机号流程：小程序手机号授权 code → 微信稳定 Access Token → `getuserphonenumber` → 加密保存 → 返回脱敏手机号。
 - 除登录和明确公开的浏览 GET 外，`/api/v1/**` 接口必须携带 `Authorization: Bearer <token>`。
+- 认证契约为「Token + 用户信息 + 注册」三段式：`POST /auth/token` 只签发 Token，`GET /users/me` 返回全量资料，
+  `POST /auth/register` 采集手机号（必填）、昵称（必填）、性别与城市（选填）；旧 `/auth/wechat/login`、
+  `/auth/session`、`/auth/wechat/phone/manual` 在迁移期保留兼容。
 - 当前实现中的登录响应只返回认证字段；根目录接口草案要求登录和会话响应返回 `{ token, user }`。该差异必须按共享契约状态处理，不得在契约评审前静默认定任一方为最终方案。
 
 ### 3.2 身份与安全边界
@@ -64,13 +67,13 @@
 | `pm_user` | 已实现：`id`, `app_id`, `openid`, `unionid(可空)`, `status`, `created_at`, `updated_at`, `last_login_at`；唯一键 `(app_id, openid)` |
 | `pm_user_phone` | 已实现：`id`, `user_id(唯一)`, `country_code`, `phone_ciphertext`, `phone_hash(唯一)`, `authorized_at`, `created_at`, `updated_at` |
 | `pm_phone_whitelist` | 已实现：白名单手机号（手工认证），`phone_ciphertext` + `phone_hash(唯一)` + `phone_masked` + `remark` + `enabled` + `expires_at`，由管理端维护 |
-| `pm_phone_auth_logs` | 已实现：手机号认证审计，成功与失败尝试都落库，只存脱敏值与 HMAC 索引 |
+| `pm_phone_auth_logs` | 已实现：手机号认证/注册审计，成功与失败尝试都落库（`channel=register/wechat/manual`），只存脱敏值与 HMAC 索引 |
 
 ### 4.2 后续宠物业务表
 
 宠物社区的完整字段、索引、状态机和约束只维护在 [数据库结构设计（v3.0）](docs/2026/pets-me-community/2026-11-17-pets-me-schema-v3-design.md)。当前目标业务域包括：
 
-- 用户资料与统计：`pm_user_profile`，公开用户号用于用户搜索
+- 用户资料与统计：`pm_user_profile`，公开用户号用于用户搜索；`city`（注册选填）与 `registered_at`（完成手机号注册时间）标记注册状态
 - 关注关系：`pm_user_follow`（粉丝数/关注数计数在 `pm_user_profile`，同一事务维护）
 - 分类树：`pm_pet_category`
 - 宠物与成长记录：`pets`、`pet_photos`、`pet_photo_walls`、`pet_care_records`、`pet_timeline_events`、`pet_timeline_photos`
@@ -154,7 +157,7 @@
 ## 7. 代码风格与日志规范
 
 - 默认遵循团队标准规范；本项目现有命名、接口返回、权限注解、数据权限和日志写法详见 [项目特有规范](docs/code-registry/code-style.md)。
-- 管理端页面按业务域组织在 `ruoyi-ui/src/views/pets/`（内容、审核举报、分类、MBTI、榜单、媒体清理、手机号白名单），
+- 管理端页面按业务域组织在 `ruoyi-ui/src/views/pets/`（内容、审核举报、分类、MBTI、榜单、媒体清理、手机号白名单、注册用户），
   api 模块在 `ruoyi-ui/src/api/pets/index.js`；通用资源式 `/pet-admin/{resource}` 作为兜底与只读查询入口。
 - 新增普通业务表时先创建 DDL，再使用 `ruoyi-generator` 导入表结构并生成 Domain、VO、Query/Insert/Edit DTO、Mapper、Mapper XML、Service/Impl、管理端 Controller、菜单 SQL 和管理页面。生成代码必须按 [执行计划](docs/2026/pets-me-community/2026-11-12-pets-me-community-plan.md) 归入 `ruoyi-pets`、`ruoyi-admin` 或 `ruoyi-ui`。
 - 不手写生成器已覆盖的单表 CRUD。手写内容限定为小程序 `/api/v1` 聚合接口、复杂查询、状态机、事务、幂等、权限、审核、消息和外部调用。

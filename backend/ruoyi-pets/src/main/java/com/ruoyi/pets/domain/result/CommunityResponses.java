@@ -41,6 +41,12 @@ public final class CommunityResponses
     {
     }
 
+    /**
+     * 当前用户全量资料（{@code GET /users/me} 与注册接口共用）。
+     *
+     * <p>{@code registrationStatus=unregistered} 表示尚未完成手机号注册；{@code accountStatus}
+     * 与 {@code phoneBound/phoneMasked} 来自认证域，由 {@code UserAccountPort} 提供。</p>
+     */
     public record UserProfile(
             String id,
             String publicUserNo,
@@ -50,6 +56,13 @@ public final class CommunityResponses
             int gender,
             boolean isGenderVisible,
             String birthday,
+            String city,
+            boolean phoneBound,
+            String phoneMasked,
+            String registrationStatus,
+            String accountStatus,
+            String createdAt,
+            String updatedAt,
             UserStats stats)
     {
     }

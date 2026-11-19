@@ -32,6 +32,7 @@ import java.util.List;
 import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -52,6 +53,8 @@ public class ProfileService
             Set.of("available", "already_member", "self", "full");
     private static final int PUBLIC_POST_LIMIT = 8;
     private static final int PUBLIC_PET_LIMIT = 3;
+    private static final String REGISTRATION_STATUS_REGISTERED = "registered";
+    private static final String REGISTRATION_STATUS_UNREGISTERED = "unregistered";
 
     private final PmUserProfileMapper profileMapper;
     private final PmUserFollowMapper followMapper;
@@ -62,6 +65,7 @@ public class ProfileService
     private final CommunityMutationMapper mutationMapper;
     private final ViewAssembler assembler;
     private final PetsProperties properties;
+    private final ObjectProvider<UserAccountPort> accountPortProvider;
     private final SecureRandom random = new SecureRandom();
 
     public ProfileService(
@@ -73,7 +77,8 @@ public class ProfileService
             CommunityQueryMapper queryMapper,
             CommunityMutationMapper mutationMapper,
             ViewAssembler assembler,
-            PetsProperties properties)
+            PetsProperties properties,
+            ObjectProvider<UserAccountPort> accountPortProvider)
     {
         this.profileMapper = profileMapper;
         this.followMapper = followMapper;
@@ -84,6 +89,7 @@ public class ProfileService
         this.mutationMapper = mutationMapper;
         this.assembler = assembler;
         this.properties = properties;
+        this.accountPortProvider = accountPortProvider;
     }
 
     // ------------------------------------------------------------------ 资料
@@ -327,6 +333,8 @@ public class ProfileService
 
     private UserProfile toProfile(PmUserProfile profile)
     {
+        UserAccountPort.AccountInfo account = accountInfo(profile.getUserId());
+        boolean registered = profile.getRegisteredAt() != null || account.phoneBound();
         return new UserProfile(
                 Long.toString(profile.getUserId()),
                 profile.getPublicUserNo(),
@@ -336,12 +344,90 @@ public class ProfileService
                 profile.getGender() == null ? 0 : profile.getGender(),
                 Boolean.TRUE.equals(profile.getIsGenderVisible()),
                 profile.getBirthday() == null ? "" : profile.getBirthday().toString(),
+                profile.getCity() == null ? "" : profile.getCity(),
+                account.phoneBound(),
+                account.phoneMasked(),
+                registered ? REGISTRATION_STATUS_REGISTERED : REGISTRATION_STATUS_UNREGISTERED,
+                account.accountStatus(),
+                timestamp(profile.getCreatedAt()),
+                timestamp(profile.getUpdatedAt()),
                 new UserStats(
                         profile.getPostCount() == null ? 0 : profile.getPostCount(),
                         profile.getLikeCount() == null ? 0 : profile.getLikeCount(),
                         profile.getCreatedVoteCount() == null ? 0 : profile.getCreatedVoteCount(),
                         profile.getFollowerCount() == null ? 0 : profile.getFollowerCount(),
                         profile.getFollowingCount() == null ? 0 : profile.getFollowingCount()));
+    }
+
+    private UserAccountPort.AccountInfo accountInfo(long userId)
+    {
+        UserAccountPort port = accountPortProvider.getIfAvailable();
+        if (port == null)
+        {
+            return UserAccountPort.AccountInfo.unboundActive();
+        }
+        try
+        {
+            UserAccountPort.AccountInfo info = port.describe(userId);
+            return info == null ? UserAccountPort.AccountInfo.unboundActive() : info;
+        }
+        catch (RuntimeException e)
+        {
+            // 认证域查询失败不能拖垮资料读取；按未绑定处理并告警
+            LOG.warn("读取用户认证信息失败, userId={}", userId, e);
+            return UserAccountPort.AccountInfo.unboundActive();
+        }
+    }
+
+    private String timestamp(LocalDateTime value)
+    {
+        return value == null ? "" : value.toString();
+    }
+
+    /**
+     * 完成手机号注册时的资料写入：昵称必填，性别与城市选填。
+     *
+     * <p>昵称、性别、城市来自注册浮层；`registered_at` 只在首次注册时写入，重复调用保持幂等。</p>
+     *
+     * @param userId 用户 ID
+     * @param nickname 昵称，1-20 字符
+     * @param gender 性别，0 不公开、1 男、2 女，null 表示不修改（按不公开处理）
+     * @param city 城市，可空
+     * @return 注册后的完整资料
+     */
+    @Transactional
+    public UserProfile completeRegistration(long userId, String nickname, Integer gender, String city)
+    {
+        String normalizedNickname = nickname == null ? "" : nickname.trim();
+        if (normalizedNickname.isEmpty() || normalizedNickname.length() > 20)
+        {
+            throw invalid("昵称长度需为 1-20 字符");
+        }
+        int normalizedGender = gender == null ? 0 : gender;
+        if (normalizedGender < 0 || normalizedGender > 2)
+        {
+            throw invalid("性别取值非法");
+        }
+        String normalizedCity = city == null ? "" : city.trim();
+        if (normalizedCity.length() > 32)
+        {
+            throw invalid("城市最多 32 字符");
+        }
+
+        PmUserProfile profile = ensureProfile(userId);
+        LocalDateTime now = LocalDateTime.now();
+        profile.setNickname(normalizedNickname);
+        profile.setGender(normalizedGender);
+        profile.setIsGenderVisible(normalizedGender != 0 && Boolean.TRUE.equals(profile.getIsGenderVisible()));
+        profile.setCity(normalizedCity);
+        if (profile.getRegisteredAt() == null)
+        {
+            profile.setRegisteredAt(now);
+        }
+        profile.setUpdatedBy(userId);
+        profile.setUpdatedAt(now);
+        profileMapper.updateById(profile);
+        return toProfile(profile);
     }
 
     /** 公开主页的宠物卡片：只给公开摘要字段，详情由宠物接口按权限返回。 */

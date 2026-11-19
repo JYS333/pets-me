@@ -4,6 +4,7 @@ import com.ruoyi.front.config.FrontManualPhoneAuthProperties;
 import com.ruoyi.front.config.FrontRateLimitProperties;
 import com.ruoyi.front.config.FrontSubscribeProperties;
 import com.ruoyi.front.config.FrontTokenProperties;
+import com.ruoyi.front.config.FrontUserRegistrationProperties;
 import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -22,7 +23,8 @@ import org.springframework.scheduling.annotation.EnableAsync;
         FrontTokenProperties.class,
         FrontSubscribeProperties.class,
         FrontRateLimitProperties.class,
-        FrontManualPhoneAuthProperties.class })
+        FrontManualPhoneAuthProperties.class,
+        FrontUserRegistrationProperties.class })
 @EnableAsync
 public class RuoYiFrontApplication
 {

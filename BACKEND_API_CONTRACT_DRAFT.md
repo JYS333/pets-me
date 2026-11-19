@@ -630,6 +630,15 @@
 - 手机号不在白名单时返回 HTTP `403`，同时返回业务错误码 `1203` 和可直接展示的 `msg`。
 - 手工认证成功后刷新当前 Token 的手机号绑定状态，业务动作无需重新登录。
 - 当前阶段手工认证是小程序唯一手机号验证入口。
+- 小程序将认证失败 `msg` 统一通过 Toast 展示，不在注册浮层内渲染错误文案。
+
+当前实现状态（2026-11-19）：
+
+- 前端已在 `frontend/src/service/auth.js` 接入 `POST /auth/wechat/phone/manual`，提交 `{ phone }` 并携带当前 Bearer Token。
+- 前端已完成“手机号注册”浮层、11 位数字输入和确认注册动作，等待该接口完成后联调。
+- 当前 `backend/` 的 `WechatAuthController` 只提供 `/auth/wechat/login`、`/auth/wechat/phone` 和 `/auth/session`，尚无 `/auth/wechat/phone/manual` 实现。
+- 测试环境直接请求该路径时，因未携带有效 Token 返回 `401 + code 1002`；后端实现后仍需使用有效 Token 验证白名单手机号、非白名单 403/1203 和成功响应。
+- 后端实现前，前端不得将手机号注册标记为已联调完成。
 
 ### 5.3 当前用户：`GET /users/me`
 

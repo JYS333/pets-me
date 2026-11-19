@@ -3,43 +3,33 @@
     :model-value="modelValue"
     mode="bottom"
     :safe-area="true"
-    aria-label="验证手机号"
+    aria-label="手机号注册"
     @update:model-value="handleVisibilityChange"
   >
     <view class="phone-sheet">
       <view class="phone-sheet__header">
-        <text class="phone-sheet__title pm-font-lingxin">验证手机号</text>
+        <text class="phone-sheet__title pm-font-lingxin">手机号注册</text>
         <pm-brand />
       </view>
       <text class="phone-sheet__description">
-        请输入白名单手机号完成身份验证。
+        请使用中国大陆格式的11位手机号注册
       </text>
 
       <view class="phone-sheet__form">
         <pm-input
           :model-value="phone"
           label="手机号"
-          placeholder="请输入大陆手机号"
-          hint="仅支持 11 位中国大陆手机号"
+          placeholder="请输入手机号"
           type="number"
           :maxlength="11"
           :clearable="!loading"
           :disabled="loading"
-          :error="displayError"
           aria-label="手机号"
           @blur="handlePhoneBlur"
           @confirm="submitManualPhone"
           @clear="handlePhoneInput('')"
           @update:model-value="handlePhoneInput"
         />
-        <pm-button
-          block
-          :loading="loading"
-          :disabled="loading"
-          @click="submitManualPhone"
-        >
-          验证白名单手机号
-        </pm-button>
       </view>
 
       <!--
@@ -63,20 +53,34 @@
       -->
     </view>
     <template #footer>
-      <pm-button
-        variant="ghost"
-        block
-        :disabled="loading"
-        @click="close"
-      >
-        取消
-      </pm-button>
+      <view class="phone-sheet__footer">
+        <view class="phone-sheet__action">
+          <pm-button
+            variant="ghost"
+            block
+            :disabled="loading"
+            @click="close"
+          >
+            取消
+          </pm-button>
+        </view>
+        <view class="phone-sheet__action">
+          <pm-button
+            block
+            :loading="loading"
+            :disabled="loading"
+            @click="submitManualPhone"
+          >
+            确认注册
+          </pm-button>
+        </view>
+      </view>
     </template>
   </pm-popup>
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { ref, watch } from 'vue'
 
 const MAINLAND_PHONE_PATTERN = /^1[3-9]\d{9}$/
 
@@ -89,29 +93,21 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
-  error: {
-    type: String,
-    default: '',
-  },
 })
 
 const emit = defineEmits([
   'update:modelValue',
   'manual-submit',
-  'clear-error',
   // 'quick-auth',
   // 'quick-auth-error',
 ])
 const phone = ref('')
-const validationError = ref('')
-const displayError = computed(() => validationError.value || props.error)
 
 watch(
   () => props.modelValue,
   visible => {
     if (visible) return
     phone.value = ''
-    validationError.value = ''
   },
 )
 
@@ -122,26 +118,23 @@ function normalizePhone() {
 function validatePhone() {
   const value = normalizePhone()
   if (!value) {
-    validationError.value = '请输入手机号'
+    uni.$showToast('请输入手机号')
     return false
   }
   if (value.length < 11) {
-    validationError.value = '请输入完整的 11 位手机号'
+    uni.$showToast('请输入完整的 11 位手机号')
     return false
   }
   if (!MAINLAND_PHONE_PATTERN.test(value)) {
-    validationError.value = '请输入正确的大陆手机号'
+    uni.$showToast('请输入正确的大陆手机号')
     return false
   }
 
-  validationError.value = ''
   return true
 }
 
 function handlePhoneInput(value) {
   phone.value = String(value || '').replace(/\D/g, '').slice(0, 11)
-  validationError.value = ''
-  emit('clear-error')
 }
 
 function handlePhoneBlur() {
@@ -156,9 +149,6 @@ function submitManualPhone() {
 // 微信手机号快速认证当前停用，后续恢复时解注该处理逻辑。
 // function handleQuickPhoneAuth(event) {
 //   if (props.loading) return
-
-//   validationError.value = ''
-//   emit('clear-error')
 
 //   const { code, errMsg = '' } = event.detail || {}
 //   if (code) {
@@ -176,7 +166,6 @@ function handleVisibilityChange(visible) {
   if (!visible && props.loading) return
   if (visible) {
     phone.value = ''
-    validationError.value = ''
   }
   emit('update:modelValue', visible)
 }
@@ -223,8 +212,18 @@ function close() {
     display: flex;
     width: 100%;
     flex-direction: column;
-    gap: var(--pm-space-4);
     margin-top: var(--pm-space-5);
+  }
+
+  &__footer {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--pm-space-3);
+  }
+
+  &__action {
+    min-width: 0;
   }
 
   &__divider {

@@ -5,17 +5,14 @@
     <auth-login-sheet
       :model-value="loginVisible"
       :loading="loginLoading"
-      :error="loginError"
       @update:model-value="handleLoginVisibility"
       @login="userStore.login"
     />
     <auth-phone-sheet
       :model-value="phoneAuthVisible"
       :loading="phoneAuthLoading"
-      :error="phoneAuthError"
       @update:model-value="handlePhoneVisibility"
       @manual-submit="userStore.authorizePhoneManually"
-      @clear-error="userStore.setPhoneAuthError('')"
     />
   </view>
 </template>
@@ -28,10 +25,8 @@ import { useUserStore } from '@/store'
 
 const userStore = useUserStore()
 const {
-  loginError,
   loginLoading,
   loginVisible,
-  phoneAuthError,
   phoneAuthLoading,
   phoneAuthVisible,
 } = storeToRefs(userStore)

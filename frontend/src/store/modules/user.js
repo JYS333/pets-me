@@ -37,10 +37,8 @@ export const useUserStore = defineStore('user', {
       : 'guest',
     loginVisible: false,
     loginLoading: false,
-    loginError: '',
     phoneAuthVisible: false,
     phoneAuthLoading: false,
-    phoneAuthError: '',
   }),
   getters: {
     isLoggedIn: state =>
@@ -105,7 +103,6 @@ export const useUserStore = defineStore('user', {
       this.loginLoading = false
       this.phoneAuthVisible = false
       this.phoneAuthLoading = false
-      this.phoneAuthError = ''
       storage.remove(STORAGE_KEYS.TOKEN)
       storage.remove(STORAGE_KEYS.USER_PROFILE)
     },
@@ -115,25 +112,21 @@ export const useUserStore = defineStore('user', {
         this.openPhoneVerification()
         return
       }
-      this.loginError = ''
       this.loginVisible = true
     },
     closeLogin() {
       if (this.loginLoading) return
       this.loginVisible = false
-      this.loginError = ''
       resolveAuthWaiters(false)
       uni.$emit(APP_EVENTS.AUTH_LOGIN_CANCELLED)
     },
     openPhoneVerification() {
       if (this.phoneAuthLoading) return
-      this.phoneAuthError = ''
       this.phoneAuthVisible = true
     },
     closePhoneVerification() {
       if (this.phoneAuthLoading) return
       this.phoneAuthVisible = false
-      this.phoneAuthError = ''
       this.clearSession()
       resolveAuthWaiters(false)
       uni.$emit(APP_EVENTS.AUTH_LOGIN_CANCELLED)
@@ -146,7 +139,6 @@ export const useUserStore = defineStore('user', {
       this.phoneBound = true
       this.authStatus = 'authenticated'
       this.phoneAuthVisible = false
-      this.phoneAuthError = ''
       resolveAuthWaiters(true)
       uni.$emit(APP_EVENTS.AUTH_LOGIN_SUCCESS)
     },
@@ -177,7 +169,6 @@ export const useUserStore = defineStore('user', {
       if (this.loginLoading) return false
 
       this.loginLoading = true
-      this.loginError = ''
       this.authStatus = 'authenticating'
 
       try {
@@ -203,9 +194,9 @@ export const useUserStore = defineStore('user', {
         return true
       } catch (error) {
         this.clearSession()
-        this.loginError = error?.message || '登录失败，请重试'
+        const message = error?.message || '登录失败，请重试'
         resolveAuthWaiters(false)
-        uni.$showToast(this.loginError)
+        uni.$showToast(message)
         uni.$emit(APP_EVENTS.AUTH_LOGIN_FAILED)
         return false
       }
@@ -214,14 +205,13 @@ export const useUserStore = defineStore('user', {
       if (this.phoneAuthLoading) return false
 
       this.phoneAuthLoading = true
-      this.phoneAuthError = ''
 
       try {
         const result = await authorizeWechatPhone(code)
         this.finishPhoneVerification(result)
         return true
       } catch (error) {
-        this.phoneAuthError = error?.message || '手机号认证失败，请重试'
+        uni.$showToast(error?.message || '手机号认证失败，请重试')
         return false
       } finally {
         this.phoneAuthLoading = false
@@ -231,21 +221,17 @@ export const useUserStore = defineStore('user', {
       if (this.phoneAuthLoading) return false
 
       this.phoneAuthLoading = true
-      this.phoneAuthError = ''
 
       try {
         const result = await authorizeWechatPhoneManually(phone)
         this.finishPhoneVerification(result)
         return true
       } catch (error) {
-        this.phoneAuthError = error?.message || '手机号验证失败，请重试'
+        uni.$showToast(error?.message || '手机号验证失败，请重试')
         return false
       } finally {
         this.phoneAuthLoading = false
       }
-    },
-    setPhoneAuthError(message) {
-      this.phoneAuthError = message || ''
     },
     async waitForAuthentication() {
       if (this.isLoggedIn) return true

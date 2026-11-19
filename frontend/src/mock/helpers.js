@@ -5,7 +5,6 @@ export const MOCK_SCENARIOS = Object.freeze({
   EMPTY: 'empty',
   ERROR: 'error',
   SLOW: 'slow',
-  UNAUTHORIZED: 'unauthorized',
 })
 
 export class MockError extends Error {

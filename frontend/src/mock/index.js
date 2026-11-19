@@ -5,9 +5,4 @@ export {
   getMockScenario,
   setMockScenario,
 } from './helpers.js'
-export {
-  mockFetchProfile,
-  mockLogin,
-  mockVerifySession,
-} from './modules/auth.js'
 export { mockUploadImage } from './modules/media.js'

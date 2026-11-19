@@ -1,10 +1,5 @@
 import Config from '@/config'
 import { APP_EVENTS, STORAGE_KEYS } from '@/constants'
-import { isMockEnabled } from '@/mock/config'
-import {
-  mockFetchProfile,
-  mockLogin,
-} from '@/mock/modules/auth'
 import { RequestError } from './errors'
 import storage from './storage'
 
@@ -125,15 +120,6 @@ function normalizeTokenResponse(payload) {
 }
 
 async function acquireToken() {
-  if (isMockEnabled('auth.token') || isMockEnabled('auth.login')) {
-    const mockSession = await mockLogin()
-    return {
-      token: mockSession.token,
-      expiresAt: Date.now() + 60 * 60 * 1000,
-      mockUser: mockSession.user,
-    }
-  }
-
   const code = await requestWechatLoginCode()
   const response = await sendAuthRequest({
     url: '/auth/token',
@@ -145,10 +131,6 @@ async function acquireToken() {
 }
 
 async function fetchCurrentUser(token) {
-  if (isMockEnabled('auth.profile')) {
-    return mockFetchProfile()
-  }
-
   const response = await sendAuthRequest({
     url: '/users/me',
     header: {
@@ -163,19 +145,17 @@ async function createAuthSession({ forceToken = false, forceUser = false } = {})
   let token = stored.token
   let expiresAt = stored.expiresAt
   let user = forceUser ? null : stored.user
-  let mockUser = null
 
   if (forceToken || !isTokenFresh(token, expiresAt)) {
     const tokenSession = await acquireToken()
     token = tokenSession.token
     expiresAt = tokenSession.expiresAt
-    mockUser = tokenSession.mockUser || null
     user = null
     persistToken(token, expiresAt)
   }
 
   if (!user) {
-    user = mockUser || await fetchCurrentUser(token)
+    user = await fetchCurrentUser(token)
     persistUser(user)
   }
 

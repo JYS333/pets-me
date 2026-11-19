@@ -9,22 +9,7 @@ globalThis.uni = {
 }
 storage.set('pets-me:token', { value: 'mock-token' })
 
-const authMock = await import('../src/mock/modules/auth.js')
 const helpers = await import('../src/mock/helpers.js')
-
-const session = await authMock.mockLogin()
-assert.ok(session.token)
-assert.equal(session.user.nickname, 'pets-me新用户')
-
-helpers.setMockScenario(helpers.MOCK_SCENARIOS.UNAUTHORIZED)
-let unauthorizedError = null
-try {
-  await authMock.mockVerifySession('expired-token')
-} catch (error) {
-  unauthorizedError = error
-}
-
-assert.equal(unauthorizedError?.statusCode, 401)
 
 helpers.setMockScenario(helpers.MOCK_SCENARIOS.DEFAULT)
 const communityMock = await import('../src/mock/modules/community.js')
@@ -478,4 +463,4 @@ const messages = await messageMock.mockFetchMessages()
 assert.ok(messages.length > 0)
 assert.ok(messages.every(message => message.type !== 'service'))
 
-console.log('auth, profile, community, vote, pet category and MBTI mock flows OK')
+console.log('profile, community, vote, pet category and MBTI mock flows OK')

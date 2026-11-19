@@ -33,12 +33,19 @@ export function submitVote(payload) {
       reason: payload.reason,
     },
   })
+    .then(unwrapApiResponse)
+    .then(() => fetchVoteDetail(payload.voteId))
 }
 
 export function cancelVote(payload) {
   if (isMockEnabled('vote.submit')) return mockCancelVote(payload)
 
-  throw new Error('取消投票接口待接入')
+  return request({
+    url: `/community/votes/${payload.voteId}/participate`,
+    method: 'DELETE',
+  })
+    .then(unwrapApiResponse)
+    .then(() => fetchVoteDetail(payload.voteId))
 }
 
 export function deleteVote(voteId) {
@@ -46,7 +53,10 @@ export function deleteVote(voteId) {
     return mockDeleteVote(voteId)
   }
 
-  throw new Error('删除投票接口待接入')
+  return request({
+    url: `/community/votes/${voteId}`,
+    method: 'DELETE',
+  }).then(unwrapApiResponse)
 }
 
 export function fetchVoteReasons(params) {
@@ -56,7 +66,7 @@ export function fetchVoteReasons(params) {
     url: `/community/votes/${params.voteId}/reasons`,
     method: 'GET',
     data: params,
-  })
+  }).then(unwrapApiResponse)
 }
 
 export function fetchMyVotes() {
@@ -66,6 +76,8 @@ export function fetchMyVotes() {
     url: '/community/votes/mine',
     method: 'GET',
   })
+    .then(unwrapApiResponse)
+    .then(page => page.list || [])
 }
 
 export function fetchParticipatedVotes() {
@@ -83,8 +95,21 @@ export function createVote(payload) {
     url: '/community/votes',
     method: 'POST',
     data: {
-      ...payload,
-      images: payload.images || [],
+      question: payload.question,
+      options: (payload.options || []).map(option => (
+        typeof option === 'string'
+          ? { text: option }
+          : {
+              text: option.text,
+              imageFileId: option.image?.fileId || '',
+            }
+      )),
+      images: (payload.images || []).map(image => ({
+        fileId: image.fileId,
+      })),
+      durationHours: payload.durationHours,
+      categoryL1Id: payload.petCategoryL1Id || '',
+      petId: payload.petId || '',
     },
-  })
+  }).then(unwrapApiResponse)
 }

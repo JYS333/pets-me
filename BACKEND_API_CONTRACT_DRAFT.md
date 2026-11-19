@@ -158,23 +158,24 @@
 | 省市区 | `GET` | `/regions/tree` | 否 | 获取省/市/区县三级结构树（含编码与名称） | 已有后端实现 |
 | 省市区 | `GET` | `/regions/locate` | 否 | 按请求 IP（或显式 `ip`）返回所在省份 | 已有后端实现 |
 | 媒体 | `POST` | `/media/images` | 是 | 上传图片 | 已有前后端实现 |
+| 媒体 | `POST` | `/media/videos` | 是 | 上传视频 | 待补充接口定义 |
 | 宠物分类 | `GET` | `/pet-categories` | 否 | 获取一、二级分类树 | 已有前后端实现 |
 | 社区 | `GET` | `/community/feed` | 否 | 获取帖子/投票信息流与搜索 | 已有前后端实现 |
 | 社区 | `GET` | `/community/posts/{postId}` | 否 | 获取帖子详情 | 已有前后端实现 |
-| 社区 | `GET` | `/community/posts/mine` | 是 | 获取我的帖子 | 已有前端实现 |
-| 社区 | `POST` | `/community/posts` | 是 | 发布帖子 | 已有前端实现 |
-| 社区 | `DELETE` | `/community/posts/{postId}` | 是 | 删除帖子 | 暂定 |
-| 社区 | `POST` | `/community/reports` | 是 | 举报帖子或投票 | 已有后端实现 |
-| 社区 | `POST` | `/community/posts/{postId}/like` | 是 | 点赞帖子 | 已有前端实现 |
-| 社区 | `DELETE` | `/community/posts/{postId}/like` | 是 | 取消点赞帖子 | 已有前端实现 |
-| 投票 | `POST` | `/community/votes` | 是 | 发起投票 | 已有前端实现 |
+| 社区 | `GET` | `/community/posts/mine` | 是 | 获取我的帖子 | 已有前后端实现 |
+| 社区 | `POST` | `/community/posts` | 是 | 发布帖子 | 已有前后端实现 |
+| 社区 | `DELETE` | `/community/posts/{postId}` | 是 | 删除帖子 | 已有前后端实现 |
+| 社区 | `POST` | `/community/reports` | 是 | 举报帖子或投票 | 前后端已实现，页面待接入 |
+| 社区 | `POST` | `/community/posts/{postId}/like` | 是 | 点赞帖子 | 已有前后端实现 |
+| 社区 | `DELETE` | `/community/posts/{postId}/like` | 是 | 取消点赞帖子 | 已有前后端实现 |
+| 投票 | `POST` | `/community/votes` | 是 | 发起投票 | 已有前后端实现 |
 | 投票 | `GET` | `/community/votes/{voteId}` | 否 | 获取投票详情 | 已有前后端实现 |
-| 投票 | `GET` | `/community/votes/mine` | 是 | 获取我的投票 | 已有前端实现 |
-| 投票 | `POST` | `/community/votes/{voteId}/participate` | 是 | 提交投票与理由 | 已有前端实现 |
-| 投票 | `DELETE` | `/community/votes/{voteId}/participate` | 是 | 取消已提交投票 | 暂定 |
-| 投票 | `GET` | `/community/votes/{voteId}/reasons` | 否 | 分页获取投票理由 | 已有前端实现 |
-| 投票 | `POST` | `/community/votes/{voteId}/dismiss` | 是 | 标记对该投票不感兴趣 | 已有前端实现 |
-| 投票 | `DELETE` | `/community/votes/{voteId}` | 是 | 删除本人投票 | 暂定 |
+| 投票 | `GET` | `/community/votes/mine` | 是 | 获取我发布的投票 | 已有前后端实现 |
+| 投票 | `POST` | `/community/votes/{voteId}/participate` | 是 | 提交投票与理由 | 已有前后端实现 |
+| 投票 | `DELETE` | `/community/votes/{voteId}/participate` | 是 | 取消已提交投票 | 已有前后端实现 |
+| 投票 | `GET` | `/community/votes/{voteId}/reasons` | 否 | 分页获取投票理由 | 已有前后端实现 |
+| 投票 | `POST` | `/community/votes/{voteId}/dismiss` | 是 | 标记对该投票不感兴趣 | 已有前后端实现 |
+| 投票 | `DELETE` | `/community/votes/{voteId}` | 是 | 删除本人投票 | 已有前后端实现 |
 | 宠物 | `GET` | `/pets?scope=care` | 是 | 获取本人主管理和共同养护的宠物 | 已有前后端实现 |
 | 宠物 | `GET` | `/pets/{petId}` | 否 | 获取宠物详情与照片墙 | 已有前后端实现 |
 | 宠物 | `POST` | `/pets` | 是 | 创建宠物档案 | 已有前后端实现 |
@@ -900,6 +901,18 @@ Query 和响应结构同粉丝列表，`followedAt` 表示该用户关注目标�
 响应 `data`：`MediaFile`。
 
 当前前端将上传结果对象放入发帖、投票和宠物保存的 `images/photos` 中；建议后端以 `fileId` 作为可信关联键，不以客户端传入的 `url` 为准。
+
+### 5.6.1 上传视频：`POST /media/videos`（待补充）
+
+视频上传尚未进入当前版本实现。后续补充契约时必须先确定：
+
+- 文件大小、时长、编码格式、分辨率和码率限制。
+- 是否经过应用服务器，还是使用 OSS 预签名地址由客户端直传。
+- 是否需要异步转码、封面图、播放地址和转码状态。
+- `MediaFile` 是否扩展 `mediaType`、`duration`、`posterUrl`、`transcodeStatus` 等字段。
+- 视频临时文件、发布、引用计数和失败清理的生命周期。
+
+在该契约冻结前，前端不得调用 `/media/videos`，后端不得按图片上传字段返回伪视频结果。
 
 ### 5.7 宠物分类树：`GET /pet-categories`
 

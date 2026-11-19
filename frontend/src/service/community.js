@@ -40,7 +40,7 @@ export function togglePostLike(postId, isLiked) {
   return request({
     url: `/community/posts/${postId}/like`,
     method: isLiked ? 'POST' : 'DELETE',
-  })
+  }).then(unwrapApiResponse)
 }
 
 export function deletePost(postId) {
@@ -48,7 +48,10 @@ export function deletePost(postId) {
     return mockDeletePost(postId)
   }
 
-  throw new Error('删除帖子接口待接入')
+  return request({
+    url: `/community/posts/${postId}`,
+    method: 'DELETE',
+  }).then(unwrapApiResponse)
 }
 
 export function dismissVote(voteId) {
@@ -57,7 +60,7 @@ export function dismissVote(voteId) {
   return request({
     url: `/community/votes/${voteId}/dismiss`,
     method: 'POST',
-  })
+  }).then(unwrapApiResponse)
 }
 
 export function fetchMyPosts() {
@@ -67,6 +70,8 @@ export function fetchMyPosts() {
     url: '/community/posts/mine',
     method: 'GET',
   })
+    .then(unwrapApiResponse)
+    .then(page => page.list || [])
 }
 
 export function createPost(payload) {
@@ -75,6 +80,22 @@ export function createPost(payload) {
   return request({
     url: '/community/posts',
     method: 'POST',
+    data: {
+      content: payload.content,
+      images: (payload.images || []).map(image => ({
+        fileId: image.fileId,
+      })),
+      tags: payload.tags || [],
+      categoryL1Id: payload.petCategoryL1Id || '',
+      petId: payload.petId || '',
+    },
+  }).then(unwrapApiResponse)
+}
+
+export function reportContent(payload) {
+  return request({
+    url: '/community/reports',
+    method: 'POST',
     data: payload,
-  })
+  }).then(unwrapApiResponse)
 }

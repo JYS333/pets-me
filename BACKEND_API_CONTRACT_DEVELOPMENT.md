@@ -1,4 +1,4 @@
-# Pets Me 小程序接口契约落地方案（v2.5）
+# Pets Me 小程序接口契约落地方案（v2.6）
 
 > 文档类型：shared-plan
 >
@@ -14,7 +14,7 @@
 >
 > 替代关系：替代 2026-11-16 的差异收敛方案
 >
-> 目标基线：[BACKEND_API_CONTRACT_DRAFT.md](BACKEND_API_CONTRACT_DRAFT.md) v0.10
+> 目标基线：[BACKEND_API_CONTRACT_DRAFT.md](BACKEND_API_CONTRACT_DRAFT.md) v0.11
 >
 > 数据基线：[数据库结构设计 v3.0](backend/docs/2026/pets-me-community/2026-11-17-pets-me-schema-v3-design.md)
 
@@ -274,10 +274,26 @@ schema v3.0 已直接按目标契约设计：
 前端动作：请求层 Token 前置校验、认证 service 切换、注册表单和 H5 Mock 流程已完成；
 `/auth/token`、`/users/me`、`/auth/register` 已通过测试环境真实接口联调。
 
+### 8.1 前端反向审计结果
+
+已找到并登记到目标契约的缺口：
+
+1. `GET /community/votes/participated`：当前页面有“我参与的投票”，后端契约暂无独立接口。
+2. 发帖多宠：前端支持最多 3 只关联宠物，当前接口只有单个 `petId`。
+3. 时间线编辑：响应照片只有 URL，缺少已有照片的 `fileId/photoFiles` 引用。
+4. `POST /media/videos`：视频上传契约待补充。
+
+仍待前端修复但不缺接口：
+
+- 我的帖子、我的投票未实现分页 UI。
+- 举报接口尚未提供页面入口。
+- 消息页仍过滤 `service` 类型。
+
 ## 9. 变更记录
 
 | 日期 | 版本 | 内容 |
 | --- | --- | --- |
+| 2026-11-19 | v2.6 | 完成前端反向审计，登记参与投票、多宠发帖、时间线照片引用和视频上传缺口 |
 | 2026-11-20 | v2.5 | 三段式后端落地：`POST /auth/token`（只签发 Token）、`POST /auth/register`（手机号+昵称必填、性别/城市选填）、`GET /users/me` 返回全量资料；`pm_user_profile` 增 `city`/`registered_at`；管理端新增注册用户只读页（`/pet-admin/users`、菜单 21030）；新增 `UserAccountPort` 端口、审计渠道 `register`、限流动作 `register` |
 | 2026-11-19 | v2.4 | 认证目标调整为 Token、全量用户信息和注册三段式，旧登录/会话/手工认证接口进入迁移状态 |
 | 2026-11-19 | v2.3 | 白名单手机号手工认证后端落地（`POST /auth/wechat/phone/manual`）；白名单改由管理端维护（新表 `pm_phone_whitelist` + `/pet-admin/phone-whitelist` + 管理端「手机号白名单」页面），环境变量白名单降为应急兜底；新增审计表 `pm_phone_auth_logs`、限流 `phone-manual`、OpenAPI 快照；`pm_user_phone.phone_hash` 改唯一索引；手机号加密下沉到 `ruoyi-pets`（两端共用 `pets.phone.crypto`）；`USER_NOT_FOUND` 业务码改为 `1204`，`1203` 让给 `MANUAL_PHONE_NOT_ALLOWED`；目标契约升级至 v0.9 |

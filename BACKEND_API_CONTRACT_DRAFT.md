@@ -171,6 +171,7 @@
 | 投票 | `POST` | `/community/votes` | 是 | 发起投票 | 已有前后端实现 |
 | 投票 | `GET` | `/community/votes/{voteId}` | 否 | 获取投票详情 | 已有前后端实现 |
 | 投票 | `GET` | `/community/votes/mine` | 是 | 获取我发布的投票 | 已有前后端实现 |
+| 投票 | `GET` | `/community/votes/participated` | 是 | 获取我参与的投票 | 待补充接口 |
 | 投票 | `POST` | `/community/votes/{voteId}/participate` | 是 | 提交投票与理由 | 已有前后端实现 |
 | 投票 | `DELETE` | `/community/votes/{voteId}/participate` | 是 | 取消已提交投票 | 已有前后端实现 |
 | 投票 | `GET` | `/community/votes/{voteId}/reasons` | 否 | 分页获取投票理由 | 已有前后端实现 |
@@ -394,11 +395,13 @@
 | `images` | PetPhoto[] | 是 | `1` 至 `9` 张图片，第一张为封面 |
 | `categoryL1Id` | string | 是 | 关联一级分类，可为空字符串 |
 | `petId` | string | 是 | 关联宠物 ID，可为空字符串 |
+| `petIds` | string[] | 否 | 待补充：关联宠物 ID 数组，最多 3 个 |
 | `author` | UserSummary | 是 | 作者 |
 | `likeCount` | integer | 是 | 点赞数 |
 | `isLiked` | boolean | 是 | 当前用户是否点赞；匿名时为 `false` |
 | `tags` | string[] | 否 | 话题标签 |
 | `linkedPet` | LinkedPet/null | 否 | 关联宠物摘要 |
+| `linkedPets` | LinkedPet[] | 否 | 待补充：关联宠物摘要数组 |
 | `createdAt` | string | 是 | 发布时间 |
 | `reviewStatus` | string | 是 | `draft/pending/published/rejected`，信息流只返回 `published` |
 | `provinceId` | integer | 否 | 发布地省份 ID（`pm_region.id`，按请求 IP 解析），解析不到为 `null` |
@@ -1005,11 +1008,9 @@ Query：
 
 ### 5.10 我的帖子：`GET /community/posts/mine`
 
-请求：无业务参数。
+Query：`page`、`pageSize`，规则同 §2.4。
 
-响应 `data`：`Post[]`。
-
-当前前端未做服务端分页。若后续帖子量可能较大，建议改为 `PageResult<Post>`，并在同一轮联调中调整前端。
+响应 `data`：`PageResult<Post>`。
 
 ### 5.11 发布帖子：`POST /community/posts`
 
@@ -1021,6 +1022,8 @@ Query：
 | `images` | MediaFile[] | 是 | `1` 至 `9` 项 | 第一项为封面 |
 | `petId` | string | 是 | 可为空字符串 | 关联宠物 |
 | `petCategoryL1Id` | string | 是 | 可为空字符串；关联宠物时建议必填 | 一级分类冗余字段 |
+| `petIds` | string[] | 否 | 待补充：多宠物关联 ID 数组，最多 3 个；与 `linkedPets` 配套 |
+| `petCategoryL1Ids` | string[] | 否 | 待补充：关联一级分类数组，与 `petIds` 一一对应 |
 
 响应 `data`：创建后的 `Post`，需包含创建时间和初始点赞状态。
 
@@ -1104,11 +1107,28 @@ Query：
 
 ### 5.17 我的投票：`GET /community/votes/mine`
 
-请求：无业务参数。
+Query：`page`、`pageSize`，规则同 §2.4。
 
-响应 `data`：`VotePost[]`，按创建时间倒序。
+响应 `data`：`PageResult<VotePost>`，按创建时间倒序。
 
-当前前端未做服务端分页。若数据量可能较大，建议改为 `PageResult<VotePost>`。
+### 5.17.1 我参与的投票：`GET /community/votes/participated`（待补充）
+
+权限：登录用户。
+
+Query：
+
+| 字段 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `page` | integer | 否 | `1` | 页码 |
+| `pageSize` | integer | 否 | `10` | 每页数量 |
+
+响应 `data`：`PageResult<VotePost>`，按当前用户最近参与时间倒序。
+
+说明：
+
+- 返回当前用户已提交过选票的投票，不包含仅发起但未参与的投票。
+- 投票已截止仍保留在历史中。
+- 建议返回 `participatedAt` 或通过稳定排序表达参与时间；当前页面只要求列表。
 
 ### 5.18 提交投票：`POST /community/votes/{voteId}/participate`
 
@@ -1368,6 +1388,12 @@ Query：`order=desc|asc`、`year`、`month`、`page`、`pageSize`。
 
 响应 `data`：更新后的 `TimelineEvent`。
 
+待补充：
+
+- 当前事件响应 `photos` 只有 URL，前端编辑已有事件时无法恢复照片 `fileId`。
+- 响应需增加与 `photos` 同序的稳定照片引用，例如 `photoFiles: MediaFile[]`，至少包含 `fileId` 和 `url`。
+- 前端提交修改时使用 `photoFiles[].fileId`，展示仍使用 `photos[].url`。
+
 ### 5.30.3 修改单条可见性：`PATCH /pets/{petId}/timeline/nodes/{nodeId}/visibility`
 
 请求字段：`visibility=public|private`。权限同节点编辑。
@@ -1513,36 +1539,45 @@ Query：
 
 以下问题是前后端评审的优先项：
 
-1. 公开接口鉴权：Feed、帖子详情、投票详情、宠物详情是否允许携带可选 Token，以返回个性化状态。
-2. 图片业务提交：发帖、投票、宠物保存传完整 `MediaFile[]`，还是只传 `fileId[]`。
-3. 帖子删除和投票删除的具体级联策略是否需要在数据库中保留历史引用。
-4. 投票截止后是否允许取消，取消后原理由是否保留。
-5. 我的帖子、我的投票是否从数组改为页码分页。
-6. 宠物分类的缓存时间、后台维护方式和停用分类的客户端展示规则。
-7. MBTI 结果是否由后端重算校验，以及题库版本升级和历史结果保留策略。
-8. 榜单同分、周/月时区、结算频率和发布后实时点赞数展示规则。
-9. 同一普通成员退出后重新绑定，是否恢复其对旧节点的管理权。
-10. 共同养护成员上限从 `1` 提升到 `2` 的产品时间和后台配置方式。
+1. 帖子删除和投票删除的具体级联策略是否需要在数据库中保留历史引用。
+2. 投票截止后是否允许取消，取消后原理由是否保留。
+3. 宠物分类的缓存时间、后台维护方式和停用分类的客户端展示规则。
+4. MBTI 结果是否由后端重算校验，以及题库版本升级和历史结果保留策略。
+5. 榜单同分、周/月时区、结算频率和发布后实时点赞数展示规则。
+6. 同一普通成员退出后重新绑定，是否恢复其对旧节点的管理权。
+7. 共同养护成员上限从 `1` 提升到 `2` 的产品时间和后台配置方式。
 
-## 七、前端现有 Mock 边界
+## 七、前端反向审计与剩余缺口
 
-当前以下能力已在前端以 Mock 完成，可用于后端参考请求和返回字段：
+2026-11-19 已从前端 service、页面动作和 Mock 开关完成反向审计。
 
-- Token 获取、当前用户信息、注册和公开主页。
-- Feed、帖子详情、帖子点赞、帖子发布和我的帖子。
-- 投票详情、提交/取消、理由、不感兴趣、发起和我的投票。
-- 宠物列表/详情/保存/删除、照片墙、分类、健康记录和时间线读写。
-- 人气榜、宠物获赞统计和宠物点赞。
-- 猫狗 MBTI 题库、结果上传和历史结果。
-- 图片上传、消息列表和已读。
+仍保留 Mock：
 
-正式接口联调时，前端会逐项关闭 `src/mock/config.js` 中对应开关，并在 `src/service/` 内完成响应归一化。
+| 能力 | 原因 |
+| --- | --- |
+| `vote.participated-votes` | 后端暂无“我参与的投票”独立接口 |
+| `pet.timeline-update` | 时间线响应缺少已有照片 `fileId`，无法安全提交编辑 |
+
+前端待处理但不需要新增接口：
+
+- 我的帖子、我的投票已由后端返回 `PageResult`，页面尚未增加翻页 UI。
+- 消息页仍过滤 `service` 类型，需要按 PRD 改为展示服务消息。
+- 举报接口已存在，但页面尚未提供举报入口。
+- 健康记录页面已收敛到接口支持的疫苗、驱虫；其余历史原型类型已移除。
+- `/media/images` 后端忽略客户端 `width/height`，以后端解析结果为准。
+
+需要补充契约或后端能力的已有前端逻辑：
+
+- 发帖多宠关联：前端支持最多 3 只宠物，当前后端只接收单个 `petId`。
+- 时间线编辑已有照片：需要稳定 `fileId` 或 `photoFiles` 引用。
+- “我参与的投票”历史：需要独立接口和参与时间稳定排序。
+- 视频上传：`POST /media/videos` 仍待补充。
 
 ## 八、变更记录
 
 | 日期 | 版本 | 内容 |
 | --- | --- | --- |
-| 2026-11-19 | v0.11 | 新增省市区三级结构树 `GET /regions/tree` 与 IP 归属地 `GET /regions/locate`（匿名），共享模型新增 §4.23；`Post` 增加 `provinceId`/`provinceName` 发布地快照 |
+| 2026-11-19 | v0.11 | 新增省市区三级结构树 `GET /regions/tree` 与 IP 归属地 `GET /regions/locate`（匿名），共享模型新增 §4.23；`Post` 增加 `provinceId`/`provinceName` 发布地快照；完成前端反向审计，登记参与投票、多宠关联、时间线照片引用和视频上传缺口，同步我的内容分页响应 |
 | 2026-11-19 | v0.10 | 认证契约重构为 Token、全量用户信息和注册三段式；新增请求前 Token 校验规则 |
 | 2026-11-19 | v0.9 | 白名单手机号认证后端落地，白名单改由管理端维护 |
 | 2026-11-19 | v0.8 | 合并 schema v3、用户搜索与共同养护契约，并保留登录、会话、响应信封和手机号验证结论 |

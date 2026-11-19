@@ -62,7 +62,16 @@ INSERT INTO sys_menu (
    'pets:phoneWhitelist:remove', '#', 'admin', CURRENT_TIMESTAMP, '', NULL, ''),
   (21030, '注册用户', 21000, 8, 'registered-users', 'pets/registered-users/index', '', '',
    1, 0, 'C', '0', '0', 'pets:user:list', 'user', 'admin',
-   CURRENT_TIMESTAMP, '', NULL, '小程序手机号注册用户信息（只读）')
+   CURRENT_TIMESTAMP, '', NULL, '小程序手机号注册用户信息（只读）'),
+  (21031, '省市区维护', 21000, 10, 'region', 'pets/region/index', '', '',
+   1, 0, 'C', '0', '0', 'pets:region:list', 'map', 'admin',
+   CURRENT_TIMESTAMP, '', NULL, '省市区行政区划（小程序选择器与 IP 归属地）'),
+  (21032, '区域新增', 21031, 1, '', '', '', '', 1, 0, 'F', '0', '0',
+   'pets:region:add', '#', 'admin', CURRENT_TIMESTAMP, '', NULL, ''),
+  (21033, '区域修改', 21031, 2, '', '', '', '', 1, 0, 'F', '0', '0',
+   'pets:region:edit', '#', 'admin', CURRENT_TIMESTAMP, '', NULL, ''),
+  (21034, '区域删除', 21031, 3, '', '', '', '', 1, 0, 'F', '0', '0',
+   'pets:region:remove', '#', 'admin', CURRENT_TIMESTAMP, '', NULL, '')
 ON DUPLICATE KEY UPDATE
   menu_name = VALUES(menu_name),
   parent_id = VALUES(parent_id),

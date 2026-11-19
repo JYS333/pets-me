@@ -1,5 +1,5 @@
 #!/bin/bash
-# 按固定顺序初始化业务库：RuoYi 系统表 → Quartz → 小程序认证 → 社区 → MBTI → 种子 → 后台字典/菜单/任务
+# 按固定顺序初始化业务库：RuoYi 系统表 → Quartz → 小程序认证 → 社区 → MBTI → 种子 → 省市区 → 后台字典/菜单/任务
 set -euo pipefail
 SQL_DIR=/docker-entrypoint-initdb.d/sql
 run() {
@@ -15,6 +15,7 @@ run pets-me-community.sql
 run pets-me-community-mbti.sql
 run pets-me-community-mbti-data.sql
 run pets-me-community-pet-categories.sql
+run pets-me-region.sql
 run pets-me-community-dicts.sql
 run pets-me-community-menus.sql
 run pets-me-community-jobs.sql

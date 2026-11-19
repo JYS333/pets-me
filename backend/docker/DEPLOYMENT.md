@@ -114,6 +114,32 @@ docker exec petsme-nginx nginx -s reload      # 重建/重启容器后必须做�
 > 注意：`docker compose up -d` 重建容器会换容器 IP，而 nginx 的 `proxy_pass http://admin:8080/`
 > 只在配置加载时解析一次，必须 `nginx -s reload`，否则 `/prod-api/` 全部 502（2026-11-19 实际踩到）。
 
+## 三·六、2026-11-19 二次升级：契约缺口补齐
+
+| 项 | 内容 |
+| --- | --- |
+| 新表 | `post_pets`（帖子关联宠物，联合主键 `(post_id, pet_id)` + `sort_order`），由 `sql/pets-me-community.sql` 创建（全部 `IF NOT EXISTS`，可整文件重放） |
+| 新增接口 | `GET /api/v1/community/votes/participated`；发帖 `petIds`/`petCategoryL1Ids`；`PostView.petIds/linkedPets`；`TimelineEventView.photoFiles` |
+| 前端 | 管理端内容页新增「IP 属地」列；小程序关闭最后两个 Mock（参与投票、时间线编辑） |
+
+执行步骤（已执行）：
+
+```bash
+docker cp sql/pets-me-community.sql petsme-mysql:/tmp/
+docker exec petsme-mysql sh -c "mysql --default-character-set=utf8mb4 -uroot -p'$PW' pets_me < /tmp/pets-me-community.sql"
+# 注意：静态产物必须拷进原目录（见下方 bind mount 说明）
+tar xzf pets-web2.tgz -C /tmp/web.build
+find web -mindepth 1 -delete && cp -a /tmp/web.build/. web/
+docker compose restart admin front
+docker exec petsme-nginx nginx -s reload
+```
+
+验证记录（2026-11-19）：
+
+- `/api/v1/community/votes/participated` 匿名 401、登录可分页返回；`/v3/api-docs` 路径数 54。
+- `/pet-admin/posts/list` 返回 `provinceId`/`provinceName`（插入临时行验证后已清理）。
+- 表数量 68，`post_pets` 存在；前端 `index.html` 的 chunk hash 与本地新构建一致。
+
 ## 四、本地构建环境
 
 | 工具 | 版本/路径 |

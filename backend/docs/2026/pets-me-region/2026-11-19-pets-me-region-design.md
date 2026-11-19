@@ -61,13 +61,19 @@ CREATE TABLE pm_region (
 
 ```
 小程序请求 → nginx(/api/ → front:8081, 设置 X-Real-IP / X-Forwarded-For)
-          → ClientIpResolver.currentIp()      取 XFF 最左段，回落到 X-Real-IP、remoteAddr
+          → ClientIpResolver.currentIp()      X-Real-IP → XFF 最左段 → remoteAddr，优先公网候选
           → IpRegionService.locate(ip)        内存二分查 xdb，result 缓存 8192 条 LRU
           → RegionService.matchProvince(name) 精确名 → 去行政后缀归一化名（新疆↔新疆维吾尔自治区）
           → RegionRef(id, code, name)
           → RegionSupport.apply(post, region) 写 province_id / province_name
 ```
 
+- 客户端 IP 取值顺序与代码一致（`ClientIpResolver`）：
+  1. `X-Real-IP`：nginx 用 `$remote_addr` **覆盖**写入，客户端无法伪造，线上主路径；
+  2. `X-Forwarded-For` 最左段：客户端可伪造，只在没有 `X-Real-IP`（例如直连 8081）时使用；
+  3. `getRemoteAddr()`：无代理直连时的真实来源（`server.forward-headers-strategy=framework`
+     会让 Spring 用 XFF 最左段改写它并把该头隐藏，所以不能只读原始头）。
+  三者都取到时优先「公网」地址，避免容器网关（172.19.0.x）把省份解析成空。
 - 归一化只作用于省级；`自治区/特别行政区/省/市/地区/自治州/壮族/回族/维吾尔` 等后缀在两侧同时剥离，
   因此 `新疆`、`上海市`、`香港` 都能落到库里的全称记录。
 - 境外 IP、内网 IP、未收录 IP、IPv6、库缺失：一律 `located=false`，省份列写 NULL，不写「未知」「海外」占位值。
@@ -154,7 +160,8 @@ curl -s 'http://127.0.0.1:8081/api/v1/regions/locate?ip=8.8.8.8' | jq .data.loca
 
 - `114.114.114.114` → 江苏省南京市；`223.5.5.5` → 浙江省杭州市；`101.226.4.6` → 上海市；
   `203.198.23.5` → 香港特别行政区；`8.8.8.8` / `192.168.1.10` → `located=false`。
-- 通过 nginx `X-Forwarded-For` 传入的 IP 能正确落库到 `posts.province_id`。
+- 通过代理头（`X-Real-IP` / `X-Forwarded-For`）传入的 IP 能正确落库到 `posts.province_id`；
+  集成测试 `RegionFlowIntegrationTest` 用 `X-Forwarded-For: 114.114.114.114` 断言省份快照与 `pm_region` 编码一致。
 
 ## 八、后续：评论与回复
 

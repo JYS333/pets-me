@@ -203,12 +203,16 @@
   分类/MBTI 内容种子在 `sql/pets-me-community-pet-categories.sql`、`sql/pets-me-community-mbti-data.sql`。
 - 核心流程：
   - Feed：公开 `online` 内容，推荐/最新/热门排序，游标分页，过滤本人已投、已叉掉和已截止投票。
-  - 发帖：媒体归属回查 → `posts/post_images/audit_tasks` 事务 → 本地审核配置 → 多图详情和宠物公开卡片。
+  - 发帖：媒体归属回查 → `posts/post_images/post_pets/audit_tasks` 事务 → 本地审核配置 → 多图详情和宠物公开卡片；
+    多宠关联最多 3 只（`petIds`），`posts.pet_id` 保留首个宠物兼容老联表，出参 `petIds`+`linkedPets` 由
+    `ViewAssembler#linkedPetsByPost` 批量取，分类筛选同时匹配 `post_pets`。
   - 点赞：联合主键幂等写入，事务同步计数，重复请求返回数据库当前状态。
-  - 投票：行锁 + 唯一约束 + 选项/总票事务递增；理由从 `vote_ballots` 聚合。
+  - 投票：行锁 + 唯一约束 + 选项/总票事务递增；理由从 `vote_ballots` 聚合；
+    「我参与的」按 `vote_ballots.created_at` 倒序分页（`CommunityService#participatedVotes`）。
   - 宠物：`PetService` 按 `admin_user_id` 管理档案与照片墙，`PetAccess` 统一判定 admin/member/visitor 与权限矩阵；主管理员最多 3 只，`sort_order` 唯一键兜底。
   - 共同养护：`PetCoCareService` 绑定/移除/退出，先锁宠物行再校验名额与槽位，写 `pet_care_member_logs`。
-  - 时间线：`PetTimelineService` 事件 + 照片，双层可见性（`pets.timeline_public` × 节点 `visibility`），成员只能改自己创建的节点。
+  - 时间线：`PetTimelineService` 事件 + 照片，双层可见性（`pets.timeline_public` × 节点 `visibility`），成员只能改自己创建的节点；
+    响应同时返回 `photos`（URL）与 `photoFiles`（`fileId`/`url`/宽高），编辑据此回填照片。
   - 人气与榜单：`RankingService` 维护 `pet_likes`、`pet_weekly_stats` 与已发布快照读取。
   - 消息与任务：点赞、投票、审核、健康提醒和生日事件创建站内消息；Quartz 入口为 `petsCommunityTask`。
   - 形象：版本化 manifest、配置校验、异步程序化 PNG 合成、状态查询和失败状态回写。

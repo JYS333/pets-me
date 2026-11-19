@@ -80,7 +80,7 @@
 - 宠物与成长记录：`pets`、`pet_photos`、`pet_photo_walls`、`pet_care_records`、`pet_timeline_events`、`pet_timeline_photos`
 - 共同养护：`pets.admin_user_id`、`pet_care_members`、`pet_care_member_logs`
 - 宠物人气与榜单：`pet_likes`、`pet_weekly_stats`、`pet_ranking_periods`、`pet_ranking_snapshots`
-- 内容与互动：`media_files`、`posts`、`post_images`、`post_likes`、`feed_dismissals`
+- 内容与互动：`media_files`、`posts`、`post_images`、`post_pets`（帖子关联宠物，最多 3 只，`(post_id, pet_id)` 联合主键 + `sort_order`）、`post_likes`、`feed_dismissals`
 - 投票：`votes`、`vote_options`、`vote_images`、`vote_ballots`
 - 消息、审核与举报：`messages`、`audit_tasks`、`reports`
 - 媒体清理：`media_cleanup_tasks`
@@ -93,6 +93,8 @@
 数据库字段统一使用 snake_case，小程序接口 JSON 统一使用 camelCase。Mock 中存在且需要持久化的事实字段优先落表；`isLiked`、`hasVoted`、`selectedOptionId`、`reminder` 等用户态或聚合字段通过联表和计算返回，不建立全局同名列。完整映射见 [字段映射规范](docs/2026/pets-me-community/2026-11-12-pets-me-community-field-mapping.md)。
 
 所有业务表必须包含 `created_by` 和 `updated_by`，值为操作用户 ID；系统自动任务无法归属具体用户时允许为空。时间线事件的 `created_by` 是原作者，后续编辑只更新 `updated_by`，不得覆盖原作者。
+- 时间线事件响应同时返回 `photos`（展示 URL）与 `photoFiles`（`fileId`/`url`/`width`/`height`，同序同数量）；前端编辑必须用 `photoFiles[].fileId` 回填，否则 PATCH 会被当成「删除全部照片」。
+- Long 主键比较一律用 `Objects.equals`：`createdBy == userId` 这类引用比较在 id > 127 时恒为 false（已踩过）。
 
 ## 5. API 规范与核心业务流程
 
@@ -113,6 +115,7 @@
 - recommend：时间衰减 + 用户宠物标签匹配（物种/品种），权重可配置；过滤用户已投 vote、已 dismiss 和已截止 vote。
 - hot：`like_count` + 投票参与度加权 / 时间衰减。
 - 返回项包含 `cardType`、`coverUrl`、`imageWidth` 和 `imageHeight`，供前端布局占位。
+- 帖子可关联最多 3 只宠物：创建时按 `petIds`（`petId` 为单宠兼容）写 `post_pets`，`posts.pet_id` 保留首个宠物以兼容既有联表；出参为 `petIds` + `linkedPets`（与 `petIds` 同序）。按分类筛选时命中主分类或任一关联宠物的分类。
 
 ### 5.3 投票
 
@@ -120,6 +123,7 @@
 - 定时任务每分钟扫描 `votes.deadline_at`，关闭到期投票并通知发起人。
 - 投票提交同时递增 `vote_options.vote_count` 和 `votes.total_votes`；`reasonCount` 由 `vote_ballots` 聚合。
 - 理由列表按 `vote_id` 分页，返回投票者展示信息、选项、理由和时间。
+- 「我参与的投票」`GET /community/votes/participated`：按本人 `vote_ballots.created_at` 倒序分页，只含已发布投票，与「我的投票」（发起人视角）区分开。
 
 ### 5.4 形象合成管线
 

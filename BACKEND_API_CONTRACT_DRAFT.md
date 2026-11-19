@@ -2,7 +2,7 @@
 
 > 文档类型：shared-contract
 >
-> 版本：v0.11
+> 版本：v0.12
 >
 > 契约状态：in_review
 >
@@ -171,7 +171,7 @@
 | 投票 | `POST` | `/community/votes` | 是 | 发起投票 | 已有前后端实现 |
 | 投票 | `GET` | `/community/votes/{voteId}` | 否 | 获取投票详情 | 已有前后端实现 |
 | 投票 | `GET` | `/community/votes/mine` | 是 | 获取我发布的投票 | 已有前后端实现 |
-| 投票 | `GET` | `/community/votes/participated` | 是 | 获取我参与的投票 | 待补充接口 |
+| 投票 | `GET` | `/community/votes/participated` | 是 | 获取我参与的投票 | 已有前后端实现 |
 | 投票 | `POST` | `/community/votes/{voteId}/participate` | 是 | 提交投票与理由 | 已有前后端实现 |
 | 投票 | `DELETE` | `/community/votes/{voteId}/participate` | 是 | 取消已提交投票 | 已有前后端实现 |
 | 投票 | `GET` | `/community/votes/{voteId}/reasons` | 否 | 分页获取投票理由 | 已有前后端实现 |
@@ -395,13 +395,13 @@
 | `images` | PetPhoto[] | 是 | `1` 至 `9` 张图片，第一张为封面 |
 | `categoryL1Id` | string | 是 | 关联一级分类，可为空字符串 |
 | `petId` | string | 是 | 关联宠物 ID，可为空字符串 |
-| `petIds` | string[] | 否 | 待补充：关联宠物 ID 数组，最多 3 个 |
+| `petIds` | string[] | 否 | 关联宠物 ID 数组，最多 3 个，顺序即展示顺序；单宠时与 `petId` 一致 |
 | `author` | UserSummary | 是 | 作者 |
 | `likeCount` | integer | 是 | 点赞数 |
 | `isLiked` | boolean | 是 | 当前用户是否点赞；匿名时为 `false` |
 | `tags` | string[] | 否 | 话题标签 |
 | `linkedPet` | LinkedPet/null | 否 | 关联宠物摘要 |
-| `linkedPets` | LinkedPet[] | 否 | 待补充：关联宠物摘要数组 |
+| `linkedPets` | LinkedPet[] | 否 | 关联宠物摘要数组，与 `petIds` 同序同数量；无关联宠物为 `[]` |
 | `createdAt` | string | 是 | 发布时间 |
 | `reviewStatus` | string | 是 | `draft/pending/published/rejected`，信息流只返回 `published` |
 | `provinceId` | integer | 否 | 发布地省份 ID（`pm_region.id`，按请求 IP 解析），解析不到为 `null` |
@@ -1022,8 +1022,8 @@ Query：`page`、`pageSize`，规则同 §2.4。
 | `images` | MediaFile[] | 是 | `1` 至 `9` 项 | 第一项为封面 |
 | `petId` | string | 是 | 可为空字符串 | 关联宠物 |
 | `petCategoryL1Id` | string | 是 | 可为空字符串；关联宠物时建议必填 | 一级分类冗余字段 |
-| `petIds` | string[] | 否 | 待补充：多宠物关联 ID 数组，最多 3 个；与 `linkedPets` 配套 |
-| `petCategoryL1Ids` | string[] | 否 | 待补充：关联一级分类数组，与 `petIds` 一一对应 |
+| `petIds` | string[] | 否 | 多宠物关联 ID 数组，最多 3 个；与 `petId` 同时传时以本字段为准 |
+| `petCategoryL1Ids` | string[] | 否 | 关联一级分类数组，必须与 `petIds` 等长同序；实际分类以宠物档案为准 |
 
 响应 `data`：创建后的 `Post`，需包含创建时间和初始点赞状态。
 
@@ -1111,7 +1111,7 @@ Query：`page`、`pageSize`，规则同 §2.4。
 
 响应 `data`：`PageResult<VotePost>`，按创建时间倒序。
 
-### 5.17.1 我参与的投票：`GET /community/votes/participated`（待补充）
+### 5.17.1 我参与的投票：`GET /community/votes/participated`
 
 权限：登录用户。
 
@@ -1128,7 +1128,7 @@ Query：
 
 - 返回当前用户已提交过选票的投票，不包含仅发起但未参与的投票。
 - 投票已截止仍保留在历史中。
-- 建议返回 `participatedAt` 或通过稳定排序表达参与时间；当前页面只要求列表。
+- 排序用本人选票时间（`vote_ballots.created_at`）倒序表达参与时间；响应不额外返回 `participatedAt`。
 
 ### 5.18 提交投票：`POST /community/votes/{voteId}/participate`
 
@@ -1390,9 +1390,10 @@ Query：`order=desc|asc`、`year`、`month`、`page`、`pageSize`。
 
 待补充：
 
-- 当前事件响应 `photos` 只有 URL，前端编辑已有事件时无法恢复照片 `fileId`。
-- 响应需增加与 `photos` 同序的稳定照片引用，例如 `photoFiles: MediaFile[]`，至少包含 `fileId` 和 `url`。
-- 前端提交修改时使用 `photoFiles[].fileId`，展示仍使用 `photos[].url`。
+- 已实现：事件响应在 `photos`（展示用 URL）之外增加 `photoFiles`（稳定引用），两者同序同数量。
+- `photoFiles` 元素为 `{ fileId, url, width, height }`；前端编辑已有事件时用 `photoFiles[].fileId` 回填，
+  展示仍用 `photos[].url`。
+- 修改事件不传 `photos` 表示不动照片；传了就是整体替换，因此编辑时必须带上已有 `fileId`。
 
 ### 5.30.3 修改单条可见性：`PATCH /pets/{petId}/timeline/nodes/{nodeId}/visibility`
 
@@ -1551,12 +1552,12 @@ Query：
 
 2026-11-19 已从前端 service、页面动作和 Mock 开关完成反向审计。
 
-仍保留 Mock：
+Mock 已全部关闭（2026-11-19 补齐缺口后）：
 
-| 能力 | 原因 |
+| 能力 | 状态 |
 | --- | --- |
-| `vote.participated-votes` | 后端暂无“我参与的投票”独立接口 |
-| `pet.timeline-update` | 时间线响应缺少已有照片 `fileId`，无法安全提交编辑 |
+| `vote.participated-votes` | 已接 `GET /community/votes/participated`，Mock 关闭 |
+| `pet.timeline-update` | 事件响应新增 `photoFiles`，编辑用 `fileId` 回填，Mock 关闭 |
 
 前端待处理但不需要新增接口：
 
@@ -1566,17 +1567,22 @@ Query：
 - 健康记录页面已收敛到接口支持的疫苗、驱虫；其余历史原型类型已移除。
 - `/media/images` 后端忽略客户端 `width/height`，以后端解析结果为准。
 
-需要补充契约或后端能力的已有前端逻辑：
+原本需要补充契约或后端能力的项，2026-11-19 已全部落地：
 
-- 发帖多宠关联：前端支持最多 3 只宠物，当前后端只接收单个 `petId`。
-- 时间线编辑已有照片：需要稳定 `fileId` 或 `photoFiles` 引用。
-- “我参与的投票”历史：需要独立接口和参与时间稳定排序。
-- 视频上传：`POST /media/videos` 仍待补充。
+- 发帖多宠关联：`petIds` / `petCategoryL1Ids` 入参，`petIds` / `linkedPets` 出参，落 `post_pets` 表（最多 3 只）。
+- 时间线编辑已有照片：事件响应新增 `photoFiles`（`fileId`/`url`/`width`/`height`）。
+- “我参与的投票”历史：新增 `GET /community/votes/participated`，按本人选票时间倒序分页。
+
+仍待产品确认（不进本期）：
+
+- 视频上传 `POST /media/videos`：PRD §2.2「明确不做（一期）」已把视频列入不做范围，
+  因此不新增该接口；若二期开放视频，需要同时补上传、转码、封面、机审和存储配额方案。
 
 ## 八、变更记录
 
 | 日期 | 版本 | 内容 |
 | --- | --- | --- |
+| 2026-11-19 | v0.12 | 补齐前端反向审计缺口：新增 `GET /community/votes/participated`；发帖 `petIds`/`petCategoryL1Ids` 多宠关联（落 `post_pets`，出参 `petIds`/`linkedPets`）；时间线事件增加 `photoFiles`；视频上传按 PRD §2.2 明确不进一期 |
 | 2026-11-19 | v0.11 | 新增省市区三级结构树 `GET /regions/tree` 与 IP 归属地 `GET /regions/locate`（匿名），共享模型新增 §4.23；`Post` 增加 `provinceId`/`provinceName` 发布地快照；完成前端反向审计，登记参与投票、多宠关联、时间线照片引用和视频上传缺口，同步我的内容分页响应 |
 | 2026-11-19 | v0.10 | 认证契约重构为 Token、全量用户信息和注册三段式；新增请求前 Token 校验规则 |
 | 2026-11-19 | v0.9 | 白名单手机号认证后端落地，白名单改由管理端维护 |

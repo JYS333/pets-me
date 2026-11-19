@@ -61,3 +61,9 @@
 | 2026-11-19 | 接口 | 小程序新增匿名接口 `GET /api/v1/regions/tree`（三级结构，含 id/code/名称）与 `GET /api/v1/regions/locate`（按 X-Real-IP/XFF 或显式 `ip` 解析省份），`PostView` 增加 `provinceId`/`provinceName` | `ruoyi-front/`、`docs/2026/pets-me-community/2026-11-17-pets-me-community-api-openapi.json` |
 | 2026-11-19 | 实现 | 管理端省市区维护：`RegionAdminController` `/pet-admin/region`（list/get/add/edit/remove，`pets:region:*`）、页面 `views/pets/region/index.vue`、菜单 21031–21034 | `ruoyi-admin/`、`ruoyi-ui/`、`sql/pets-me-community-menus.sql` |
 | 2026-11-19 | 验证 | 新增 `RegionServiceTest`（5 例）、`IpRegionServiceTest`（4 例，真实 xdb 解析）、`ClientIpResolverTest`（6 例）、`RegionFlowIntegrationTest`（3 例，含 XFF 落库）；生产环境 `114.114.114.114 → 江苏省`、`8.8.8.8 → located=false` 实测通过 | `ruoyi-pets/src/test/`、`ruoyi-front/src/test/` |
+| 2026-11-19 | 数据库 | 新增 `post_pets`（帖子关联宠物，最多 3 只，`(post_id, pet_id)` 联合主键 + `sort_order` + 分类快照），`posts.pet_id` 保留首个宠物兼容既有联表 | `sql/pets-me-community.sql` |
+| 2026-11-19 | 接口 | 新增 `GET /api/v1/community/votes/participated`（我参与的投票，按本人选票时间倒序分页，只含已发布）；发帖接受 `petIds`/`petCategoryL1Ids`，`Post` 出参新增 `petIds`/`linkedPets`；时间线事件出参新增 `photoFiles` | `ruoyi-front/`、`ruoyi-pets/` |
+| 2026-11-19 | 修复 | `PetTimelineService` 用 `Long` 引用比较判断 `createdBy` 与 `userId/viewerId`，id > 127 时恒为 false（导致成员自建节点 `canEdit=false`，既有 `CommunityFlowIntegrationTest` 因此长期失败）；改 `Objects.equals` 后全量测试通过 | `ruoyi-pets/src/main/java/com/ruoyi/pets/service/pet/PetTimelineService.java` |
+| 2026-11-19 | 前端 | 关闭最后两个 Mock：`vote.participated-votes` 接真实接口；`pet.timeline-update` 用 `photoFiles[].fileId` 回填照片 | `frontend/src/service/vote.js`、`frontend/src/packages/pet/pages/timeline/timelineModel.js`、`frontend/src/mock/config.js` |
+| 2026-11-19 | 管理端 | 内容页帖子列表新增「IP 属地」列（`provinceName`，由通用资源接口直接返回） | `ruoyi-ui/src/views/pets/content/index.vue` |
+| 2026-11-19 | 验证 | 新增 `CommunityGapIntegrationTest`（5 例）：多宠发帖与分类命中、多宠参数校验、我参与的投票排序/分页/匿名 401、时间线 `photoFiles` 与编辑保留照片 | `ruoyi-front/src/test/` |

@@ -10,6 +10,7 @@ import {
 import storage from '@/utils/storage'
 
 const authWaiters = []
+let bootstrapPromise = null
 
 function resolveAuthWaiters(result) {
   while (authWaiters.length) {
@@ -33,7 +34,8 @@ export const useUserStore = defineStore('user', {
       tokenExpiresAt: session.expiresAt,
       profile: session.user,
       phoneBound: Boolean(session.user?.phoneBound),
-      authStatus: session.token ? 'unknown' : 'guest',
+      authStatus: 'unknown',
+      sessionReady: false,
       loginVisible: false,
       loginLoading: false,
       registrationVisible: false,
@@ -59,6 +61,7 @@ export const useUserStore = defineStore('user', {
       this.profile = session?.user || null
       this.phoneBound = Boolean(this.profile?.phoneBound)
       this.authStatus = resolveAuthStatus(session)
+      this.sessionReady = true
 
       if (this.token) {
         storage.set(STORAGE_KEYS.TOKEN, this.token)
@@ -93,12 +96,13 @@ export const useUserStore = defineStore('user', {
         storage.remove(STORAGE_KEYS.USER_PROFILE)
       }
     },
-    clearSession() {
+    clearSession({ sessionReady = false } = {}) {
       this.token = ''
       this.tokenExpiresAt = 0
       this.profile = null
       this.phoneBound = false
       this.authStatus = 'guest'
+      this.sessionReady = sessionReady
       this.loginLoading = false
       this.registrationVisible = false
       this.registrationLoading = false
@@ -135,31 +139,36 @@ export const useUserStore = defineStore('user', {
       uni.$emit(APP_EVENTS.AUTH_LOGIN_SUCCESS)
     },
     async bootstrapSession() {
-      const stored = getStoredAuthSession()
-      if (!stored.token) {
-        this.authStatus = 'guest'
-        return false
-      }
+      if (this.sessionReady) return this.isLoggedIn
+      if (bootstrapPromise) return bootstrapPromise
 
       this.authStatus = 'unknown'
+      bootstrapPromise = (async () => {
+        try {
+          // 启动时强制刷新资料，确保缓存的用户信息和后端账号状态一致。
+          const session = await ensureAuthSession({ forceUser: true })
+          this.applySession(session)
+          this.sessionReady = true
 
-      try {
-        const session = await ensureAuthSession()
-        this.applySession(session)
-        if (this.authStatus === 'disabled') {
-          this.clearSession()
-          uni.$showToast('账号已被禁用')
+          if (this.authStatus === 'disabled') {
+            this.clearSession({ sessionReady: true })
+            uni.$showToast('账号已被禁用')
+            return false
+          }
+          if (this.isRegistrationPending) {
+            this.openRegistration()
+            return false
+          }
+          return this.isLoggedIn
+        } catch {
+          this.clearSession({ sessionReady: true })
           return false
+        } finally {
+          bootstrapPromise = null
         }
-        if (this.isRegistrationPending) {
-          this.openRegistration()
-          return false
-        }
-        return this.isLoggedIn
-      } catch {
-        this.clearSession()
-        return false
-      }
+      })()
+
+      return bootstrapPromise
     },
     async login() {
       if (this.loginLoading) return false
@@ -216,7 +225,7 @@ export const useUserStore = defineStore('user', {
     },
     async waitForAuthentication() {
       if (this.isLoggedIn) return true
-      if (this.authStatus === 'unknown') {
+      if (!this.sessionReady) {
         await this.bootstrapSession()
         if (this.isLoggedIn) return true
       }

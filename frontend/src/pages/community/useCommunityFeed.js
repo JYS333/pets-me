@@ -14,6 +14,7 @@ import {
 import { useTabPageLoading } from '@/composables/useTabPageLoading'
 import { APP_EVENTS } from '@/constants'
 import { togglePostLike } from '@/service/community'
+import { useUserStore } from '@/store'
 import {
   createFirstLevelCategoryOptions,
   fetchPetCategories,
@@ -35,6 +36,7 @@ export const communityTabs = [
 
 export function useCommunityFeed() {
   const { isPageLoading, finishPageLoading } = useTabPageLoading()
+  const userStore = useUserStore()
   const { isHeaderCompact, syncHeader } = useCommunityHeader(isPageLoading)
   const activeContentType = ref('post')
   const activeContentIndex = ref(0)
@@ -230,11 +232,13 @@ export function useCommunityFeed() {
 
   onMounted(async () => {
     setTabBarContentMode(activeContentType.value)
+    uni.$on(APP_EVENTS.FEED_CHANGED, handleFeedChanged)
+    await userStore.bootstrapSession()
+    await nextTick()
+    await finishPageLoading()
+    await nextTick()
     loadStream('post', { reset: true })
     loadCategoryOptions()
-    uni.$on(APP_EVENTS.FEED_CHANGED, handleFeedChanged)
-    await nextTick()
-    finishPageLoading()
   })
 
   onShow(() => {

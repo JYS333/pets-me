@@ -121,6 +121,7 @@ function handleAccountTap() {
 function clearCache() {
   storage.clearExcept([
     STORAGE_KEYS.TOKEN,
+    STORAGE_KEYS.TOKEN_EXPIRES_AT,
     STORAGE_KEYS.USER_PROFILE,
   ])
   uni.$showToast('缓存已清除')

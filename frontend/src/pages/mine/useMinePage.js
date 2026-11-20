@@ -1,6 +1,7 @@
 import {
   computed,
   nextTick,
+  onMounted,
   ref,
   watch,
 } from 'vue'
@@ -59,6 +60,7 @@ export function useMinePage() {
   const isPetsLoading = ref(false)
   const petLoadError = ref('')
   const hasLoadedPets = ref(false)
+  let petsLoadPromise = null
 
   const contentHeight = computed(() => '100vh')
   const contentTopInset = computed(() => `${totalHeight - 16}rpx`)
@@ -116,8 +118,14 @@ export function useMinePage() {
     () => isLoggedIn.value && pets.value.length < 3,
   )
 
-  async function loadPets() {
-    if (!isLoggedIn.value || isPetsLoading.value) return
+  async function loadPetsOnce() {
+    if (!userStore.sessionReady) await userStore.bootstrapSession()
+    if (!isLoggedIn.value) {
+      pets.value = []
+      hasLoadedPets.value = false
+      return
+    }
+
     isPetsLoading.value = true
     petLoadError.value = ''
 
@@ -129,6 +137,14 @@ export function useMinePage() {
     } finally {
       isPetsLoading.value = false
     }
+  }
+
+  function loadPets() {
+    if (petsLoadPromise) return petsLoadPromise
+    petsLoadPromise = loadPetsOnce().finally(() => {
+      petsLoadPromise = null
+    })
+    return petsLoadPromise
   }
 
   function openLogin() {
@@ -200,17 +216,18 @@ export function useMinePage() {
     loadPets()
   })
 
-  watch(
-    authStatus,
-    async status => {
-      if (status === 'unknown') return
-      await nextTick()
-      finishPageLoading()
-    },
-    { immediate: true },
-  )
+  onMounted(async () => {
+    await Promise.all([
+      userStore.bootstrapSession(),
+      loadPets(),
+    ])
+    await nextTick()
+    await finishPageLoading()
+  })
 
-  onShow(loadPets)
+  onShow(() => {
+    if (userStore.sessionReady) loadPets()
+  })
 
   return {
     profile,

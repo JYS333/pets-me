@@ -8,20 +8,30 @@ export function useTabPageLoading(minDuration = 600) {
   const isPageLoading = ref(true)
   const startedAt = Date.now()
   let timer = null
-  let isFinishing = false
+  let finishPromise = null
+  let resolveFinish = null
 
   function finishPageLoading() {
-    if (!isPageLoading.value || isFinishing) return
-    isFinishing = true
+    if (!isPageLoading.value) return Promise.resolve()
+    if (finishPromise) return finishPromise
+
+    finishPromise = new Promise(resolve => {
+      resolveFinish = resolve
+    })
     const remaining = Math.max(0, minDuration - (Date.now() - startedAt))
     timer = setTimeout(() => {
       isPageLoading.value = false
       timer = null
+      resolveFinish?.()
+      resolveFinish = null
     }, remaining)
+    return finishPromise
   }
 
   onBeforeUnmount(() => {
     if (timer) clearTimeout(timer)
+    resolveFinish?.()
+    resolveFinish = null
   })
 
   return {

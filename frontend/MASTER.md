@@ -279,7 +279,7 @@ frontend/
 | 状态 | 归属 |
 | --- | --- |
 | 启动参数 | `useAppStore.launchOptions` |
-| 登录 Token、Token 到期时间、当前用户资料、注册状态和浮层 | `useUserStore` |
+| 登录 Token、Token 到期时间、当前用户资料、注册状态、单次启动恢复和浮层 | `useUserStore` |
 | 页面筛选、输入、弹窗开关 | 页面或页面组件局部状态 |
 | 草稿、临时图片和进行中上传 | 页面或对应 composable |
 | 多个页面共享的社区领域状态 | 对应领域 store |
@@ -289,6 +289,7 @@ frontend/
 
 - store 只保存跨页面共享或需要显式恢复的状态。
 - Token 和用户资料的持久化统一经过 `src/utils/storage.js`。
+- Tab 首屏统一等待 `useUserStore.bootstrapSession()`，并发调用复用同一次启动恢复任务。
 - `pinia-plugin-persistedstate` 仅用于非敏感、可恢复的跨页面状态。
 - 页面卸载时清理定时器、监听器、上传任务和临时资源。
 - 后端响应不得原样复制到多个 store。

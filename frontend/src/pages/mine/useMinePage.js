@@ -28,7 +28,7 @@ const ACCOUNT_ENTRIES = [
   },
   {
     label: '健康管理',
-    description: '疫苗、驱虫与就诊记录',
+    description: '疫苗、驱虫与洗护等记录',
     icon: 'vaccine',
     path: '/packages/pet/pages/care/index',
     requiresPet: true,

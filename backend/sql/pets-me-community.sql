@@ -233,7 +233,7 @@ CREATE TABLE IF NOT EXISTS `pet_photo_walls` (
 CREATE TABLE IF NOT EXISTS `pet_care_records` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '健康记录ID',
   `pet_id` BIGINT NOT NULL COMMENT '宠物ID',
-  `type` VARCHAR(16) NOT NULL COMMENT '类型：vaccine|deworm',
+  `type` VARCHAR(16) NOT NULL COMMENT '类型：vaccine|deworm|neuter|checkup|visit|grooming|medication|other-treatment',
   `title` VARCHAR(64) NOT NULL COMMENT '记录名称',
   `product_name` VARCHAR(128) NOT NULL DEFAULT '' COMMENT '产品名称，空串表示未填写',
   `happened_at` DATE NOT NULL COMMENT '发生日期',
@@ -246,7 +246,12 @@ CREATE TABLE IF NOT EXISTS `pet_care_records` (
   KEY `idx_pet_care_pet_happened` (`pet_id`, `happened_at`),
   KEY `idx_pet_care_pet_due` (`pet_id`, `next_due_at`),
   KEY `idx_pet_care_due_type` (`next_due_at`, `type`),
-  CONSTRAINT `ck_pet_care_type` CHECK (`type` IN ('vaccine', 'deworm')),
+  CONSTRAINT `ck_pet_care_type` CHECK (
+    `type` IN (
+      'vaccine', 'deworm', 'neuter', 'checkup',
+      'visit', 'grooming', 'medication', 'other-treatment'
+    )
+  ),
   CONSTRAINT `ck_pet_care_due_date`
     CHECK (`next_due_at` IS NULL OR `next_due_at` >= `happened_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='宠物健康记录';
@@ -259,7 +264,7 @@ CREATE TABLE IF NOT EXISTS `pet_timeline_events` (
   `occurred_at` DATETIME(3) NOT NULL COMMENT '发生时间',
   `visibility` VARCHAR(16) NOT NULL DEFAULT 'private' COMMENT '单条可见性：public|private',
   `origin` VARCHAR(16) NOT NULL DEFAULT 'manual' COMMENT '来源：manual|care',
-  `care_type` VARCHAR(16) DEFAULT NULL COMMENT '照顾记录自动生成时：vaccine|deworm',
+  `care_type` VARCHAR(16) DEFAULT NULL COMMENT '照顾记录自动生成时的健康记录类型',
   `source_care_record_id` BIGINT DEFAULT NULL COMMENT '来源 pet_care_records.id',
   `created_by` BIGINT NOT NULL COMMENT '原作者用户ID',
   `updated_by` BIGINT NOT NULL COMMENT '最后修改人用户ID',
@@ -274,7 +279,10 @@ CREATE TABLE IF NOT EXISTS `pet_timeline_events` (
   CONSTRAINT `ck_pet_timeline_source` CHECK (
     (`origin` = 'manual' AND `care_type` IS NULL AND `source_care_record_id` IS NULL)
     OR
-    (`origin` = 'care' AND `care_type` IN ('vaccine', 'deworm') AND `source_care_record_id` IS NOT NULL)
+    (`origin` = 'care' AND `care_type` IN (
+      'vaccine', 'deworm', 'neuter', 'checkup',
+      'visit', 'grooming', 'medication', 'other-treatment'
+    ) AND `source_care_record_id` IS NOT NULL)
   )
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='宠物时间线事件';
 

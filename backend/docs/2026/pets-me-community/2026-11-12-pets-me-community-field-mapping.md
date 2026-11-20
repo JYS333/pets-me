@@ -172,6 +172,9 @@ Mock：[pet.js](../../../../frontend/src/mock/modules/pet.js)
 
 ### 3.6 健康记录、时间轴和大事年表
 
+`care.type` 与时间线 `careType` 使用同一枚举：
+`vaccine/deworm/neuter/checkup/visit/grooming/medication/other-treatment`。
+
 | Mock 字段 | 数据库字段 | 表 |
 |---|---|---|
 | `care.id` | `pet_care_records.id` | `pet_care_records` |

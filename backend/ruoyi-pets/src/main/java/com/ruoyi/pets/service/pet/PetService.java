@@ -3,6 +3,7 @@ package com.ruoyi.pets.service.pet;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.ruoyi.pets.domain.PetCareTypes;
 import com.ruoyi.pets.domain.PetsErrorCode;
 import com.ruoyi.pets.domain.command.CommunityCommands.CreateCareRecordCommand;
 import com.ruoyi.pets.domain.command.CommunityCommands.CreatePetCommand;
@@ -63,7 +64,6 @@ public class PetService
 {
     private static final Set<String> GENDERS = Set.of("male", "female", "unknown");
     private static final Set<String> VISIBILITIES = Set.of("public", "private");
-    private static final Set<String> CARE_TYPES = Set.of("vaccine", "deworm");
     private static final Set<Integer> WALL_MULTI_COUNTS = Set.of(1, 3, 4, 6, 8, 9);
     private static final Set<Integer> WALL_SINGLE_COUNTS = Set.of(4, 9);
     private static final int MAX_PHOTOS = 9;
@@ -405,9 +405,9 @@ public class PetService
             throw petAccess.notFound();
         }
         petAccess.requireAdmin(pet, userId);
-        if (!CARE_TYPES.contains(command.type()))
+        if (!PetCareTypes.SUPPORTED.contains(command.type()))
         {
-            throw invalid("健康记录类型只能是 vaccine 或 deworm");
+            throw invalid("健康记录类型不受支持");
         }
         LocalDate happenedAt = parseDate(command.happenedAt());
         if (happenedAt == null)
@@ -454,9 +454,9 @@ public class PetService
         }
         petAccess.requireAdmin(pet, userId);
         PetCareRecord record = requireCareRecord(petId, recordId);
-        if (!CARE_TYPES.contains(command.type()))
+        if (!PetCareTypes.SUPPORTED.contains(command.type()))
         {
-            throw invalid("健康记录类型只能是 vaccine 或 deworm");
+            throw invalid("健康记录类型不受支持");
         }
         LocalDate happenedAt = parseDate(command.happenedAt());
         if (happenedAt == null)

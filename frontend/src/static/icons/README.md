@@ -49,9 +49,10 @@
 | 状态 | `thumbs-up.svg` | 常规帖子点赞 |
 | 状态 | `thumbs-down.svg` | 不喜欢、反对 |
 | 状态 | `support.svg` | 个宠空间喜欢、支持 |
-| 宠物 | `calendar.svg` | 日期、生日和日历事件 |
+| 宠物 | `calendar.svg` | 全局日期、生日和日历事件 |
 | 宠物 | `vaccine.svg` | 疫苗记录 |
 | 宠物 | `pill.svg` | 驱虫、药品 |
+| 宠物 | `wash.svg` | 洗护记录 |
 | 其他 | `home.svg` | 首页 |
 | 其他 | `location.svg` | 位置 |
 
@@ -62,6 +63,7 @@
 | 文件名 | 用途 |
 | --- | --- |
 | `camera.svg` | 拍照、上传头像 |
+| `calendar.svg` | 日期、生日和日历事件 |
 | `card-record.svg` | 帖子、成长时间线、记录内容 |
 | `chat.svg` | 对话、评论类能力预留 |
 | `completed.svg` | 完成记录类能力预留 |
@@ -87,6 +89,7 @@
 | `support.svg` | 喜欢、支持备用 |
 | `temperature.svg` | 体检、体温 |
 | `visible.svg` | 可见 |
+| `wash.svg` | 洗护记录 |
 
 养护类型映射：
 
@@ -97,6 +100,7 @@
 | 绝育 | `sterilization.svg` |
 | 体检 | `temperature.svg` |
 | 就诊 | `diagnosis.svg` |
+| 洗护 | `wash.svg` |
 | 用药 | `pill.svg` |
 | 其他治疗 | `medical-case.svg` |
 

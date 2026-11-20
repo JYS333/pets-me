@@ -102,7 +102,7 @@
 
 | 表 | 职责 |
 | --- | --- |
-| `pet_care_records` | 疫苗、驱虫记录与到期日期 |
+| `pet_care_records` | 健康记录与到期日期；类型支持疫苗、驱虫、绝育、体检、就诊、洗护、用药和其他治疗 |
 | `pet_timeline_events` | 时间线事件 |
 | `pet_timeline_photos` | 时间线事件照片，最多 3 张 |
 
@@ -124,6 +124,7 @@
 
 - 手动事件不得携带 `care_type` 和来源记录。
 - 照顾事件必须有 `care_type` 和 `source_care_record_id`。
+- `care_type` 与 `pet_care_records.type` 使用同一 8 值枚举。
 - `source_care_record_id` 唯一，防止同一照顾记录重复投影。
 - `pets.timeline_public` 控制整条时间线对外开关，默认 `false`。
 - 单条节点 `visibility` 默认 `private`；关闭总开关不批量修改节点设置。

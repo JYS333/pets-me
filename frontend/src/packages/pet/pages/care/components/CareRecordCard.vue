@@ -83,6 +83,10 @@ $action-color: #3f3b34;
     background: var(--pm-care-bg-visit);
   }
 
+  &--grooming {
+    background: var(--pm-care-bg-grooming);
+  }
+
   &--medication {
     background: var(--pm-care-bg-medication);
   }

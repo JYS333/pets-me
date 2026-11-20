@@ -275,6 +275,23 @@ class CommunityFlowIntegrationTest
                 .andReturn();
         assertThat(json(care).path("data").path("id").asText()).isNotBlank();
 
+        // 扩展类型洗护可写入，并同步为对应 careType 的时间线投影
+        mockMvc.perform(post("/api/v1/pets/" + petId + "/care-records")
+                        .header("Authorization", "Bearer " + ownerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"type":"grooming","title":"上门洗护","productName":"低敏沐浴露",
+                                 "happenedAt":"2026-10-08","nextDueAt":""}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.type", org.hamcrest.Matchers.is("grooming")));
+        MvcResult groomingTimeline = mockMvc.perform(get("/api/v1/pets/" + petId + "/timeline")
+                        .header("Authorization", "Bearer " + ownerToken))
+                .andExpect(status().isOk())
+                .andReturn();
+        assertThat(json(groomingTimeline).path("data").path("events").findValuesAsText("careType"))
+                .contains("grooming");
+
         // 时间线：公开开关默认关闭，访客看不到节点
         mockMvc.perform(get("/api/v1/pets/" + petId + "/timeline"))
                 .andExpect(status().isOk())

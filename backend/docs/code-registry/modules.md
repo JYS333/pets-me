@@ -204,6 +204,7 @@
   - `ruoyi-front`：`UserController`、`MediaController`、`CommunityController`、`VoteController`、`PetController`、`PetCategoryController`、`RegionController`、`RankingController`、`MbtiController`、`AvatarController`、`MessageController`，统一位于 `/api/v1`。
   - `ruoyi-admin`：`PetCommunityAdminController` `/pet-admin/{resource}`、`PetCommunityModerationController` `/pet-admin/moderation`、`RegionAdminController` `/pet-admin/region`。
 - Service：`ruoyi-pets` 提供 `ProfileService`、`FollowService`、`PetService`、`PetAccess`、`PetCoCareService`、`PetTimelineService`、`PetCategoryService`、`RankingService`、`MbtiService`、`MediaStorageService`、`CommunityService`、`VoteService`、`MessageService`、`AuditService`、`ModerationService`、`AvatarService`、`PetsTaskService`、`ViewAssembler`。
+- 健康记录枚举：`PetCareTypes` 统一维护 8 个合法值与请求正则，`CareRecord.type` 和来源时间线 `careType` 共用。
 - 个宠档案隐私（契约 v0.15）：`pets.neutered_visible`/`wall_public` 控制访客可见性，`PetService` 在装配
   `PetSummary`/`PetDetail` 时按 `PetAccess.Role` 过滤（访客未公开时 `neutered=null`、`photos=[]`、`wall=null`，
   封面 `avatarUrl` 始终返回）；照片墙多图模板包含 `1-a` 单张 1:1，只有一张照片时详情自动回退；喜爱统计由

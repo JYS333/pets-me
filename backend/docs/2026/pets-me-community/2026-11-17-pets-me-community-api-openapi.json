@@ -2425,7 +2425,7 @@
         "properties" : {
           "type" : {
             "minLength" : 1,
-            "pattern" : "vaccine|deworm",
+            "pattern" : "vaccine|deworm|neuter|checkup|visit|grooming|medication|other-treatment",
             "type" : "string"
           },
           "title" : {

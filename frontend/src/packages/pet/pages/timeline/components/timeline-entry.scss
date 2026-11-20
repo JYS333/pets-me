@@ -42,6 +42,10 @@
     background: var(--pm-care-bg-visit);
   }
 
+  &--care-grooming &__card {
+    background: var(--pm-care-bg-grooming);
+  }
+
   &--care-medication &__card {
     background: var(--pm-care-bg-medication);
   }

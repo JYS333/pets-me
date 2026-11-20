@@ -67,6 +67,8 @@
 | 2026-11-20 | 数据库 | 存量库一次性升级脚本 `sql/pets-me-pet-profile-2026-11-20.sql`（`pets.neutered_visible`/`wall_public`）；内容审核修复脚本 `sql/pets-me-content-review-2026-11-20.sql`（`messages.target_type` CHECK 扩到 `post_review`/`vote_review`，`audit_tasks.parent_audit_id` + 索引） | `sql/` |
 | 2026-11-20 | 实现 | 审核闭环：文本 `msgSecCheck` + 图片逐张 `mediaCheckAsync`、图片回调子任务 `parent_audit_id`、自动/人工审核统一回写状态与计数、审核消息 `post_review/vote_review` 和按任务轮次去重；补齐审核结果字段、帖子/投票原位重提、举报/下架原因和投票 ID 映射修复 | `ruoyi-pets/`、`ruoyi-front/`、`sql/` |
 | 2026-11-20 | 验证 | `AuditServiceTest` 6 例覆盖文本自动通过/驳回、投票人工审核映射、图片通过/风险和迟到复核；微信适配与回调签名 4 例通过；`ruoyi-pets` 全量测试通过，小程序/管理端全量编译通过，OpenAPI 快照重新生成 | `ruoyi-pets/src/test/`、`docs/2026/pets-me-community/2026-11-17-pets-me-community-api-openapi.json` |
+| 2026-11-20 | 实现 | 健康记录扩展为 8 类并新增洗护 `grooming`：新增 `PetCareTypes` 统一白名单，扩展请求正则、Service 校验、健康记录与时间线 CHECK、`pets_care_type` 字典；新增存量库升级脚本和实现说明 | `ruoyi-pets/`、`sql/`、`docs/2026/pets-me-care-records/` |
+| 2026-11-20 | 验证 | `PetCareTypesTest` 2 例通过；`ApiDocsSnapshotTest` 通过并刷新健康记录类型正则；`CommunityFlowIntegrationTest` 已编译，因本地无 MySQL/Redis 未执行；JDK 17 兼容编译通过，待 JDK 21 CI 复验 | `ruoyi-pets/src/test/`、`ruoyi-front/src/test/`、OpenAPI 快照 |
 
 ## AI 生成代码待整理清单
 

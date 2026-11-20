@@ -10,7 +10,7 @@ import java.time.LocalDateTime;
 import lombok.Data;
 
 /**
- * 疫苗/驱虫等健康记录。
+ * 疫苗、驱虫、洗护等健康记录。
  */
 @Data
 @TableName("pet_care_records")
@@ -20,7 +20,7 @@ public class PetCareRecord implements Serializable
     @TableId(type = IdType.AUTO)
     private Long id;
     private Long petId;
-    /** vaccine/deworm */
+    /** 见 {@link com.ruoyi.pets.domain.PetCareTypes} */
     private String type;
     private String title;
     private String productName;

@@ -1,8 +1,8 @@
 # Pets Me 宠物社区后端文档
 
-> 更新日期：2026-11-17
+> 更新日期：2026-11-20
 >
-> 当前状态：schema v3.0 已按全新项目重设计，分类树与 MBTI 题库/16 型内容种子已生成；Java 实现尚未完成同步
+> 当前状态：schema v3.0、宠物社区主流程、健康记录 8 类枚举与 OpenAPI 快照已实现
 >
 > 文档定位：后端实现和数据模型说明，不是前后端共享契约的唯一事实源
 
@@ -17,6 +17,7 @@
 | [当前接口实现快照](2026-11-12-pets-me-community-api-contract.md) | 后端现有接口、字段、响应和错误码，供差异分析 |
 | [字段映射规范](2026-11-12-pets-me-community-field-mapping.md) | Mock camelCase、数据库 snake_case、表列归属和派生字段规则 |
 | [执行计划](2026-11-12-pets-me-community-plan.md) | 分阶段任务、代码生成器流程、自动生成与手写边界 |
+| [健康记录类型扩展实现](../pets-me-care-records/2026-11-20-pets-me-care-record-types-api.md) | 8 类枚举、洗护 `grooming`、数据库升级、时间线约束和验证 |
 | [**v3.0 OpenAPI 快照**](2026-11-17-pets-me-community-api-openapi.json) | 由 `ApiDocsSnapshotTest` 从 `/v3/api-docs` 生成：53 路径 / 67 操作 / 131 schema，含 Bearer 鉴权、12 个中文分组标签、每个操作的中文摘要，19 个匿名可读操作显式标注 `security: []` |
 | [历史 OpenAPI 快照](2026-11-12-pets-me-community-openapi.json) | v1 实现快照，已 `superseded`，仅保留追溯 |
 

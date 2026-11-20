@@ -1,6 +1,7 @@
 package com.ruoyi.pets.domain.command;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.ruoyi.pets.domain.PetCareTypes;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -164,7 +165,7 @@ public final class CommunityCommands
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record CreateCareRecordCommand(
-            @NotBlank @Pattern(regexp = "vaccine|deworm") String type,
+            @NotBlank @Pattern(regexp = PetCareTypes.VALIDATION_REGEX) String type,
             @NotBlank @Size(max = 64) String title,
             @Size(max = 128) String productName,
             @NotBlank String happenedAt,

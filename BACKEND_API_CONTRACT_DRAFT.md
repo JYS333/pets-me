@@ -2,7 +2,7 @@
 
 > 文档类型：shared-contract
 >
-> 版本：v0.15
+> 版本：v0.16
 >
 > 契约状态：in_review
 >
@@ -190,9 +190,9 @@
 | 共同养护 | `POST` | `/pets/{petId}/members` | 是 | 主管理员直接绑定成员 | 已有前后端实现 |
 | 共同养护 | `DELETE` | `/pets/{petId}/members/{userId}` | 是 | 主管理员移除成员 | 已有前后端实现 |
 | 共同养护 | `POST` | `/pets/{petId}/co-care/leave` | 是 | 当前普通成员主动退出 | 已有前后端实现 |
-| 宠物健康 | `GET` | `/pets/{petId}/care-records` | 是 | 获取疫苗/驱虫记录 | 已有前后端实现 |
-| 宠物健康 | `POST` | `/pets/{petId}/care-records` | 是 | 新增疫苗/驱虫记录 | 已有前后端实现 |
-| 宠物健康 | `PUT` | `/pets/{petId}/care-records/{recordId}` | 是 | 修改疫苗/驱虫记录 | 已有前后端实现 |
+| 宠物健康 | `GET` | `/pets/{petId}/care-records` | 是 | 获取健康记录 | 已有前后端实现 |
+| 宠物健康 | `POST` | `/pets/{petId}/care-records` | 是 | 新增健康记录 | 已有前后端实现 |
+| 宠物健康 | `PUT` | `/pets/{petId}/care-records/{recordId}` | 是 | 修改健康记录 | 已有前后端实现 |
 | 宠物健康 | `DELETE` | `/pets/{petId}/care-records/{recordId}` | 是 | 删除照顾记录并移除时间线投影 | 已有前后端实现 |
 | 宠物成长 | `GET` | `/pets/{petId}/timeline` | 可选 | 获取按权限过滤的时间线 | 已有前后端实现 |
 | 宠物成长 | `GET` | `/pets/{petId}/timeline/nodes/{nodeId}` | 可选 | 获取单个节点 | 已有前后端实现 |
@@ -478,7 +478,7 @@
 | --- | --- | --- | --- |
 | `id` | string | 是 | 记录 ID |
 | `petId` | string | 是 | 宠物 ID |
-| `type` | string | 是 | `vaccine` 疫苗、`deworm` 驱虫 |
+| `type` | string | 是 | `vaccine/deworm/neuter/checkup/visit/grooming/medication/other-treatment`，依次为疫苗、驱虫、绝育、体检、就诊、洗护、用药、其他治疗 |
 | `title` | string | 是 | 记录名称 |
 | `productName` | string | 是 | 产品名称，可为空字符串 |
 | `happenedAt` | string | 是 | 发生日期，合法 `YYYY-MM-DD` |
@@ -510,7 +510,7 @@
 | `createdBy` | UserSummary/null | 是 | 原作者；历史作者不可用时为 `null` |
 | `updatedBy` | UserSummary/null | 是 | 最后修改人 |
 | `origin` | string | 是 | `manual` 养护人手写、`care` 照顾事项自动同步 |
-| `careType` | string | 否 | `vaccine/deworm`，手动记录为空字符串 |
+| `careType` | string | 否 | 与 `CareRecord.type` 使用同一枚举；手动记录为空字符串 |
 | `sourceId` | string | 否 | 来源照顾记录 ID，手动记录为空字符串 |
 | `permissions` | object | 是 | `{ canEdit, canDelete, canUpdateVisibility }` |
 
@@ -1432,7 +1432,7 @@ Query：
 
 | 字段 | 类型 | 必填 | 约束 | 说明 |
 | --- | --- | --- | --- | --- |
-| `type` | string | 是 | `vaccine/deworm` | 记录类型 |
+| `type` | string | 是 | `vaccine/deworm/neuter/checkup/visit/grooming/medication/other-treatment` | 记录类型 |
 | `title` | string | 是 | 去首尾空格后非空 | 名称 |
 | `productName` | string | 是 | 可为空字符串 | 产品名称 |
 | `happenedAt` | string | 是 | 合法 `YYYY-MM-DD` | 发生日期 |
@@ -1691,7 +1691,6 @@ Query：
 - 我的帖子、我的投票已由后端返回 `PageResult`，页面尚未增加翻页 UI。
 - 消息页仍过滤 `service` 类型，需要按 PRD 改为展示服务消息。
 - 举报接口已存在，但页面尚未提供举报入口。
-- 健康记录页面已收敛到接口支持的疫苗、驱虫；其余历史原型类型已移除。
 - `/media/images` 后端忽略客户端 `width/height`，以后端解析结果为准。
 - 审核结果页、我的帖子/投票状态和公开主页口径说明已由前端实现，审核结果字段与重提接口已由后端落地，Mock 已关闭。
 
@@ -1700,6 +1699,7 @@ Query：
 - 发帖多宠关联：`petIds` / `petCategoryL1Ids` 入参，`petIds` / `linkedPets` 出参，落 `post_pets` 表（最多 3 只）。
 - 时间线编辑已有照片：事件响应新增 `photoFiles`（`fileId`/`url`/`width`/`height`）。
 - “我参与的投票”历史：新增 `GET /community/votes/participated`，按本人选票时间倒序分页。
+- 健康记录扩展为疫苗、驱虫、绝育、体检、就诊、洗护、用药和其他治疗；新增洗护值 `grooming`，健康记录与来源时间线共用同一枚举。
 
 仍待产品确认（不进本期）：
 
@@ -1710,6 +1710,7 @@ Query：
 
 | 日期 | 版本 | 内容 |
 | --- | --- | --- |
+| 2026-11-20 | v0.16 | 健康记录类型扩展为 8 类，新增洗护 `grooming`；同步请求校验、时间线 `careType`、数据库约束和 `pets_care_type` 字典 |
 | 2026-11-20 | v0.14 | 宠物档案增加绝育状态公开和照片墙公开设置；访客按公开范围过滤；照片墙新增 `1-a` 单张 1:1 模板；明确喜爱统计 `updatedAt` 非空来源 |
 | 2026-11-20 | v0.15 | 后端落地 v0.14 的档案隐私与 `1-a` 单张墙（`pets.neutered_visible`/`wall_public`、访客字段过滤、喜爱统计 `weekEnd`/`updatedAt`）与审核重提接口（`PUT /community/posts/{postId}/resubmit`、`PUT /community/votes/{voteId}/resubmit`，仅作者、仅 `rejected`、重复请求 409）；新增管理端站内信接口 `GET/POST /pet-admin/messages/*`；关注 4 个接口与审核重提状态更新为「已有前后端实现」，前端 29 个 Mock 全部关闭 |
 | 2026-11-20 | v0.13 | 新增帖子/投票审核结果字段和同 ID 修改重提接口，消息增加 `post_review`/`vote_review` 跳转；管理端「注册用户」升级为「用户管理」，新增封禁/解封、封禁历史和用户内容接口，明确封禁后旧 Token 失效；`PATCH /users/me` 补登 `avatarFileId` |

@@ -1,4 +1,4 @@
-# Pets Me 小程序接口契约落地方案（v2.6）
+# Pets Me 小程序接口契约落地方案（v2.7）
 
 > 文档类型：shared-plan
 >
@@ -8,13 +8,13 @@
 >
 > 生效状态：pending
 >
-> 文档日期：2026-11-19
+> 文档日期：2026-11-20
 >
 > 负责人：前端、后端
 >
 > 替代关系：替代 2026-11-16 的差异收敛方案
 >
-> 目标基线：[BACKEND_API_CONTRACT_DRAFT.md](BACKEND_API_CONTRACT_DRAFT.md) v0.11
+> 目标基线：[BACKEND_API_CONTRACT_DRAFT.md](BACKEND_API_CONTRACT_DRAFT.md) v0.16
 >
 > 数据基线：[数据库结构设计 v3.0](backend/docs/2026/pets-me-community/2026-11-17-pets-me-schema-v3-design.md)
 
@@ -70,6 +70,7 @@ schema v3.0 已直接按目标契约设计：
 - `pet_care_member_logs` 保存 `bound/removed/left` 操作。
 - 一期 `member_limit=1`，结构支持后续改为 `2`。
 - 健康记录和 MBTI 仍仅主管理员可操作；帖子、投票和个人资料权限不转移。
+- 健康记录类型按根目录契约 v0.16 使用 8 个稳定枚举，健康记录与来源时间线共用；洗护值为 `grooming`。
 
 ### 3.2 时间线
 
@@ -293,6 +294,7 @@ schema v3.0 已直接按目标契约设计：
 
 | 日期 | 版本 | 内容 |
 | --- | --- | --- |
+| 2026-11-20 | v2.7 | 健康记录类型扩展为 8 类并新增洗护 `grooming`；同步根目录契约 v0.16、后端请求校验、Service 白名单、数据库约束、时间线约束和字典升级脚本 |
 | 2026-11-19 | v2.6 | 完成前端反向审计，登记参与投票、多宠发帖、时间线照片引用和视频上传缺口 |
 | 2026-11-20 | v2.5 | 三段式后端落地：`POST /auth/token`（只签发 Token）、`POST /auth/register`（手机号+昵称必填、性别/城市选填）、`GET /users/me` 返回全量资料；`pm_user_profile` 增 `city`/`registered_at`；管理端新增注册用户只读页（`/pet-admin/users`、菜单 21030）；新增 `UserAccountPort` 端口、审计渠道 `register`、限流动作 `register` |
 | 2026-11-19 | v2.4 | 认证目标调整为 Token、全量用户信息和注册三段式，旧登录/会话/手工认证接口进入迁移状态 |

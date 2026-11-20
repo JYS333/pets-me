@@ -190,7 +190,7 @@ Controller 规则：
 | 字段 | 说明 |
 |---|---|
 | `id`, `pet_id` | 主键和归属 |
-| `type` | `vaccine|deworm` |
+| `type` | `vaccine|deworm|neuter|checkup|visit|grooming|medication|other-treatment` |
 | `title` | 记录名称 |
 | `product_name` | 可空 |
 | `happened_at` | DATE |

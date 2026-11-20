@@ -14,7 +14,6 @@
         :radius="0"
         mode="aspectFill"
         :image-label="item.content"
-        :retryable="true"
       />
     </view>
 

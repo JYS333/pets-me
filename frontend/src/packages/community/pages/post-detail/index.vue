@@ -68,7 +68,6 @@
                     :radius="0"
                     mode="aspectFill"
                     :image-label="`${post.content}，第 ${index + 1} 张`"
-                    :retryable="true"
                   />
                 </view>
               </swiper-item>

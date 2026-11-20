@@ -1,6 +1,6 @@
 <template>
   <app-shell>
-    <view class="pet-edit pm-page">
+    <view class="pet-edit pm-page" :aria-busy="isSubmitting">
       <pm-navbar
         :title="pageTitle"
         intercept-back
@@ -9,7 +9,7 @@
 
       <scroll-view
         class="pet-edit__scroll"
-        scroll-y
+        :scroll-y="!isSubmitting"
         :show-scrollbar="false"
         :style="{ height: contentHeight }"
       >
@@ -56,8 +56,10 @@
             :initial-photos="initialPhotos"
             :cover-error="coverError"
             :is-edit="isEdit"
+            :wall-public="form.wallPublic"
             @update:cover-images="coverImages = $event"
             @update:initial-photos="initialPhotos = $event"
+            @update:wall-public="form.wallPublic = $event"
           />
 
           <template v-if="isEdit || step === 1">
@@ -90,7 +92,6 @@
                 <text v-if="categoryError" class="pet-edit__field-error">
                   {{ categoryError }}
                 </text>
-
                 <view
                   class="pet-select-row"
                   aria-role="button"
@@ -101,7 +102,6 @@
                   <text class="pet-select-row__value">{{ genderLabel }}</text>
                   <pm-icon name="arrow-left" :size="24" :rotate="180" />
                 </view>
-
                 <view class="pet-edit__dates">
                   <picker
                     mode="date"
@@ -134,9 +134,34 @@
                     <text class="pet-select-row__label">绝育状态</text>
                     <text class="pet-select-row__hint">仅自己可见</text>
                   </view>
-                  <pm-switch v-model="form.neutered" aria-label="绝育状态" />
+                  <view class="pet-edit__switch-controls">
+                    <pm-tag
+                      class="pet-edit__switch-status"
+                      :label="form.neutered ? '已绝育' : '未绝育'"
+                      :tone="form.neutered ? 'success' : 'neutral'"
+                      size="small"
+                    />
+                    <pm-switch v-model="form.neutered" aria-label="绝育状态" />
+                  </view>
                 </view>
-
+                <view class="pet-edit__switch-row">
+                  <view>
+                    <text class="pet-select-row__label">公开绝育状态</text>
+                    <text class="pet-select-row__hint">关闭后仅养护人可见</text>
+                  </view>
+                  <view class="pet-edit__switch-controls">
+                    <pm-tag
+                      class="pet-edit__switch-status"
+                      :label="form.isNeuteredVisible ? '公开' : '仅自己'"
+                      :tone="form.isNeuteredVisible ? 'success' : 'neutral'"
+                      size="small"
+                    />
+                    <pm-switch
+                      v-model="form.isNeuteredVisible"
+                      aria-label="公开绝育状态"
+                    />
+                  </view>
+                </view>
               </view>
             </view>
 
@@ -197,6 +222,14 @@
           @submit="submit"
         />
       </scroll-view>
+
+      <view
+        v-if="isSubmitting"
+        class="pet-edit__submitting-mask"
+        aria-hidden="true"
+        @touchmove.stop.prevent
+        @tap.stop
+      />
 
       <pet-edit-modals
         :category-visible="isCategoryVisible"

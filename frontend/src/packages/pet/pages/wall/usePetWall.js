@@ -122,8 +122,11 @@ export function usePetWall() {
         permissionDenied.value = true
         return
       }
+      const photos = pet.value.photos || []
       const initialWall =
-        pet.value.wall || createDefaultWall(pet.value.photos || [])
+        photos.length <= 1
+          ? createDefaultWall(photos)
+          : pet.value.wall || createDefaultWall(photos)
       applyWall(initialWall)
     } catch {
       errorMessage.value = '照片墙暂时没有加载出来。'

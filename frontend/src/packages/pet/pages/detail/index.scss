@@ -59,7 +59,7 @@
     height: 176rpx;
     overflow: hidden;
     flex: 0 0 auto;
-    background: var(--pm-color-secondary-selected);
+    background: transparent;
   }
 
   &__tags {
@@ -121,7 +121,9 @@
     .pet-detail__stats-value {
       color: var(--pm-color-text);
       font-family: Georgia, serif;
-      font-weight: 500;
+      font-size: 64rpx;
+      font-weight: 600;
+      line-height: 1;
     }
   }
 

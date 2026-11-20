@@ -30,8 +30,35 @@
         @update:model-value="emit('update:initialPhotos', $event)"
       />
       <text class="pet-photo-step__helper">
-        这些照片会直接放进个宠空间的公开照片墙。
+        这些照片会进入照片墙，是否公开由下方设置决定。
       </text>
+    </view>
+
+    <view class="pet-photo-step__section">
+      <view class="pet-photo-step__heading">
+        <text>照片墙设置</text>
+      </view>
+      <view class="pet-photo-step__switch-row">
+        <view>
+          <text class="pet-photo-step__switch-label">公开照片墙</text>
+          <text class="pet-photo-step__switch-hint">
+            关闭后仅养护人可见
+          </text>
+        </view>
+        <view class="pet-photo-step__switch-controls">
+          <pm-tag
+            class="pet-photo-step__switch-status"
+            :label="wallPublic ? '公开' : '仅养护人'"
+            :tone="wallPublic ? 'success' : 'neutral'"
+            size="small"
+          />
+          <pm-switch
+            :model-value="wallPublic"
+            aria-label="公开照片墙"
+            @update:model-value="emit('update:wallPublic', $event)"
+          />
+        </view>
+      </view>
     </view>
   </view>
 </template>
@@ -56,11 +83,16 @@ defineProps({
     type: Boolean,
     default: false,
   },
+  wallPublic: {
+    type: Boolean,
+    default: true,
+  },
 })
 
 const emit = defineEmits([
   'update:coverImages',
   'update:initialPhotos',
+  'update:wallPublic',
 ])
 </script>
 
@@ -112,6 +144,42 @@ const emit = defineEmits([
     color: var(--pm-color-danger);
     font-size: 22rpx;
     line-height: 1.55;
+  }
+
+  &__switch-row {
+    display: flex;
+    min-height: var(--pm-control-height);
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--pm-space-3);
+    padding: 0 var(--pm-space-4);
+    background: var(--pm-color-surface-muted);
+    border-radius: var(--pm-radius-md);
+  }
+
+  &__switch-label {
+    display: block;
+    color: var(--pm-color-text);
+    font-size: 25rpx;
+    font-weight: 600;
+  }
+
+  &__switch-hint {
+    display: block;
+    margin-top: 2rpx;
+    color: var(--pm-color-text-muted);
+    font-size: 20rpx;
+  }
+
+  &__switch-controls {
+    display: flex;
+    align-items: center;
+    gap: var(--pm-space-2);
+    flex: 0 0 auto;
+  }
+
+  &__switch-status {
+    align-self: center;
   }
 }
 </style>

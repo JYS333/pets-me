@@ -20,7 +20,6 @@
         height="100%"
         :radius="20"
         :image-label="`投票图片 ${index + 1}`"
-        :retryable="true"
       />
       <view
         class="vote-image-deck__preview-hit"

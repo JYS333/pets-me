@@ -34,6 +34,7 @@ mvn -pl ruoyi-front -am test
 - Mock 与数据库字段映射：[字段映射规范](docs/2026/pets-me-community/2026-11-12-pets-me-community-field-mapping.md)
 - 分阶段开发与代码生成：[执行计划](docs/2026/pets-me-community/2026-11-12-pets-me-community-plan.md)
 - 审核结果与修改重提：[API 实现说明](docs/2026/pets-me-content-review/2026-11-20-pets-me-content-review-api.md)
+- 个宠隐私、照片墙与喜爱统计：[API 实现说明](docs/2026/pets-me-pet-profile/2026-11-20-pets-me-pet-profile-api.md)
 - 当前后端实现 OpenAPI：[社区 OpenAPI 快照](docs/2026/pets-me-community/2026-11-12-pets-me-community-openapi.json)
 
 跨端接口正文只维护在仓库根目录。上述社区接口说明和 OpenAPI 用于追溯当前实现，不与根目录待评审契约争夺事实源。

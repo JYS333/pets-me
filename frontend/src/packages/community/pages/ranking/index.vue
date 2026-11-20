@@ -102,7 +102,6 @@
                   :radius="52"
                   mode="aspectFill"
                   :image-label="featuredPet.name"
-                  :retryable="true"
                 />
                 <text
                   class="rank-feature__rank"

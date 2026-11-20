@@ -215,6 +215,7 @@
 - 省市区与 IP 归属地需求目录：[省市区与 IP 归属地](docs/2026/pets-me-region/2026-11-19-pets-me-region-design.md)。
 - 宠物社区需求目录：[需求基线](docs/2026/pets-me-community/2026-11-12-pets-me-community-requirements.md)、[系统设计](docs/2026/pets-me-community/2026-11-12-pets-me-community-design.md)、[接口与 Mock 对照](docs/2026/pets-me-community/2026-11-12-pets-me-community-api-contract.md)、[字段映射](docs/2026/pets-me-community/2026-11-12-pets-me-community-field-mapping.md)、[执行计划](docs/2026/pets-me-community/2026-11-12-pets-me-community-plan.md)。
 - 内容审核结果与修改重提：[后端 API 实现说明](docs/2026/pets-me-content-review/2026-11-20-pets-me-content-review-api.md)。
+- 个宠档案隐私、照片墙与喜爱统计：[后端 API 实现说明](docs/2026/pets-me-pet-profile/2026-11-20-pets-me-pet-profile-api.md)。
 
 ## 10. 文档自我完善机制
 

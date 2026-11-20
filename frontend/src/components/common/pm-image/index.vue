@@ -13,7 +13,6 @@
 
     <image
       v-if="src && !failed"
-      :key="renderKey"
       class="pm-image__media"
       :src="src"
       :mode="mode"
@@ -28,15 +27,6 @@
       <slot name="error">
         <pm-icon name="photo" :size="42" />
         <text class="pm-image__error-text">{{ errorText }}</text>
-        <view
-          v-if="retryable"
-          class="pm-image__retry"
-          aria-role="button"
-          aria-label="重新加载图片"
-          @tap.stop="retry"
-        >
-          重新加载
-        </view>
       </slot>
     </view>
   </view>
@@ -82,13 +72,9 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
-  retryable: {
-    type: Boolean,
-    default: false,
-  },
   errorText: {
     type: String,
-    default: '图片加载失败',
+    default: '加载失败',
   },
   imageLabel: {
     type: String,
@@ -99,7 +85,6 @@ const props = defineProps({
 const emit = defineEmits(['load', 'error'])
 const loading = ref(true)
 const failed = ref(false)
-const renderKey = ref(0)
 
 const toSize = value => (typeof value === 'number' ? `${value}rpx` : value)
 
@@ -119,13 +104,6 @@ function handleError(error) {
   loading.value = false
   failed.value = true
   emit('error', error)
-}
-
-function retry() {
-  if (!props.src) return
-  failed.value = false
-  loading.value = true
-  renderKey.value += 1
 }
 
 watch(
@@ -169,18 +147,5 @@ watch(
     font-size: 22rpx;
   }
 
-  &__retry {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 136rpx;
-    min-height: var(--pm-control-height);
-    padding: 0 var(--pm-space-4);
-    color: var(--pm-color-primary-strong);
-    font-size: var(--pm-font-size-caption);
-    font-weight: 600;
-    background: var(--pm-color-primary-soft);
-    border-radius: var(--pm-radius-button);
-  }
 }
 </style>

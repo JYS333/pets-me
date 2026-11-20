@@ -35,7 +35,6 @@
           height="320rpx"
           :radius="24"
           :image-label="`${event.title}的第 ${index + 1} 张照片`"
-          :retryable="true"
           @tap="previewPhoto(index)"
         />
       </view>

@@ -57,7 +57,7 @@
                 />
               </view>
               <text class="pet-detail__facts">
-                {{ categoryLabel }} · {{ ageText }}
+                {{ factsText }}
               </text>
               <view v-if="companionDays" class="pet-detail__companionship">
                 <text>{{ isOwner ? '我们' : `和${ownerName}` }}一起生活的第</text>
@@ -87,7 +87,7 @@
                 height="100%"
                 :radius="28"
                 :image-label="pet.name"
-                :retryable="true"
+                transparent
               />
             </view>
           </view>
@@ -125,7 +125,7 @@
           </view>
 
           <pet-photo-wall
-            v-if="pet.photos?.length"
+            v-if="canViewWall && pet.photos?.length"
             :photos="pet.photos"
             :wall="wall"
             :image-label="pet.name"
@@ -137,7 +137,9 @@
             title="照片墙还没有开始"
             :description="isOwner
               ? '慢慢收集，只属于它的小碎片。'
-              : '主人还没有公开照片。'"
+              : canViewWall
+                ? '主人还没有公开照片。'
+                : '主人还没有公开照片墙。'"
           >
             <view
               v-if="isOwner"
@@ -169,22 +171,24 @@
           </view>
 
           <template v-else-if="popularity">
-            <view class="pet-detail__likes-stats" aria-label="获赞统计">
+            <view class="pet-detail__likes-stats" aria-label="喜爱统计">
               <view class="pet-detail__stats-item">
-                <text class="pet-detail__stats-value pm-fs-48 pm-lh-48">
+                <text class="pet-detail__stats-value pm-fs-64 pm-lh-64">
                   {{ popularity.like.weeklyCount }}
                 </text>
-                <text>本周统计</text>
+                <text>本周获得喜爱数</text>
               </view>
               <view class="pet-detail__stats-item">
-                <text class="pet-detail__stats-value pm-fs-48 pm-lh-48">
+                <text class="pet-detail__stats-value pm-fs-64 pm-lh-64">
                   {{ popularity.like.totalCount }}
                 </text>
-                <text>累计获赞</text>
+                <text>累计获得喜爱数</text>
               </view>
               <text class="pet-detail__likes-updated">
-                每周更新一次 · 更新于
-                {{ formatDate(popularity.like.updatedAt, 'YYYY.MM.DD') }}
+                每周更新一次 ·
+                {{ popularity.like.updatedAt
+                  ? `更新于 ${formatDate(popularity.like.updatedAt, 'YYYY.MM.DD')}`
+                  : '更新时间待同步' }}
               </text>
               <view
                 v-if="hasWeeklyRank"
@@ -201,7 +205,7 @@
                   </text>
                 </text>
                 <text class="pet-detail__rank-score">
-                  {{ weeklyRank.likeCount }} 赞
+                  {{ weeklyRank.likeCount }} 次喜爱
                 </text>
                 <pm-icon name="arrow-left" :size="22" :rotate="180" color="var(--pm-color-surface)" />
               </view>
@@ -278,7 +282,7 @@ const {
   pet, popularity, isLoading, isPopularityLoading, isLikeSubmitting,
   errorMessage, popularityError, contentHeight, isOwner, isCarer, ownerName,
   categoryLabel, rankingCategoryLabel, genderLabel, genderIcon, genderColor, ageText,
-  companionDays, wall,
+  companionDays, factsText, wall, canViewWall,
   weeklyRank, hasWeeklyRank, mbtiProfile, isMbtiSupported,
   isLiked, entries, loadPet, loadPopularity,
   isDeleteModalVisible, isDeleting, deleteModalContent,

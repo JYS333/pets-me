@@ -1,4 +1,5 @@
 const layoutDefinitions = [
+  ['1-a', '一张刚刚好', 1, ['a']],
   ['3-a', '主角与日常', 3, ['a a b', 'a a c']],
   ['3-b', '向上生长', 3, ['a a', 'b c', 'b c']],
   ['3-c', '电影片段', 3, ['a b c c', 'a b c c']],
@@ -31,7 +32,7 @@ export const PET_WALL_LAYOUTS = Object.freeze(
   })),
 )
 
-export const PET_WALL_COUNTS = Object.freeze([3, 4, 6, 8, 9])
+export const PET_WALL_COUNTS = Object.freeze([1, 3, 4, 6, 8, 9])
 export const PET_WALL_GAP = 3
 
 export function getPetWallLayout(layoutId) {

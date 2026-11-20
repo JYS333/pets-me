@@ -67,6 +67,8 @@ export async function mockFetchPetDetail(petId) {
         attachLatestMockMbtiResult(attachPetCategory(pet)),
       ),
     ),
+    isNeuteredVisible: pet.isNeuteredVisible === true,
+    wallPublic: pet.wallPublic !== false,
     wall: clone(pet.wall || createWall(pet)),
   }
 }

@@ -2,7 +2,7 @@
 
 > 文档类型：shared-contract
 >
-> 版本：v0.13
+> 版本：v0.14
 >
 > 契约状态：in_review
 >
@@ -311,7 +311,7 @@
 | `singlePhotoId` | string | 否 | 单图模式使用的照片 ID；`mode=single` 时必填 |
 | `gap` | integer | 是 | 当前固定为 `3` |
 
-当前多图模板数量支持 `3/4/6/8/9` 张；单图模式支持 `4/9` 张模板。
+当前多图模板数量支持 `1/3/4/6/8/9` 张；其中 `1-a` 为单张 1:1 照片墙。单图切割模式支持 `4/9` 张模板。
 
 ### 4.8 `PetCategorySecondLevel`
 
@@ -366,12 +366,14 @@
 | `gender` | string | 是 | `male`、`female`、`unknown` |
 | `birthday` | string | 是 | 生日日期，可为空 |
 | `homeDate` | string | 是 | 到家日期，可为空 |
-| `neutered` | boolean | 是 | 是否绝育 |
+| `neutered` | boolean/null | 是 | 是否绝育；养护人始终返回实际值，访客仅在 `isNeuteredVisible=true` 时返回，否则为 `null` |
+| `isNeuteredVisible` | boolean | 是 | 是否公开绝育状态 |
 | `personality` | string[] | 是 | 性格标签，建议 `1` 至 `5` 个 |
 | `intro` | string | 是 | 简介，最多 120 字符 |
 | `mbti` | object/null | 是 | 最新性格摘要，见 4.18 |
 | `avatarUrl` | string | 是 | 封面照片地址 |
-| `photos` | PetPhoto[] | 是 | 公开照片 |
+| `photos` | PetPhoto[] | 是 | 当前访问者可见照片；访客在 `wallPublic=false` 时为空数组 |
+| `wallPublic` | boolean | 是 | 照片墙是否公开 |
 | `sortOrder` | integer | 是 | 当前用户宠物列表顺序，取值 `0-2` |
 | `timelinePublic` | boolean | 是 | 时间线是否对外开放 |
 | `permissions` | CoCarePermissions | 是 | 当前访问者在本次宠物上下文中的权限 |
@@ -382,7 +384,7 @@
 
 | 字段 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
-| `wall` | PetWall | 是 | 当前照片墙配置 |
+| `wall` | PetWall/null | 是 | 当前照片墙配置；访客且照片墙未公开时为 `null` |
 
 ### 4.12 `Post`
 
@@ -1277,6 +1279,7 @@ Query：
 - 主管理员新增宠物仍受最多 `3` 只限制；共同养护宠物不计入本人创建上限。
 - `scope=care` 时按 `petId` 去重，每只宠物返回 `viewerRole`。
 - 主管理宠物按 `sortOrder` 排序；共同养护宠物排在其后，按 `joinedAt` 倒序。
+- 照片墙未公开时，列表摘要不向访客泄露 `photos`；`avatarUrl` 仍可作为宠物封面展示。
 
 ### 5.24 宠物详情：`GET /pets/{petId}`
 
@@ -1284,7 +1287,12 @@ Query：
 
 响应 `data`：`PetDetail`。
 
-匿名可访问。公开照片墙、主管理员和当前访问者角色均由 `adminUserId/viewerRole/permissions` 返回。
+匿名可访问。主管理员和当前访问者角色由 `adminUserId/viewerRole/permissions` 返回。
+
+- 主管理员和共同养护成员始终可以看到真实绝育状态和全部照片墙。
+- 访客仅在 `isNeuteredVisible=true` 时获得 `neutered` 实际值，否则返回 `null`。
+- 访客仅在 `wallPublic=true` 时获得 `photos` 和 `wall`；关闭公开时返回空照片数组和 `null` 墙配置，封面 `avatarUrl` 不受影响。
+- 当前用户只有一张照片时，默认返回 `layoutId=1-a`、`mode=multi` 的 1:1 单张照片墙。
 
 ### 5.25 创建宠物：`POST /pets`
 
@@ -1298,12 +1306,14 @@ Query：
 | `birthday` | string | 是 | 日期或空字符串 | 生日 |
 | `homeDate` | string | 是 | 日期或空字符串 | 到家日期 |
 | `neutered` | boolean | 是 | | 是否绝育 |
+| `isNeuteredVisible` | boolean | 否 | 默认 `false` | 是否公开绝育状态 |
+| `wallPublic` | boolean | 否 | 默认 `true` | 是否公开照片墙 |
 | `personality` | string[] | 是 | `1` 至 `5` 个 | 性格标签 |
 | `intro` | string | 是 | 最多 `120` 字符 | 简介 |
 | `avatarFileId` | string | 是 | 当前用户已上传的媒体 ID | 封面媒体 |
 | `photos` | MediaFile[] | 是 | `1` 至 `9` 项，第一项为封面 | 照片墙候选照片 |
 | `sortOrder` | integer | 是 | `0-2` | 用户宠物列表顺序 |
-| `wall` | PetWall | 否 | | 创建时可直接保存照片墙 |
+| `wall` | PetWall | 否 | | 创建时可直接保存照片墙；只有一张照片时默认使用 `1-a` |
 
 响应 `data`：创建后的 `PetDetail`。
 
@@ -1315,6 +1325,8 @@ Query：
 ### 5.26 更新宠物：`PATCH /pets/{petId}`
 
 请求体字段同创建接口，但所有业务字段均可选；字段缺失表示不修改，显式传空字符串表示清空。
+
+`isNeuteredVisible` 和 `wallPublic` 同样通过该接口更新。照片墙公开开关只在创建或编辑宠物档案时修改，不新增独立公开切换接口。
 
 响应 `data`：更新后的 `PetDetail`。
 
@@ -1510,7 +1522,7 @@ Query：
 
 | 字段 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
-| `like` | object | 是 | 点赞与获赞统计 |
+| `like` | object | 是 | 喜欢状态与获得喜爱数统计 |
 | `weeklyRank` | object | 是 | 周榜信息 |
 
 `like`：
@@ -1518,11 +1530,11 @@ Query：
 | 字段 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
 | `isLiked` | boolean | 是 | 当前用户是否已点赞 |
-| `weeklyCount` | integer | 是 | 本周获赞 |
-| `totalCount` | integer | 是 | 累计获赞 |
+| `weeklyCount` | integer | 是 | 本周获得喜爱数 |
+| `totalCount` | integer | 是 | 累计获得喜爱数 |
 | `weekStart` | string | 是 | 本周开始日期 |
 | `weekEnd` | string | 是 | 本周结束日期 |
-| `updatedAt` | string | 是 | 更新时间 |
+| `updatedAt` | string | 是 | 本周统计最近更新时间；必须非空，取 `pet_weekly_stats.updated_at`，无记录时由服务端确保零值统计行后返回 |
 
 `weeklyRank`：
 
@@ -1665,6 +1677,7 @@ Query：
 
 | 日期 | 版本 | 内容 |
 | --- | --- | --- |
+| 2026-11-20 | v0.14 | 宠物档案增加绝育状态公开和照片墙公开设置；访客按公开范围过滤；照片墙新增 `1-a` 单张 1:1 模板；明确喜爱统计 `updatedAt` 非空来源 |
 | 2026-11-20 | v0.13 | 新增帖子/投票审核结果字段和同 ID 修改重提接口；消息增加 `post_review`/`vote_review` 跳转；公开主页明确仅展示已发布内容 |
 | 2026-11-19 | v0.12 | 补齐前端反向审计缺口：新增 `GET /community/votes/participated`；发帖 `petIds`/`petCategoryL1Ids` 多宠关联（落 `post_pets`，出参 `petIds`/`linkedPets`）；时间线事件增加 `photoFiles`；视频上传按 PRD §2.2 明确不进一期 |
 | 2026-11-19 | v0.11 | 新增省市区三级结构树 `GET /regions/tree` 与 IP 归属地 `GET /regions/locate`（匿名），共享模型新增 §4.23；`Post` 增加 `provinceId`/`provinceName` 发布地快照；完成前端反向审计，登记参与投票、多宠关联、时间线照片引用和视频上传缺口，同步我的内容分页响应 |

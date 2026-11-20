@@ -17,7 +17,6 @@
       mode="aspectFill"
       :show-skeleton="showSkeleton"
       :image-label="avatarLabel"
-      :retryable="false"
     >
       <template #error>
         <view class="pm-avatar__fallback">

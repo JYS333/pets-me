@@ -39,7 +39,6 @@
           height="100%"
           :radius="16"
           :image-label="event.title"
-          :retryable="true"
         />
       </view>
       <view v-if="showAttribution" class="timeline-entry__footer">

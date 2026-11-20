@@ -85,7 +85,6 @@
                   :radius="20"
                   mode="aspectFill"
                   :image-label="`投票图片 ${index + 1}`"
-                  :retryable="true"
                 />
               </view>
             </view>

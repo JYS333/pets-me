@@ -80,8 +80,29 @@ export function usePetDetail() {
   const companionDays = computed(
     () => calculateCompanionDays(pet.value?.homeDate),
   )
+  const publicNeuteredLabel = computed(() => {
+    if (
+      pet.value?.isNeuteredVisible !== true ||
+      typeof pet.value?.neutered !== 'boolean'
+    ) {
+      return ''
+    }
+    return pet.value.neutered ? '已绝育' : '未绝育'
+  })
+  const factsText = computed(() =>
+    [categoryLabel.value, ageText.value, publicNeuteredLabel.value]
+      .filter(Boolean)
+      .join(' · '),
+  )
   const wall = computed(
-    () => pet.value?.wall || createDefaultWall(pet.value?.photos || []),
+    () => {
+      const photos = pet.value?.photos || []
+      if (photos.length <= 1) return createDefaultWall(photos)
+      return pet.value?.wall || createDefaultWall(photos)
+    },
+  )
+  const canViewWall = computed(
+    () => isCarer.value || pet.value?.wallPublic !== false,
   )
   const {
     categoryLabel,
@@ -127,6 +148,7 @@ export function usePetDetail() {
   }
 
   function previewPhoto({ photo, index }) {
+    if (!canViewWall.value) return
     const photos = pet.value?.photos || []
     const currentPhoto =
       photo ||
@@ -240,7 +262,10 @@ export function usePetDetail() {
     genderColor,
     ageText,
     companionDays,
+    publicNeuteredLabel,
+    factsText,
     wall,
+    canViewWall,
     weeklyRank,
     mbtiProfile,
     isMbtiSupported,

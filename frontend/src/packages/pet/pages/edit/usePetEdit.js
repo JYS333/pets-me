@@ -17,6 +17,7 @@ import {
   personalityOptions,
 } from './petFormOptions'
 import {
+  buildDefaultPetWall,
   buildPetPhotoPayload,
   resolveCoverImage,
   uploadImages,
@@ -40,7 +41,6 @@ export function usePetEdit() {
   const initialPhotos = ref([])
   const initialFormSnapshot = ref('')
   const { totalHeight } = useNavbar()
-
   const form = reactive({
     name: '',
     categoryId: '',
@@ -48,6 +48,8 @@ export function usePetEdit() {
     birthday: '',
     homeDate: '',
     neutered: false,
+    isNeuteredVisible: false,
+    wallPublic: true,
     personality: [],
     intro: '',
   })
@@ -61,13 +63,12 @@ export function usePetEdit() {
     validateCategory,
   } = usePetCategoryField(form)
   initialFormSnapshot.value = currentFormSnapshot()
-
   const isEdit = computed(() => Boolean(petId.value))
   const contentHeight = computed(
     () => `calc(100vh - ${totalHeight}rpx)`,
   )
   const pageTitle = computed(() =>
-    isEdit.value ? '编辑宠物档案' : '创建个宠空间',
+    isEdit.value ? '编辑宠物档案' : '新增小宠',
   )
   const genderLabel = computed(
     () =>
@@ -100,14 +101,12 @@ export function usePetEdit() {
     isSubmitting,
     hasUnsavedChanges,
   })
-
   function currentFormSnapshot() {
     return JSON.stringify({
       ...form,
       personality: [...form.personality].sort(),
     })
   }
-
   function selectGender(action) {
     form.gender = action.value
   }
@@ -159,7 +158,6 @@ export function usePetEdit() {
       ])
       setCategoryTree(categories)
       if (!petDetail) return
-
       pet.value = petDetail
       Object.assign(form, {
         name: pet.value.name || '',
@@ -173,6 +171,8 @@ export function usePetEdit() {
         birthday: pet.value.birthday || '',
         homeDate: pet.value.homeDate || '',
         neutered: Boolean(pet.value.neutered),
+        isNeuteredVisible: pet.value.isNeuteredVisible === true,
+        wallPublic: pet.value.wallPublic !== false,
         personality: [...(pet.value.personality || [])],
         intro: pet.value.intro || '',
       })
@@ -204,10 +204,9 @@ export function usePetEdit() {
       return
     }
     if (!(await requireAuthentication())) return
-
+    uni.hideKeyboard?.()
     isSubmitting.value = true
     saveError.value = ''
-
     try {
       const cover = await resolveCoverImage(
         coverImages.value[0],
@@ -220,7 +219,9 @@ export function usePetEdit() {
         existingPhotos,
         uploadedPhotos,
       })
-
+      const defaultWall = petId.value
+        ? undefined
+        : buildDefaultPetWall(photoPayload.photos)
       await savePet({
         id: petId.value || undefined,
         name: form.name.trim(),
@@ -229,15 +230,18 @@ export function usePetEdit() {
         birthday: form.birthday,
         homeDate: form.homeDate,
         neutered: form.neutered,
+        isNeuteredVisible: form.isNeuteredVisible,
+        wallPublic: form.wallPublic,
         personality: [...form.personality],
         intro: form.intro.trim(),
         avatarFileId: photoPayload.avatarFileId,
         avatarUrl: cover?.url || pet.value?.avatarUrl || '',
         photos: photoPayload.photos,
+        wall: defaultWall,
       })
 
       uni.$emit(APP_EVENTS.PET_CHANGED)
-      uni.$showToast(isEdit.value ? '档案已保存' : '个宠空间已创建')
+      uni.$showToast(isEdit.value ? '档案已保存' : '小宠已新增')
       setTimeout(() => {
         leavePage()
       }, 300)
@@ -247,7 +251,6 @@ export function usePetEdit() {
       isSubmitting.value = false
     }
   }
-
   onLoad(options => {
     petId.value = options.petId || ''
     if (isEdit.value) {

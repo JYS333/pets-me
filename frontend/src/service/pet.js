@@ -131,8 +131,8 @@ export function fetchPetPopularity(petId) {
         weeklyCount: payload.weeklyLikeCount,
         totalCount: payload.likeCount,
         weekStart: payload.weekStart,
-        weekEnd: '',
-        updatedAt: '',
+        weekEnd: payload.weekEnd || '',
+        updatedAt: payload.updatedAt || payload.weekEnd || '',
       },
       weeklyRank: {
         isRanked: Number(payload.weeklyRank) > 0,

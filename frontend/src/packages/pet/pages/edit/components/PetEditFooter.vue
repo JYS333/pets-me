@@ -30,7 +30,7 @@
           :loading="isSubmitting"
           @click="emit('submit')"
         >
-          创建个宠空间
+          完成新增
         </pm-button>
       </view>
     </template>
@@ -68,8 +68,9 @@ const emit = defineEmits(['next', 'previous', 'submit'])
   }
 
   &__back {
-    width: 176rpx;
-    flex: 0 0 auto;
+    width: 220rpx;
+    min-width: 220rpx;
+    flex: 0 0 220rpx;
   }
 
   &__submit {

@@ -158,8 +158,13 @@ function clone(value) {
 function createWall(pet) {
   const photos = pet.photos || []
   const preferred = photos.slice(0, 4)
+  const layoutId = preferred.length === 1
+    ? '1-a'
+    : preferred.length >= 4
+      ? '4-a'
+      : '3-a'
   return {
-    layoutId: preferred.length >= 4 ? '4-a' : '3-a',
+    layoutId,
     mode: 'multi',
     photoIds: preferred.map(photo => photo.id),
     singlePhotoId: photos[0]?.id || '',
@@ -226,7 +231,7 @@ export async function mockFetchPetRanking({
 
 export async function mockFetchPetPopularity(petId) {
   await waitForMock()
-  throwIfMockError('Mock 获赞统计加载失败')
+  throwIfMockError('Mock 喜爱统计加载失败')
   const pet = findPet(petId)
   if (!pet) throw new MockError('宠物不存在', { code: 'PET_NOT_FOUND' })
 

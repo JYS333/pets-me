@@ -12,7 +12,6 @@
           height="100%"
           :radius="20"
           :image-label="`已选图片 ${index + 1}`"
-          :retryable="false"
         />
       </view>
       <view

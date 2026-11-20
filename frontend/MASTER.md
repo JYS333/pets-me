@@ -175,7 +175,7 @@ frontend/
 | 按钮 | `src/components/common/pm-button/index.vue` | 统一按钮、前置图标、加载态与重复提交保护 | 传 `variant`、`size`、`icon`、`iconSize`、`iconRotate`、`loading`、`iconOnly`、`pill`、`openType`；支持转发 `getphonenumber` 事件；加载时前置图标原位替换为 Spinner 并禁用；紧凑胶囊用 `size="compact"`，危险操作用 `variant="danger"`，导航图标用 `variant="bare"` |
 | 空态 | `src/components/common/pm-empty/index.vue` | 统一无装饰图标的空态、花漾标题和动作入口 | 传 `title`、`description`、`compact`，使用默认插槽放动作 |
 | 筛选面板 | `src/components/common/pm-filter-sheet/index.vue` | 统一收纳分类、排序和扩展条件 | 用 `v-model` 控制显示，传 `groups`、`value`，监听 `confirm` |
-| 图片 | `src/components/common/pm-image/index.vue` | 懒加载、比例容器、骨架、失败和重试 | 传 `src`、`width`、`height`、`radius`、`mode`、`retryable`、`transparent`；透明插画传 `transparent` |
+| 图片 | `src/components/common/pm-image/index.vue` | 懒加载、比例容器、骨架和失败占位 | 传 `src`、`width`、`height`、`radius`、`mode`、`transparent`；失败时只显示简洁占位，不提供重试 |
 | 输入 | `src/components/common/pm-input/index.vue` | 单行/多行输入、标签、错误和清除 | `v-model` 控制，传 `label`、`error`、`textarea`、`clearable`、`variant`、`controlRadius`、`type`；发布长文用 `plain`，微信昵称输入传 `type="nickname"` |
 | 图标 | `src/components/common/pm-icon/index.vue` | 单色 SVG 图标渲染、统一染色和方向复用 | 传 `name`、`size`、`color`、`rotate`；图标文件放 `src/static/icons/<name>.svg` |
 | Footer | `src/components/common/pm-footer/index.vue` | 页面透明悬浮操作区、悬浮发布胶囊与等高占位 | 默认插槽放操作；创作场景传 `variant="floating"`；页面不得覆写尺寸、定位、背景或安全区 |
@@ -198,7 +198,7 @@ frontend/
 | 晒图卡 | `src/components/business/feed-post-card/index.vue` | Feed 双列晒图卡与点赞 | 传 `item`，监听 `open`、`like` |
 | 投票卡 | `src/components/business/feed-vote-card/index.vue` | Feed 通栏投票概览 | 传 `item`，监听 `open` |
 | 图片选择 | `src/components/business/image-picker/index.vue` | 选图、压缩、预览和删除 | `v-model` 控制，传 `max`、`disabled` |
-| 宠物照片墙 | `src/components/business/pet-photo-wall/index.vue` | 按 3/4/6/8/9 图模板显示的宠物照片墙 | 传 `photos`、`wall`、`schematic`；监听 `preview`；`schematic` 只画宫格结构 |
+| 宠物照片墙 | `src/components/business/pet-photo-wall/index.vue` | 按 1/3/4/6/8/9 图模板显示的宠物照片墙 | 传 `photos`、`wall`、`schematic`；监听 `preview`；`1-a` 为单张 1:1，`schematic` 只画宫格结构 |
 | 个人主页帖子流 | `src/components/business/profile-post-grid/index.vue` | 公开主页与我的帖子共用的双列瀑布流 | 传 `items`，监听 `open`、`longpress` |
 | 审核状态标签 | `src/components/business/content-review-status/index.vue` | 待审核、已发布、已驳回的状态语义和可访问文本 | 传 `status`；状态不得只靠颜色表达 |
 | 个人主页帖子流 | `src/components/business/profile-post-grid/index.vue` | 公开主页与我的帖子共用的双列瀑布流 | 传 `items`、`showReviewStatus`，监听 `open`、`longpress` |
@@ -373,7 +373,7 @@ request({
 | `src/service/auth.js` | Token 获取、当前用户全量信息、用户注册和后续可选手机号快速授权 |
 | `src/service/community.js` | Feed、帖子详情、点赞、删除、发布、审核结果读取和帖子重提 |
 | `src/service/vote.js` | 投票详情、提交、理由、发布/参与记录、删除、审核结果读取和投票重提 |
-| `src/service/pet.js` | 宠物、共同养护关系、独立点赞、获赞统计、已结算排行、照片墙、健康记录和时间线读写 |
+| `src/service/pet.js` | 宠物、档案隐私、共同养护关系、喜爱统计、已结算排行、照片墙、健康记录和时间线读写 |
 | `src/service/petCategory.js` | 动态宠物分类树、二级分类解析和猫狗测试能力判断 |
 | `src/service/petMbti.js` | MBTI 题库、结果上传和历史结果 |
 | `src/service/profile.js` | 用户搜索、个人公开主页、用户公开资料更新及公开内容 |

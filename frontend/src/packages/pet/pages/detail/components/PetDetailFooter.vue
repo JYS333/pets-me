@@ -38,7 +38,7 @@
         block
         icon="heart"
         :loading="isLikeSubmitting"
-        :aria-label="isLiked ? '取消点赞' : '点赞'"
+        :aria-label="isLiked ? '取消喜爱' : '送出喜爱'"
         @click="emit('like')"
       >
         <text>{{ isLiked ? '已喜欢' : '喜欢它' }}</text>

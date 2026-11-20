@@ -67,6 +67,17 @@
     border-radius: var(--pm-radius-md);
   }
 
+  &__switch-controls {
+    display: flex;
+    align-items: center;
+    gap: var(--pm-space-2);
+    flex: 0 0 auto;
+  }
+
+  &__switch-status {
+    align-self: center;
+  }
+
   &__tags {
     display: flex;
     flex-wrap: wrap;
@@ -126,6 +137,15 @@
   &__submit {
     min-width: 0;
     flex: 1;
+  }
+
+  &__submitting-mask {
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+    background: transparent;
+    touch-action: none;
+    user-select: none;
   }
 }
 

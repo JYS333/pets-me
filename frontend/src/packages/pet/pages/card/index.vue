@@ -41,7 +41,6 @@
                 height="100%"
                 :radius="0"
                 :image-label="pet?.name || '宠物照片'"
-                :retryable="true"
               />
             </view>
             <view class="share-card-preview__copy">

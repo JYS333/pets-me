@@ -4,6 +4,8 @@ export function normalizePetSummary(pet) {
     ...pet,
     ownerId: pet.ownerId || pet.adminUserId || '',
     myRole: pet.myRole || pet.viewerRole || 'visitor',
+    isNeuteredVisible: pet.isNeuteredVisible === true,
+    wallPublic: pet.wallPublic !== false,
   }
 }
 
@@ -41,10 +43,13 @@ export function createPetCommand(payload, sortOrder) {
     birthday: payload.birthday,
     homeDate: payload.homeDate,
     neutered: Boolean(payload.neutered),
+    isNeuteredVisible: Boolean(payload.isNeuteredVisible),
+    wallPublic: payload.wallPublic !== false,
     personality: payload.personality,
     intro: payload.intro,
     avatarFileId,
     photos: photoCommands,
+    wall: payload.wall,
     sortOrder,
   }
 }
@@ -52,6 +57,7 @@ export function createPetCommand(payload, sortOrder) {
 export function updatePetCommand(payload) {
   const command = createPetCommand(payload)
   delete command.sortOrder
+  delete command.wall
   return command
 }
 

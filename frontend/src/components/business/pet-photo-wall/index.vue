@@ -27,7 +27,6 @@
             :radius="0"
             mode="aspectFill"
             :image-label="`${imageLabel}照片墙切割片段`"
-            :retryable="true"
           />
         </view>
         <pm-image
@@ -38,7 +37,6 @@
           :radius="0"
           mode="aspectFill"
           :image-label="`${imageLabel}第 ${cell.index + 1} 张照片`"
-          :retryable="true"
         />
         <view v-else class="pet-photo-wall__empty" aria-hidden="true">
           <pm-icon name="photo" :size="38" />

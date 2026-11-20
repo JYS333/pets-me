@@ -1,4 +1,5 @@
 import { uploadImage } from '@/service/media'
+import { createDefaultWall } from '@/components/business/pet-photo-wall/layouts'
 
 export async function resolveCoverImage(cover, existingPhotos = []) {
   if (!cover) return null
@@ -65,4 +66,12 @@ export function buildPetPhotoPayload({
       ),
     ],
   }
+}
+
+export function buildDefaultPetWall(photos = []) {
+  return createDefaultWall(
+    photos.map(photo => ({
+      id: photo.fileId || photo.id,
+    })),
+  )
 }

@@ -29,7 +29,7 @@ export function usePetPopularity(petId) {
     } catch {
       if (shouldShowLoading) popularity.value = null
       if (shouldShowLoading) {
-        popularityError.value = '获赞统计暂时没有加载出来。'
+        popularityError.value = '喜爱统计暂时没有加载出来。'
       }
     } finally {
       isPopularityLoading.value = false
@@ -46,10 +46,10 @@ export function usePetPopularity(petId) {
     try {
       const result = await togglePetLike(petId.value, !previous)
       popularity.value.like.isLiked = Boolean(result.isLiked)
-      uni.$showToast(result.isLiked ? '已经喜欢它了' : '已取消点赞')
+      uni.$showToast(result.isLiked ? '已经送出喜爱' : '已取消喜爱')
     } catch (error) {
       popularity.value.like.isLiked = previous
-      uni.$showToast(error?.message || '点赞失败，请稍后重试')
+      uni.$showToast(error?.message || '送出喜爱失败，请稍后重试')
     } finally {
       isLikeSubmitting.value = false
     }

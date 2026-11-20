@@ -76,3 +76,28 @@ CREATE TABLE IF NOT EXISTS `pm_phone_whitelist` (
   UNIQUE KEY `uk_pm_phone_whitelist_hash` (`phone_hash`),
   KEY `idx_pm_phone_whitelist_enabled` (`enabled`, `expires_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='白名单手机号（手工认证）';
+
+-- 小程序用户封禁/解封审计。管理端高风险操作必须记录原因、操作人和前后状态。
+-- 状态值使用 active/disabled，与小程序 UserProfile.accountStatus 保持一致。
+CREATE TABLE IF NOT EXISTS `pm_user_status_logs` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `user_id` BIGINT NOT NULL COMMENT '被操作的 pm_user.id',
+  `before_status` VARCHAR(16) NOT NULL COMMENT '操作前状态：active/disabled',
+  `after_status` VARCHAR(16) NOT NULL COMMENT '操作后状态：active/disabled',
+  `reason` VARCHAR(200) NOT NULL COMMENT '操作原因，1-200 字',
+  `operator_id` BIGINT NOT NULL COMMENT '管理端 sys_user.user_id',
+  `operator_name` VARCHAR(64) NOT NULL COMMENT '管理端登录名快照',
+  `created_by` BIGINT DEFAULT NULL COMMENT '创建人（管理端用户ID）',
+  `updated_by` BIGINT DEFAULT NULL COMMENT '最后修改人（管理端用户ID）',
+  `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
+  `updated_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
+  PRIMARY KEY (`id`),
+  KEY `idx_pm_user_status_logs_user` (`user_id`, `created_at` DESC, `id` DESC),
+  KEY `idx_pm_user_status_logs_operator` (`operator_id`, `created_at` DESC),
+  CONSTRAINT `ck_pm_user_status_logs_before`
+    CHECK (`before_status` IN ('active', 'disabled')),
+  CONSTRAINT `ck_pm_user_status_logs_after`
+    CHECK (`after_status` IN ('active', 'disabled')),
+  CONSTRAINT `ck_pm_user_status_logs_changed`
+    CHECK (`before_status` <> `after_status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='小程序用户封禁/解封审计日志';

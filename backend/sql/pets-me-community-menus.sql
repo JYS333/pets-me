@@ -60,9 +60,9 @@ INSERT INTO sys_menu (
    'pets:phoneWhitelist:edit', '#', 'admin', CURRENT_TIMESTAMP, '', NULL, ''),
   (21029, '白名单删除', 21026, 3, '', '', '', '', 1, 0, 'F', '0', '0',
    'pets:phoneWhitelist:remove', '#', 'admin', CURRENT_TIMESTAMP, '', NULL, ''),
-  (21030, '注册用户', 21000, 8, 'registered-users', 'pets/registered-users/index', '', '',
+  (21030, '用户管理', 21000, 8, 'registered-users', 'pets/registered-users/index', '', '',
    1, 0, 'C', '0', '0', 'pets:user:list', 'user', 'admin',
-   CURRENT_TIMESTAMP, '', NULL, '小程序手机号注册用户信息（只读）'),
+   CURRENT_TIMESTAMP, '', NULL, '小程序用户查看、封禁/解封与内容审计'),
   (21031, '省市区维护', 21000, 10, 'region', 'pets/region/index', '', '',
    1, 0, 'C', '0', '0', 'pets:region:list', 'map', 'admin',
    CURRENT_TIMESTAMP, '', NULL, '省市区行政区划（小程序选择器与 IP 归属地）'),
@@ -71,7 +71,9 @@ INSERT INTO sys_menu (
   (21033, '区域修改', 21031, 2, '', '', '', '', 1, 0, 'F', '0', '0',
    'pets:region:edit', '#', 'admin', CURRENT_TIMESTAMP, '', NULL, ''),
   (21034, '区域删除', 21031, 3, '', '', '', '', 1, 0, 'F', '0', '0',
-   'pets:region:remove', '#', 'admin', CURRENT_TIMESTAMP, '', NULL, '')
+   'pets:region:remove', '#', 'admin', CURRENT_TIMESTAMP, '', NULL, ''),
+  (21035, '用户封禁/解封', 21030, 1, '', '', '', '', 1, 0, 'F', '0', '0',
+   'pets:user:edit', '#', 'admin', CURRENT_TIMESTAMP, '', NULL, '高风险操作必须填写原因并留痕')
 ON DUPLICATE KEY UPDATE
   menu_name = VALUES(menu_name),
   visible = VALUES(visible),

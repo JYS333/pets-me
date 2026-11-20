@@ -2,6 +2,8 @@ package com.ruoyi.front.security;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ruoyi.front.config.FrontTokenProperties;
+import com.ruoyi.front.domain.query.FrontUserSecurityState;
+import com.ruoyi.front.mapper.FrontUserSecurityMapper;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -31,17 +33,20 @@ public class FrontTokenService implements IMiniProgramTokenService
     private final FrontTokenJwtCodec jwtCodec;
     private final StringRedisTemplate redisTemplate;
     private final ObjectMapper objectMapper;
+    private final FrontUserSecurityMapper securityMapper;
 
     public FrontTokenService(
             FrontTokenProperties properties,
             FrontTokenJwtCodec jwtCodec,
             StringRedisTemplate redisTemplate,
-            ObjectMapper objectMapper)
+            ObjectMapper objectMapper,
+            FrontUserSecurityMapper securityMapper)
     {
         this.properties = properties;
         this.jwtCodec = jwtCodec;
         this.redisTemplate = redisTemplate;
         this.objectMapper = objectMapper;
+        this.securityMapper = securityMapper;
     }
 
     @Override
@@ -78,6 +83,17 @@ public class FrontTokenService implements IMiniProgramTokenService
             FrontLoginUser loginUser = objectMapper.readValue(value, FrontLoginUser.class);
             if (loginUser.getUserId() == null || loginUser.getStatus() != 0)
             {
+                return null;
+            }
+            FrontUserSecurityState security = securityMapper.selectSecurityState(
+                    loginUser.getUserId(), loginUser.getLoginTime());
+            if (security == null
+                    || security.getStatus() == null
+                    || security.getStatus() != 0
+                    || Integer.valueOf(1).equals(security.getRevoked()))
+            {
+                // 管理端封禁或解封后，旧登录态立即失效；同时清理 Redis 残留。
+                redisTemplate.delete(tokenKey(tokenId));
                 return null;
             }
             return loginUser;

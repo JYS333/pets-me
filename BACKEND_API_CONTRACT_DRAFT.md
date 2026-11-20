@@ -6,7 +6,7 @@
 >
 > 契约状态：in_review
 >
-> 实现状态：partial
+> 实现状态：implemented
 >
 > 生效状态：pending
 >
@@ -159,7 +159,7 @@
 | 省市区 | `GET` | `/regions/tree` | 否 | 获取省/市/区县三级结构树（含编码与名称） | 已有后端实现 |
 | 省市区 | `GET` | `/regions/locate` | 否 | 按请求 IP（或显式 `ip`）返回所在省份 | 已有后端实现 |
 | 媒体 | `POST` | `/media/images` | 是 | 上传图片 | 已有前后端实现 |
-| 媒体 | `POST` | `/media/videos` | 是 | 上传视频 | 待补充接口定义 |
+| 媒体 | `POST` | `/media/videos` | 是 | 上传视频 | PRD §2.2 明确不进一期，后端不实现 |
 | 宠物分类 | `GET` | `/pet-categories` | 否 | 获取一、二级分类树 | 已有前后端实现 |
 | 社区 | `GET` | `/community/feed` | 否 | 获取帖子/投票信息流与搜索 | 已有前后端实现 |
 | 社区 | `GET` | `/community/posts/{postId}` | 否 | 获取帖子详情；作者本人可读取待审核或已驳回内容及审核结果 | 已有前后端实现 |
@@ -211,7 +211,15 @@
 | 消息 | `POST` | `/messages/read` | 是 | 按分类标记已读 | 已有前后端实现 |
 | 页面配置 | `GET` | `/page-assets` | 否 | 按 key 读取运营配置的页面图片（分享图、Banner 等） | 已有前后端实现 |
 
-后端实现状态（2026-11-20）：后端确认下表列出的全部接口均已实现；表中“待实现”“待调整”“暂定”等描述仅表示前端尚未完成真实接口切换或契约仍需联调确认，不代表后端缺失。
+后端实现状态（2026-11-20 复核，`implemented`）：
+
+- 下表列出的接口**全部已由后端实现**，并在生产环境完成端到端验证；表中不带后端缺口的条目不需要再排期。
+- 唯一例外是媒体 `POST /media/videos`：PRD §2.2 已把视频列入「明确不做（一期）」，后端不实现，契约保留占位。
+- 2026-11-20 新增：页面图片配置 `GET /page-assets`（匿名）与管理端 `/pet-admin/page-assets/*`（含图片上传）、
+  站内信 `/pet-admin/messages/*`、用户管理封禁/解封 `/pet-admin/users/{id}/status`、审核重提
+  `PUT /community/posts|votes/{id}/resubmit`、健康记录 8 类枚举。
+- 仍属前端、不属于后端缺口：我的帖子/投票翻页 UI、消息页 `service` 类型过滤、举报页面入口。
+- 管理端沿用 RuoYi `AjaxResult`：业务校验失败返回 HTTP 200 + `code=500` + 可展示 `msg`，与 `/api/v1` 的错误码分段不同。
 
 ## 四、共享数据模型
 
@@ -936,7 +944,7 @@ Query 和响应结构同粉丝列表，`followedAt` 表示该用户关注目标�
 
 当前前端将上传结果对象放入发帖、投票和宠物保存的 `images/photos` 中；建议后端以 `fileId` 作为可信关联键，不以客户端传入的 `url` 为准。
 
-### 5.6.1 上传视频：`POST /media/videos`（待补充）
+### 5.6.1 上传视频：`POST /media/videos`（PRD 不做，仅保留占位）
 
 视频上传尚未进入当前版本实现。后续补充契约时必须先确定：
 
@@ -1089,7 +1097,7 @@ Query：`page`、`pageSize`，规则同 §2.4。
 - `published` 状态不允许通过该接口修改。
 - 重提成功后必须创建新的审核任务；旧审核记录保留用于追溯。
 
-### 5.12 删除帖子：`DELETE /community/posts/{postId}`（暂定）
+### 5.12 删除帖子：`DELETE /community/posts/{postId}`
 
 路径参数：`postId`。
 
@@ -1239,7 +1247,7 @@ Query：
 - 已截止投票不得提交。
 - 重复提交返回 `VOTE_ALREADY_SUBMITTED`。
 
-### 5.19 取消投票：`DELETE /community/votes/{voteId}/participate`（暂定）
+### 5.19 取消投票：`DELETE /community/votes/{voteId}/participate`
 
 请求体：
 
@@ -1274,7 +1282,7 @@ Query：
 
 建议作为用户级过滤记录，后续 Feed 不再返回该投票。
 
-### 5.22 删除投票：`DELETE /community/votes/{voteId}`（暂定）
+### 5.22 删除投票：`DELETE /community/votes/{voteId}`
 
 响应 `data`：
 
@@ -1774,6 +1782,7 @@ Query：
 
 | 日期 | 版本 | 内容 |
 | --- | --- | --- |
+| 2026-11-20 | v0.17.1 | 文档状态同步：实现状态由 `partial` 调整为 `implemented`；明确「下表接口全部已由后端实现并在生产验证」、视频上传按 PRD 不做、剩余三项属前端（分页 UI、`service` 过滤、举报入口）；删除帖子/取消投票/删除投票三处「暂定」标记转正 |
 | 2026-11-20 | v0.17 | 新增页面图片配置 `GET /page-assets`（匿名，按 key 返回一张或多张已启用图片）+ 管理端 `/pet-admin/page-assets/*`（列表、key 概览、增删改与图片上传）；健康记录 8 类到期提醒文案改为按类型取展示名，不再退化为「疫苗」 |
 | 2026-11-20 | v0.16 | 健康记录类型扩展为 8 类，新增洗护 `grooming`；同步请求校验、时间线 `careType`、数据库约束和 `pets_care_type` 字典 |
 | 2026-11-20 | v0.14 | 宠物档案增加绝育状态公开和照片墙公开设置；访客按公开范围过滤；照片墙新增 `1-a` 单张 1:1 模板；明确喜爱统计 `updatedAt` 非空来源 |

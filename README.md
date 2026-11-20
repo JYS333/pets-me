@@ -29,8 +29,8 @@
 | --- | --- | --- |
 | [AGENTS.md](AGENTS.md) | 共享文档位置、生命周期状态和冲突处理 | `active` |
 | [PRD.md](PRD.md) | 产品范围、角色、权限和业务规则 | `in_review + pending` |
-| [BACKEND_API_CONTRACT_DRAFT.md](BACKEND_API_CONTRACT_DRAFT.md) | 最新跨端接口目标 | `in_review + partial + pending` |
-| [BACKEND_API_CONTRACT_DEVELOPMENT.md](BACKEND_API_CONTRACT_DEVELOPMENT.md) | 接口差异、改造顺序和验收标准 | `in_review + partial + pending` |
+| [BACKEND_API_CONTRACT_DRAFT.md](BACKEND_API_CONTRACT_DRAFT.md) | 最新跨端接口目标 | `in_review + implemented + pending` |
+| [BACKEND_API_CONTRACT_DEVELOPMENT.md](BACKEND_API_CONTRACT_DEVELOPMENT.md) | 接口差异、改造顺序和验收标准 | `in_review + implemented + pending` |
 
 `frontend/docs/` 和 `backend/docs/` 中的同名完整副本已降为跳转占位，不得继续维护或作为开发依据。
 

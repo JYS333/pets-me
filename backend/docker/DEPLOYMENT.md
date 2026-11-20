@@ -305,6 +305,41 @@ docker exec petsme-nginx nginx -s reload
 - 删除配置后图片按引用计数回收（`media_files` 未被其他业务引用时物理删除）。
 - 健康记录 8 类可写入并同步 `careType` 时间线投影；到期提醒文案按类型展示（洗护不会再写成疫苗）。
 
+## 三·十一、媒体文件实际存放位置与备份
+
+页面配置、帖子图片、宠物照片、头像都走同一条媒体管线，落盘位置是**宿主机本地磁盘上的 Docker 命名卷**，
+不在容器可写层，容器重建/重新拉镜像都不会丢图：
+
+| 项 | 值 |
+| --- | --- |
+| 卷名 | `pets-me_media-data`（`docker volume inspect pets-me_media-data` 可查） |
+| 宿主机路径 | `/var/lib/docker/volumes/pets-me_media-data/_data`（即 `/dev/vda1` 40G 系统盘） |
+| 容器内路径 | `/data/media`，`front` 与 `admin` 挂载同一个卷 |
+| 谁读谁写 | `front` 对外提供 `/media/**`（nginx `location /media/` 反代到 front）；`admin` 只写（页面配置上传） |
+| 数据库 | 只存 `media_files.object_key` 与 URL 快照，文件本体在卷里 |
+
+核对命令：
+
+```bash
+docker volume inspect pets-me_media-data --format '{{.Mountpoint}}'
+docker inspect petsme-front  --format '{{json .Mounts}}' | python3 -m json.tool   # front/admin 都应看到 media-data
+ls -la /var/lib/docker/volumes/pets-me_media-data/_data/2026/11 | tail
+docker diff petsme-front | head        # 不应出现 /data/media/**.png，说明文件不在容器层
+```
+
+备份与恢复：
+
+```bash
+# 备份（可与每日数据库备份放一起）
+tar czf /data/backup/media-$(date +%F).tgz -C /var/lib/docker/volumes/pets-me_media-data/_data .
+# 恢复
+tar xzf /data/backup/media-YYYY-MM-DD.tgz -C /var/lib/docker/volumes/pets-me_media-data/_data
+```
+
+> **注意**：`docker compose down -v`、`docker volume rm pets-me_media-data` 会直接删掉全部媒体文件；
+> 如需改成普通目录（例如 `/opt/pets-me/media` 便于 rsync），把 compose 的 `media-data:/data/media` 换成
+> `./media:/data/media`，先停 `front`/`admin`、把卷数据拷进 `./media`，再 `docker compose up -d`。
+
 ## 四、本地构建环境
 
 | 工具 | 版本/路径 |
@@ -477,3 +512,4 @@ FROM messages GROUP BY message_type, target_type ORDER BY cnt DESC;"
 | 2026-11-20 | 用户管理上线：`pm_user_status_logs` 建表、菜单 21030 改名「用户管理」+ 新增按钮 21035（`pets:user:edit`）、两个 jar 与 `ruoyi-ui` 产物更新；`ruoyi-front` 校验 Token 时回库复核账号状态，封禁/解封即时踢下线。生产已验证：封禁后旧 Token 立即 401/`1002` 且 Redis 登录态被删、审计留痕与用户内容接口正常、解封后旧 Token 仍失效而新登录可用（详见三·八） |
 | 2026-11-20 | 审核重提 / 档案隐私 / 站内信上线：执行 `pets-me-content-review-2026-11-20.sql`（`messages.target_type` 增加 `post_review`/`vote_review`、`audit_tasks.parent_audit_id`+索引）与 `pets-me-pet-profile-2026-11-20.sql`（`pets.neutered_visible`/`wall_public`）；`PUT /community/posts|votes/{id}/resubmit` 上线并修复 `CONTENT_REVIEW_STATE_INVALID` 返回 500；新增管理端「站内信」页（21036/21037）与 `/pet-admin/messages/{list,stats,send}`；前端 29 个 Mock 全部关闭；生产实测驳回重提、访客隐私过滤、1-a 单张墙、喜爱统计时间与站内信查询发送 |
 | 2026-11-20 | 页面图片配置上线：`pm_page_assets` 建表 + 菜单 21038-21042 + 管理端「页面配置」页（多图上传/排序/启停/删除）+ 小程序匿名 `GET /api/v1/page-assets`；同批上线健康记录 8 类（`pets-me-care-types-2026-11-20.sql`，两个 CHECK 与 `pets_care_type` 字典）并修复到期提醒类型文案 |
+| 2026-11-20 | 确认媒体落盘：图片存放在宿主机 Docker 命名卷 `pets-me_media-data`（`/var/lib/docker/volumes/pets-me_media-data/_data`），`front` 与 `admin` 共用同一卷，容器层不含图片；补充卷路径、核对命令与备份/恢复步骤 |

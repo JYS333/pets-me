@@ -2,7 +2,7 @@
 
 > 文档类型：shared-contract
 >
-> 版本：v0.14
+> 版本：v0.15
 >
 > 契约状态：in_review
 >
@@ -152,10 +152,10 @@
 | 用户 | `PATCH` | `/users/me` | 是 | 更新当前用户资料 | 已有前后端实现 |
 | 用户 | `GET` | `/users/search` | 可选 | 按昵称/公开用户号搜索用户 | 已有前后端实现 |
 | 用户 | `GET` | `/users/{userId}/profile` | 否 | 获取公开主页 | 已有前后端实现 |
-| 关注 | `POST` | `/users/{userId}/follow` | 是 | 关注用户，幂等 | 待实现 |
-| 关注 | `DELETE` | `/users/{userId}/follow` | 是 | 取消关注，幂等 | 待实现 |
-| 关注 | `GET` | `/users/{userId}/followers` | 否 | 分页获取粉丝列表 | 待实现 |
-| 关注 | `GET` | `/users/{userId}/following` | 否 | 分页获取关注列表 | 待实现 |
+| 关注 | `POST` | `/users/{userId}/follow` | 是 | 关注用户，幂等 | 已有前后端实现 |
+| 关注 | `DELETE` | `/users/{userId}/follow` | 是 | 取消关注，幂等 | 已有前后端实现 |
+| 关注 | `GET` | `/users/{userId}/followers` | 否 | 分页获取粉丝列表 | 已有前后端实现 |
+| 关注 | `GET` | `/users/{userId}/following` | 否 | 分页获取关注列表 | 已有前后端实现 |
 | 省市区 | `GET` | `/regions/tree` | 否 | 获取省/市/区县三级结构树（含编码与名称） | 已有后端实现 |
 | 省市区 | `GET` | `/regions/locate` | 否 | 按请求 IP（或显式 `ip`）返回所在省份 | 已有后端实现 |
 | 媒体 | `POST` | `/media/images` | 是 | 上传图片 | 已有前后端实现 |
@@ -165,7 +165,7 @@
 | 社区 | `GET` | `/community/posts/{postId}` | 否 | 获取帖子详情；作者本人可读取待审核或已驳回内容及审核结果 | 已有前后端实现 |
 | 社区 | `GET` | `/community/posts/mine` | 是 | 获取我的全部帖子，包含待审核和已驳回内容 | 已有前后端实现 |
 | 社区 | `POST` | `/community/posts` | 是 | 发布帖子 | 已有前后端实现 |
-| 社区 | `PUT` | `/community/posts/{postId}/resubmit` | 是 | 修改已驳回帖子并沿用原 ID 重新提交 | 待后端实现 |
+| 社区 | `PUT` | `/community/posts/{postId}/resubmit` | 是 | 修改已驳回帖子并沿用原 ID 重新提交 | 已有前后端实现 |
 | 社区 | `DELETE` | `/community/posts/{postId}` | 是 | 删除帖子 | 已有前后端实现 |
 | 社区 | `POST` | `/community/reports` | 是 | 举报帖子或投票 | 前后端已实现，页面待接入 |
 | 社区 | `POST` | `/community/posts/{postId}/like` | 是 | 点赞帖子 | 已有前后端实现 |
@@ -173,7 +173,7 @@
 | 投票 | `POST` | `/community/votes` | 是 | 发起投票 | 已有前后端实现 |
 | 投票 | `GET` | `/community/votes/{voteId}` | 否 | 获取投票详情；发起人可读取待审核或已驳回投票及审核结果 | 已有前后端实现 |
 | 投票 | `GET` | `/community/votes/mine` | 是 | 获取我发布的全部投票，包含待审核和已驳回内容 | 已有前后端实现 |
-| 投票 | `PUT` | `/community/votes/{voteId}/resubmit` | 是 | 修改已驳回投票并沿用原 ID 重新提交 | 待后端实现 |
+| 投票 | `PUT` | `/community/votes/{voteId}/resubmit` | 是 | 修改已驳回投票并沿用原 ID 重新提交 | 已有前后端实现 |
 | 投票 | `GET` | `/community/votes/participated` | 是 | 获取我参与的投票 | 已有前后端实现 |
 | 投票 | `POST` | `/community/votes/{voteId}/participate` | 是 | 提交投票与理由 | 已有前后端实现 |
 | 投票 | `DELETE` | `/community/votes/{voteId}/participate` | 是 | 取消已提交投票 | 已有前后端实现 |
@@ -1631,6 +1631,20 @@ Query：
 - 客户端点击后进入 `/packages/profile/pages/audit-result/index`，再通过帖子或投票详情接口读取完整审核状态和原因。
 - 每次审核通过或驳回都必须生成独立消息；去重键应包含审核任务或轮次，不得只使用内容 ID 与结果，否则第二次驳回会被误判为重复消息。
 
+管理端站内信（需要 `pets:message:list` 查看、`pets:message:send` 发送）：
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| `GET` | `/pet-admin/messages/list` | 分页查询站内信；支持 `userId`、`type`（`interaction`/`service`/`system`）、`isRead`、`keyword`（标题/正文），行内带收件人昵称与公开用户号 |
+| `GET` | `/pet-admin/messages/stats` | 顶部统计：`total`、`unread`、`interaction`、`service`、`system` |
+| `POST` | `/pet-admin/messages/send` | 人工补发系统通知：`{ userIds?, sendToAll?, title, body }`，只写 `type=system`、`targetType=none`，标题 1-64 字、正文 1-500 字，单次最多 500 人，并记入操作日志 |
+
+约束：
+
+- 互动、服务、审核结果消息只能由业务事件写入，管理端不得编辑或伪造。
+- 人工发送写入 `payload={"source":"admin"}`，便于后续区分自动消息与运营消息。
+- 站内信发送失败或人数超限直接返回错误，不做部分静默成功。
+
 ### 5.39 标记消息已读：`POST /messages/read`
 
 请求体：
@@ -1661,16 +1675,16 @@ Query：
 
 2026-11-19 已从前端 service、页面动作和 Mock 开关完成反向审计。
 
-2026-11-20 新增审核重提闭环，相关接口在后端实现前使用显式 Mock：
+2026-11-20 审核重提闭环已完成前后端联调，前端 29 个 Mock 全部关闭（`frontend/src/mock/config.js` 均为 `false`）：
 
 | 能力 | 状态 |
 | --- | --- |
 | `vote.participated-votes` | 已接 `GET /community/votes/participated`，Mock 关闭 |
 | `pet.timeline-update` | 事件响应新增 `photoFiles`，编辑用 `fileId` 回填，Mock 关闭 |
-| `community.review-detail` | 待后端合入审核结果字段，Mock 开启 |
-| `community.resubmit-post` | 待后端实现同 ID 重提接口，Mock 开启 |
-| `vote.review-detail` | 待后端合入审核结果字段，Mock 开启 |
-| `vote.resubmit-vote` | 待后端实现同 ID 重提接口，Mock 开启 |
+| `community.review-detail` | 复用 `GET /community/posts/{postId}` 的 `reviewStatus`/`reviewRejectionReason`/`reviewedAt`，Mock 关闭 |
+| `community.resubmit-post` | 已接 `PUT /community/posts/{postId}/resubmit`，Mock 关闭 |
+| `vote.review-detail` | 复用 `GET /community/votes/{voteId}` 的审核结果字段，Mock 关闭 |
+| `vote.resubmit-vote` | 已接 `PUT /community/votes/{voteId}/resubmit`，Mock 关闭 |
 
 前端待处理但不需要新增接口：
 
@@ -1679,7 +1693,7 @@ Query：
 - 举报接口已存在，但页面尚未提供举报入口。
 - 健康记录页面已收敛到接口支持的疫苗、驱虫；其余历史原型类型已移除。
 - `/media/images` 后端忽略客户端 `width/height`，以后端解析结果为准。
-- 审核结果页、我的帖子/投票状态和公开主页口径说明已由前端实现，待后端字段与重提接口完成后关闭对应 Mock。
+- 审核结果页、我的帖子/投票状态和公开主页口径说明已由前端实现，审核结果字段与重提接口已由后端落地，Mock 已关闭。
 
 原本需要补充契约或后端能力的项，2026-11-19 已全部落地：
 
@@ -1697,6 +1711,7 @@ Query：
 | 日期 | 版本 | 内容 |
 | --- | --- | --- |
 | 2026-11-20 | v0.14 | 宠物档案增加绝育状态公开和照片墙公开设置；访客按公开范围过滤；照片墙新增 `1-a` 单张 1:1 模板；明确喜爱统计 `updatedAt` 非空来源 |
+| 2026-11-20 | v0.15 | 后端落地 v0.14 的档案隐私与 `1-a` 单张墙（`pets.neutered_visible`/`wall_public`、访客字段过滤、喜爱统计 `weekEnd`/`updatedAt`）与审核重提接口（`PUT /community/posts/{postId}/resubmit`、`PUT /community/votes/{voteId}/resubmit`，仅作者、仅 `rejected`、重复请求 409）；新增管理端站内信接口 `GET/POST /pet-admin/messages/*`；关注 4 个接口与审核重提状态更新为「已有前后端实现」，前端 29 个 Mock 全部关闭 |
 | 2026-11-20 | v0.13 | 新增帖子/投票审核结果字段和同 ID 修改重提接口，消息增加 `post_review`/`vote_review` 跳转；管理端「注册用户」升级为「用户管理」，新增封禁/解封、封禁历史和用户内容接口，明确封禁后旧 Token 失效；`PATCH /users/me` 补登 `avatarFileId` |
 | 2026-11-19 | v0.12 | 补齐前端反向审计缺口：新增 `GET /community/votes/participated`；发帖 `petIds`/`petCategoryL1Ids` 多宠关联（落 `post_pets`，出参 `petIds`/`linkedPets`）；时间线事件增加 `photoFiles`；视频上传按 PRD §2.2 明确不进一期 |
 | 2026-11-19 | v0.11 | 新增省市区三级结构树 `GET /regions/tree` 与 IP 归属地 `GET /regions/locate`（匿名），共享模型新增 §4.23；`Post` 增加 `provinceId`/`provinceName` 发布地快照；完成前端反向审计，登记参与投票、多宠关联、时间线照片引用和视频上传缺口，同步我的内容分页响应 |

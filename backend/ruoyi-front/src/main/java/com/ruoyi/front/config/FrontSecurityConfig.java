@@ -75,6 +75,8 @@ public class FrontSecurityConfig
                                 "/api/v1/regions/locate",
                                 "/api/v1/avatar/manifest").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/info", "/error").permitAll()
+                        .requestMatchers(
+                                "/api/v1/wechat/callback/content-security").permitAll()
                         // OpenAPI 快照由测试生成，运行期允许匿名读取文档端点
                         .requestMatchers("/v3/api-docs", "/v3/api-docs/**", "/v3/api-docs.yaml").permitAll()
                         .requestMatchers("/media/**").permitAll()

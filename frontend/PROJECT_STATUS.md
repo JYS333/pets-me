@@ -10,9 +10,9 @@
 | --- | --- |
 | 当前分支 | `main` |
 | 技术基座 | UniApp + Vue 3 + Vite + Pinia 小程序基建已完成 |
-| 业务页面 | 审核结果、状态标识和修改重提前端已实现；对应新接口等待后端实现 |
+| 业务页面 | 审核结果、状态标识、修改重提与个宠隐私已前后端联调完成，29 个 Mock 全部关闭 |
 | 当前重点 | 内容审核驳回闭环、真实登录态验收和剩余契约缺口收敛 |
-| 后端接口 | v0.13 新增审核结果字段与重提接口，后端实现状态为 `not_started` |
+| 后端接口 | 契约 v0.15：审核结果字段、同 ID 重提、档案隐私与 `1-a` 单张墙已由后端实现并部署 |
 
 ### Tab 冷启动登录态恢复与首屏回显
 
@@ -78,7 +78,7 @@ Review 范围：
 
 ### 个宠档案隐私、单张照片墙与喜爱统计
 
-状态：前端实现已完成；后端契约已提交，待后端实现。
+状态：前后端联调完成（2026-11-20）：后端已落地 `pets.neutered_visible`/`wall_public`、访客字段过滤、`1-a` 单张墙与喜爱统计时间字段。
 
 计划范围：
 
@@ -110,11 +110,11 @@ Review 范围：
 - 个宠详情增加访问范围判断；封面使用透明底，不再铺主题浅绿。
 - 喜爱数字调整为 `64rpx`，文案改为“本周获得喜爱数 / 累计获得喜爱数”，并消费接口 `updatedAt`。
 - H5 已确认详情页显示真实更新时间、喜爱统计文案和透明封面布局。
-- 根目录契约升级至 v0.14；后端实现说明位于 `backend/docs/2026/pets-me-pet-profile/2026-11-20-pets-me-pet-profile-api.md`。
+- 根目录契约升级至 v0.15；后端实现说明位于 `backend/docs/2026/pets-me-pet-profile/2026-11-20-pets-me-pet-profile-api.md`（实现状态已更新为 `implemented`，附 `PetPrivacyIntegrationTest` 5 例验收）。
 
 ### 内容审核结果、驳回消息与修改重提
 
-状态：前端实现已完成；后端契约已提交，待后端实现和联调。
+状态：前后端联调完成（2026-11-20）：后端审核结果字段与同 ID 重提接口已实现并上线，4 个审核 Mock 关闭。
 
 计划范围：
 
@@ -146,7 +146,7 @@ Review 范围：
 - 帖子和投票编辑器支持 `resubmitId` 回填及同 ID 重提；已有图片不重复上传。
 - 公开主页增加“公开内容”说明图标和范围弹窗。
 - 根目录接口契约为 v0.13，后端实现说明位于 `backend/docs/2026/pets-me-content-review/2026-11-20-pets-me-content-review-api.md`。
-- `community.review-detail`、`community.resubmit-post`、`vote.review-detail`、`vote.resubmit-vote` 在后端完成前保持显式 Mock。
+- `community.review-detail`、`community.resubmit-post`、`vote.review-detail`、`vote.resubmit-vote` 已随后端接口上线关闭（`src/mock/config.js` 全为 `false`）。
 - H5 已检查审核结果、帖子/投票重提回填、公开主页说明弹窗和驳回消息跳转；修复了投票选项因初始化参数遮蔽而未回填的问题。
 - `pnpm build:mp-weixin`、组件、路由、Mock、图标和布局检查通过。
 - `pnpm check:foundation` 仍受既有 `useComposePanel.js` 301 行误计阻断；本轮新增和修改的代码文件均未超过 300 行。

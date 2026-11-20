@@ -254,16 +254,18 @@ class ManualPhoneAuthIntegrationTest
         String token = issueToken(userId);
         jdbcTemplate.update("UPDATE pm_user SET status = 1 WHERE id = ?", userId);
 
+        // 管理端封禁后登录态即时失效：Token 校验阶段就拒绝（401/1002），
+        // 请求不会进入手机号认证服务，因此不会产生 phone/manual 审计行；
+        // 重新登录时由 WhchatAuthServiceImpl 返回 403/1003。
         mockMvc.perform(post("/api/v1/auth/wechat/phone/manual")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"phone\":\"" + WHITELISTED_PHONE + "\"}"))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status()
-                        .isForbidden())
-                .andExpect(jsonPath("$.code").value(1003));
+                        .isUnauthorized())
+                .andExpect(jsonPath("$.code").value(1002));
 
         assertThat(phoneRows(userId)).isZero();
-        assertThat(auditResults(userId)).containsExactly("account_disabled");
     }
 
     private void bind(String token, String phone) throws Exception

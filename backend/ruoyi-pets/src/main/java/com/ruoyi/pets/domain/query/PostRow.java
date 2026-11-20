@@ -26,6 +26,10 @@ public class PostRow
     /** 发布地省份名称快照 */
     private String provinceName;
     private String reviewStatus;
+    /** 当前作者最近一次被驳回的原因，仅作者读取自己的 rejected 内容时输出 */
+    private String reviewRejectionReason;
+    /** 当前内容最近一次审核完成时间 */
+    private LocalDateTime reviewedAt;
     private Integer likeCount;
     private LocalDateTime publishedAt;
     private LocalDateTime createdAt;

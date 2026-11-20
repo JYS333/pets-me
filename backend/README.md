@@ -53,6 +53,13 @@ mysql -u root -p pets_me < sql/pets-me-community-menus.sql
 mysql -u root -p pets_me < sql/pets-me-community-jobs.sql
 ```
 
-已有 RuoYi 库只执行后五个增量脚本。管理端与小程序默认共享 `pets_me`。
+已有 RuoYi 库只执行后五个增量脚本。已执行旧版社区表的库还需要执行一次：
 
-一期仍需接入微信内容安全、订阅消息模板和正式形象资产；当前本地形象合成使用版本化 manifest 与程序化 PNG 图层。
+```powershell
+mysql -u root -p pets_me < sql/pets-me-content-review-2026-11-20.sql
+```
+
+管理端与小程序默认共享 `pets_me`。微信内容安全启用时需同时配置
+`WECHAT_CONTENT_SECURITY_ENABLED=true`、`WECHAT_CALLBACK_TOKEN`，并在微信后台
+配置明文回调地址 `/api/v1/wechat/callback/content-security`。正式图片审核要求
+`PET_MEDIA_PUBLIC_BASE_URL` 可被微信公网访问。订阅消息模板仍按环境变量配置。

@@ -25,7 +25,7 @@ public class Message implements Serializable
     private String body;
     /** 类型化 JSON */
     private String payload;
-    /** post/vote/pet/user/none */
+    /** post/vote/post_review/vote_review/pet/user/none */
     private String targetType;
     private Long targetId;
     private String dedupeKey;

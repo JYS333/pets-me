@@ -56,6 +56,7 @@ public class FrontGlobalExceptionHandler
                     PetsErrorCode.USER_NOT_FOUND,
                     PetsErrorCode.TIMELINE_EVENT_NOT_FOUND -> HttpStatus.NOT_FOUND;
             case PetsErrorCode.CONTENT_STATE_CONFLICT,
+                    PetsErrorCode.CONTENT_REVIEW_STATE_INVALID,
                     PetsErrorCode.VOTE_CLOSED,
                     PetsErrorCode.VOTE_ALREADY_SUBMITTED,
                     PetsErrorCode.PET_LIMIT_REACHED,

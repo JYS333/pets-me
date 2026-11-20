@@ -4,6 +4,7 @@ import com.ruoyi.api.wechat.WechatMiniProgramApi;
 import com.ruoyi.api.wechat.exception.WechatApiException;
 import com.ruoyi.front.mapper.PmUserMapper;
 import com.ruoyi.pets.service.audit.ContentSecurityPort;
+import java.util.ArrayList;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -35,7 +36,8 @@ public class WechatContentSecurityAdapter implements ContentSecurityPort
     {
         try
         {
-            String suggest = wechatApi.secCheck(openIdOf(userId), content, 2);
+            // 3=论坛，适配社区帖子、投票问题和选项文字。
+            String suggest = wechatApi.secCheck(openIdOf(userId), content, 3);
             if ("risky".equalsIgnoreCase(suggest))
             {
                 return new Result(Verdict.RISKY, "msg_sec_check:risky", null);
@@ -55,25 +57,44 @@ public class WechatContentSecurityAdapter implements ContentSecurityPort
     }
 
     @Override
-    public String submitImages(long userId, List<String> imageUrls)
+    public List<ImageCheckResult> submitImages(long userId, List<ImageAsset> images)
     {
-        if (imageUrls == null || imageUrls.isEmpty())
+        if (images == null || images.isEmpty())
         {
-            return null;
+            return List.of();
         }
-        String lastTraceId = null;
-        for (String url : imageUrls)
+        List<ImageCheckResult> results = new ArrayList<>(images.size());
+        String openId = openIdOf(userId);
+        if (openId == null || openId.isBlank())
+        {
+            images.forEach(image -> results.add(new ImageCheckResult(
+                    image.fileId(), null, "media_check_async:missing_openid")));
+            return results;
+        }
+        for (ImageAsset image : images)
         {
             try
             {
-                lastTraceId = wechatApi.mediaCheckAsync(openIdOf(userId), url, 1);
+                String traceId = wechatApi.mediaCheckAsync(openId, image.url(), 1);
+                if (traceId == null || traceId.isBlank())
+                {
+                    results.add(new ImageCheckResult(
+                            image.fileId(), null, "media_check_async:empty_trace_id"));
+                }
+                else
+                {
+                    results.add(new ImageCheckResult(image.fileId(), traceId, null));
+                }
             }
             catch (WechatApiException e)
             {
-                LOG.warn("图片机审提交失败，已跳过：{}", e.getMessage());
+                // 提交失败不能视为通过，主任务保持待人工复核。
+                LOG.warn("图片机审提交失败，转人工复核：{}", e.getMessage());
+                results.add(new ImageCheckResult(
+                        image.fileId(), null, "media_check_async:submit_failed"));
             }
         }
-        return lastTraceId;
+        return results;
     }
 
     private String openIdOf(long userId)

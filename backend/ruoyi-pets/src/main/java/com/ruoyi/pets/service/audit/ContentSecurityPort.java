@@ -28,6 +28,16 @@ public interface ContentSecurityPort
         }
     }
 
+    /** 待异步检查的图片；fileId 用于回写媒体状态，url 交给微信。 */
+    record ImageAsset(Long fileId, String url)
+    {
+    }
+
+    /** 单张图片异步提交结果；error 非空表示提交失败，需转人工。 */
+    record ImageCheckResult(Long fileId, String traceId, String error)
+    {
+    }
+
     /**
      * 检查文本。
      *
@@ -37,9 +47,9 @@ public interface ContentSecurityPort
     Result checkText(long userId, String content);
 
     /**
-     * 提交图片异步检查。
+     * 逐张提交图片异步检查。
      *
-     * @return 微信 traceId，未接入时返回 null
+     * @return 与入参同数量的提交结果；未接入时返回空列表
      */
-    String submitImages(long userId, List<String> imageUrls);
+    List<ImageCheckResult> submitImages(long userId, List<ImageAsset> images);
 }

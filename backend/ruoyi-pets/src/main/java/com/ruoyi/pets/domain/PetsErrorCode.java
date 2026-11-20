@@ -11,6 +11,7 @@ public final class PetsErrorCode
     public static final int INVALID_MEDIA = 2004;
     public static final int CONTENT_UNAVAILABLE = 2005;
     public static final int INVALID_REPORT = 2006;
+    public static final int CONTENT_REVIEW_STATE_INVALID = 2007;
     public static final int VOTE_NOT_FOUND = 3001;
     public static final int VOTE_CLOSED = 3002;
     public static final int VOTE_ALREADY_SUBMITTED = 3003;

@@ -193,13 +193,15 @@ public final class CommunityResponses
             String gender,
             String birthday,
             String homeDate,
-            boolean neutered,
+            Boolean neutered,
+            boolean isNeuteredVisible,
             List<String> personality,
             String intro,
             PetMbtiSummary mbti,
             String avatarUrl,
             List<PetImageView> photos,
             int sortOrder,
+            boolean wallPublic,
             boolean timelinePublic,
             CoCarePermissions permissions)
     {
@@ -233,6 +235,8 @@ public final class CommunityResponses
             List<LinkedPet> linkedPets,
             OffsetDateTime createdAt,
             String reviewStatus,
+            String reviewRejectionReason,
+            OffsetDateTime reviewedAt,
             Long provinceId,
             String provinceName)
     {
@@ -267,6 +271,8 @@ public final class CommunityResponses
             UserSummary author,
             OffsetDateTime createdAt,
             String reviewStatus,
+            String reviewRejectionReason,
+            OffsetDateTime reviewedAt,
             VoteView vote)
     {
     }
@@ -367,7 +373,9 @@ public final class CommunityResponses
             boolean isLiked,
             int weeklyLikeCount,
             String weekStart,
-            Integer weeklyRank)
+            String weekEnd,
+            Integer weeklyRank,
+            OffsetDateTime updatedAt)
     {
     }
 

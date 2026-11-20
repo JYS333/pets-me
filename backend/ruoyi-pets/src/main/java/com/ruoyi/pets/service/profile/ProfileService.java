@@ -454,13 +454,17 @@ public class ProfileService
                 pet.getGender(),
                 pet.getBirthday() == null ? "" : pet.getBirthday().toString(),
                 pet.getHomeDate() == null ? "" : pet.getHomeDate().toString(),
-                Boolean.TRUE.equals(pet.getNeutered()),
+                Boolean.TRUE.equals(pet.getNeuteredVisible())
+                        ? Boolean.valueOf(Boolean.TRUE.equals(pet.getNeutered()))
+                        : null,
+                Boolean.TRUE.equals(pet.getNeuteredVisible()),
                 assembler.readStringList(pet.getPersonality()),
                 pet.getIntro() == null ? "" : pet.getIntro(),
                 null,
                 pet.getAvatarUrl() == null ? "" : pet.getAvatarUrl(),
                 List.of(),
                 pet.getSortOrder() == null ? 0 : pet.getSortOrder(),
+                !Boolean.FALSE.equals(pet.getWallPublic()),
                 Boolean.TRUE.equals(pet.getTimelinePublic()),
                 com.ruoyi.pets.domain.result.CommunityResponses.CoCarePermissions.visitor());
     }

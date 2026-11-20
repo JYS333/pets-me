@@ -4,7 +4,7 @@
 >
 > 契约状态：in_review
 >
-> 实现状态：not_started
+> 实现状态：implemented
 >
 > 生效状态：pending
 >
@@ -39,12 +39,15 @@
 - 我的帖子、我的投票和作者详情读取已不强制只查 `published`。
 - 公开 Feed、公开主页、搜索和“我参与的投票”已限制为 `published`。
 
-缺少的实现：
+本轮已补齐：
 
-- `PostView`、`VotePostView` 没有返回最近一次驳回原因和审核完成时间。
-- 没有帖子/投票同 ID 修改重提接口。
-- 审核消息仍使用 `targetType=post`，前端无法可靠区分普通详情与审核结果页。
-- 审核消息去重键只含内容 ID 和结果，后续第二次驳回可能被误判为重复。
+- `PostView`、`VotePostView` 返回仅作者可见的 `reviewRejectionReason` 和 `reviewedAt`。
+- 新增帖子、投票同 ID 修改重提接口。
+- 审核消息统一使用 `targetType=post_review|vote_review`，点击进入审核结果页。
+- 审核消息去重键改为 `audit-result:{auditTaskId}:{published|rejected}`。
+- 文本同步机审、图片异步机审及微信回调回写已接入。
+- 自动通过、自动驳回、人工审核、举报受理和后台下架统一发送审核类站内消息。
+- 修复投票审核将 voteId 当 postId 查询、下架计数错误和举报任务残留等问题。
 
 ## 三、接口落位
 
@@ -145,13 +148,27 @@ rejected --resubmit--> pending --审核通过--> published
 
 必须修改 `MessageService.TARGET_TYPES`，并调整订阅消息跳转路径。审核结果消息跳转审核结果页，而不是直接打开可能不可见的公开详情。
 
-去重键必须区分审核轮次，例如：
+去重键按审核轮次区分：
 
 ```text
 audit-result:{auditTaskId}:{published|rejected}
 ```
 
-不能继续使用只含 `postId` 和结果的键。
+实现统一为 `audit-result:{auditTaskId}:{published|rejected}`。
+
+### 5.1 自动机审与图片回调
+
+1. 帖子正文、话题标签、投票问题及选项文字提交微信 `msgSecCheck`。
+2. 帖子图片、投票补充图片和选项图片逐张提交 `mediaCheckAsync`。
+3. 每张图片生成一条 `audit_tasks.target_type=image` 子任务，通过
+   `parent_audit_id` 关联内容主任务，并保存 `provider_trace_id`。
+4. 微信后台使用明文消息推送，回调地址为
+   `POST /api/v1/wechat/callback/content-security`；回调 Token 与
+   `wechat.content-security.callback-token` 一致。
+5. 回调 `risky` 时驳回主内容；全部图片 `pass` 且文本机审通过时，根据
+   `pets.audit.auto-approve` 决定自动发布或转人工。
+6. 图片提交失败、未知回调或 `review` 结果均保留人工审核兜底，不得按通过处理。
+7. 迟到的图片风险回调可以覆盖此前已发布状态，并准确扣减公开计数。
 
 ## 六、计数与媒体
 
@@ -163,7 +180,10 @@ audit-result:{auditTaskId}:{published|rejected}
 
 ## 七、测试与验收
 
-后端至少覆盖：
+已补充 `AuditServiceTest`（6 例），覆盖文本自动通过/驳回、投票人工审核 ID 映射、
+图片全部通过自动发布、迟到风险和迟到人工复核；另补微信图片适配器与回调签名测试 4 例。
+
+仍需在具备 MySQL/Redis 的环境执行：
 
 1. 作者读取自己的驳回帖子和投票，能拿到状态、原因和审核时间。
 2. 非作者无法读取未公开内容或审核原因。
@@ -176,3 +196,14 @@ audit-result:{auditTaskId}:{published|rejected}
 9. 同一内容经历两轮驳回时产生两条独立审核消息。
 
 前端已完成对应页面、状态标签、消息跳转和原位重提交互；后端完成后关闭四个审核重提 Mock。
+
+## 八、落地验证（2026-11-20 已完成）
+
+`ContentResubmitIntegrationTest`（3 例，真实 MySQL/Redis，`pets.audit.auto-approve=false` 走人工审核）全部通过：
+
+1. 帖子：作者读取 `reviewStatus=rejected` + `reviewRejectionReason` + `reviewedAt`；公开 Feed 不含该帖；`messages.target_type=post_review` 产生审核消息；`PUT /community/posts/{id}/resubmit` 后 ID 不变、正文与图片被替换、状态回到 `pending`、`audit_tasks` 由 1 条变 2 条（旧任务保留）；`pending` 再次重提返回 409。
+2. 投票：同 ID 重提后问题、选项（2 项）与截止时间重置，状态回到 `pending`，`messages.target_type=vote_review` 产生消息。
+3. 权限：未登录重提返回 401，非作者重提返回 403。
+
+同时修复一处契约偏差：`PetsErrorCode.CONTENT_REVIEW_STATE_INVALID`（2007）此前未在
+`FrontGlobalExceptionHandler` 的冲突分支中登记，实际返回 500；已并入 409 分支，与契约一致。

@@ -1,6 +1,7 @@
 package com.ruoyi.pets.service.post;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ruoyi.pets.domain.PetsErrorCode;
@@ -36,6 +37,7 @@ import com.ruoyi.pets.mapper.ReportMapper;
 import com.ruoyi.pets.mapper.VoteBallotMapper;
 import com.ruoyi.pets.mapper.VoteMapper;
 import com.ruoyi.pets.service.audit.AuditService;
+import com.ruoyi.pets.service.audit.ContentSecurityPort.ImageAsset;
 import com.ruoyi.pets.service.media.MediaStorageService;
 import com.ruoyi.pets.service.message.MessageService;
 import com.ruoyi.pets.service.support.ViewAssembler;
@@ -155,8 +157,8 @@ public class CommunityService
         for (PostRow row : rows)
         {
             items.add(row.getVoteId() == null
-                    ? assembler.toPostView(row, linkedPets.getOrDefault(row.getId(), List.of()))
-                    : assembler.toVotePostView(row));
+                    ? assembler.toPostView(row, linkedPets.getOrDefault(row.getId(), List.of()), viewerId)
+                    : assembler.toVotePostView(row, viewerId));
         }
         return PageResult.of(items, safePage, safeSize, total);
     }
@@ -189,7 +191,7 @@ public class CommunityService
         }
         return row.getVoteId() == null
                 ? assembler.toPostView(row, viewerId)
-                : assembler.toVotePostView(row);
+                : assembler.toVotePostView(row, viewerId);
     }
 
     public PageResult<PostView> myPosts(long userId, int page, int pageSize)
@@ -209,7 +211,7 @@ public class CommunityService
         List<VotePostView> items = queryMapper
                 .selectMyVotes(userId, userId, (safePage - 1) * safeSize, safeSize)
                 .stream()
-                .map(assembler::toVotePostView)
+                .map(row -> assembler.toVotePostView(row, userId))
                 .toList();
         return PageResult.of(items, safePage, safeSize, queryMapper.countMyVotes(userId));
     }
@@ -226,7 +228,7 @@ public class CommunityService
         List<VotePostView> items = queryMapper
                 .selectParticipatedVotes(userId, userId, (safePage - 1) * safeSize, safeSize)
                 .stream()
-                .map(assembler::toVotePostView)
+                .map(row -> assembler.toVotePostView(row, userId))
                 .toList();
         return PageResult.of(items, safePage, safeSize, queryMapper.countParticipatedVotes(userId));
     }
@@ -279,39 +281,101 @@ public class CommunityService
             mutationMapper.publishMedia(file.getId());
         }
 
-        String status = auditService.submit(
+        auditService.submit(
                 "post",
                 post.getId(),
                 userId,
                 "publish",
-                post.getContent(),
-                files.stream().map(MediaFile::getUrl).toList());
-        post.setReviewStatus(status);
-        if ("published".equals(status))
-        {
-            post.setPublishedAt(now);
-        }
-        postMapper.updateById(post);
-        if ("published".equals(status))
-        {
-            mutationMapper.adjustProfileCounters(userId, 1, 0);
-        }
-        else if ("rejected".equals(status))
-        {
-            // 机审命中风险内容：内容保留为 rejected，作者通过站内消息获知原因。
-            messageService.notify(
-                    userId,
-                    "system",
-                    "内容未通过审核",
-                    "发布内容命中内容安全策略，已被拦截",
-                    "post",
-                    post.getId(),
-                    null,
-                    "audit-reject:" + post.getId(),
-                    "audit-result");
-        }
+                postAuditText(post.getContent(), command.tags()),
+                files.stream().map(file -> new ImageAsset(file.getId(), file.getUrl())).toList());
 
         PostRow row = queryMapper.selectPostRow(post.getId(), userId);
+        return assembler.toPostView(row, userId);
+    }
+
+    /**
+     * 已驳回帖子原位重提：保留帖子 ID，替换内容、图片和关联宠物后创建新审核任务。
+     */
+    @Transactional
+    public PostView resubmit(long userId, long postId, CreatePostCommand command, RegionRef region)
+    {
+        Post post = requirePost(postId);
+        if (!post.getUserId().equals(userId))
+        {
+            throw new PetsBusinessException(PetsErrorCode.FORBIDDEN, "只能重提自己发布的帖子");
+        }
+        if (!"rejected".equals(post.getReviewStatus()))
+        {
+            throw new PetsBusinessException(
+                    PetsErrorCode.CONTENT_REVIEW_STATE_INVALID,
+                    "只有已驳回内容可以重新提交");
+        }
+        if ("vote".equals(post.getCardType()))
+        {
+            throw new PetsBusinessException(
+                    PetsErrorCode.CONTENT_REVIEW_STATE_INVALID,
+                    "投票请使用投票重提接口");
+        }
+
+        List<MediaFile> files = requireMedia(userId, command.images());
+        List<Pet> linkedPets = resolveLinkedPets(userId, command);
+        Pet linkedPet = linkedPets.isEmpty() ? null : linkedPets.get(0);
+        LocalDateTime now = LocalDateTime.now();
+        List<PostImage> oldImages = postImageMapper.selectList(
+                new LambdaQueryWrapper<PostImage>().eq(PostImage::getPostId, postId));
+
+        postMapper.update(null, new LambdaUpdateWrapper<Post>()
+                .eq(Post::getId, postId)
+                .set(Post::getContent, command.content() == null ? "" : command.content().trim())
+                .set(Post::getCoverUrl, files.get(0).getUrl())
+                .set(Post::getImageWidth, files.get(0).getWidth())
+                .set(Post::getImageHeight, files.get(0).getHeight())
+                .set(Post::getCategoryL1Id, linkedPet == null
+                        ? normalizeCategory(command.categoryL1Id())
+                        : linkedPet.getCategoryL1Id())
+                .set(Post::getTags, writeTags(command.tags()))
+                .set(Post::getPetId, linkedPet == null ? null : linkedPet.getId())
+                .set(Post::getProvinceId, region == null ? null : region.id())
+                .set(Post::getProvinceName, region == null ? null : region.name())
+                .set(Post::getUpdatedBy, userId)
+                .set(Post::getUpdatedAt, now));
+
+        postImageMapper.delete(new LambdaQueryWrapper<PostImage>().eq(PostImage::getPostId, postId));
+        postPetMapper.delete(new LambdaQueryWrapper<PostPet>().eq(PostPet::getPostId, postId));
+        saveLinkedPets(userId, postId, linkedPets);
+
+        int sort = 0;
+        Set<Long> retainedFileIds = new LinkedHashSet<>();
+        for (MediaFile file : files)
+        {
+            PostImage image = new PostImage();
+            image.setPostId(postId);
+            image.setMediaFileId(file.getId());
+            image.setImageUrl(file.getUrl());
+            image.setWidth(file.getWidth());
+            image.setHeight(file.getHeight());
+            image.setSortOrder(sort++);
+            image.setCreatedBy(userId);
+            image.setUpdatedBy(userId);
+            postImageMapper.insert(image);
+            mutationMapper.publishMedia(file.getId());
+            retainedFileIds.add(file.getId());
+        }
+        oldImages.stream()
+                .map(PostImage::getMediaFileId)
+                .filter(java.util.Objects::nonNull)
+                .filter(fileId -> !retainedFileIds.contains(fileId))
+                .distinct()
+                .forEach(mediaStorageService::releaseIfUnreferenced);
+
+        auditService.submit(
+                "post",
+                postId,
+                userId,
+                "publish",
+                postAuditText(command.content(), command.tags()),
+                files.stream().map(file -> new ImageAsset(file.getId(), file.getUrl())).toList());
+        PostRow row = queryMapper.selectPostRow(postId, userId);
         return assembler.toPostView(row, userId);
     }
 
@@ -418,8 +482,8 @@ public class CommunityService
         report.setUpdatedAt(now);
         reportMapper.insert(report);
 
-        // 举报进入同一审核队列，后续人工处理时回写 audit_tasks.report_id。
-        auditService.submit(command.targetType(), targetId, userId, "report");
+        // 举报进入独立人工审核任务，并保留原举报记录关联。
+        auditService.submitReport(command.targetType(), targetId, userId, report.getId());
         return new ReportResult(
                 Long.toString(report.getId()),
                 report.getStatus(),
@@ -460,9 +524,9 @@ public class CommunityService
     }
 
     /** 供投票服务复用：列表项统一装配。 */
-    public VotePostView voteView(PostRow row)
+    public VotePostView voteView(PostRow row, Long viewerId)
     {
-        return assembler.toVotePostView(row);
+        return assembler.toVotePostView(row, viewerId);
     }
 
     private List<MediaFile> requireMedia(long userId, List<PostImageCommand> images)
@@ -583,6 +647,13 @@ public class CommunityService
         {
             throw new PetsBusinessException(PetsErrorCode.INVALID_ARGUMENT, "话题标签格式无效");
         }
+    }
+
+    private String postAuditText(String content, List<String> tags)
+    {
+        String body = content == null ? "" : content.trim();
+        String tagText = tags == null ? "" : String.join(" ", tags);
+        return (body + "\n" + tagText).trim();
     }
 
     private long parseId(String value, String message)

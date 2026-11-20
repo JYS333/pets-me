@@ -4,7 +4,7 @@
 >
 > 契约状态：in_review
 >
-> 实现状态：not_started
+> 实现状态：implemented
 >
 > 生效状态：pending
 >
@@ -159,3 +159,27 @@ ALTER TABLE pets
 8. 喜爱统计返回 `weekEnd` 和非空 `updatedAt`。
 
 前端对应能力已实现；后端完成后关闭相关前端 Mock 并完成联调。
+
+## 八、后端落位与验证（2026-11-20 已完成）
+
+代码落位：
+
+| 项 | 落位 |
+| --- | --- |
+| 数据库 | `sql/pets-me-community.sql` 的 `pets` 建表新增 `neutered_visible`/`wall_public`；存量库执行一次性升级脚本 `sql/pets-me-pet-profile-2026-11-20.sql` |
+| 实体与入参 | `Pet` 增加 `neuteredVisible`/`wallPublic`；`CreatePetCommand`、`PatchPetCommand` 增加同名 `isNeuteredVisible`（`Boolean`）与 `wallPublic`（`Boolean`） |
+| 默认值 | 创建时 `isNeuteredVisible` 非 `true` 即写 `0`；`wallPublic` 非 `false` 即写 `1`（保持既有公开照片行为） |
+| 字段级过滤 | `PetService.toSummary`/`toDetail` 按 `PetAccess.Role` 过滤：访客在未公开时 `neutered=null`、`photos=[]`、`wall=null`，`avatarUrl` 始终返回；主管理员与共同养护成员始终可见真实值 |
+| 单张照片墙 | `WALL_MULTI_COUNTS` 增加 `1`，`layoutId=1-a` 合法；只有一张照片且未保存墙配置时，详情直接回退为 `1-a` 单张 1:1 |
+| 喜爱统计 | `RankingService.popularity` 返回 `weekEnd`（`weekStart+6`）与非空 `updatedAt`（当前周统计行，缺失时补零值行，并发插入冲突回读） |
+| 公开主页卡片 | `ProfileService.toPetSummaryCard` 同样按访客口径输出，不泄露绝育状态与照片墙 |
+
+验证记录（2026-11-20，本地 MySQL/Redis 真实集成测试 `PetPrivacyIntegrationTest`，5 例全通过）：
+
+1. 默认不公开绝育：作者可见 `neutered=true` 与 `1-a` 单张墙；访客得到 `neutered=null`、`photos=[]`、`wall=null`，封面仍可读。
+2. 共同养护成员始终可读真实绝育状态与完整照片墙。
+3. `PATCH` 只切换 `isNeuteredVisible`/`wallPublic`，其他档案字段不变，切换后访客可见。
+4. 照片墙保存 `1-a` 成功；`mode=single` 传 `1-a` 仍按「只支持 4/9」拒绝（400）。
+5. `GET /pets/{petId}/popularity` 返回 `weekStart`/`weekEnd`/非空 `updatedAt`，计数为 0 时不报错。
+
+`PetPrivacyIntegrationTest` 覆盖上述五项，`mvn -pl ruoyi-front -am test` 通过；前端对应 Mock 均为关闭状态（`pet.detail`/`pet.save`/`pet.popularity`）。

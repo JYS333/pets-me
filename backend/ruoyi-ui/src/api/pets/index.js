@@ -138,3 +138,16 @@ export function listRegisteredUserStatusLogs(userId, query) {
 export function listRegisteredUserContent(userId, query) {
   return request({ url: `/pet-admin/users/${userId}/content`, method: 'get', params: query })
 }
+
+// 站内信（消息）管理
+export function listMessages(query) {
+  return request({ url: '/pet-admin/messages/list', method: 'get', params: query })
+}
+
+export function getMessageStats(query) {
+  return request({ url: '/pet-admin/messages/stats', method: 'get', params: query })
+}
+
+export function sendMessage(data) {
+  return request({ url: '/pet-admin/messages/send', method: 'post', data })
+}

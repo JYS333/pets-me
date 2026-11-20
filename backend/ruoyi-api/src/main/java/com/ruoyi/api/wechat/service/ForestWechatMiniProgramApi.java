@@ -139,7 +139,7 @@ public class ForestWechatMiniProgramApi implements WechatMiniProgramApi
     {
         WechatMediaCheckResponse response = callWithToken(
                 accessToken -> client.mediaCheckAsync(accessToken,
-                        new WechatMediaCheckAsyncRequest(mediaUrl, mediaType, 2, 2, openId)));
+                        new WechatMediaCheckAsyncRequest(mediaUrl, mediaType, 2, 3, openId)));
         if (response == null || isBlank(response.traceId()))
         {
             LOG.warn("微信图片安全检查返回异常, errCode={}", response == null ? null : response.errCode());

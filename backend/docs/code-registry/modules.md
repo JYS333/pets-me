@@ -204,12 +204,20 @@
   - `ruoyi-front`：`UserController`、`MediaController`、`CommunityController`、`VoteController`、`PetController`、`PetCategoryController`、`RegionController`、`RankingController`、`MbtiController`、`AvatarController`、`MessageController`，统一位于 `/api/v1`。
   - `ruoyi-admin`：`PetCommunityAdminController` `/pet-admin/{resource}`、`PetCommunityModerationController` `/pet-admin/moderation`、`RegionAdminController` `/pet-admin/region`。
 - Service：`ruoyi-pets` 提供 `ProfileService`、`FollowService`、`PetService`、`PetAccess`、`PetCoCareService`、`PetTimelineService`、`PetCategoryService`、`RankingService`、`MbtiService`、`MediaStorageService`、`CommunityService`、`VoteService`、`MessageService`、`AuditService`、`ModerationService`、`AvatarService`、`PetsTaskService`、`ViewAssembler`。
+- 个宠档案隐私（契约 v0.15）：`pets.neutered_visible`/`wall_public` 控制访客可见性，`PetService` 在装配
+  `PetSummary`/`PetDetail` 时按 `PetAccess.Role` 过滤（访客未公开时 `neutered=null`、`photos=[]`、`wall=null`，
+  封面 `avatarUrl` 始终返回）；照片墙多图模板包含 `1-a` 单张 1:1，只有一张照片时详情自动回退；喜爱统计由
+  `RankingService.popularity` 返回 `weekEnd` 与非空 `updatedAt`（缺失时补零值周统计行）。
+- 管理端站内信：`MessageAdminController` `/pet-admin/messages`（`pets:message:list` 查看、`pets:message:send` 发送），
+  `MessageAdminService` 只允许人工补发 `type=system`、`targetType=none` 的系统通知（标题 1-64 字、正文 1-500 字、
+  单次最多 500 人），查询走 `MessageAdminQueryMapper`（左连 `pm_user_profile` 取昵称与用户号）；
+  页面 `ruoyi-ui/src/views/pets/messages/index.vue`（菜单 21036/21037）。互动、服务与审核结果消息仍只由业务事件写入。
 - 持久化：schema v3.0 全量 34 张表均有实体与 Mapper；聚合查询集中在 `CommunityQueryMapper.xml`，
   互动写入集中在 `CommunityMutationMapper`。DDL 位于 `sql/pets-me-community.sql` 与 `sql/pets-me-community-mbti.sql`，
   分类/MBTI 内容种子在 `sql/pets-me-community-pet-categories.sql`、`sql/pets-me-community-mbti-data.sql`。
 - 核心流程：
   - Feed：公开 `online` 内容，推荐/最新/热门排序，游标分页，过滤本人已投、已叉掉和已截止投票。
-  - 发帖：媒体归属回查 → `posts/post_images/post_pets/audit_tasks` 事务 → 本地审核配置 → 多图详情和宠物公开卡片；
+  - 发帖：媒体归属回查 → `posts/post_images/post_pets/audit_tasks` 事务 → 文本机审/图片异步子任务 → 自动或人工结论统一回写 → 多图详情和宠物公开卡片；
     多宠关联最多 3 只（`petIds`），`posts.pet_id` 保留首个宠物兼容老联表，出参 `petIds`+`linkedPets` 由
     `ViewAssembler#linkedPetsByPost` 批量取，分类筛选同时匹配 `post_pets`。
   - 点赞：联合主键幂等写入，事务同步计数，重复请求返回数据库当前状态。
@@ -220,7 +228,9 @@
   - 时间线：`PetTimelineService` 事件 + 照片，双层可见性（`pets.timeline_public` × 节点 `visibility`），成员只能改自己创建的节点；
     响应同时返回 `photos`（URL）与 `photoFiles`（`fileId`/`url`/宽高），编辑据此回填照片。
   - 人气与榜单：`RankingService` 维护 `pet_likes`、`pet_weekly_stats` 与已发布快照读取。
-  - 消息与任务：点赞、投票、审核、健康提醒和生日事件创建站内消息；Quartz 入口为 `petsCommunityTask`。
+  - 消息与任务：点赞、投票、审核、健康提醒和生日事件创建站内消息；审核消息使用
+    `post_review/vote_review` 和任务级去重键；微信图片结果由明文回调入口回写；
+    Quartz 入口为 `petsCommunityTask`。
   - 形象：版本化 manifest、配置校验、异步程序化 PNG 合成、状态查询和失败状态回写。
   - 宠物分类：`PetCategoryService#listTree` 读取 `pm_pet_category`，停用项一起下发由端上过滤；内容由 `sql/pets-me-community-pet-categories.sql` 维护，代码不硬编码品种。
   - 性格测试：`MbtiService#listQuestions` 按物种下发 `mbti_questions` 当前版本题库；`saveResult` 校验归属、分类（仅 cat/dog）、四维得分、位键与决胜题一致性，写 `pet_mbti_results` 快照并同事务回写 `pets.mbti_type_code/mbti_bit_key/mbti_tested_at`；类型词与类型名以 `mbti_types` 为准。

@@ -184,6 +184,25 @@
           </el-tag>
         </template>
       </el-table-column>
+      <el-table-column label="绝育" width="110">
+        <template slot-scope="scope">
+          <span v-if="scope.row.neutered === true">已绝育</span>
+          <span v-else-if="scope.row.neutered === false">未绝育</span>
+          <span v-else class="muted">-</span>
+          <el-tag
+            size="mini"
+            :type="scope.row.neuteredVisible ? 'success' : 'info'"
+            style="margin-left: 4px"
+          >{{ scope.row.neuteredVisible ? '公开' : '仅自己' }}</el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column label="照片墙" width="90">
+        <template slot-scope="scope">
+          <el-tag size="mini" :type="scope.row.wallPublic === false ? 'info' : 'success'">
+            {{ scope.row.wallPublic === false ? '仅养护人' : '公开' }}
+          </el-tag>
+        </template>
+      </el-table-column>
       <el-table-column label="照片" prop="photoCount" width="70" />
       <el-table-column label="获赞" prop="likeCount" width="70" />
       <el-table-column label="MBTI" width="90">
@@ -394,6 +413,13 @@
           </el-descriptions-item>
           <el-descriptions-item label="时间线">
             {{ currentPet.pet.timelinePublic ? '公开' : '私密' }}
+          </el-descriptions-item>
+          <el-descriptions-item label="绝育状态">
+            {{ currentPet.pet.neutered === true ? '已绝育' : (currentPet.pet.neutered === false ? '未绝育' : '-') }}
+            · {{ currentPet.pet.neuteredVisible ? '对外公开' : '仅自己' }}
+          </el-descriptions-item>
+          <el-descriptions-item label="照片墙公开">
+            {{ currentPet.pet.wallPublic === false ? '仅养护人可见' : '公开' }}
           </el-descriptions-item>
           <el-descriptions-item label="获赞">{{ currentPet.pet.likeCount }}</el-descriptions-item>
           <el-descriptions-item label="MBTI">{{ currentPet.pet.mbtiTypeCode || '-' }}</el-descriptions-item>

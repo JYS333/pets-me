@@ -91,7 +91,7 @@
 - 媒体清理：`media_cleanup_tasks`
 - 性格测试（一期，2026-11-16 由二期移入）：`mbti_questions`、`mbti_types`、`pet_mbti_results`，建表脚本 `sql/pets-me-community-mbti.sql`，内容种子 `sql/pets-me-community-mbti-data.sql`（题库 72 题 + 16 型文案），必须与社区 DDL 一起执行；宠物列表的最新结果由 `pets.mbti_type_code` / `pets.mbti_bit_key` / `pets.mbti_tested_at` 投影，三列同生同灭。
 
-全部宠物业务 Java 已按 v3.0 落地（2026-11-17）：实体、Mapper、Service 与小程序/管理端接口均使用 v3 列，`PetMilestone`、`PetTimelineItem` 已删除；领域服务包括 `ProfileService`、`FollowService`、`PetCategoryService`、`PetService`、`PetAccess`、`PetCoCareService`、`PetTimelineService`、`CommunityService`、`VoteService`、`RankingService`、`MessageService`、`AuditService`、`ModerationService`、`MediaStorageService`、`AvatarService`、`PetsTaskService`、`MbtiService`。
+全部宠物业务 Java 已按 v3.0 落地（2026-11-17）：实体、Mapper、Service 与小程序/管理端接口均使用 v3 列，`PetMilestone`、`PetTimelineItem` 已删除；领域服务包括 `ProfileService`、`FollowService`、`PetCategoryService`、`PetService`、`PetAccess`、`PetCoCareService`、`PetTimelineService`、`CommunityService`、`VoteService`、`RankingService`、`MessageService`、`AuditService`、`ModerationService`、`MediaStorageService`、`AvatarService`、`PetsTaskService`、`MbtiService`、`ShareConfigService`。
 
 上述一期表由 `sql/pets-me-community.sql`（schema v3.0）和 `sql/pets-me-community-mbti.sql` 创建；分类树与 MBTI 内容分别由 `sql/pets-me-community-pet-categories.sql`（`docs/2026/宠物分类.md`）和 `sql/pets-me-community-mbti-data.sql`（`docs/2026/宠物MBTI-题库与计分规则.md`、`docs/2026/宠物MBTI-16型结果.md`）灌入，三份内容文档是唯一事实源，前端 `constants/mbti.js` 与 Mock 分类树/题库必须与其逐字一致。项目按全新库设计，不保留历史库迁移脚本；旧 `species/breed`、`pet_milestones`、`pet_timeline_items` 不得继续出现在新增代码中。Java 侧已完成 v3 同步，宠物主流程不再引用 `species/breed`、`pet_milestones`、`pet_timeline_items`。
 
@@ -179,7 +179,7 @@
 ## 7. 代码风格与日志规范
 
 - 默认遵循团队标准规范；本项目现有命名、接口返回、权限注解、数据权限和日志写法详见 [项目特有规范](docs/code-registry/code-style.md)。
-- 管理端页面按业务域组织在 `ruoyi-ui/src/views/pets/`（内容、审核举报、分类、MBTI、榜单、媒体清理、手机号白名单、用户管理、站内信、省市区、数据总览），
+- 管理端页面按业务域组织在 `ruoyi-ui/src/views/pets/`（内容、审核举报、分类、MBTI、榜单、媒体清理、手机号白名单、用户管理、站内信、省市区、分享配置、数据总览），
   api 模块在 `ruoyi-ui/src/api/pets/index.js`；通用资源式 `/pet-admin/{resource}` 作为兜底与只读查询入口。
 - 管理端「看数据」有两条口径，新增业务表时必须至少落到第二条：
   1. 聚合视图 `PetContentAdminController` `/pet-admin/content`：帖子（图片、作者、关联宠物、投票选项、IP 属地）、

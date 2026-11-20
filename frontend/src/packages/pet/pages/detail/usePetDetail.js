@@ -123,14 +123,19 @@ export function usePetDetail() {
     }),
   )
 
-  usePageShare(() => ({
-    title: `${pet.value?.name || '我的宠物'}的 Pets Me 个宠空间`,
-    path: createSharePath(
-      '/packages/pet/pages/detail/index',
-      { petId: petId.value },
-    ),
-    imageUrl: pet.value?.avatarUrl || '',
-  }))
+  usePageShare({
+    isEnabled: () => Boolean(pet.value?.id && petId.value),
+    getConfig: () => ({
+      title: pet.value?.name
+        ? `${pet.value.name}的 Pets Me 个宠空间`
+        : '',
+      imageUrl: pet.value?.avatarUrl || '',
+      link: createSharePath(
+        '/packages/pet/pages/detail/index',
+        { petId: petId.value },
+      ),
+    }),
+  })
 
   async function loadPet({ silent = false } = {}) {
     if (!petId.value) return
@@ -238,9 +243,6 @@ export function usePetDetail() {
 
   onShow(() => {
     if (pet.value) loadPet({ silent: true })
-    uni.showShareMenu?.({
-      withShareTicket: true, menus: ['shareAppMessage', 'shareTimeline'],
-    })
   })
 
   return {

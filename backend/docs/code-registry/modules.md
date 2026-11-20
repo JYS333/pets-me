@@ -201,8 +201,8 @@
 ## 宠物社区
 
 - Controller：
-  - `ruoyi-front`：`UserController`、`MediaController`、`CommunityController`、`VoteController`、`PetController`、`PetCategoryController`、`RegionController`、`RankingController`、`MbtiController`、`AvatarController`、`MessageController`，统一位于 `/api/v1`。
-  - `ruoyi-admin`：`PetCommunityAdminController` `/pet-admin/{resource}`、`PetCommunityModerationController` `/pet-admin/moderation`、`RegionAdminController` `/pet-admin/region`。
+  - `ruoyi-front`：`UserController`、`MediaController`、`CommunityController`、`VoteController`、`PetController`、`PetCategoryController`、`RegionController`、`RankingController`、`MbtiController`、`AvatarController`、`MessageController`、`ShareConfigController`，统一位于 `/api/v1`。
+  - `ruoyi-admin`：`PetCommunityAdminController` `/pet-admin/{resource}`、`PetCommunityModerationController` `/pet-admin/moderation`、`RegionAdminController` `/pet-admin/region`、`ShareConfigAdminController` `/pet-admin/share-configs`。
 - Service：`ruoyi-pets` 提供 `ProfileService`、`FollowService`、`PetService`、`PetAccess`、`PetCoCareService`、`PetTimelineService`、`PetCategoryService`、`RankingService`、`MbtiService`、`MediaStorageService`、`CommunityService`、`VoteService`、`MessageService`、`AuditService`、`ModerationService`、`AvatarService`、`PetsTaskService`、`ViewAssembler`。
 - 健康记录枚举：`PetCareTypes` 统一维护 8 个合法值与请求正则，`CareRecord.type` 和来源时间线 `careType` 共用。
 - 个宠档案隐私（契约 v0.15）：`pets.neutered_visible`/`wall_public` 控制访客可见性，`PetService` 在装配
@@ -213,7 +213,11 @@
   `MessageAdminService` 只允许人工补发 `type=system`、`targetType=none` 的系统通知（标题 1-64 字、正文 1-500 字、
   单次最多 500 人），查询走 `MessageAdminQueryMapper`（左连 `pm_user_profile` 取昵称与用户号）；
   页面 `ruoyi-ui/src/views/pets/messages/index.vue`（菜单 21036/21037）。互动、服务与审核结果消息仍只由业务事件写入。
-- 持久化：schema v3.0 全量 34 张表均有实体与 Mapper；聚合查询集中在 `CommunityQueryMapper.xml`，
+- 固定页面分享配置：`ShareConfigService` 读取 `pm_share_config`，匿名接口 `GET /api/v1/share-configs/{configKey}`
+  返回 `ShareConfigView`；当前种子为首页 `community_home`、我的页 `mine_home`。管理端
+  `ShareConfigAdminController` `/pet-admin/share-configs`（`pets:shareConfig:*`）维护配置，
+  页面 `ruoyi-ui/src/views/pets/share-configs/index.vue`（菜单 21038–21041）。动态内容页不读取本表。
+- 持久化：schema v3.0 全量 34 张社区表均有实体与 Mapper，固定页面分享配置另增 `pm_share_config`；聚合查询集中在 `CommunityQueryMapper.xml`，
   互动写入集中在 `CommunityMutationMapper`。DDL 位于 `sql/pets-me-community.sql` 与 `sql/pets-me-community-mbti.sql`，
   分类/MBTI 内容种子在 `sql/pets-me-community-pet-categories.sql`、`sql/pets-me-community-mbti-data.sql`。
 - 核心流程：
@@ -245,7 +249,7 @@
   `ContentRegionResolver`（发帖/投票落省份）；`ruoyi-admin` 的 `RegionAdminController` `/pet-admin/region`；
   管理页面 `ruoyi-ui/src/views/pets/region/index.vue`。数据由 `sql/pets-me-region.sql` 灌入（省 34 / 市 366 / 县 3439），
   IP 库替换步骤见 `tools/ip/README.md`。
-- 管理端页面：`ruoyi-ui/src/views/pets/{content,moderation,category,mbti,ranking,media,community,region,phone-whitelist,registered-users}`，
+- 管理端页面：`ruoyi-ui/src/views/pets/{content,moderation,category,mbti,ranking,media,community,region,phone-whitelist,registered-users,share-configs}`，
   api 模块 `ruoyi-ui/src/api/pets/index.js`；菜单见 `sql/pets-me-community-menus.sql`。
 - 管理端查看与导出：`PetContentAdminController` `/pet-admin/content`（posts/pets/media 聚合 + 9 个 `*/export`），
   `AdminContentService`（帖子图片/作者/关联宠物/投票选项、宠物相册/照片墙/健康记录/时间线/共养成员、媒体，
@@ -253,6 +257,6 @@
   内容页新增「媒体」页签，帖子/投票页签直接显示缩略图并可点开大图；「数据总览」页面对全部业务表提供
   查看/编辑/删除 + CSV/JSON 导出。
 - 文档：OpenAPI 快照由 `ApiDocsSnapshotTest` 从 `/v3/api-docs` 生成到
-  `docs/2026/pets-me-community/2026-11-17-pets-me-community-api-openapi.json`（53 条路径）。
+  `docs/2026/pets-me-community/2026-11-17-pets-me-community-api-openapi.json`（57 条路径）。
 - 部署：`docker/docker-compose.yml` + `docker/Dockerfile` + `docker/mysql-init.sh`（按序初始化 11 个脚本）。
 - 文档：[OpenAPI](../2026/pets-me-community/2026-11-12-pets-me-community-openapi.json)、[执行计划](../2026/pets-me-community/2026-11-12-pets-me-community-plan.md)、[分类与 MBTI 内容落库差异评审](../2026/pets-me-community/2026-11-17-pets-me-category-mbti-content-review.md)。

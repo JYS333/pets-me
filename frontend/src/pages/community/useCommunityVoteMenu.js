@@ -1,10 +1,8 @@
 import { ref } from 'vue'
 import { requireAuthentication } from '@/composables/useAuthGuard'
-import { usePageShare } from '@/composables/usePageShare'
 import { APP_EVENTS } from '@/constants'
 import { dismissVote } from '@/service/community'
 import { cancelVote, submitVote } from '@/service/vote'
-import { createSharePath } from '@/utils/share'
 
 /**
  * 管理投票卡更多菜单、分享参数和推荐流移除动作。
@@ -28,20 +26,6 @@ export function useCommunityVoteMenu() {
       tone: 'muted',
     },
   ]
-
-  usePageShare(() => {
-    const voteItem = selectedVoteItem.value
-    return {
-      title: voteItem?.vote?.question || '来看看 Pets Me 的宠物日常',
-      path: voteItem
-        ? createSharePath(
-            '/packages/community/pages/vote-detail/index',
-            { voteId: voteItem.id },
-          )
-        : '/pages/community/index',
-      imageUrl: '',
-    }
-  })
 
   function openVoteMenu(item) {
     if (item.isLocalPublished) {
@@ -119,6 +103,7 @@ export function useCommunityVoteMenu() {
 
   return {
     isVoteMenuVisible,
+    selectedVoteItem,
     votingItemId,
     voteMenuActions,
     openVoteMenu,

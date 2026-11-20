@@ -29,14 +29,23 @@
     "name" : "省市区与归属地",
     "description" : "省市区结构树、IP 归属地解析"
   }, {
+    "name" : "社区帖子",
+    "description" : "Feed、帖子、点赞与举报"
+  }, {
+    "name" : "形象",
+    "description" : "形象 manifest、配置与渲染结果"
+  }, {
+    "name" : "性格测试",
+    "description" : "MBTI 题库、结果保存与历史"
+  }, {
+    "name" : "宠物分类",
+    "description" : "一二级分类树"
+  }, {
     "name" : "消息",
     "description" : "站内消息读取与已读"
   }, {
     "name" : "宠物榜单",
     "description" : "已结算榜单、人气与点赞"
-  }, {
-    "name" : "社区帖子",
-    "description" : "Feed、帖子、点赞与举报"
   }, {
     "name" : "投票",
     "description" : "投票发布、参与、理由与不感兴趣"
@@ -47,14 +56,8 @@
     "name" : "用户与关注",
     "description" : "资料、公开主页、用户搜索与关注关系"
   }, {
-    "name" : "形象",
-    "description" : "形象 manifest、配置与渲染结果"
-  }, {
-    "name" : "性格测试",
-    "description" : "MBTI 题库、结果保存与历史"
-  }, {
-    "name" : "宠物分类",
-    "description" : "一二级分类树"
+    "name" : "分享配置",
+    "description" : "固定页面分享标题、图片与站内链接"
   }, {
     "name" : "媒体",
     "description" : "图片上传"
@@ -1635,6 +1638,35 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/MiniApiResponsePageResultUserSearchItem"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ ]
+      }
+    },
+    "/api/v1/share-configs/{configKey}" : {
+      "get" : {
+        "tags" : [ "分享配置" ],
+        "summary" : "按页面 key 查询分享配置（匿名可读）",
+        "description" : "配置不存在时 data 为 null；enabled=false 表示客户端应关闭当前页分享入口。",
+        "operationId" : "getConfig",
+        "parameters" : [ {
+          "name" : "configKey",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MiniApiResponseShareConfigView"
                 }
               }
             }
@@ -4462,6 +4494,41 @@
             "type" : "boolean"
           },
           "bindingStatus" : {
+            "type" : "string"
+          }
+        }
+      },
+      "MiniApiResponseShareConfigView" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "msg" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/ShareConfigView"
+          }
+        }
+      },
+      "ShareConfigView" : {
+        "type" : "object",
+        "properties" : {
+          "configKey" : {
+            "type" : "string"
+          },
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "imageUrl" : {
+            "type" : "string"
+          },
+          "link" : {
             "type" : "string"
           }
         }

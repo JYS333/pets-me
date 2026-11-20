@@ -71,19 +71,15 @@
   &__filter {
     &--active {
       color: var(--pm-color-secondary-strong);
+      font-weight: 650;
     }
   }
 
-  &__filter-count {
-    min-width: 28rpx;
-    height: 28rpx;
-    padding: 0 6rpx;
-    color: var(--pm-color-secondary-strong);
-    font-size: 20rpx;
-    line-height: 28rpx;
-    text-align: center;
-    background: var(--pm-color-secondary-soft);
-    border-radius: 8rpx;
+  &__filter-label {
+    max-width: 320rpx;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   &__viewport {

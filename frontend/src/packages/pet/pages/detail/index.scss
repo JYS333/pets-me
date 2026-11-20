@@ -213,7 +213,7 @@
   }
 
   &__tools {
-    margin-top: var(--pm-space-5);
+    margin-top: var(--pm-space-7);
   }
 
   &__tools-heading {
@@ -239,9 +239,10 @@
 
 .pet-tool-row {
   display: flex;
-  min-height: 112rpx;
+  min-height: calc(var(--pm-control-height) + var(--pm-space-2));
   align-items: center;
   gap: var(--pm-space-3);
+  padding: var(--pm-space-3) 0;
   transition: opacity var(--pm-duration-fast) ease;
 
   &--pressed {

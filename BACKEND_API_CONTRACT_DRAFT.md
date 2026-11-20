@@ -2,7 +2,7 @@
 
 > 文档类型：shared-contract
 >
-> 版本：v0.16
+> 版本：v0.17
 >
 > 契约状态：in_review
 >
@@ -161,6 +161,7 @@
 | 媒体 | `POST` | `/media/images` | 是 | 上传图片 | 已有前后端实现 |
 | 媒体 | `POST` | `/media/videos` | 是 | 上传视频 | 待补充接口定义 |
 | 宠物分类 | `GET` | `/pet-categories` | 否 | 获取一、二级分类树 | 已有前后端实现 |
+| 分享配置 | `GET` | `/share-configs/{configKey}` | 否 | 按页面 key 获取固定分享标题、图片和链接 | 已有前后端实现 |
 | 社区 | `GET` | `/community/feed` | 否 | 获取帖子/投票信息流与搜索 | 已有前后端实现 |
 | 社区 | `GET` | `/community/posts/{postId}` | 否 | 获取帖子详情；作者本人可读取待审核或已驳回内容及审核结果 | 已有前后端实现 |
 | 社区 | `GET` | `/community/posts/mine` | 是 | 获取我的全部帖子，包含待审核和已驳回内容 | 已有前后端实现 |
@@ -632,6 +633,16 @@
 - 境外 IP、内网 IP、未收录 IP、IPv6 一律 `located=false`，省份字段为 `null`。
 - 响应不回显原始 IP。
 
+### 4.24 `ShareConfig`
+
+| 字段 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `configKey` | string | 是 | 页面唯一配置键，例如 `community_home`、`mine_home` |
+| `enabled` | boolean | 是 | 是否允许当前页分享；`false` 时客户端隐藏分享菜单 |
+| `title` | string | 是 | 分享标题 |
+| `imageUrl` | string | 否 | 分享图片，可为端内静态资源路径或稳定业务图片地址 |
+| `link` | string | 是 | 小程序站内页面路径，可携带固定 query |
+
 ## 五、接口明细
 
 ### 5.1 获取 Token：`POST /auth/token`
@@ -1007,6 +1018,26 @@ Query：
 - 真实客户端 IP 由服务端从 `X-Real-IP`（nginx 覆盖写入）→ `X-Forwarded-For` 最左段 → `remoteAddr` 依次获取。
 - 结果是「IP 归属地」而不是用户真实位置，端上文案建议写「IP 属地：江苏省」。
 - 发帖/投票时服务端用同一链路把省份写进 `posts.province_id` / `province_name`，响应里的 `provinceName` 即该快照。
+
+### 5.7.3 固定页面分享配置：`GET /share-configs/{configKey}`
+
+路径参数：
+
+| 字段 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `configKey` | string | 是 | 页面配置键，当前为 `community_home`、`mine_home` |
+
+鉴权：匿名。
+
+响应 `data`：`ShareConfig`；配置不存在时为 `null`。
+
+说明：
+
+- 该接口只服务首页、我的页等没有动态业务字段的固定页面。
+- 帖子详情、投票详情、个宠主页和个人主页由前端按当前内容生成标题、首图和带 ID 的链接，不走该固定配置接口。
+- 分享字段优先级统一为：页面动态字段 > 接口配置 > 本地默认值；空值继续向下回退。
+- `enabled=false` 时接口仍返回完整配置，客户端据此关闭当前页分享菜单；配置不存在时客户端继续使用本地默认值。
+- 配置由管理端 `GET/POST/PUT/DELETE /pet-admin/share-configs` 维护，配置键创建后不可修改。
 
 ### 5.8 社区信息流与搜索：`GET /community/feed`
 
@@ -1710,6 +1741,7 @@ Query：
 
 | 日期 | 版本 | 内容 |
 | --- | --- | --- |
+| 2026-11-20 | v0.17 | 新增固定页面分享配置 `GET /share-configs/{configKey}`（匿名）、`ShareConfig` 模型及管理端 `/pet-admin/share-configs`；当前接入首页 `community_home`、我的页 `mine_home`，动态内容页继续按页面字段生成 |
 | 2026-11-20 | v0.16 | 健康记录类型扩展为 8 类，新增洗护 `grooming`；同步请求校验、时间线 `careType`、数据库约束和 `pets_care_type` 字典 |
 | 2026-11-20 | v0.14 | 宠物档案增加绝育状态公开和照片墙公开设置；访客按公开范围过滤；照片墙新增 `1-a` 单张 1:1 模板；明确喜爱统计 `updatedAt` 非空来源 |
 | 2026-11-20 | v0.15 | 后端落地 v0.14 的档案隐私与 `1-a` 单张墙（`pets.neutered_visible`/`wall_public`、访客字段过滤、喜爱统计 `weekEnd`/`updatedAt`）与审核重提接口（`PUT /community/posts/{postId}/resubmit`、`PUT /community/votes/{voteId}/resubmit`，仅作者、仅 `rejected`、重复请求 409）；新增管理端站内信接口 `GET/POST /pet-admin/messages/*`；关注 4 个接口与审核重提状态更新为「已有前后端实现」，前端 29 个 Mock 全部关闭 |

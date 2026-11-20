@@ -28,4 +28,17 @@ assert.equal(result.items[3].y, 1148)
 assert.equal(result.items[4].y, 1468)
 assert.equal(result.totalHeight, 1668)
 
+const reactiveItem = {
+  id: 'reactive',
+  imageWidth: 1,
+  imageHeight: 1,
+  contentHeight: 100,
+}
+const gridResult = buildMixedFeedLayout([reactiveItem], {
+  viewWidth: 700,
+  defaultSpan: 1,
+})
+assert.equal(gridResult.items[0].span, 1)
+assert.equal(gridResult.items[0].item, reactiveItem)
+
 console.log('mixed feed layout OK')

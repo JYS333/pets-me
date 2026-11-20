@@ -15,6 +15,7 @@ export function buildMixedFeedLayout(items, options = {}) {
     singleContentHeight = 180,
     defaultImageRatio = 0.75,
     defaultWideHeight = 420,
+    defaultSpan = 0,
   } = options
 
   const width = toPositiveNumber(viewWidth)
@@ -27,7 +28,11 @@ export function buildMixedFeedLayout(items, options = {}) {
   const positionedItems = []
 
   items.forEach((item, index) => {
-    const span = Number(item.span) === 2 ? 2 : 1
+    const forcedSpan = Number(defaultSpan)
+    let span = Number(item.span) === 2 ? 2 : 1
+    if (forcedSpan === 1 || forcedSpan === 2) {
+      span = forcedSpan
+    }
     const explicitHeight = toPositiveNumber(item.layoutHeight)
     const contentHeight =
       toPositiveNumber(item.contentHeight) ||

@@ -78,7 +78,16 @@ INSERT INTO sys_menu (
    1, 0, 'C', '0', '0', 'pets:message:list', 'message', 'admin',
    CURRENT_TIMESTAMP, '', NULL, '小程序站内信查看、未读统计与人工补发系统通知'),
   (21037, '发送站内信', 21036, 1, '', '', '', '', 1, 0, 'F', '0', '0',
-   'pets:message:send', '#', 'admin', CURRENT_TIMESTAMP, '', NULL, '')
+   'pets:message:send', '#', 'admin', CURRENT_TIMESTAMP, '', NULL, ''),
+  (21038, '分享配置', 21000, 11, 'share-configs', 'pets/share-configs/index', '', '',
+   1, 0, 'C', '0', '0', 'pets:shareConfig:list', 'share', 'admin',
+   CURRENT_TIMESTAMP, '', NULL, '首页与我的页固定分享标题、图片和链接'),
+  (21039, '分享配置新增', 21038, 1, '', '', '', '', 1, 0, 'F', '0', '0',
+   'pets:shareConfig:add', '#', 'admin', CURRENT_TIMESTAMP, '', NULL, ''),
+  (21040, '分享配置修改', 21038, 2, '', '', '', '', 1, 0, 'F', '0', '0',
+   'pets:shareConfig:edit', '#', 'admin', CURRENT_TIMESTAMP, '', NULL, ''),
+  (21041, '分享配置删除', 21038, 3, '', '', '', '', 1, 0, 'F', '0', '0',
+   'pets:shareConfig:remove', '#', 'admin', CURRENT_TIMESTAMP, '', NULL, '')
 ON DUPLICATE KEY UPDATE
   menu_name = VALUES(menu_name),
   visible = VALUES(visible),

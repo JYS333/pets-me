@@ -11,6 +11,7 @@ run() {
 run ry_20240629.sql
 run quartz.sql
 run pets-me-front-auth.sql
+run pets-me-share-config-2026-11-20.sql
 run pets-me-community.sql
 run pets-me-community-mbti.sql
 run pets-me-community-mbti-data.sql

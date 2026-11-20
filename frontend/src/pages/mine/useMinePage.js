@@ -8,7 +8,12 @@ import {
 import { storeToRefs } from 'pinia'
 import { onShow } from '@dcloudio/uni-app'
 import { useNavbar } from '@/composables/useNavbar'
+import { usePageShare } from '@/composables/usePageShare'
 import { useTabPageLoading } from '@/composables/useTabPageLoading'
+import {
+  MINE_HOME_SHARE_DEFAULT,
+  SHARE_CONFIG_KEYS,
+} from '@/constants/share'
 import { useUserStore } from '@/store'
 import { fetchPets } from '@/service/pet'
 import { formatCompactNumber } from '@/utils/format'
@@ -61,6 +66,11 @@ export function useMinePage() {
   const petLoadError = ref('')
   const hasLoadedPets = ref(false)
   let petsLoadPromise = null
+
+  usePageShare({
+    apiKey: SHARE_CONFIG_KEYS.MINE_HOME,
+    defaultConfig: MINE_HOME_SHARE_DEFAULT,
+  })
 
   const contentHeight = computed(() => '100vh')
   const contentTopInset = computed(() => `${totalHeight - 16}rpx`)

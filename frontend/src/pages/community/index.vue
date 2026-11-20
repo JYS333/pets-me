@@ -37,7 +37,7 @@
           <pm-page-heading
             embedded
             eyebrow="THE LITTLE THINGS, TOGETHER"
-            title="小世界，"
+            title="小生活，"
             accent="大陪伴。"
           />
         </view>
@@ -65,16 +65,15 @@
 
           <view
             class="community__toolbar-action community__filter pm-inline-text pm-inline-text--sm"
-            :class="{ 'community__filter--active': filterCount }"
+            :class="{ 'community__filter--active': hasActiveFilter }"
             role="button"
-            aria-label="打开筛选"
+            :aria-label="hasActiveFilter
+              ? `筛选：${filterButtonLabel}`
+              : '打开筛选'"
             @tap="isFilterVisible = true"
           >
             <pm-icon name="filter" :size="32" />
-            <text>筛选</text>
-            <text v-if="filterCount" class="community__filter-count">
-              {{ filterCount }}
-            </text>
+            <text class="community__filter-label">{{ filterButtonLabel }}</text>
           </view>
         </view>
       </view>
@@ -238,7 +237,8 @@ const {
   activeEmptyTitle,
   activeEmptyText,
   isHeaderCompact,
-  filterCount,
+  hasActiveFilter,
+  filterButtonLabel,
   postLoadStatus,
   voteLoadStatus,
   isFilterVisible,

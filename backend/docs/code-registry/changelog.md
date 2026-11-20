@@ -69,6 +69,8 @@
 | 2026-11-20 | 验证 | `AuditServiceTest` 6 例覆盖文本自动通过/驳回、投票人工审核映射、图片通过/风险和迟到复核；微信适配与回调签名 4 例通过；`ruoyi-pets` 全量测试通过，小程序/管理端全量编译通过，OpenAPI 快照重新生成 | `ruoyi-pets/src/test/`、`docs/2026/pets-me-community/2026-11-17-pets-me-community-api-openapi.json` |
 | 2026-11-20 | 实现 | 健康记录扩展为 8 类并新增洗护 `grooming`：新增 `PetCareTypes` 统一白名单，扩展请求正则、Service 校验、健康记录与时间线 CHECK、`pets_care_type` 字典；新增存量库升级脚本和实现说明 | `ruoyi-pets/`、`sql/`、`docs/2026/pets-me-care-records/` |
 | 2026-11-20 | 验证 | `PetCareTypesTest` 2 例通过；`ApiDocsSnapshotTest` 通过并刷新健康记录类型正则；`CommunityFlowIntegrationTest` 已编译，因本地无 MySQL/Redis 未执行；JDK 17 兼容编译通过，待 JDK 21 CI 复验 | `ruoyi-pets/src/test/`、`ruoyi-front/src/test/`、OpenAPI 快照 |
+| 2026-11-20 | 实现 | 固定页面分享配置：新增 `pm_share_config`、`PmShareConfig`、`ShareConfigService`、匿名接口 `GET /api/v1/share-configs/{configKey}`（契约 v0.17）及管理端 `/pet-admin/share-configs` 与“分享配置”页面；首页 `community_home`、我的页 `mine_home` 由后台维护，动态内容页继续按页面字段生成 | `ruoyi-pets/`、`ruoyi-front/`、`ruoyi-admin/`、`ruoyi-ui/`、`sql/`、`docs/2026/pets-me-share-config/` |
+| 2026-11-20 | 验证 | 新增 `ShareConfigServiceTest` 5 例；Java 模块兼容编译通过，`ApiDocsSnapshotTest` 通过并快照分享配置接口；当前机器仅有 JDK 17，使用 `-Djava.version=17` 验证源码兼容，待 JDK 21 CI 按项目基线复验 | `ruoyi-pets/src/test/`、`docs/2026/pets-me-community/2026-11-17-pets-me-community-api-openapi.json` |
 
 ## AI 生成代码待整理清单
 

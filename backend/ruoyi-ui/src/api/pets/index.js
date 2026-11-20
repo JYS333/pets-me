@@ -72,6 +72,23 @@ export function delPhoneWhitelist(id) {
   return request({ url: `/pet-admin/phone-whitelist/${id}`, method: 'delete' })
 }
 
+// 固定页面分享配置
+export function listShareConfigs(query) {
+  return request({ url: '/pet-admin/share-configs/list', method: 'get', params: query })
+}
+
+export function addShareConfig(data) {
+  return request({ url: '/pet-admin/share-configs', method: 'post', data })
+}
+
+export function updateShareConfig(data) {
+  return request({ url: `/pet-admin/share-configs/${data.id}`, method: 'put', data })
+}
+
+export function delShareConfig(id) {
+  return request({ url: `/pet-admin/share-configs/${id}`, method: 'delete' })
+}
+
 // 内容查看（聚合：图片/作者/关联宠物/投票选项）
 export function listContentPosts(query) {
   return request({ url: '/pet-admin/content/posts', method: 'get', params: query })

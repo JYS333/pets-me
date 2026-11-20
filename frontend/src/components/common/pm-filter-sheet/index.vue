@@ -101,6 +101,7 @@ function reset() {
   props.groups.forEach(group => {
     draft[group.key] = group.options?.[0]?.value ?? ''
   })
+  confirm()
 }
 
 function confirm() {

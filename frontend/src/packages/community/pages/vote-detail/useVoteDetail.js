@@ -4,7 +4,7 @@ import {
   ref,
   watch,
 } from 'vue'
-import { onLoad, onShow } from '@dcloudio/uni-app'
+import { onLoad } from '@dcloudio/uni-app'
 import { requireAuthentication } from '@/composables/useAuthGuard'
 import { useNavbar } from '@/composables/useNavbar'
 import { usePageShare } from '@/composables/usePageShare'
@@ -85,14 +85,17 @@ export function useVoteDetail() {
     return 'idle'
   })
 
-  usePageShare(() => ({
-    title: vote.value?.vote?.question || '来 Pets Me 帮我投一票',
-    path: createSharePath(
-      '/packages/community/pages/vote-detail/index',
-      { voteId: voteId.value },
-    ),
-    imageUrl: '',
-  }))
+  usePageShare({
+    isEnabled: () => Boolean(vote.value?.vote && voteId.value),
+    getConfig: () => ({
+      title: vote.value?.vote?.question,
+      imageUrl: voteImages.value[0]?.url,
+      link: createSharePath(
+        '/packages/community/pages/vote-detail/index',
+        { voteId: voteId.value },
+      ),
+    }),
+  })
 
   watch(reason, value => {
     if (submitError.value) submitError.value = ''
@@ -223,13 +226,6 @@ export function useVoteDetail() {
     clockTimer = setInterval(() => {
       currentTime.value = Date.now()
     }, 30000)
-  })
-
-  onShow(() => {
-    uni.showShareMenu?.({
-      withShareTicket: true,
-      menus: ['shareAppMessage', 'shareTimeline'],
-    })
   })
 
   onBeforeUnmount(() => {

@@ -144,7 +144,7 @@
 
 <script setup>
 import { computed, ref } from 'vue'
-import { onLoad, onShow } from '@dcloudio/uni-app'
+import { onLoad } from '@dcloudio/uni-app'
 import AppShell from '@/components/business/app-shell/index.vue'
 import { requireAuthentication } from '@/composables/useAuthGuard'
 import { useNavbar } from '@/composables/useNavbar'
@@ -189,14 +189,17 @@ const linkedPets = computed(() => {
   return post.value?.linkedPet ? [post.value.linkedPet] : []
 })
 
-usePageShare(() => ({
-  title: post.value?.content || 'Pets Me 宠物动态',
-  path: createSharePath(
-    '/packages/community/pages/post-detail/index',
-    { postId: postId.value },
-  ),
-  imageUrl: postImages.value[0]?.url || '',
-}))
+usePageShare({
+  isEnabled: () => Boolean(post.value?.id && postId.value),
+  getConfig: () => ({
+    title: post.value?.content,
+    imageUrl: postImages.value[0]?.url,
+    link: createSharePath(
+      '/packages/community/pages/post-detail/index',
+      { postId: postId.value },
+    ),
+  }),
+})
 
 async function loadPost() {
   if (!postId.value) return
@@ -262,12 +265,6 @@ onLoad(options => {
   loadPost()
 })
 
-onShow(() => {
-  uni.showShareMenu?.({
-    withShareTicket: true,
-    menus: ['shareAppMessage', 'shareTimeline'],
-  })
-})
 </script>
 
 <style lang="scss" scoped>

@@ -4,6 +4,7 @@
       <pm-navbar :title="navbarTitle">
         <template #right>
           <pm-button
+            v-if="isShareEnabled"
             icon-only
             variant="bare"
             aria-label="分享个人主页"
@@ -251,6 +252,7 @@ const isContentInfoVisible = ref(false)
 const {
   person,
   isSelf,
+  isShareEnabled,
   isLoading,
   errorMessage,
   activeContentType,

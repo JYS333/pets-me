@@ -133,16 +133,19 @@ export function usePublicProfilePage() {
     },
   })
 
-  usePageShare(() => ({
-    title: person.value?.nickname
-      ? `${person.value.nickname}的 Pets Me 主页`
-      : 'Pets Me 宠物主人主页',
-    path: createSharePath(
-      '/packages/profile/pages/user/index',
-      { userId: userId.value },
-    ),
-    imageUrl: person.value?.avatarUrl || '',
-  }))
+  const { isShareEnabled } = usePageShare({
+    isEnabled: () => Boolean(person.value?.id && userId.value),
+    getConfig: () => ({
+      title: person.value?.nickname
+        ? `${person.value.nickname}的 Pets Me 主页`
+        : '',
+      imageUrl: person.value?.avatarUrl || '',
+      link: createSharePath(
+        '/packages/profile/pages/user/index',
+        { userId: userId.value },
+      ),
+    }),
+  })
 
   async function loadProfile({ silent = false } = {}) {
     if (!userId.value) {
@@ -247,10 +250,6 @@ export function usePublicProfilePage() {
   })
 
   onShow(() => {
-    uni.showShareMenu?.({
-      withShareTicket: true,
-      menus: ['shareAppMessage', 'shareTimeline'],
-    })
     if (person.value) {
       loadProfile({ silent: true })
       loadCoCareContext({ silent: true })
@@ -260,6 +259,7 @@ export function usePublicProfilePage() {
   return {
     person,
     isSelf,
+    isShareEnabled,
     isLoading,
     errorMessage,
     activeContentType,

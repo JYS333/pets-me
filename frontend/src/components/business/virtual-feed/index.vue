@@ -139,11 +139,12 @@ const viewportStyle = computed(() =>
 )
 
 const layout = computed(() =>
-  buildMixedFeedLayout(getLayoutItems(), {
+  buildMixedFeedLayout(props.items, {
     viewWidth: viewWidth.value,
     columnGap: props.columnGap,
     rowGap: props.rowGap,
     singleContentHeight: props.singleContentHeight,
+    defaultSpan: getDefaultItemSpan(),
   }),
 )
 const visibleItems = computed(() => {
@@ -168,14 +169,10 @@ function getItemStyle(entry) {
   }
 }
 
-function getLayoutItems() {
-  if (props.layoutMode === 'grid') {
-    return props.items.map(item => ({ ...item, span: 1 }))
-  }
-  if (props.layoutMode === 'list') {
-    return props.items.map(item => ({ ...item, span: 2 }))
-  }
-  return props.items
+function getDefaultItemSpan() {
+  if (props.layoutMode === 'grid') return 1
+  if (props.layoutMode === 'list') return 2
+  return 0
 }
 
 async function initViewport() {

@@ -18,7 +18,7 @@
 | [字段映射规范](2026-11-12-pets-me-community-field-mapping.md) | Mock camelCase、数据库 snake_case、表列归属和派生字段规则 |
 | [执行计划](2026-11-12-pets-me-community-plan.md) | 分阶段任务、代码生成器流程、自动生成与手写边界 |
 | [健康记录类型扩展实现](../pets-me-care-records/2026-11-20-pets-me-care-record-types-api.md) | 8 类枚举、洗护 `grooming`、数据库升级、时间线约束和验证 |
-| [**v3.0 OpenAPI 快照**](2026-11-17-pets-me-community-api-openapi.json) | 由 `ApiDocsSnapshotTest` 从 `/v3/api-docs` 生成：53 路径 / 67 操作 / 131 schema，含 Bearer 鉴权、12 个中文分组标签、每个操作的中文摘要，19 个匿名可读操作显式标注 `security: []` |
+| [**v3.0 OpenAPI 快照**](2026-11-17-pets-me-community-api-openapi.json) | 由 `ApiDocsSnapshotTest` 从 `/v3/api-docs` 生成：57 路径 / 71 操作 / 134 schema，含 Bearer 鉴权、13 个中文分组标签、每个操作的中文摘要，20 个匿名可读操作显式标注 `security: []` |
 | [历史 OpenAPI 快照](2026-11-12-pets-me-community-openapi.json) | v1 实现快照，已 `superseded`，仅保留追溯 |
 
 ## 输入与边界

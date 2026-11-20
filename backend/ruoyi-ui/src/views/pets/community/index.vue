@@ -133,6 +133,7 @@ import request from '@/utils/request'
 
 const RESOURCES = [
   { label: '用户资料', value: 'profiles', columns: [{ prop: 'userId', label: '用户ID' }, { prop: 'publicUserNo', label: '公开号' }, { prop: 'nickname', label: '昵称' }, { prop: 'followerCount', label: '粉丝' }, { prop: 'petCount', label: '宠物数' }, { prop: 'postCount', label: '帖子数' }] },
+  { label: '分享配置', value: 'share-configs', columns: [{ prop: 'id', label: 'ID' }, { prop: 'configKey', label: '配置键' }, { prop: 'pageName', label: '页面' }, { prop: 'enabled', label: '启用' }, { prop: 'title', label: '标题', width: 240 }, { prop: 'linkPath', label: '链接', width: 240 }] },
   { label: '关注关系', value: 'user-follows', primaryKey: false, columns: [{ prop: 'followerId', label: '关注人' }, { prop: 'followeeId', label: '被关注人' }, { prop: 'createdAt', label: '时间' }] },
   { label: '宠物分类', value: 'categories', columns: [{ prop: 'id', label: 'ID' }, { prop: 'parentId', label: '父级' }, { prop: 'level', label: '层级' }, { prop: 'name', label: '名称' }, { prop: 'enabled', label: '启用' }, { prop: 'sortOrder', label: '顺序' }] },
   { label: '宠物档案', value: 'pets', columns: [{ prop: 'id', label: 'ID' }, { prop: 'adminUserId', label: '主管理员' }, { prop: 'name', label: '昵称' }, { prop: 'categoryNameSnapshot', label: '分类' }, { prop: 'visibility', label: '可见性' }, { prop: 'likeCount', label: '获赞' }] },

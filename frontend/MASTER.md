@@ -1,8 +1,8 @@
 # MASTER.md — Pets Me 前端结构与复用资产
 
-> 版本：1.17
+> 版本：1.18
 >
-> 更新日期：2026-11-19
+> 更新日期：2026-11-20
 
 ## 一、执行协议
 
@@ -216,6 +216,7 @@ frontend/
 | Tab 选中同步 | `src/composables/useTabbar.js` | Tab 页面显示时同步 TabBar 选中态 | Tab 页面调用 `useTabbar()`；只向所属页面的 TabBar 实例传递该页真实 route；不得在页面 `onHide` 关闭创作层，系统选图和拍照也会触发该生命周期 |
 | 发布事件 | `src/custom-tab-bar/event-bus.js` | 原生 TabBar 与页面创作层通信 | 通过 App 全局存储传递发布打开、状态和强制关闭事件 |
 | 分享参数 | `src/utils/share.js` | 解析 query/scene、生成站内分享路径 | `parseQueryString`、`parseScene`、`createSharePath` |
+| 分享配置 | `src/constants/share.js` | 固定页分享 key、标题、图片和本地兜底配置 | `SHARE_CONFIG_KEYS`、`COMMUNITY_HOME_SHARE_DEFAULT`、`MINE_HOME_SHARE_DEFAULT` |
 
 全局固定组件契约：
 
@@ -266,6 +267,7 @@ frontend/
 - 修改公共组件 props 或事件前搜索全部调用方。
 - 无业务语义的交互基础能力进入 `components/common/`。
 - 帖子卡片、宠物资料卡、评论项等社区语义组件进入 `components/business/`。
+- `virtual-feed` 的网格、列表和混合布局必须保留传入 `items` 的对象引用，不得为追加布局字段复制信息流项，否则页面内联状态更新无法回写。
 
 暂不提前创建：
 
@@ -326,7 +328,7 @@ frontend/
 | `src/composables/useContentDeletion.js` | 本人帖子/投票长按确认删除、失败恢复和 Feed 刷新 |
 | `src/pages/community/useCommunityHeader.js` | 社区页头初始化滚动锁和折叠滞回 |
 | `src/composables/useTabPageLoading.js` | Tab 首屏最短展示时长与完成控制 |
-| `src/composables/usePageShare.js` | 页面分享配置注册 |
+| `src/composables/usePageShare.js` | 页面分享开关、微信菜单同步及“页面字段 > 接口配置 > 本地默认值”解析 |
 | `src/composables/usePetAccess.js` | 统一解析个宠主养护人、副养护人、访客角色及时间线管理能力 |
 
 ## 九、请求与接口层
@@ -379,6 +381,7 @@ request({
 | `src/service/petMbti.js` | MBTI 题库、结果上传和历史结果 |
 | `src/service/profile.js` | 用户搜索、个人公开主页、用户公开资料更新及公开内容 |
 | `src/service/media.js` | 图片上传 |
+| `src/service/share.js` | 按页面 key 获取首页、我的页等固定页面分享配置 |
 | `src/service/message.js` | 消息列表与已读；审核消息由页面按 `post_review/vote_review` 跳转审核结果 |
 
 接口契约草案：

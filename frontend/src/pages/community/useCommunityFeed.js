@@ -16,9 +16,13 @@ import { APP_EVENTS } from '@/constants'
 import { togglePostLike } from '@/service/community'
 import { useUserStore } from '@/store'
 import {
-  createFirstLevelCategoryOptions,
   fetchPetCategories,
 } from '@/service/petCategory'
+import {
+  createCommunityFilterGroups,
+  getCommunityFilterLabel,
+  hasCommunityFilter,
+} from './communityFilters'
 import {
   createCommunityStream,
   getCommunityStreamStatus,
@@ -27,6 +31,7 @@ import {
 import { createCommunityNavigation } from './communityNavigation'
 import { useCommunityHeader } from './useCommunityHeader'
 import { usePublishedFeedInsertion } from './usePublishedFeedInsertion'
+import { useCommunityShare } from './useCommunityShare'
 import { useCommunityVoteMenu } from './useCommunityVoteMenu'
 
 export const communityTabs = [
@@ -58,30 +63,19 @@ export function useCommunityFeed() {
   const activeStream = computed(() =>
     activeContentType.value === 'post' ? postStream : voteStream,
   )
-  const filterGroups = computed(() => [
-    {
-      key: 'category',
-      label: '一级分类',
-      options: createFirstLevelCategoryOptions(categoryTree.value),
-    },
-    {
-      key: 'sort',
-      label: '排序方式',
-      options: [
-        { label: '推荐', value: 'recommended' },
-        { label: '最新', value: 'latest' },
-        { label: '最热', value: 'hot' },
-      ],
-    },
-  ])
+  const filterGroups = computed(() =>
+    createCommunityFilterGroups(categoryTree.value),
+  )
   const activeFilterValue = computed(() => ({
     category: activeStream.value.category,
     sort: activeStream.value.sort,
   }))
-  const filterCount = computed(() => {
-    const stream = activeStream.value
-    return Number(stream.category !== 'all') + Number(stream.sort !== 'recommended')
-  })
+  const hasActiveFilter = computed(() =>
+    hasCommunityFilter(activeStream.value),
+  )
+  const filterButtonLabel = computed(() =>
+    getCommunityFilterLabel(filterGroups.value, activeFilterValue.value),
+  )
   const postLoadStatus = computed(() => getCommunityStreamStatus(postStream))
   const voteLoadStatus = computed(() => getCommunityStreamStatus(voteStream))
   const voteLayoutItems = computed(() =>
@@ -104,12 +98,20 @@ export function useCommunityFeed() {
   useTabbar()
   const {
     isVoteMenuVisible,
+    selectedVoteItem,
     votingItemId,
     voteMenuActions,
     openVoteMenu,
     handleVoteMenuAction,
     handleInlineVote,
   } = useCommunityVoteMenu()
+
+  const { isShareEnabled } = useCommunityShare(selectedVoteItem)
+  const availableVoteMenuActions = computed(() =>
+    voteMenuActions.filter(action =>
+      action.value !== 'share' || isShareEnabled.value,
+    ),
+  )
 
   function getViewport(type) {
     return type === 'post' ? postViewport.value : voteViewport.value
@@ -266,12 +268,13 @@ export function useCommunityFeed() {
     activeEmptyTitle,
     activeEmptyText,
     isHeaderCompact,
-    filterCount,
+    hasActiveFilter,
+    filterButtonLabel,
     postLoadStatus,
     voteLoadStatus,
     isFilterVisible,
     isVoteMenuVisible,
-    voteMenuActions,
+    voteMenuActions: availableVoteMenuActions,
     votingItemId,
     selectContentType,
     handleSwiperChange,

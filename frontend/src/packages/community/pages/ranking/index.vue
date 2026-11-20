@@ -63,14 +63,7 @@
             class="pet-ranking__state"
             title="这一期，等它们登场"
             description="当前分类还没有这期已发布的排行，换一种小伙伴看看吧。"
-          >
-            <pm-button
-              variant="secondary"
-              icon="arrow-left"
-              :icon-rotate="180"
-              @click="activeCategory = 'all'; loadRanking()"
-            >查看全部</pm-button>
-          </pm-empty>
+          />
 
           <template v-else>
             <view class="pet-ranking__edition">

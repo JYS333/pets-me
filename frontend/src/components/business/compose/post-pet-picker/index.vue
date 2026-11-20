@@ -33,13 +33,6 @@
               mode="aspectFill"
               :image-label="pet.name"
             />
-            <view
-              v-if="isSelected(pet.id)"
-              class="post-pet-card__checked"
-              aria-hidden="true"
-            >
-              <pm-icon name="checked-fill" :size="24" />
-            </view>
           </view>
           <view class="post-pet-card__name-row">
             <text class="post-pet-card__name">{{ pet.name }}</text>
@@ -184,20 +177,6 @@ watch(
     aspect-ratio: 1;
     overflow: hidden;
     border-radius: var(--pm-radius-md);
-  }
-
-  &__checked {
-    position: absolute;
-    top: var(--pm-space-1);
-    right: var(--pm-space-1);
-    display: flex;
-    width: 42rpx;
-    height: 42rpx;
-    align-items: center;
-    justify-content: center;
-    color: var(--pm-color-surface);
-    background: var(--pm-color-secondary);
-    border-radius: 50%;
   }
 
   &__name-row {

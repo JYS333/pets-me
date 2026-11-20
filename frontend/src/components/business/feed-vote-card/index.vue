@@ -61,13 +61,7 @@
           :aria-disabled="isVoting"
           @tap.stop="toggleOption(option)"
         >
-          <pm-icon
-            v-if="selectedOptionId === option.id"
-            name="checked-fill"
-            :size="30"
-            color="var(--pm-color-secondary-strong)"
-          />
-          <view v-else class="feed-vote-card__option-radio" />
+          <view class="feed-vote-card__option-radio" />
           <text class="feed-vote-card__option-text pm-type-body-small">
             {{ option.text }}
           </text>

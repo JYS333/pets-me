@@ -22,10 +22,19 @@
 
           <view class="profile-votes__tabs">
             <pm-tabs
+              class="profile-votes__tab-list"
               :model-value="activeTab"
               :items="voteHistoryTabs"
               @change="selectTab($event.value)"
             />
+            <pm-button
+              class="profile-votes__publish"
+              size="compact"
+              icon="publish"
+              @click="createVote"
+            >
+              去发布
+            </pm-button>
           </view>
 
           <view v-if="!hasAccess" class="profile-votes__state">
@@ -33,9 +42,6 @@
               title="登录后，查看你的投票"
               description="发起和参与过的投票会显示在这里。"
             >
-              <template #icon>
-                <pm-brand :size="34" />
-              </template>
               <pm-button @click="requestAccess">登录后查看</pm-button>
             </pm-empty>
           </view>
@@ -63,22 +69,7 @@
             v-else-if="hasLoaded && !votes.length"
             :title="emptyTitle"
             :description="emptyDescription"
-          >
-            <pm-button
-              v-if="activeTab === 'published'"
-              icon="publish"
-              @click="createVote"
-            >
-              发起投票
-            </pm-button>
-            <pm-button
-              v-else
-              icon="vote"
-              @click="browseVotes"
-            >
-              去参与投票
-            </pm-button>
-          </pm-empty>
+          />
 
           <view v-else-if="hasLoaded" class="profile-votes__list">
             <profile-vote-list
@@ -134,7 +125,6 @@ const {
   openVote,
   handleTabLongPress,
   createVote,
-  browseVotes,
   confirmDelete,
   resetDeleteState,
 } = useVoteHistory()
@@ -158,7 +148,19 @@ const {
   }
 
   &__tabs {
+    display: flex;
+    align-items: center;
+    gap: var(--pm-space-3);
     margin-top: var(--pm-space-4);
+  }
+
+  &__tab-list {
+    min-width: 0;
+    flex: 1;
+  }
+
+  &__publish {
+    flex: 0 0 auto;
   }
 
   &__state {

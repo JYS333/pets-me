@@ -222,13 +222,13 @@
     background: rgba(82, 102, 78, 0.14);
   }
 
-  &__marker {
+  &__radio {
     z-index: 1;
-    display: flex;
-    width: 40rpx;
-    align-items: center;
-    justify-content: center;
+    width: 28rpx;
+    height: 28rpx;
     flex: 0 0 auto;
+    border: 2rpx solid var(--pm-color-secondary);
+    border-radius: 50%;
   }
 
   &__text,

@@ -25,9 +25,6 @@
               title="登录后，接着记录"
               description="登录后查看你的发布记录，当前位置会为你保留。"
             >
-              <template #icon>
-                <pm-brand :size="34" />
-              </template>
               <pm-button @click="requestAccess">登录后查看</pm-button>
             </pm-empty>
           </view>

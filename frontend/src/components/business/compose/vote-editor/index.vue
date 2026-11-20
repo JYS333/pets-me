@@ -112,13 +112,6 @@
               :aria-checked="durationHours === duration.value"
               @tap="emit('update:duration-hours', duration.value)"
             >
-              <view
-                v-if="durationHours === duration.value"
-                class="compose-vote__duration-check"
-                aria-hidden="true"
-              >
-                <pm-icon name="checked-fill" :size="24" />
-              </view>
               <text>{{ duration.label }}</text>
             </view>
           </view>

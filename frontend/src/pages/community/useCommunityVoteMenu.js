@@ -44,6 +44,11 @@ export function useCommunityVoteMenu() {
   })
 
   function openVoteMenu(item) {
+    if (item.isLocalPublished) {
+      uni.$showToast('审核通过后可操作')
+      return
+    }
+
     selectedVoteItem.value = item
     isVoteMenuVisible.value = true
   }
@@ -61,6 +66,10 @@ export function useCommunityVoteMenu() {
   }
 
   async function handleInlineVote({ item, optionId, cancel = false }) {
+    if (item.isLocalPublished) {
+      uni.$showToast('审核通过后可参与投票')
+      return
+    }
     if (votingItemId.value) return
     if (!(await requireAuthentication())) return
 

@@ -1,6 +1,7 @@
 .pet-card {
   display: inline-flex;
   width: 332rpx;
+  height: var(--mine-pet-rail-height);
   flex: 0 0 auto;
   scroll-snap-align: start;
   flex-direction: column;
@@ -65,7 +66,7 @@
 .pet-add-card {
   display: flex;
   width: 200rpx;
-  min-height: 408rpx;
+  height: var(--mine-pet-rail-height);
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;

@@ -7,14 +7,13 @@ import {
   watch,
 } from 'vue'
 import { requireAuthentication } from '@/composables/useAuthGuard'
-import {
-  APP_EVENTS,
-  DEFAULT_HOME_PAGE,
-} from '@/constants'
+import { DEFAULT_HOME_PAGE } from '@/constants'
 import { createPost } from '@/service/community'
 import { uploadImage } from '@/service/media'
 import { fetchPets } from '@/service/pet'
+import { useUserStore } from '@/store'
 import storage from '@/utils/storage'
+import { publishPendingPostFeedItem } from './publishedFeedItem'
 
 const DRAFT_STORAGE_KEY = 'compose-post-draft'
 const DRAFT_TTL = 7 * 24 * 60 * 60 * 1000
@@ -25,6 +24,7 @@ export function useComposePost(config = {}) {
     onClose = null,
     onSubmitted = null,
   } = config
+  const userStore = useUserStore()
   const content = ref('')
   const images = ref([])
   const pets = ref([])
@@ -184,7 +184,7 @@ export function useComposePost(config = {}) {
             .filter(Boolean),
         ),
       ]
-      await createPost({
+      const createdPost = await createPost({
         content: content.value.trim(),
         images: uploadedImages,
         petIds,
@@ -194,12 +194,20 @@ export function useComposePost(config = {}) {
         petCategoryL1Id: petCategoryL1Ids[0] || '',
       })
 
+      publishPendingPostFeedItem({
+        id: createdPost?.id,
+        content: content.value.trim(),
+        uploadedImages,
+        localImages: images.value,
+        selectedPets: selectedPets.value,
+        petCategoryL1Ids,
+        author: userStore.profile,
+      })
       storage.remove(DRAFT_STORAGE_KEY)
       content.value = ''
       images.value = []
       selectedPets.value = []
-      uni.$emit(APP_EVENTS.FEED_CHANGED)
-      uni.$showToast('发布成功，这个瞬间已经留下了')
+      uni.$showToast('发布成功，审核通过后可在社区中展示。')
       setTimeout(() => {
         if (onSubmitted) {
           onSubmitted()

@@ -25,6 +25,7 @@ import {
 } from './communityFeedStream'
 import { createCommunityNavigation } from './communityNavigation'
 import { useCommunityHeader } from './useCommunityHeader'
+import { usePublishedFeedInsertion } from './usePublishedFeedInsertion'
 import { useCommunityVoteMenu } from './useCommunityVoteMenu'
 
 export const communityTabs = [
@@ -112,6 +113,14 @@ export function useCommunityFeed() {
     return type === 'post' ? postViewport.value : voteViewport.value
   }
 
+  usePublishedFeedInsertion({
+    postStream,
+    voteStream,
+    activeContentType,
+    loadStream,
+    getViewport,
+  })
+
   async function loadStream(type, { reset = false } = {}) {
     const stream = type === 'post' ? postStream : voteStream
     await loadCommunityStream(stream, { reset })
@@ -184,6 +193,10 @@ export function useCommunityFeed() {
   }
 
   async function handleLike({ item, liked }) {
+    if (item.isLocalPublished) {
+      uni.$showToast('审核通过后可点赞')
+      return
+    }
     if (!(await requireAuthentication())) return
 
     const previousLiked = item.isLiked

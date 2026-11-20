@@ -1,0 +1,134 @@
+.mine-pets {
+  --mine-pet-rail-height: 414rpx;
+
+  margin-top: var(--pm-space-7);
+
+  &__heading {
+    position: relative;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--pm-space-3);
+  }
+
+  &__title {
+    color: var(--pm-color-text);
+    font-weight: 680;
+  }
+
+  &__meta {
+    color: var(--pm-color-text-muted);
+    font-size: 20rpx;
+  }
+
+  &__add-entry {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    height: 88rpx;
+    margin-top: -44rpx;
+    padding: 0 0 0 var(--pm-space-3);
+    gap: 4rpx;
+    color: var(--pm-color-secondary-strong);
+    font-size: var(--pm-font-size-caption);
+    font-weight: 650;
+  }
+
+  &__add-plus {
+    font-size: 28rpx;
+    line-height: 1;
+  }
+
+  &__loading {
+    margin-top: var(--pm-section-title-gap);
+  }
+
+  &__login,
+  &__error {
+    margin-top: var(--pm-section-title-gap);
+    padding: var(--pm-space-4);
+    border-radius: var(--pm-radius-md);
+  }
+
+  &__login {
+    display: flex;
+    align-items: center;
+    gap: var(--pm-space-2);
+    background: var(--pm-color-secondary-soft);
+
+    &--pressed {
+      opacity: 0.72;
+    }
+  }
+
+  &__brand {
+    display: flex;
+    width: 112rpx;
+    height: 64rpx;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+  }
+
+  &__login-copy {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+    gap: 4rpx;
+  }
+
+  &__login-title {
+    color: var(--pm-color-text);
+    font-size: 24rpx;
+    font-weight: 650;
+    line-height: 1.35;
+  }
+
+  &__login-description {
+    color: var(--pm-color-secondary-strong);
+    font-size: 22rpx;
+    line-height: 1.5;
+  }
+
+  &__error {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--pm-space-3);
+    color: var(--pm-color-danger);
+    background: var(--pm-color-danger-soft);
+  }
+
+  &__error-copy {
+    display: flex;
+    min-width: 0;
+    align-items: flex-start;
+    gap: var(--pm-space-2);
+    font-size: var(--pm-font-size-caption);
+    line-height: 1.6;
+  }
+
+  &__scroll {
+    width: 100%;
+    margin-top: var(--pm-section-title-gap);
+    scroll-snap-type: x mandatory;
+    white-space: nowrap;
+  }
+
+  &__track {
+    display: inline-flex;
+    align-items: stretch;
+    gap: var(--pm-space-3);
+    padding-right: var(--pm-page-gutter);
+    scroll-snap-type: x mandatory;
+  }
+
+  &__empty {
+    height: var(--mine-pet-rail-height);
+    margin-top: var(--pm-section-title-gap);
+    padding: var(--pm-space-5) var(--pm-space-4);
+  }
+}
+
+@import '../pet-card.scss';

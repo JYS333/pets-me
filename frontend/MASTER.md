@@ -101,7 +101,7 @@ frontend/
 | 宠物 | `/packages/pet/pages/mbti/index` | 猫狗专属 MBTI 答题、平局决胜与结果上传 |
 | 宠物 | `/packages/pet/pages/mbti-result/index` | 性格画像、四维百分比与历史结果 |
 | 个人 | `/packages/profile/pages/posts/index` | 我的帖子、双列瀑布流与长按删除 |
-| 个人 | `/packages/profile/pages/votes/index` | 我的投票、发布/参与双 Tab、纵向列表与发布记录长按删除 |
+| 个人 | `/packages/profile/pages/votes/index` | 我的投票、发布/参与双 Tab、右侧“去发布”入口、纵向列表与发布记录长按删除 |
 | 个人 | `/packages/profile/pages/user/index` | 个人公开主页 |
 | 个人 | `/packages/profile/pages/edit/index` | 用户资料编辑 |
 | 个人 | `/packages/profile/pages/settings/index` | 设置、清缓存与协议入口 |
@@ -172,10 +172,10 @@ frontend/
 | 头像 | `src/components/common/pm-avatar/index.vue` | 用户/宠物头像、爪印默认态和加载失败兜底 | 传 `src`、`name`、`size`、`shape` |
 | 品牌字标 | `src/components/common/pm-brand/index.vue` | 首页导航和登录场景的 `Pets Me.` 文字品牌 | 传 `size`，默认 `42rpx`；文字黑色、句点主题红 |
 | 按钮 | `src/components/common/pm-button/index.vue` | 统一按钮、前置图标、加载态与重复提交保护 | 传 `variant`、`size`、`icon`、`iconSize`、`iconRotate`、`loading`、`iconOnly`、`pill`、`openType`；支持转发 `getphonenumber` 事件；加载时前置图标原位替换为 Spinner 并禁用；紧凑胶囊用 `size="compact"`，危险操作用 `variant="danger"`，导航图标用 `variant="bare"` |
-| 空态 | `src/components/common/pm-empty/index.vue` | 统一空态、可选品牌爪印和动作入口 | 传 `title`、`description`、`compact`、`showIcon`，使用默认插槽放动作 |
+| 空态 | `src/components/common/pm-empty/index.vue` | 统一无装饰图标的空态、花漾标题和动作入口 | 传 `title`、`description`、`compact`，使用默认插槽放动作 |
 | 筛选面板 | `src/components/common/pm-filter-sheet/index.vue` | 统一收纳分类、排序和扩展条件 | 用 `v-model` 控制显示，传 `groups`、`value`，监听 `confirm` |
 | 图片 | `src/components/common/pm-image/index.vue` | 懒加载、比例容器、骨架、失败和重试 | 传 `src`、`width`、`height`、`radius`、`mode`、`retryable`、`transparent`；透明插画传 `transparent` |
-| 输入 | `src/components/common/pm-input/index.vue` | 单行/多行输入、标签、错误和清除 | `v-model` 控制，传 `label`、`error`、`textarea`、`clearable`、`variant`、`controlRadius`；发布长文用 `plain` |
+| 输入 | `src/components/common/pm-input/index.vue` | 单行/多行输入、标签、错误和清除 | `v-model` 控制，传 `label`、`error`、`textarea`、`clearable`、`variant`、`controlRadius`、`type`；发布长文用 `plain`，微信昵称输入传 `type="nickname"` |
 | 图标 | `src/components/common/pm-icon/index.vue` | 单色 SVG 图标渲染、统一染色和方向复用 | 传 `name`、`size`、`color`、`rotate`；图标文件放 `src/static/icons/<name>.svg` |
 | Footer | `src/components/common/pm-footer/index.vue` | 页面透明悬浮操作区、悬浮发布胶囊与等高占位 | 默认插槽放操作；创作场景传 `variant="floating"`；页面不得覆写尺寸、定位、背景或安全区 |
 | Loading | `src/components/common/pm-loading/index.vue` | 页面级或内联加载指示 | 传 `visible`、`text`、`fullscreen`、`size` |
@@ -210,7 +210,7 @@ frontend/
 | 动态多宠选择 | `src/components/business/compose/post-pet-picker/index.vue` | 动态发布时横向多选关联宠物 | 传 `pets`、`selectedIds`；监听 `confirm`；Footer 左侧不关联、右侧完成 |
 | 发布面板 | `src/components/common/pm-compose-panel/` | 全 Tab 共用的全屏发布动效、模式切换和未保存保护 | 由应用壳挂载，监听 TabBar 发布事件并复用发布编辑器 |
 | 自定义 TabBar | `src/custom-tab-bar/` | 双 Tab、滑动选中态、发布动作和创作态原位变形 | 由 `pages.json` 的 custom TabBar 自动加载；`tabs.js` 是 Tab 路由、文案和图标的唯一注册表；`manager.js` 维护已确认选中态与单一切换事务，目标页面确认路由后完成，失败或超时后释放；`tab-icon.js` 为原生 image 注入图标颜色；发布动作触发创作层 |
-| Tab 选中同步 | `src/composables/useTabbar.js` | Tab 页面显示时同步 TabBar 选中态 | Tab 页面调用 `useTabbar()`；只向所属页面的 TabBar 实例传递该页真实 route，TabBar 原生生命周期不得自行猜测当前 Tab |
+| Tab 选中同步 | `src/composables/useTabbar.js` | Tab 页面显示时同步 TabBar 选中态 | Tab 页面调用 `useTabbar()`；只向所属页面的 TabBar 实例传递该页真实 route；不得在页面 `onHide` 关闭创作层，系统选图和拍照也会触发该生命周期 |
 | 发布事件 | `src/custom-tab-bar/event-bus.js` | 原生 TabBar 与页面创作层通信 | 通过 App 全局存储传递发布打开、状态和强制关闭事件 |
 | 分享参数 | `src/utils/share.js` | 解析 query/scene、生成站内分享路径 | `parseQueryString`、`parseScene`、`createSharePath` |
 
@@ -302,6 +302,7 @@ frontend/
 | 鉴权失效 | `APP_EVENTS.AUTH_EXPIRED` | 请求层发事件，`installAuthEvents` 清理用户会话 |
 | 登录成功/失败/取消 | `AUTH_LOGIN_SUCCESS` 等事件 | 请求层据此重放或释放 401 请求 |
 | Feed 变更 | `APP_EVENTS.FEED_CHANGED` | 点赞、投票或隐藏后刷新 Feed |
+| Feed 待审核发布 | `APP_EVENTS.FEED_PUBLISHED` | 发布成功后向前端 Feed 首位插入待审核项，接口刷新后移除 |
 | 宠物变更 | `APP_EVENTS.PET_CHANGED` | 保存档案或形象后刷新宠物信息 |
 
 `src/main.js` 负责安装原生扩展和路由，`src/App.vue` 负责安装鉴权事件及启动参数写入。
@@ -314,6 +315,7 @@ frontend/
 | `src/composables/useTabbar.js` | 自定义 TabBar 选中态同步 |
 | `src/composables/compose/useComposePost.js` | 发帖草稿、图片上传和提交 |
 | `src/composables/compose/useComposeVote.js` | 投票草稿、校验和提交 |
+| `src/composables/compose/publishedFeedItem.js` | 构造待审核帖子/投票并发送前端首条展示事件 |
 | `src/composables/useAuthGuard.js` | 写操作前等待登录完成 |
 | `src/composables/useContentDeletion.js` | 本人帖子/投票长按确认删除、失败恢复和 Feed 刷新 |
 | `src/pages/community/useCommunityHeader.js` | 社区页头初始化滚动锁和折叠滞回 |
@@ -383,12 +385,12 @@ request({
 用户资料更新契约：
 
 - 方法：`updateCurrentProfile(profile)`，对应 `PATCH /users/me`。
-- 请求字段：`nickname`、`gender`、`isGenderVisible`、`birthday`、`bio`。
+- 请求字段：`nickname`、`gender`、`isGenderVisible`、`birthday`、`bio`，以及更换头像后由 `/media/images` 返回的 `avatarFileId`。
 - `gender` 使用 `1` 男生、`2` 女生、`0` 不愿透露；为 `0` 时
   `isGenderVisible` 必须归一化为 `false`。
 - `nickname` 最多 20 个字符，`bio` 最多 60 个字符，`birthday` 可为空字符串。
 - 响应返回更新后的当前用户资料；页面保存成功后写入 `useUserStore`。
-- `profile.update` 当前使用 Mock；接口契约冻结前不得在页面中直接拼接请求。
+- 页面只调用 `updateCurrentProfile(profile)`；不得直接拼接用户资料更新请求。
 
 用户搜索前端契约：
 

@@ -155,11 +155,6 @@
                   :aria-checked="form.personality.includes(tag)"
                   @tap="togglePersonality(tag)"
                 >
-                  <pm-icon
-                    v-if="form.personality.includes(tag)"
-                    name="checked-fill"
-                    :size="24"
-                  />
                   <text>{{ tag }}</text>
                 </view>
               </view>

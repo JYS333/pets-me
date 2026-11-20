@@ -66,12 +66,6 @@
               @tap="selectGender(option.value)"
             >
               <text>{{ option.label }}</text>
-              <pm-icon
-                v-if="gender === option.value"
-                name="checked-fill"
-                :size="26"
-                color="var(--pm-color-secondary-strong)"
-              />
             </view>
           </view>
         </view>

@@ -33,7 +33,7 @@
 | 基础操作 | `share.svg` | 分享 |
 | 基础操作 | `camera.svg` | 拍照、选图 |
 | 基础操作 | `transfer.svg` | 转移、交换 |
-| 内容 | `paw.svg` | 社区、宠物、空态 |
+| 内容 | `paw.svg` | 社区、宠物和加载反馈 |
 | 内容 | `profile.svg` | 我的、用户 |
 | 内容 | `publish.svg` | 发布内容 |
 | 内容 | `vote.svg` | 投票、结果 |

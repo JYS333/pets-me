@@ -4,7 +4,18 @@
       <text class="mine-pets__title pm-type-title-relaxed">
         我的宠物伙伴
       </text>
-      <text v-if="isLoggedIn" class="mine-pets__meta">
+      <pm-button
+        v-if="shouldShowAddEntry"
+        class="mine-pets__add-entry"
+        size="small"
+        variant="bare"
+        aria-label="添加宠物"
+        @click="emit('create')"
+      >
+        <text class="mine-pets__add-plus" aria-hidden="true">＋</text>
+        <text>添加</text>
+      </pm-button>
+      <text v-else-if="isLoggedIn" class="mine-pets__meta">
         {{ pets.length }} / 3
       </text>
     </view>
@@ -130,21 +141,19 @@
 
     <pm-empty
       v-else
+      class="mine-pets__empty"
       compact
       title="你的小伙伴，还没登场"
       description="添加它的名字，让记录从今天开始。"
-    >
-      <pm-button size="small" icon="paw" @click="emit('create')">
-        添加第一只宠物
-      </pm-button>
-    </pm-empty>
+    />
   </view>
 </template>
 
 <script setup>
+import { computed } from 'vue'
 import { calculateAgeText } from '@/utils/format'
 
-defineProps({
+const props = defineProps({
   isLoggedIn: Boolean,
   authStatus: {
     type: String,
@@ -164,6 +173,17 @@ defineProps({
 })
 
 const emit = defineEmits(['login', 'reload', 'open', 'create'])
+
+const shouldShowAddEntry = computed(() => {
+  const isInitialStatePending =
+    (props.isLoading && !props.hasLoaded) ||
+    (props.errorMessage && !props.hasLoaded)
+
+  return props.isLoggedIn &&
+    props.canAdd &&
+    !props.pets.length &&
+    !isInitialStatePending
+})
 
 function petAge(pet) {
   return calculateAgeText(pet.birthday)
@@ -189,111 +209,5 @@ function petGenderColor(gender) {
 </script>
 
 <style lang="scss" scoped>
-.mine-pets {
-  margin-top: var(--pm-space-7);
-
-  &__heading {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--pm-space-3);
-  }
-
-  &__title {
-    color: var(--pm-color-text);
-    font-weight: 680;
-  }
-
-  &__meta {
-    color: var(--pm-color-text-muted);
-    font-size: 20rpx;
-  }
-
-  &__loading {
-    margin-top: var(--pm-section-title-gap);
-  }
-
-  &__login,
-  &__error {
-    margin-top: var(--pm-section-title-gap);
-    padding: var(--pm-space-4);
-    border-radius: var(--pm-radius-md);
-  }
-
-  &__login {
-    display: flex;
-    align-items: center;
-    gap: var(--pm-space-2);
-    background: var(--pm-color-secondary-soft);
-
-    &--pressed {
-      opacity: 0.72;
-    }
-  }
-
-  &__brand {
-    display: flex;
-    width: 112rpx;
-    height: 64rpx;
-    align-items: center;
-    justify-content: center;
-    flex: 0 0 auto;
-  }
-
-  &__login-copy {
-    display: flex;
-    min-width: 0;
-    flex: 1;
-    flex-direction: column;
-    gap: 4rpx;
-  }
-
-  &__login-title {
-    color: var(--pm-color-text);
-    font-size: 24rpx;
-    font-weight: 650;
-    line-height: 1.35;
-  }
-
-  &__login-description {
-    color: var(--pm-color-secondary-strong);
-    font-size: 22rpx;
-    line-height: 1.5;
-  }
-
-  &__error {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--pm-space-3);
-    color: var(--pm-color-danger);
-    background: var(--pm-color-danger-soft);
-  }
-
-  &__error-copy {
-    display: flex;
-    min-width: 0;
-    align-items: flex-start;
-    gap: var(--pm-space-2);
-    font-size: var(--pm-font-size-caption);
-    line-height: 1.6;
-  }
-
-  &__scroll {
-    width: 100%;
-    margin-top: var(--pm-section-title-gap);
-    scroll-snap-type: x mandatory;
-    white-space: nowrap;
-  }
-
-  &__track {
-    display: inline-flex;
-    align-items: stretch;
-    gap: var(--pm-space-3);
-    padding-right: var(--pm-page-gutter);
-    scroll-snap-type: x mandatory;
-  }
-}
-
-@import '../pet-card.scss';
+@import './pet-partner-section.scss';
 </style>

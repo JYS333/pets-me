@@ -13,5 +13,6 @@ export const APP_EVENTS = Object.freeze({
   AUTH_LOGIN_CANCELLED: 'auth:login-cancelled',
   AUTH_SESSION_UPDATED: 'auth:session-updated',
   FEED_CHANGED: 'feed:changed',
+  FEED_PUBLISHED: 'feed:published',
   PET_CHANGED: 'pet:changed',
 })

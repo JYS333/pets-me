@@ -114,22 +114,11 @@
                   :style="{ width: `${getOptionPercent(option)}%` }"
                 />
 
-                <view class="vote-option__marker">
-                  <pm-icon
-                    v-if="showResults && selectedOptionId === option.id"
-                    name="checked-fill"
-                    :size="32"
-                    color="var(--pm-color-secondary-strong)"
-                  />
-                  <pm-icon
-                    v-else-if="!showResults"
-                    :name="selectedOptionId === option.id ? 'checked-fill' : 'unchecked'"
-                    :size="34"
-                    :color="selectedOptionId === option.id
-                      ? 'var(--pm-color-secondary-strong)'
-                      : 'var(--pm-color-text-muted)'"
-                  />
-                </view>
+                <view
+                  v-if="!showResults"
+                  class="vote-option__radio"
+                  aria-hidden="true"
+                />
 
                 <text class="vote-option__text pm-type-body">{{ option.text }}</text>
                 <text v-if="showResults" class="vote-option__percent">

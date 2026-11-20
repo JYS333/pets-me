@@ -35,19 +35,38 @@
           v-else
           class="profile-edit__content pm-container pm-animate-fade-in"
         >
-          <view class="profile-edit__avatar-entry">
+          <view
+            class="profile-edit__avatar-entry"
+            :class="{ 'profile-edit__avatar-entry--uploading': isAvatarUploading }"
+            aria-role="button"
+            aria-label="更换头像"
+            :aria-disabled="isAvatarUploading || isSubmitting"
+            hover-class="profile-edit__avatar-entry--pressed"
+            @tap="chooseAvatar"
+          >
             <pm-avatar
-              :src="profile?.avatarUrl"
+              :src="form.avatarPreviewUrl || profile?.avatarUrl"
               :name="form.nickname || profile?.nickname"
               :size="132"
               :image-label="`${form.nickname || '我'}的头像`"
             />
-            <view class="profile-edit__avatar-camera" aria-hidden="true">
+            <view
+              v-if="!isAvatarUploading"
+              class="profile-edit__avatar-camera"
+              aria-hidden="true"
+            >
               <pm-icon
                 name="camera"
                 :size="24"
                 color="var(--pm-color-surface)"
               />
+            </view>
+            <view
+              v-else
+              class="profile-edit__avatar-uploading"
+              aria-hidden="true"
+            >
+              <pm-loading :size="30" text="" />
             </view>
           </view>
 
@@ -55,10 +74,12 @@
             <pm-input
               v-model="form.nickname"
               label="用户名"
+              type="nickname"
               placeholder="填写 20 个字符以内的用户名"
               :maxlength="20"
               :required="true"
               :error="nicknameError"
+              hint="点击输入框可直接选择微信昵称"
               @blur="validateNickname"
             />
 
@@ -86,6 +107,8 @@
               <picker
                 mode="date"
                 :value="form.birthday"
+                :start="birthdayMinDate"
+                :end="birthdayMaxDate"
                 @change="handleBirthdayChange"
               >
                 <view
@@ -148,6 +171,7 @@
               block
               icon="checked"
               :loading="isSubmitting"
+              :disabled="isAvatarUploading"
               @click="submit"
             >
               保存资料
@@ -179,12 +203,16 @@ const {
   form,
   isLoading,
   isSubmitting,
+  isAvatarUploading,
   errorMessage,
   saveError,
   nicknameError,
   contentHeight,
   isLeaveModalVisible,
   genderVisibilityHint,
+  birthdayMinDate,
+  birthdayMaxDate,
+  chooseAvatar,
   loadProfile,
   validateNickname,
   handleBirthdayChange,

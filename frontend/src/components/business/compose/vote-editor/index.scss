@@ -58,13 +58,6 @@
     }
   }
 
-  &__duration-check {
-    position: absolute;
-    top: 50%;
-    left: var(--pm-space-3);
-    display: flex;
-    transform: translateY(-50%);
-  }
 }
 
 .vote-option-row {

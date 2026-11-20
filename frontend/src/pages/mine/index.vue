@@ -56,7 +56,17 @@
                   hover-class="mine__identity-entry--pressed"
                   @tap="openPublicProfile"
                 >
-                  <text class="mine__name">{{ displayName }}</text>
+                  <view class="mine__name-row">
+                    <text class="mine__name">{{ displayName }}</text>
+                    <pm-icon
+                      v-if="profileGenderIcon"
+                      class="mine__gender"
+                      :name="profileGenderIcon"
+                      :size="26"
+                      :color="profileGenderColor"
+                      :aria-label="profileGenderLabel"
+                    />
+                  </view>
                 </view>
                 <text v-else class="mine__name">{{ displayName }}</text>
               </view>
@@ -172,6 +182,9 @@ const {
   contentHeight,
   contentTopInset,
   displayName,
+  profileGenderIcon,
+  profileGenderColor,
+  profileGenderLabel,
   stats,
   canAddPet,
   accountEntries,

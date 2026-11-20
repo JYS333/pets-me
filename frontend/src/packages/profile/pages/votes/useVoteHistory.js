@@ -133,12 +133,6 @@ export function useVoteHistory() {
     })
   }
 
-  function browseVotes() {
-    uni.switchTab({
-      url: '/pages/community/index',
-    })
-  }
-
   function resetTabStates() {
     Object.values(tabStates).forEach(state => {
       state.items = []
@@ -207,7 +201,6 @@ export function useVoteHistory() {
     openVote,
     handleTabLongPress,
     createVote,
-    browseVotes,
     confirmDelete,
     resetDeleteState,
   }

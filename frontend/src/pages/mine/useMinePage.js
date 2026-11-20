@@ -71,6 +71,21 @@ export function useMinePage() {
       ? '正在认识你'
       : '你好，宠物主人'
   })
+  const profileGenderIcon = computed(() => {
+    if (!profile.value?.isGenderVisible) return ''
+    const gender = Number(profile.value.gender)
+    if (gender === 1) return 'human-male'
+    if (gender === 2) return 'human-female'
+    return ''
+  })
+  const profileGenderColor = computed(() =>
+    Number(profile.value?.gender) === 1
+      ? 'var(--pm-color-male)'
+      : 'var(--pm-color-female)',
+  )
+  const profileGenderLabel = computed(() =>
+    Number(profile.value?.gender) === 1 ? '男生' : '女生',
+  )
 
   const stats = computed(() => {
     if (!isLoggedIn.value) {
@@ -209,6 +224,9 @@ export function useMinePage() {
     contentHeight,
     contentTopInset,
     displayName,
+    profileGenderIcon,
+    profileGenderColor,
+    profileGenderLabel,
     stats,
     canAddPet,
     accountEntries: ACCOUNT_ENTRIES,

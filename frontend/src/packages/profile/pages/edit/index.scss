@@ -19,6 +19,10 @@
     width: 132rpx;
     height: 132rpx;
     margin-bottom: var(--pm-space-5);
+
+    &--pressed {
+      opacity: 0.72;
+    }
   }
 
   &__avatar-camera {
@@ -33,6 +37,16 @@
     background: var(--pm-color-secondary);
     border-radius: 50%;
     box-shadow: var(--pm-shadow-card);
+  }
+
+  &__avatar-uploading {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 253, 248, 0.76);
+    border-radius: 50%;
   }
 
   &__section {

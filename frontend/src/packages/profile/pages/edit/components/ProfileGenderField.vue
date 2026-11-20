@@ -26,13 +26,6 @@
           :color="option.color"
         />
         <text class="profile-gender-option__label">{{ option.label }}</text>
-        <pm-icon
-          v-if="modelValue === option.value"
-          class="profile-gender-option__check"
-          name="checked-fill"
-          :size="22"
-          :color="option.color"
-        />
       </view>
     </view>
   </view>
@@ -135,10 +128,6 @@ function selectGender(value) {
     font-weight: 650;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-
-  &__check {
-    flex: 0 0 auto;
   }
 }
 </style>

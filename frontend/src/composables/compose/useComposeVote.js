@@ -7,17 +7,16 @@ import {
   watch,
 } from 'vue'
 import { requireAuthentication } from '@/composables/useAuthGuard'
-import {
-  APP_EVENTS,
-  DEFAULT_HOME_PAGE,
-} from '@/constants'
+import { DEFAULT_HOME_PAGE } from '@/constants'
 import { createVote } from '@/service/vote'
 import { uploadImage } from '@/service/media'
+import { useUserStore } from '@/store'
 import {
   clearVoteDraft,
   loadVoteDraft,
   saveVoteDraft,
 } from './voteDraft'
+import { publishPendingVoteFeedItem } from './publishedFeedItem'
 import {
   createDraftOption,
   getFirstVoteValidationMessage,
@@ -30,6 +29,7 @@ export function useComposeVote(config = {}) {
     onClose = null,
     onSubmitted = null,
   } = config
+  const userStore = useUserStore()
   const question = ref('')
   const options = ref([createDraftOption(1), createDraftOption(2)])
   const images = ref([])
@@ -202,7 +202,7 @@ export function useComposeVote(config = {}) {
       }
 
       isUploading.value = false
-      await createVote({
+      const createdVote = await createVote({
         question: question.value.trim(),
         options: options.value.map(option => option.text.trim()),
         images: uploadedImages,
@@ -211,11 +211,22 @@ export function useComposeVote(config = {}) {
         petCategoryL1Id:
           selectedPet.value?.category?.firstLevel?.id || '',
       })
+
+      publishPendingVoteFeedItem({
+        id: createdVote?.id,
+        question: question.value.trim(),
+        options: options.value.map(option => option.text.trim()),
+        uploadedImages,
+        localImages: images.value,
+        durationHours: durationHours.value,
+        petCategoryL1Id:
+          selectedPet.value?.category?.firstLevel?.id || '',
+        author: userStore.profile,
+      })
       hasCompletedSubmission = true
       images.value = []
       clearVoteDraft()
-      uni.$emit(APP_EVENTS.FEED_CHANGED)
-      uni.$showToast('投票已发起，等大家来分享经验')
+      uni.$showToast('发布成功，审核通过后可在社区中展示。')
       setTimeout(() => {
         if (onSubmitted) {
           onSubmitted()

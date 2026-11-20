@@ -18,6 +18,11 @@ export function createCommunityNavigation() {
   }
 
   function openDetail(item) {
+    if (item.isLocalPublished) {
+      uni.$showToast('审核通过后可在社区中查看')
+      return
+    }
+
     const path =
       item.cardType === 'vote'
         ? '/packages/community/pages/vote-detail/index'

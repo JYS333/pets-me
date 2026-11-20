@@ -36,10 +36,10 @@
       class="image-picker__add"
       :class="{ 'image-picker__add--disabled': disabled || isPicking }"
       aria-role="button"
-      :aria-label="isPicking ? '正在处理图片' : '添加图片'"
+      :aria-label="isPicking ? '正在加载图片' : '添加图片'"
       @tap="addImages"
     >
-      <pm-loading v-if="isPicking" :size="34" text="处理中" />
+      <pm-loading v-if="isPicking" :size="34" text="加载中" />
       <template v-else>
         <pm-icon
           name="camera"

@@ -43,6 +43,7 @@
       <el-form-item>
         <el-button type="primary" icon="el-icon-search" @click="handleQuery">查询</el-button>
         <el-button icon="el-icon-refresh" @click="resetQuery">重置</el-button>
+        <el-button type="warning" plain icon="el-icon-download" @click="handleExport">导出 Excel</el-button>
       </el-form-item>
     </el-form>
 
@@ -198,6 +199,14 @@ export default {
         pageSize: 10
       }
       this.loadData()
+    },
+    handleExport() {
+      const params = {}
+      if (this.query.keyword) params.keyword = this.query.keyword
+      if (this.query.city) params.city = this.query.city
+      if (this.query.registered) params.registered = this.query.registered
+      if (this.query.accountStatus) params.accountStatus = this.query.accountStatus
+      this.download('pet-admin/content/registered-users/export', params, `注册用户-${new Date().getTime()}.xlsx`)
     },
     handleDetail(row) {
       getRegisteredUser(row.userId)

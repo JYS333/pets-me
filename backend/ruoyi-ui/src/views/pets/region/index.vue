@@ -33,6 +33,7 @@
           icon="el-icon-plus"
           @click="handleAdd()"
         >新增省级</el-button>
+        <el-button type="warning" plain icon="el-icon-download" @click="handleExport">导出 Excel</el-button>
         <el-button icon="el-icon-sort" @click="toggleExpandAll">
           {{ expandAll ? '一键折叠' : '一键展开' }}
         </el-button>
@@ -205,6 +206,13 @@ export default {
         }
       })
       return roots
+    },
+    handleExport() {
+      const params = {}
+      if (this.query.level) params.level = this.query.level
+      if (this.query.keyword) params.keyword = this.query.keyword
+      if (this.query.enabled !== undefined && this.query.enabled !== '') params.enabled = this.query.enabled
+      this.download('pet-admin/content/regions/export', params, `省市区-${new Date().getTime()}.xlsx`)
     },
     resetQuery() {
       this.query = { level: undefined, keyword: '', enabled: undefined }

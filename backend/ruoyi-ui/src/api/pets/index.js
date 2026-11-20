@@ -72,6 +72,31 @@ export function delPhoneWhitelist(id) {
   return request({ url: `/pet-admin/phone-whitelist/${id}`, method: 'delete' })
 }
 
+// 内容查看（聚合：图片/作者/关联宠物/投票选项）
+export function listContentPosts(query) {
+  return request({ url: '/pet-admin/content/posts', method: 'get', params: query })
+}
+
+export function getContentPost(postId) {
+  return request({ url: `/pet-admin/content/posts/${postId}`, method: 'get' })
+}
+
+export function delContentPost(postId) {
+  return request({ url: `/pet-admin/content/posts/${postId}`, method: 'delete' })
+}
+
+export function listContentPets(query) {
+  return request({ url: '/pet-admin/content/pets', method: 'get', params: query })
+}
+
+export function getContentPet(petId) {
+  return request({ url: `/pet-admin/content/pets/${petId}`, method: 'get' })
+}
+
+export function listContentMedia(query) {
+  return request({ url: '/pet-admin/content/media', method: 'get', params: query })
+}
+
 // 省市区行政区划维护（小程序选择器与 IP 归属地）
 export function listRegions(query) {
   return request({ url: '/pet-admin/region/list', method: 'get', params: query })

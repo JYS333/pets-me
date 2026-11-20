@@ -36,9 +36,9 @@ INSERT INTO sys_menu (
   (21018, '媒体清理', 21000, 6, 'cleanup', 'pets/media/cleanup', '', '',
    1, 0, 'C', '0', '0', 'pets:mediaCleanup:list', 'delete', 'admin',
    CURRENT_TIMESTAMP, '', NULL, '媒体清理任务'),
-  (21019, '原始数据(通用)', 21000, 9, 'data', 'pets/community/index', '', '',
-   1, 0, 'C', '0', '1', 'pets:community:list', 'form', 'admin',
-   CURRENT_TIMESTAMP, '', NULL, '通用资源式数据页（默认隐藏）'),
+  (21019, '数据总览', 21000, 9, 'data', 'pets/community/index', '', '',
+   1, 0, 'C', '0', '0', 'pets:community:list', 'form', 'admin',
+   CURRENT_TIMESTAMP, '', NULL, '全部业务表的查看/编辑/删除与 CSV、JSON 导出'),
   (21024, '媒体清理执行', 21018, 1, '', '', '', '', 1, 0, 'F', '0', '0',
    'pets:mediaCleanup:edit', '#', 'admin', CURRENT_TIMESTAMP, '', NULL, ''),
   (21025, '榜单结算', 21005, 1, '', '', '', '', 1, 0, 'F', '0', '0',
@@ -74,6 +74,7 @@ INSERT INTO sys_menu (
    'pets:region:remove', '#', 'admin', CURRENT_TIMESTAMP, '', NULL, '')
 ON DUPLICATE KEY UPDATE
   menu_name = VALUES(menu_name),
+  visible = VALUES(visible),
   parent_id = VALUES(parent_id),
   order_num = VALUES(order_num),
   path = VALUES(path),

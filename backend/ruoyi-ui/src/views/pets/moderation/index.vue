@@ -5,6 +5,7 @@
         <el-form :inline="true" size="small">
           <el-form-item>
             <el-button icon="el-icon-refresh" @click="loadAudits">刷新</el-button>
+            <el-button type="warning" plain icon="el-icon-download" @click="exportAudits">导出 Excel</el-button>
           </el-form-item>
         </el-form>
         <el-table v-loading="auditLoading" :data="audits" size="small" border>
@@ -33,6 +34,12 @@
       </el-tab-pane>
 
       <el-tab-pane label="举报处理" name="reports">
+        <el-form :inline="true" size="small">
+          <el-form-item>
+            <el-button icon="el-icon-refresh" @click="loadReports">刷新</el-button>
+            <el-button type="warning" plain icon="el-icon-download" @click="exportReports">导出 Excel</el-button>
+          </el-form-item>
+        </el-form>
         <el-table v-loading="reportLoading" :data="reports" size="small" border>
           <el-table-column label="ID" prop="id" width="80" />
           <el-table-column label="目标类型" prop="targetType" width="100" />
@@ -72,6 +79,12 @@ export default {
     this.loadReports()
   },
   methods: {
+    exportAudits() {
+      this.download('pet-admin/content/audit-tasks/export', {}, `审核任务-${new Date().getTime()}.xlsx`)
+    },
+    exportReports() {
+      this.download('pet-admin/content/reports/export', {}, `举报数据-${new Date().getTime()}.xlsx`)
+    },
     loadAudits() {
       this.auditLoading = true
       listResource('audit-tasks', { pageNum: 1, pageSize: 100 })

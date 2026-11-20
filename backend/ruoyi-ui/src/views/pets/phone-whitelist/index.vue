@@ -21,6 +21,7 @@
       <el-form-item>
         <el-button type="primary" icon="el-icon-plus" @click="handleAdd">新增号码</el-button>
         <el-button icon="el-icon-refresh" @click="loadData">刷新</el-button>
+        <el-button type="warning" plain icon="el-icon-download" @click="handleExport">导出 Excel</el-button>
       </el-form-item>
     </el-form>
 
@@ -151,6 +152,9 @@ export default {
     this.loadData()
   },
   methods: {
+    handleExport() {
+      this.download('pet-admin/content/phone-whitelist/export', {}, `手机号白名单-${new Date().getTime()}.xlsx`)
+    },
     loadData() {
       this.loading = true
       listPhoneWhitelist({ pageNum: 1, pageSize: 500 })

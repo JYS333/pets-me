@@ -13,6 +13,8 @@
       </el-form-item>
       <el-form-item>
         <el-button type="primary" icon="el-icon-search" @click="loadData">查询</el-button>
+        <el-button type="warning" plain icon="el-icon-download" @click="exportCsv">导出 CSV</el-button>
+        <el-button icon="el-icon-document" @click="exportJson">导出 JSON</el-button>
         <el-button
           v-if="currentResource.primaryKey"
           v-hasPermi="[currentResource.permission + ':add']"
@@ -34,6 +36,18 @@
         :min-width="column.width || 120"
         show-overflow-tooltip
       />
+      <el-table-column v-if="imageField" label="预览" width="100">
+        <template slot-scope="scope">
+          <el-image
+            v-if="scope.row[imageField]"
+            :src="scope.row[imageField]"
+            :preview-src-list="[scope.row[imageField]]"
+            fit="cover"
+            class="data-thumb"
+          />
+          <span v-else>-</span>
+        </template>
+      </el-table-column>
       <el-table-column label="操作" width="260" fixed="right">
         <template slot-scope="scope">
           <el-button
@@ -169,6 +183,13 @@ export default {
   computed: {
     currentResource() {
       return this.resources.find(item => item.value === this.resource) || this.resources[0]
+    },
+    // 资源里带图片地址时，表格右侧给一列可直接预览的缩略图
+    imageField() {
+      const candidates = ['url', 'imageUrl', 'avatarUrl', 'coverUrl', 'avatar']
+      const columns = this.currentResource.columns || []
+      const hit = columns.find(column => candidates.includes(column.prop))
+      return hit ? hit.prop : ''
     }
   },
   created() {
@@ -219,6 +240,41 @@ export default {
         this.loadData()
       })
     },
+    exportCsv() {
+      if (!this.rows.length) {
+        this.$modal.msgWarning('当前没有数据可导出')
+        return
+      }
+      // 导出全部字段，避免列定义漏掉后端新增字段
+      const keys = Array.from(new Set(this.rows.reduce((all, row) => all.concat(Object.keys(row)), [])))
+      const lines = [keys.join(',')]
+      this.rows.forEach(row => {
+        lines.push(keys.map(key => this.csvCell(row[key])).join(','))
+      })
+      const blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8' })
+      const link = document.createElement('a')
+      link.href = URL.createObjectURL(blob)
+      link.download = `${this.currentResource.label}-${new Date().getTime()}.csv`
+      link.click()
+      URL.revokeObjectURL(link.href)
+    },
+    csvCell(value) {
+      if (value === null || value === undefined) return ''
+      const text = typeof value === 'object' ? JSON.stringify(value) : String(value)
+      return `"${text.replace(/"/g, '""')}"`
+    },
+    exportJson() {
+      if (!this.rows.length) {
+        this.$modal.msgWarning('当前没有数据可导出')
+        return
+      }
+      const blob = new Blob([JSON.stringify(this.rows, null, 2)], { type: 'application/json;charset=utf-8' })
+      const link = document.createElement('a')
+      link.href = URL.createObjectURL(blob)
+      link.download = `${this.currentResource.label}-${new Date().getTime()}.json`
+      link.click()
+      URL.revokeObjectURL(link.href)
+    },
     removeRow(row) {
       const id = row.id || row.userId || row.petId
       this.$modal.confirm(`确认删除 ${id}？`).then(() => request({
@@ -259,5 +315,11 @@ export default {
 <style scoped>
 .danger-action {
   color: #f56c6c;
+}
+.data-thumb {
+  width: 44px;
+  height: 44px;
+  border-radius: 4px;
+  background: #f5f7fa;
 }
 </style>

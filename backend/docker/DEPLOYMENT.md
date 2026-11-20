@@ -140,6 +140,32 @@ docker exec petsme-nginx nginx -s reload
 - `/pet-admin/posts/list` 返回 `provinceId`/`provinceName`（插入临时行验证后已清理）。
 - 表数量 68，`post_pets` 存在；前端 `index.html` 的 chunk hash 与本地新构建一致。
 
+## 三·七、2026-11-20 管理端查看与导出补全
+
+| 项 | 内容 |
+| --- | --- |
+| 新增接口 | `/pet-admin/content/{posts,posts/{id},pets,pets/{id},media}` 聚合查询；`/pet-admin/content/{posts,pets,votes,media,audit-tasks,reports,regions,phone-whitelist,registered-users}/export` 共 9 个 Excel 导出 |
+| 新增页面能力 | 内容页四页签（帖子/宠物/投票/媒体）：缩略图与放大预览、帖子详情与编辑/下架/删除、宠物详情（相册/健康/时间线/共养）、筛选、导出；审核/举报/注册用户/省市区/白名单补导出；「数据总览」菜单开放并支持 CSV/JSON 导出 |
+| 数据变更 | 仅菜单：`sql/pets-me-community-menus.sql`（21019 数据总览 visible=0） |
+
+执行步骤（已执行）：
+
+```bash
+docker cp sql/pets-me-community-menus.sql petsme-mysql:/tmp/
+docker exec petsme-mysql sh -c "mysql --default-character-set=utf8mb4 -uroot -p'$PW' pets_me < /tmp/pets-me-community-menus.sql"
+# web 产物拷进原目录（bind mount，不能 mv）
+tar xzf pets-web3.tgz -C /tmp/web.build && find web -mindepth 1 -delete && cp -a /tmp/web.build/. web/
+docker compose restart admin
+docker exec petsme-nginx nginx -s reload
+```
+
+验证记录（2026-11-20）：
+
+- `/pet-admin/content/posts` 返回真实数据：帖子 #2（照片 1 张、IP 属地「北京市」、作者昵称、状态 pending）。
+- `/pet-admin/content/media` 返回带可访问地址与上传人的媒体行。
+- 9 个导出接口均返回 `Microsoft OOXML`（xlsx），帖子导出行含 IP 属地与图片数。
+- 菜单 21019 已变为可见（数据总览）。
+
 ## 四、本地构建环境
 
 | 工具 | 版本/路径 |

@@ -174,8 +174,16 @@
 ## 7. 代码风格与日志规范
 
 - 默认遵循团队标准规范；本项目现有命名、接口返回、权限注解、数据权限和日志写法详见 [项目特有规范](docs/code-registry/code-style.md)。
-- 管理端页面按业务域组织在 `ruoyi-ui/src/views/pets/`（内容、审核举报、分类、MBTI、榜单、媒体清理、手机号白名单、注册用户、省市区），
+- 管理端页面按业务域组织在 `ruoyi-ui/src/views/pets/`（内容、审核举报、分类、MBTI、榜单、媒体清理、手机号白名单、注册用户、省市区、数据总览），
   api 模块在 `ruoyi-ui/src/api/pets/index.js`；通用资源式 `/pet-admin/{resource}` 作为兜底与只读查询入口。
+- 管理端「看数据」有两条口径，新增业务表时必须至少落到第二条：
+  1. 聚合视图 `PetContentAdminController` `/pet-admin/content`：帖子（图片、作者、关联宠物、投票选项、IP 属地）、
+     宠物详情（相册/照片墙/健康记录/时间线/共养成员）、媒体文件；数据由 `AdminContentService` 批量补齐，不做逐行查询。
+  2. 通用资源页「数据总览」（`views/pets/community/index.vue` + `/pet-admin/{resource}`）：覆盖全部 30+ 张业务表，
+     支持查看/编辑/删除，以及 CSV、JSON 导出；新增表只要登记到 `PetCommunityAdminController` 的 resources 清单就能在这个页面看到。
+- 导出：`AdminExportService` + `@Excel` 模型（`domain/excel/AdminContentExcel`）覆盖帖子/宠物/投票/媒体/审核任务/举报/省市区/
+  手机号白名单/注册用户；统一 `POST /pet-admin/content/{resource}/export`，前端用 `this.download(...)`。
+  手机号只导脱敏值，任何隐私字段（疫苗细节、手机号明文）不进 Excel。
 - 新增普通业务表时先创建 DDL，再使用 `ruoyi-generator` 导入表结构并生成 Domain、VO、Query/Insert/Edit DTO、Mapper、Mapper XML、Service/Impl、管理端 Controller、菜单 SQL 和管理页面。生成代码必须按 [执行计划](docs/2026/pets-me-community/2026-11-12-pets-me-community-plan.md) 归入 `ruoyi-pets`、`ruoyi-admin` 或 `ruoyi-ui`。
 - 不手写生成器已覆盖的单表 CRUD。手写内容限定为小程序 `/api/v1` 聚合接口、复杂查询、状态机、事务、幂等、权限、审核、消息和外部调用。
 - 生成前必须配置字段查询、必填、控件和字典属性；DDL 变化后执行 `synchDb`。默认通过 ZIP 下载后归位，不开启自定义路径覆盖，不使用存在 SQL 拼接风险的 `genValue` 写种子数据。

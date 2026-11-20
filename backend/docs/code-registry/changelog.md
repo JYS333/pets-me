@@ -67,3 +67,6 @@
 | 2026-11-19 | 前端 | 关闭最后两个 Mock：`vote.participated-votes` 接真实接口；`pet.timeline-update` 用 `photoFiles[].fileId` 回填照片 | `frontend/src/service/vote.js`、`frontend/src/packages/pet/pages/timeline/timelineModel.js`、`frontend/src/mock/config.js` |
 | 2026-11-19 | 管理端 | 内容页帖子列表新增「IP 属地」列（`provinceName`，由通用资源接口直接返回） | `ruoyi-ui/src/views/pets/content/index.vue` |
 | 2026-11-19 | 验证 | 新增 `CommunityGapIntegrationTest`（5 例）：多宠发帖与分类命中、多宠参数校验、我参与的投票排序/分页/匿名 401、时间线 `photoFiles` 与编辑保留照片 | `ruoyi-front/src/test/` |
+| 2026-11-20 | 实现 | 管理端内容聚合：`PetContentAdminController` `/pet-admin/content`（posts/pets/media 只读聚合 + 删除帖子），`AdminContentService` 批量补齐图片、作者、关联宠物、投票选项、IP 属地、宠物相册/照片墙/健康记录/时间线/共养成员 | `ruoyi-admin/`、`ruoyi-pets/` |
+| 2026-11-20 | 实现 | 管理端导出：`AdminExportService` + `AdminContentExcel`（@Excel 列定义），9 个 `POST /pet-admin/content/*/export` 覆盖帖子/宠物/投票/媒体/审核任务/举报/省市区/手机号白名单/注册用户，手机号只导脱敏值 | `ruoyi-pets/`、`ruoyi-admin/` |
+| 2026-11-20 | 前端 | 内容页重写为「帖子/宠物/投票/媒体」四页签：缩略图与可放大预览、帖子详情（图片+投票选项+关联宠物）、帖子编辑/下架/删除、宠物详情（相册/健康/时间线/共养）、筛选与 Excel 导出；审核、举报、注册用户、省市区、白名单页补导出按钮；「数据总览」页开放并加 CSV/JSON 导出与图片预览 | `ruoyi-ui/`、`sql/pets-me-community-menus.sql` |

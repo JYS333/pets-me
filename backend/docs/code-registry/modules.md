@@ -228,8 +228,13 @@
   `ContentRegionResolver`（发帖/投票落省份）；`ruoyi-admin` 的 `RegionAdminController` `/pet-admin/region`；
   管理页面 `ruoyi-ui/src/views/pets/region/index.vue`。数据由 `sql/pets-me-region.sql` 灌入（省 34 / 市 366 / 县 3439），
   IP 库替换步骤见 `tools/ip/README.md`。
-- 管理端页面：`ruoyi-ui/src/views/pets/{content,moderation,category,mbti,ranking,media,community,region}`，
+- 管理端页面：`ruoyi-ui/src/views/pets/{content,moderation,category,mbti,ranking,media,community,region,phone-whitelist,registered-users}`，
   api 模块 `ruoyi-ui/src/api/pets/index.js`；菜单见 `sql/pets-me-community-menus.sql`。
+- 管理端查看与导出：`PetContentAdminController` `/pet-admin/content`（posts/pets/media 聚合 + 9 个 `*/export`），
+  `AdminContentService`（帖子图片/作者/关联宠物/投票选项、宠物相册/照片墙/健康记录/时间线/共养成员、媒体，
+  一律批量 `IN` 查询），`AdminExportService` + `domain/excel/AdminContentExcel`（@Excel 列定义，导出脱敏）。
+  内容页新增「媒体」页签，帖子/投票页签直接显示缩略图并可点开大图；「数据总览」页面对全部业务表提供
+  查看/编辑/删除 + CSV/JSON 导出。
 - 文档：OpenAPI 快照由 `ApiDocsSnapshotTest` 从 `/v3/api-docs` 生成到
   `docs/2026/pets-me-community/2026-11-17-pets-me-community-api-openapi.json`（53 条路径）。
 - 部署：`docker/docker-compose.yml` + `docker/Dockerfile` + `docker/mysql-init.sh`（按序初始化 11 个脚本）。

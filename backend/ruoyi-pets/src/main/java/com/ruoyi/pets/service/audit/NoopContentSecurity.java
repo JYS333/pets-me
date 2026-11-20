@@ -18,8 +18,8 @@ public class NoopContentSecurity implements ContentSecurityPort
     }
 
     @Override
-    public String submitImages(long userId, List<String> imageUrls)
+    public List<ImageCheckResult> submitImages(long userId, List<ImageAsset> images)
     {
-        return null;
+        return List.of();
     }
 }

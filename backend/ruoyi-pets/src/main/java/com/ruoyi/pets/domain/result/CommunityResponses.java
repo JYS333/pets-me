@@ -233,6 +233,8 @@ public final class CommunityResponses
             List<LinkedPet> linkedPets,
             OffsetDateTime createdAt,
             String reviewStatus,
+            String reviewRejectionReason,
+            OffsetDateTime reviewedAt,
             Long provinceId,
             String provinceName)
     {
@@ -267,6 +269,8 @@ public final class CommunityResponses
             UserSummary author,
             OffsetDateTime createdAt,
             String reviewStatus,
+            String reviewRejectionReason,
+            OffsetDateTime reviewedAt,
             VoteView vote)
     {
     }

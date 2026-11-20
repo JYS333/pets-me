@@ -1,6 +1,7 @@
 package com.ruoyi.pets.service.vote;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.ruoyi.pets.domain.PetsErrorCode;
 import com.ruoyi.pets.domain.command.CommunityCommands.CreateVoteCommand;
 import com.ruoyi.pets.domain.command.CommunityCommands.CreateVoteOptionCommand;
@@ -37,6 +38,7 @@ import com.ruoyi.pets.mapper.VoteImageMapper;
 import com.ruoyi.pets.mapper.VoteMapper;
 import com.ruoyi.pets.mapper.VoteOptionMapper;
 import com.ruoyi.pets.service.audit.AuditService;
+import com.ruoyi.pets.service.audit.ContentSecurityPort.ImageAsset;
 import com.ruoyi.pets.service.media.MediaStorageService;
 import com.ruoyi.pets.service.message.MessageService;
 import com.ruoyi.pets.service.support.ViewAssembler;
@@ -180,12 +182,17 @@ public class VoteService
         vote.setUpdatedAt(now);
         voteMapper.insert(vote);
 
+        List<ImageAsset> auditImages = new ArrayList<>();
+        Set<Long> auditImageIds = new HashSet<>();
         int sort = 0;
+        List<String> auditTexts = new ArrayList<>();
+        auditTexts.add(command.question().trim());
         for (CreateVoteOptionCommand optionCommand : command.options())
         {
             VoteOption option = new VoteOption();
             option.setVoteId(vote.getId());
             option.setText(optionCommand.text().trim());
+            auditTexts.add(optionCommand.text().trim());
             if (optionCommand.imageFileId() != null && !optionCommand.imageFileId().isBlank()) {
                 MediaFile file = requireOwnedMedia(userId, optionCommand.imageFileId());
                 option.setImageFileId(file.getId());
@@ -193,6 +200,10 @@ public class VoteService
                 option.setImageWidth(file.getWidth());
                 option.setImageHeight(file.getHeight());
                 mutationMapper.publishMedia(file.getId());
+                if (auditImageIds.add(file.getId()))
+                {
+                    auditImages.add(new ImageAsset(file.getId(), file.getUrl()));
+                }
             }
             option.setVoteCount(0);
             option.setSortOrder(sort++);
@@ -214,36 +225,171 @@ public class VoteService
             image.setUpdatedBy(userId);
             imageMapper.insert(image);
             mutationMapper.publishMedia(file.getId());
+            if (auditImageIds.add(file.getId()))
+            {
+                auditImages.add(new ImageAsset(file.getId(), file.getUrl()));
+            }
         }
 
-        java.util.List<String> pictureUrls = new java.util.ArrayList<>(
-                images.stream().map(MediaFile::getUrl).toList());
-        String status = auditService.submit(
-                "vote", vote.getId(), userId, "publish", command.question(), pictureUrls);
-        post.setReviewStatus(status);
-        if ("published".equals(status))
-        {
-            post.setPublishedAt(now);
-        }
-        postMapper.updateById(post);
-        if ("published".equals(status))
-        {
-            mutationMapper.adjustProfileCounters(userId, 1, 1);
-        }
-        else if ("rejected".equals(status))
-        {
-            messageService.notify(
-                    userId,
-                    "system",
-                    "投票未通过审核",
-                    "投票标题命中内容安全策略，已被拦截",
-                    "vote",
-                    vote.getId(),
-                    null,
-                    "audit-reject:vote:" + vote.getId(),
-                    "audit-result");
-        }
+        auditService.submit(
+                "vote",
+                vote.getId(),
+                userId,
+                "publish",
+                String.join("\n", auditTexts),
+                auditImages);
         return detail(vote.getId(), userId);
+    }
+
+    /**
+     * 已驳回投票原位重提：保留内容 ID，替换问题、选项、图片和关联宠物，并重置截止时间。
+     */
+    @Transactional
+    public VotePostView resubmit(long userId, long voteId, CreateVoteCommand command, RegionRef region)
+    {
+        validateOptions(command.options());
+        Vote vote = voteMapper.selectForUpdate(voteId);
+        if (vote == null)
+        {
+            throw new PetsBusinessException(PetsErrorCode.VOTE_NOT_FOUND, "投票不存在");
+        }
+        Post post = postMapper.selectById(vote.getPostId());
+        if (post == null || !post.getUserId().equals(userId))
+        {
+            throw new PetsBusinessException(PetsErrorCode.FORBIDDEN, "只能重提自己发起的投票");
+        }
+        if (!"rejected".equals(post.getReviewStatus()))
+        {
+            throw new PetsBusinessException(
+                    PetsErrorCode.CONTENT_REVIEW_STATE_INVALID,
+                    "只有已驳回投票可以重新提交");
+        }
+
+        Pet linkedPet = resolveLinkedPet(userId, command.petId());
+        List<MediaFile> images = requireMedia(userId, command.images());
+        List<VoteImage> oldImages = imageMapper.selectList(
+                new LambdaQueryWrapper<VoteImage>().eq(VoteImage::getVoteId, voteId));
+        List<VoteOption> oldOptions = optionMapper.selectList(
+                new LambdaQueryWrapper<VoteOption>().eq(VoteOption::getVoteId, voteId));
+        Set<Long> retainedFileIds = new HashSet<>();
+        images.forEach(image -> retainedFileIds.add(image.getId()));
+
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime deadline = now.plusHours(command.durationHours());
+        postMapper.update(null, new LambdaUpdateWrapper<Post>()
+                .eq(Post::getId, post.getId())
+                .set(Post::getContent, command.question().trim())
+                .set(Post::getCoverUrl, images.isEmpty() ? "" : images.get(0).getUrl())
+                .set(Post::getImageWidth, images.isEmpty() ? null : images.get(0).getWidth())
+                .set(Post::getImageHeight, images.isEmpty() ? null : images.get(0).getHeight())
+                .set(Post::getCategoryL1Id, linkedPet == null
+                        ? normalizeCategory(command.categoryL1Id())
+                        : linkedPet.getCategoryL1Id())
+                .set(Post::getPetId, linkedPet == null ? null : linkedPet.getId())
+                .set(Post::getProvinceId, region == null ? null : region.id())
+                .set(Post::getProvinceName, region == null ? null : region.name())
+                .set(Post::getUpdatedBy, userId)
+                .set(Post::getUpdatedAt, now));
+
+        ballotMapper.delete(new LambdaQueryWrapper<VoteBallot>().eq(VoteBallot::getVoteId, voteId));
+        optionMapper.delete(new LambdaQueryWrapper<VoteOption>().eq(VoteOption::getVoteId, voteId));
+        imageMapper.delete(new LambdaQueryWrapper<VoteImage>().eq(VoteImage::getVoteId, voteId));
+        postPetMapper.delete(new LambdaQueryWrapper<PostPet>().eq(PostPet::getPostId, post.getId()));
+        voteMapper.update(null, new LambdaUpdateWrapper<Vote>()
+                .eq(Vote::getId, voteId)
+                .set(Vote::getQuestion, command.question().trim())
+                .set(Vote::getStatus, "open")
+                .set(Vote::getDeadlineAt, deadline)
+                .set(Vote::getClosedAt, null)
+                .set(Vote::getTotalVotes, 0)
+                .set(Vote::getUpdatedBy, userId)
+                .set(Vote::getUpdatedAt, now));
+
+        if (linkedPet != null)
+        {
+            PostPet postPet = new PostPet();
+            postPet.setPostId(post.getId());
+            postPet.setPetId(linkedPet.getId());
+            postPet.setCategoryL1Id(linkedPet.getCategoryL1Id() == null ? "" : linkedPet.getCategoryL1Id());
+            postPet.setSortOrder(0);
+            postPet.setCreatedBy(userId);
+            postPet.setUpdatedBy(userId);
+            postPet.setCreatedAt(now);
+            postPet.setUpdatedAt(now);
+            postPetMapper.insert(postPet);
+        }
+
+        List<ImageAsset> auditImages = new ArrayList<>();
+        Set<Long> auditImageIds = new HashSet<>();
+        int sort = 0;
+        List<String> auditTexts = new ArrayList<>();
+        auditTexts.add(command.question().trim());
+        for (CreateVoteOptionCommand optionCommand : command.options())
+        {
+            VoteOption option = new VoteOption();
+            option.setVoteId(voteId);
+            option.setText(optionCommand.text().trim());
+            auditTexts.add(optionCommand.text().trim());
+            if (optionCommand.imageFileId() != null && !optionCommand.imageFileId().isBlank())
+            {
+                MediaFile file = requireOwnedMedia(userId, optionCommand.imageFileId());
+                option.setImageFileId(file.getId());
+                option.setImageUrl(file.getUrl());
+                option.setImageWidth(file.getWidth());
+                option.setImageHeight(file.getHeight());
+                mutationMapper.publishMedia(file.getId());
+                retainedFileIds.add(file.getId());
+                if (auditImageIds.add(file.getId()))
+                {
+                    auditImages.add(new ImageAsset(file.getId(), file.getUrl()));
+                }
+            }
+            option.setVoteCount(0);
+            option.setSortOrder(sort++);
+            option.setCreatedBy(userId);
+            option.setUpdatedBy(userId);
+            optionMapper.insert(option);
+        }
+        sort = 0;
+        for (MediaFile file : images)
+        {
+            VoteImage image = new VoteImage();
+            image.setVoteId(voteId);
+            image.setMediaFileId(file.getId());
+            image.setUrl(file.getUrl());
+            image.setWidth(file.getWidth());
+            image.setHeight(file.getHeight());
+            image.setSortOrder(sort++);
+            image.setCreatedBy(userId);
+            image.setUpdatedBy(userId);
+            imageMapper.insert(image);
+            mutationMapper.publishMedia(file.getId());
+            if (auditImageIds.add(file.getId()))
+            {
+                auditImages.add(new ImageAsset(file.getId(), file.getUrl()));
+            }
+        }
+        oldOptions.stream()
+                .map(VoteOption::getImageFileId)
+                .filter(java.util.Objects::nonNull)
+                .filter(fileId -> !retainedFileIds.contains(fileId))
+                .distinct()
+                .forEach(mediaStorageService::releaseIfUnreferenced);
+        oldImages.stream()
+                .map(VoteImage::getMediaFileId)
+                .filter(java.util.Objects::nonNull)
+                .filter(fileId -> !retainedFileIds.contains(fileId))
+                .distinct()
+                .forEach(mediaStorageService::releaseIfUnreferenced);
+
+        auditService.submit(
+                "vote",
+                voteId,
+                userId,
+                "publish",
+                String.join("\n", auditTexts),
+                auditImages);
+        return detail(voteId, userId);
     }
 
     // ------------------------------------------------------------------ 查询
@@ -262,7 +408,7 @@ public class VoteService
             throw new PetsBusinessException(PetsErrorCode.VOTE_NOT_FOUND, "投票不存在");
         }
         PostRow row = queryMapper.selectPostRow(post.getId(), viewerId);
-        return assembler.toVotePostView(row);
+        return assembler.toVotePostView(row, viewerId);
     }
 
     public PageResult<VoteReasonView> reasons(long voteId, int page, int pageSize)

@@ -21,6 +21,20 @@
         p.province_id,
         p.province_name,
         p.review_status,
+        (SELECT at.reject_reason
+           FROM audit_tasks at
+          WHERE at.target_type = CASE WHEN v.id IS NULL THEN 'post' ELSE 'vote' END
+            AND at.target_id = CASE WHEN v.id IS NULL THEN p.id ELSE v.id END
+            AND at.human_status = 'rejected'
+          ORDER BY at.finished_at DESC, at.id DESC
+          LIMIT 1) AS review_rejection_reason,
+        (SELECT at.finished_at
+           FROM audit_tasks at
+          WHERE at.target_type = CASE WHEN v.id IS NULL THEN 'post' ELSE 'vote' END
+            AND at.target_id = CASE WHEN v.id IS NULL THEN p.id ELSE v.id END
+            AND at.finished_at IS NOT NULL
+          ORDER BY at.finished_at DESC, at.id DESC
+          LIMIT 1) AS reviewed_at,
         p.like_count,
         p.published_at,
         p.created_at,

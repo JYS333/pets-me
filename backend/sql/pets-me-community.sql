@@ -587,7 +587,7 @@ CREATE TABLE IF NOT EXISTS `messages` (
   `title` VARCHAR(100) NOT NULL COMMENT '标题',
   `body` VARCHAR(500) NOT NULL COMMENT '正文',
   `payload` JSON DEFAULT NULL COMMENT '类型化业务载荷',
-  `target_type` VARCHAR(16) NOT NULL DEFAULT 'none' COMMENT '跳转目标：post|vote|pet|user|none',
+  `target_type` VARCHAR(16) NOT NULL DEFAULT 'none' COMMENT '跳转目标：post|vote|post_review|vote_review|pet|user|none',
   `target_id` BIGINT DEFAULT NULL COMMENT '跳转目标ID',
   `dedupe_key` VARCHAR(128) DEFAULT NULL COMMENT '通知幂等键',
   `is_read` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '是否已读',
@@ -604,7 +604,7 @@ CREATE TABLE IF NOT EXISTS `messages` (
   CONSTRAINT `ck_messages_type`
     CHECK (`message_type` IN ('interaction', 'service', 'system')),
   CONSTRAINT `ck_messages_target_type`
-    CHECK (`target_type` IN ('post', 'vote', 'pet', 'user', 'none'))
+    CHECK (`target_type` IN ('post', 'vote', 'post_review', 'vote_review', 'pet', 'user', 'none'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='站内消息';
 
 CREATE TABLE IF NOT EXISTS `audit_tasks` (
@@ -616,6 +616,7 @@ CREATE TABLE IF NOT EXISTS `audit_tasks` (
   `human_status` VARCHAR(16) NOT NULL DEFAULT 'pending' COMMENT '人工状态：pending|approved|rejected',
   `reject_reason` VARCHAR(500) DEFAULT NULL COMMENT '驳回或下架原因',
   `provider_trace_id` VARCHAR(128) DEFAULT NULL COMMENT '外部审核任务标识',
+  `parent_audit_id` BIGINT DEFAULT NULL COMMENT '图片子任务所属内容审核主任务',
   `operator_id` BIGINT DEFAULT NULL COMMENT '管理端操作人ID',
   `report_id` BIGINT DEFAULT NULL COMMENT '来源举报ID',
   `created_by` BIGINT DEFAULT NULL COMMENT '创建人用户ID',
@@ -627,6 +628,8 @@ CREATE TABLE IF NOT EXISTS `audit_tasks` (
   KEY `idx_audit_machine_status` (`machine_status`, `created_at`),
   KEY `idx_audit_human_status` (`human_status`, `created_at`),
   KEY `idx_audit_target` (`target_type`, `target_id`),
+  KEY `idx_audit_parent` (`parent_audit_id`),
+  KEY `idx_audit_trace` (`provider_trace_id`),
   KEY `idx_audit_source` (`source`, `human_status`, `created_at`),
   CONSTRAINT `ck_audit_source` CHECK (`source` IN ('publish', 'report', 'spot_check')),
   CONSTRAINT `ck_audit_machine_status`

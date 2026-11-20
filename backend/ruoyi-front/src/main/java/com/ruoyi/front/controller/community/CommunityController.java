@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -101,6 +102,22 @@ public class CommunityController
         // 发布地省份按真实客户端 IP 解析后随帖子落快照，解析不到写 NULL
         return MiniApiResponse.success(
                 communityService.create(userId, command, contentRegionResolver.currentProvince()));
+    }
+
+    @Operation(summary = "修改并重新提交已驳回帖子")
+    @PutMapping("/posts/{postId}/resubmit")
+    public MiniApiResponse<PostView> resubmit(
+            @PathVariable long postId,
+            @Valid @RequestBody CreatePostCommand command)
+    {
+        long userId = FrontSecurityUtils.getLoginUser().getUserId();
+        rateLimiter.checkUser("post-create", userId);
+        return MiniApiResponse.success(
+                communityService.resubmit(
+                        userId,
+                        postId,
+                        command,
+                        contentRegionResolver.currentProvince()));
     }
 
     @Operation(summary = "删除帖子")

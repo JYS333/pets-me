@@ -28,7 +28,8 @@ public class MessageService
     private static final Logger LOG = LoggerFactory.getLogger(MessageService.class);
 
     private static final Set<String> TYPES = Set.of("interaction", "service", "system");
-    private static final Set<String> TARGET_TYPES = Set.of("post", "vote", "pet", "user", "none");
+    private static final Set<String> TARGET_TYPES = Set.of(
+            "post", "vote", "post_review", "vote_review", "pet", "user", "none");
     private static final int MAX_LIST = 100;
 
     private final MessageMapper messageMapper;
@@ -131,7 +132,7 @@ public class MessageService
             boolean sent = subscribeMessagePort.send(
                     userId,
                     subscribeTemplateKey,
-                    subscribePage(normalizedTarget),
+                    subscribePage(normalizedTarget, targetId),
                     Map.of("thing1", Map.of("value", truncate(title, 20)),
                             "thing2", Map.of("value", truncate(body, 20))));
             if (!sent)
@@ -141,12 +142,15 @@ public class MessageService
         }
     }
 
-    private String subscribePage(String targetType)
+    private String subscribePage(String targetType, Long targetId)
     {
+        String id = targetId == null ? "" : Long.toString(targetId);
         return switch (targetType)
         {
             case "post" -> "/packages/community/pages/post-detail/index";
             case "vote" -> "/packages/community/pages/vote-detail/index";
+            case "post_review" -> "/packages/profile/pages/audit-result/index?contentType=post&contentId=" + id;
+            case "vote_review" -> "/packages/profile/pages/audit-result/index?contentType=vote&contentId=" + id;
             case "pet" -> "/packages/pet/pages/detail/index";
             case "user" -> "/packages/profile/pages/user/index";
             default -> "";

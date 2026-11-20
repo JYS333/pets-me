@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -61,6 +62,22 @@ public class VoteController
         // 发布地省份与帖子同一口径：按真实客户端 IP 解析后随内容落快照
         return MiniApiResponse.success(
                 voteService.create(userId, command, contentRegionResolver.currentProvince()));
+    }
+
+    @Operation(summary = "修改并重新提交已驳回投票")
+    @PutMapping("/{voteId}/resubmit")
+    public MiniApiResponse<VotePostView> resubmit(
+            @PathVariable long voteId,
+            @Valid @RequestBody CreateVoteCommand command)
+    {
+        long userId = FrontSecurityUtils.getLoginUser().getUserId();
+        rateLimiter.checkUser("vote-create", userId);
+        return MiniApiResponse.success(
+                voteService.resubmit(
+                        userId,
+                        voteId,
+                        command,
+                        contentRegionResolver.currentProvince()));
     }
 
     @Operation(summary = "投票详情（匿名可读）")

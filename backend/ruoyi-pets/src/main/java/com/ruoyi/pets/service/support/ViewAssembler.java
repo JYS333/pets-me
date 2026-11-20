@@ -113,6 +113,11 @@ public class ViewAssembler
     /** 单条帖子视图；关联宠物由调用方批量取好再传入（避免列表 N+1）。 */
     public PostView toPostView(PostRow row, List<LinkedPet> linkedPets)
     {
+        return toPostView(row, linkedPets, null);
+    }
+
+    public PostView toPostView(PostRow row, List<LinkedPet> linkedPets, Long viewerId)
+    {
         List<LinkedPet> pets = linkedPets == null ? List.of() : linkedPets;
         return new PostView(
                 Long.toString(row.getId()),
@@ -136,11 +141,18 @@ public class ViewAssembler
                         ? row.getCreatedAt()
                         : row.getPublishedAt()),
                 row.getReviewStatus(),
+                reviewRejectionReason(row, viewerId),
+                reviewedAt(row, viewerId),
                 row.getProvinceId(),
                 row.getProvinceName());
     }
 
     public VotePostView toVotePostView(PostRow row)
+    {
+        return toVotePostView(row, null);
+    }
+
+    public VotePostView toVotePostView(PostRow row, Long viewerId)
     {
         return new VotePostView(
                 Long.toString(row.getVoteId()),
@@ -152,7 +164,9 @@ public class ViewAssembler
                         ? row.getCreatedAt()
                         : row.getPublishedAt()),
                 row.getReviewStatus(),
-                toVoteView(row, null));
+                reviewRejectionReason(row, viewerId),
+                reviewedAt(row, viewerId),
+                toVoteView(row, viewerId));
     }
 
     /**
@@ -290,7 +304,7 @@ public class ViewAssembler
     {
         List<LinkedPet> pets = linkedPetsByPost(List.of(row.getId()), viewerId)
                 .getOrDefault(row.getId(), List.of());
-        return toPostView(row, pets);
+        return toPostView(row, pets, viewerId);
     }
 
     /** 批量装配帖子视图，关联宠物一次查完。 */
@@ -305,7 +319,7 @@ public class ViewAssembler
         List<PostView> views = new ArrayList<>(rows.size());
         for (PostRow row : rows)
         {
-            views.add(toPostView(row, pets.getOrDefault(row.getId(), List.of())));
+            views.add(toPostView(row, pets.getOrDefault(row.getId(), List.of()), viewerId));
         }
         return views;
     }
@@ -377,6 +391,26 @@ public class ViewAssembler
             result.put(file.getId(), file);
         }
         return result;
+    }
+
+    private String reviewRejectionReason(PostRow row, Long viewerId)
+    {
+        if (viewerId == null || !java.util.Objects.equals(row.getUserId(), viewerId)
+                || !"rejected".equals(row.getReviewStatus()))
+        {
+            return null;
+        }
+        String reason = row.getReviewRejectionReason();
+        return reason == null || reason.isBlank() ? null : reason;
+    }
+
+    private java.time.OffsetDateTime reviewedAt(PostRow row, Long viewerId)
+    {
+        if (viewerId == null || !java.util.Objects.equals(row.getUserId(), viewerId))
+        {
+            return null;
+        }
+        return TimeSupport.toOffsetDateTime(row.getReviewedAt());
     }
 
 }

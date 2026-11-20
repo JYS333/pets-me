@@ -61,8 +61,8 @@ public interface CommunityMutationMapper
             UPDATE posts
                SET review_status = #{status},
                    published_at = CASE
-                       WHEN #{status} = 'published' AND published_at IS NULL THEN CURRENT_TIMESTAMP(3)
-                       ELSE published_at
+                       WHEN #{status} = 'published' THEN CURRENT_TIMESTAMP(3)
+                       ELSE NULL
                    END,
                    updated_at = CURRENT_TIMESTAMP(3)
              WHERE id = #{postId}

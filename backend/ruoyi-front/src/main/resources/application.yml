@@ -111,6 +111,7 @@ wechat:
     access-token-safety-seconds: 300
   content-security:
     enabled: ${WECHAT_CONTENT_SECURITY_ENABLED:false}
+    callback-token: ${WECHAT_CALLBACK_TOKEN:}
   subscribe:
     enabled: ${WECHAT_SUBSCRIBE_ENABLED:false}
     templates:

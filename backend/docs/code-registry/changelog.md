@@ -57,6 +57,8 @@
 | 2026-11-20 | 菜单 | 菜单 21030 改名「用户管理」（备注改为查看/封禁解封/内容审计），新增按钮菜单 21035「用户封禁/解封」（`pets:user:edit`） | `sql/pets-me-community-menus.sql` |
 | 2026-11-20 | 验证 | 新增 `RegisteredUserServiceTest`（4 例：状态+审计同一次调用、状态未变化拒绝且不落日志、原因空白前置拒绝、日志倒序与字段映射安全）与 `FrontTokenServiceTest`（禁用账号使既有 Token 失效并删除 Redis key）；生产端到端验证见 `docker/DEPLOYMENT.md` 三·八 | `ruoyi-pets/src/test/`、`ruoyi-front/src/test/` |
 | 2026-11-20 | 部署 | ECS 上线用户管理：建 `pm_user_status_logs`、菜单 21030/21035 入库、两个 jar 与 ruoyi-ui 产物更新；生产实测封禁后旧 Token 立即 401/`1002`、审计日志与内容接口正常、解封后旧 Token 仍失效而新登录可用 | `docker/DEPLOYMENT.md` |
+| 2026-11-20 | 实现 | 审核闭环：文本 `msgSecCheck` + 图片逐张 `mediaCheckAsync`、图片回调子任务 `parent_audit_id`、自动/人工审核统一回写状态与计数、审核消息 `post_review/vote_review` 和按任务轮次去重；补齐审核结果字段、帖子/投票原位重提、举报/下架原因和投票 ID 映射修复 | `ruoyi-pets/`、`ruoyi-front/`、`sql/` |
+| 2026-11-20 | 验证 | `AuditServiceTest` 6 例覆盖文本自动通过/驳回、投票人工审核映射、图片通过/风险和迟到复核；微信适配与回调签名 4 例通过；`ruoyi-pets` 全量测试通过，小程序/管理端全量编译通过，OpenAPI 快照重新生成 | `ruoyi-pets/src/test/`、`docs/2026/pets-me-community/2026-11-17-pets-me-community-api-openapi.json` |
 
 ## AI 生成代码待整理清单
 

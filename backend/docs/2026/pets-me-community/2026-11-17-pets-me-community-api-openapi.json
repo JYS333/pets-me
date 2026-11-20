@@ -214,6 +214,82 @@
         }
       }
     },
+    "/api/v1/community/votes/{voteId}/resubmit" : {
+      "put" : {
+        "tags" : [ "投票" ],
+        "summary" : "修改并重新提交已驳回投票",
+        "operationId" : "resubmit",
+        "parameters" : [ {
+          "name" : "voteId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateVoteCommand"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MiniApiResponseVotePostView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/community/posts/{postId}/resubmit" : {
+      "put" : {
+        "tags" : [ "社区帖子" ],
+        "summary" : "修改并重新提交已驳回帖子",
+        "operationId" : "resubmit_1",
+        "parameters" : [ {
+          "name" : "postId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreatePostCommand"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MiniApiResponsePostView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/users/{userId}/follow" : {
       "post" : {
         "tags" : [ "用户与关注" ],
@@ -2412,6 +2488,477 @@
           }
         }
       },
+      "CreateVoteCommand" : {
+        "required" : [ "durationHours", "options", "question" ],
+        "type" : "object",
+        "properties" : {
+          "question" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "options" : {
+            "maxItems" : 4,
+            "minItems" : 2,
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CreateVoteOptionCommand"
+            }
+          },
+          "durationHours" : {
+            "maximum" : 720,
+            "minimum" : 1,
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "images" : {
+            "maxItems" : 3,
+            "minItems" : 0,
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PostImageCommand"
+            }
+          },
+          "categoryL1Id" : {
+            "type" : "string"
+          },
+          "petId" : {
+            "type" : "string"
+          }
+        }
+      },
+      "CreateVoteOptionCommand" : {
+        "required" : [ "text" ],
+        "type" : "object",
+        "properties" : {
+          "text" : {
+            "maxLength" : 30,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "imageFileId" : {
+            "type" : "string"
+          }
+        }
+      },
+      "PostImageCommand" : {
+        "required" : [ "fileId" ],
+        "type" : "object",
+        "properties" : {
+          "fileId" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        }
+      },
+      "MediaView" : {
+        "type" : "object",
+        "properties" : {
+          "fileId" : {
+            "type" : "string"
+          },
+          "url" : {
+            "type" : "string"
+          },
+          "width" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "height" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "mime" : {
+            "type" : "string"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "status" : {
+            "type" : "string"
+          }
+        }
+      },
+      "MiniApiResponseVotePostView" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "msg" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/VotePostView"
+          }
+        }
+      },
+      "PetImageView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "fileId" : {
+            "type" : "string"
+          },
+          "url" : {
+            "type" : "string"
+          },
+          "width" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "height" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sort" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "UserSummary" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "publicUserNo" : {
+            "type" : "string"
+          },
+          "nickname" : {
+            "type" : "string"
+          },
+          "avatarUrl" : {
+            "type" : "string"
+          }
+        }
+      },
+      "VoteOptionView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "image" : {
+            "$ref" : "#/components/schemas/MediaView"
+          },
+          "voteCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "VotePostView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "cardType" : {
+            "type" : "string"
+          },
+          "span" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "categoryL1Id" : {
+            "type" : "string"
+          },
+          "author" : {
+            "$ref" : "#/components/schemas/UserSummary"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "reviewStatus" : {
+            "type" : "string"
+          },
+          "reviewRejectionReason" : {
+            "type" : "string"
+          },
+          "reviewedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "vote" : {
+            "$ref" : "#/components/schemas/VoteView"
+          }
+        }
+      },
+      "VoteView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "question" : {
+            "type" : "string"
+          },
+          "options" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/VoteOptionView"
+            }
+          },
+          "reasonCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "images" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PetImageView"
+            }
+          },
+          "author" : {
+            "$ref" : "#/components/schemas/UserSummary"
+          },
+          "categoryL1Id" : {
+            "type" : "string"
+          },
+          "petId" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "endsAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "hasVoted" : {
+            "type" : "boolean"
+          },
+          "selectedOptionId" : {
+            "type" : "string"
+          },
+          "totalVotes" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "CreatePostCommand" : {
+        "required" : [ "images" ],
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "images" : {
+            "maxItems" : 9,
+            "minItems" : 1,
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PostImageCommand"
+            }
+          },
+          "tags" : {
+            "maxItems" : 5,
+            "minItems" : 0,
+            "type" : "array",
+            "items" : {
+              "maxLength" : 16,
+              "minLength" : 0,
+              "type" : "string"
+            }
+          },
+          "categoryL1Id" : {
+            "type" : "string"
+          },
+          "petId" : {
+            "type" : "string"
+          },
+          "petIds" : {
+            "maxItems" : 3,
+            "minItems" : 0,
+            "type" : "array",
+            "items" : {
+              "maxLength" : 32,
+              "minLength" : 0,
+              "type" : "string"
+            }
+          },
+          "petCategoryL1Ids" : {
+            "maxItems" : 3,
+            "minItems" : 0,
+            "type" : "array",
+            "items" : {
+              "maxLength" : 64,
+              "minLength" : 0,
+              "type" : "string"
+            }
+          }
+        }
+      },
+      "CategoryRef" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "firstLevel" : {
+            "$ref" : "#/components/schemas/FirstLevelRef"
+          }
+        }
+      },
+      "FirstLevelRef" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        }
+      },
+      "LinkedPet" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "categoryId" : {
+            "type" : "string"
+          },
+          "category" : {
+            "$ref" : "#/components/schemas/CategoryRef"
+          },
+          "avatarUrl" : {
+            "type" : "string"
+          }
+        }
+      },
+      "MiniApiResponsePostView" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "msg" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/PostView"
+          }
+        }
+      },
+      "PostView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "cardType" : {
+            "type" : "string"
+          },
+          "span" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "content" : {
+            "type" : "string"
+          },
+          "coverUrl" : {
+            "type" : "string"
+          },
+          "imageWidth" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "imageHeight" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "images" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PetImageView"
+            }
+          },
+          "categoryL1Id" : {
+            "type" : "string"
+          },
+          "petId" : {
+            "type" : "string"
+          },
+          "petIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "author" : {
+            "$ref" : "#/components/schemas/UserSummary"
+          },
+          "likeCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "isLiked" : {
+            "type" : "boolean"
+          },
+          "tags" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "linkedPet" : {
+            "$ref" : "#/components/schemas/LinkedPet"
+          },
+          "linkedPets" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LinkedPet"
+            }
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "reviewStatus" : {
+            "type" : "string"
+          },
+          "reviewRejectionReason" : {
+            "type" : "string"
+          },
+          "reviewedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "provinceId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "provinceName" : {
+            "type" : "string"
+          }
+        }
+      },
       "FollowState" : {
         "type" : "object",
         "properties" : {
@@ -2503,30 +3050,6 @@
           }
         }
       },
-      "PostImageCommand" : {
-        "required" : [ "fileId" ],
-        "type" : "object",
-        "properties" : {
-          "fileId" : {
-            "minLength" : 1,
-            "type" : "string"
-          }
-        }
-      },
-      "CategoryRef" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "string"
-          },
-          "name" : {
-            "type" : "string"
-          },
-          "firstLevel" : {
-            "$ref" : "#/components/schemas/FirstLevelRef"
-          }
-        }
-      },
       "CoCarePermissions" : {
         "type" : "object",
         "properties" : {
@@ -2556,20 +3079,6 @@
           }
         }
       },
-      "FirstLevelRef" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "string"
-          },
-          "code" : {
-            "type" : "string"
-          },
-          "name" : {
-            "type" : "string"
-          }
-        }
-      },
       "MiniApiResponsePetDetail" : {
         "type" : "object",
         "properties" : {
@@ -2593,32 +3102,6 @@
           },
           "wall" : {
             "$ref" : "#/components/schemas/PetWallView"
-          }
-        }
-      },
-      "PetImageView" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "string"
-          },
-          "fileId" : {
-            "type" : "string"
-          },
-          "url" : {
-            "type" : "string"
-          },
-          "width" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "height" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "sort" : {
-            "type" : "integer",
-            "format" : "int32"
           }
         }
       },
@@ -2714,23 +3197,6 @@
           },
           "permissions" : {
             "$ref" : "#/components/schemas/CoCarePermissions"
-          }
-        }
-      },
-      "UserSummary" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "string"
-          },
-          "publicUserNo" : {
-            "type" : "string"
-          },
-          "nickname" : {
-            "type" : "string"
-          },
-          "avatarUrl" : {
-            "type" : "string"
           }
         }
       },
@@ -3197,35 +3663,6 @@
           }
         }
       },
-      "MediaView" : {
-        "type" : "object",
-        "properties" : {
-          "fileId" : {
-            "type" : "string"
-          },
-          "url" : {
-            "type" : "string"
-          },
-          "width" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "height" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "mime" : {
-            "type" : "string"
-          },
-          "size" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "status" : {
-            "type" : "string"
-          }
-        }
-      },
       "MiniApiResponseMediaView" : {
         "type" : "object",
         "properties" : {
@@ -3238,177 +3675,6 @@
           },
           "data" : {
             "$ref" : "#/components/schemas/MediaView"
-          }
-        }
-      },
-      "CreateVoteCommand" : {
-        "required" : [ "durationHours", "options", "question" ],
-        "type" : "object",
-        "properties" : {
-          "question" : {
-            "maxLength" : 100,
-            "minLength" : 0,
-            "type" : "string"
-          },
-          "options" : {
-            "maxItems" : 4,
-            "minItems" : 2,
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/CreateVoteOptionCommand"
-            }
-          },
-          "durationHours" : {
-            "maximum" : 720,
-            "minimum" : 1,
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "images" : {
-            "maxItems" : 3,
-            "minItems" : 0,
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/PostImageCommand"
-            }
-          },
-          "categoryL1Id" : {
-            "type" : "string"
-          },
-          "petId" : {
-            "type" : "string"
-          }
-        }
-      },
-      "CreateVoteOptionCommand" : {
-        "required" : [ "text" ],
-        "type" : "object",
-        "properties" : {
-          "text" : {
-            "maxLength" : 30,
-            "minLength" : 0,
-            "type" : "string"
-          },
-          "imageFileId" : {
-            "type" : "string"
-          }
-        }
-      },
-      "MiniApiResponseVotePostView" : {
-        "type" : "object",
-        "properties" : {
-          "code" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "msg" : {
-            "type" : "string"
-          },
-          "data" : {
-            "$ref" : "#/components/schemas/VotePostView"
-          }
-        }
-      },
-      "VoteOptionView" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "string"
-          },
-          "text" : {
-            "type" : "string"
-          },
-          "image" : {
-            "$ref" : "#/components/schemas/MediaView"
-          },
-          "voteCount" : {
-            "type" : "integer",
-            "format" : "int32"
-          }
-        }
-      },
-      "VotePostView" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "string"
-          },
-          "cardType" : {
-            "type" : "string"
-          },
-          "span" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "categoryL1Id" : {
-            "type" : "string"
-          },
-          "author" : {
-            "$ref" : "#/components/schemas/UserSummary"
-          },
-          "createdAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "reviewStatus" : {
-            "type" : "string"
-          },
-          "vote" : {
-            "$ref" : "#/components/schemas/VoteView"
-          }
-        }
-      },
-      "VoteView" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "string"
-          },
-          "question" : {
-            "type" : "string"
-          },
-          "options" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/VoteOptionView"
-            }
-          },
-          "reasonCount" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "images" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/PetImageView"
-            }
-          },
-          "author" : {
-            "$ref" : "#/components/schemas/UserSummary"
-          },
-          "categoryL1Id" : {
-            "type" : "string"
-          },
-          "petId" : {
-            "type" : "string"
-          },
-          "createdAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "endsAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "hasVoted" : {
-            "type" : "boolean"
-          },
-          "selectedOptionId" : {
-            "type" : "string"
-          },
-          "totalVotes" : {
-            "type" : "integer",
-            "format" : "int32"
           }
         }
       },
@@ -3493,182 +3759,6 @@
           "createdAt" : {
             "type" : "string",
             "format" : "date-time"
-          }
-        }
-      },
-      "CreatePostCommand" : {
-        "required" : [ "images" ],
-        "type" : "object",
-        "properties" : {
-          "content" : {
-            "maxLength" : 1000,
-            "minLength" : 0,
-            "type" : "string"
-          },
-          "images" : {
-            "maxItems" : 9,
-            "minItems" : 1,
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/PostImageCommand"
-            }
-          },
-          "tags" : {
-            "maxItems" : 5,
-            "minItems" : 0,
-            "type" : "array",
-            "items" : {
-              "maxLength" : 16,
-              "minLength" : 0,
-              "type" : "string"
-            }
-          },
-          "categoryL1Id" : {
-            "type" : "string"
-          },
-          "petId" : {
-            "type" : "string"
-          },
-          "petIds" : {
-            "maxItems" : 3,
-            "minItems" : 0,
-            "type" : "array",
-            "items" : {
-              "maxLength" : 32,
-              "minLength" : 0,
-              "type" : "string"
-            }
-          },
-          "petCategoryL1Ids" : {
-            "maxItems" : 3,
-            "minItems" : 0,
-            "type" : "array",
-            "items" : {
-              "maxLength" : 64,
-              "minLength" : 0,
-              "type" : "string"
-            }
-          }
-        }
-      },
-      "LinkedPet" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "string"
-          },
-          "name" : {
-            "type" : "string"
-          },
-          "categoryId" : {
-            "type" : "string"
-          },
-          "category" : {
-            "$ref" : "#/components/schemas/CategoryRef"
-          },
-          "avatarUrl" : {
-            "type" : "string"
-          }
-        }
-      },
-      "MiniApiResponsePostView" : {
-        "type" : "object",
-        "properties" : {
-          "code" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "msg" : {
-            "type" : "string"
-          },
-          "data" : {
-            "$ref" : "#/components/schemas/PostView"
-          }
-        }
-      },
-      "PostView" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "string"
-          },
-          "cardType" : {
-            "type" : "string"
-          },
-          "span" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "content" : {
-            "type" : "string"
-          },
-          "coverUrl" : {
-            "type" : "string"
-          },
-          "imageWidth" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "imageHeight" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "images" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/PetImageView"
-            }
-          },
-          "categoryL1Id" : {
-            "type" : "string"
-          },
-          "petId" : {
-            "type" : "string"
-          },
-          "petIds" : {
-            "type" : "array",
-            "items" : {
-              "type" : "string"
-            }
-          },
-          "author" : {
-            "$ref" : "#/components/schemas/UserSummary"
-          },
-          "likeCount" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "isLiked" : {
-            "type" : "boolean"
-          },
-          "tags" : {
-            "type" : "array",
-            "items" : {
-              "type" : "string"
-            }
-          },
-          "linkedPet" : {
-            "$ref" : "#/components/schemas/LinkedPet"
-          },
-          "linkedPets" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/LinkedPet"
-            }
-          },
-          "createdAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "reviewStatus" : {
-            "type" : "string"
-          },
-          "provinceId" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "provinceName" : {
-            "type" : "string"
           }
         }
       },

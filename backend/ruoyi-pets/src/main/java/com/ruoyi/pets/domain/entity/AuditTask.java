@@ -29,6 +29,8 @@ public class AuditTask implements Serializable
     private String humanStatus;
     private String rejectReason;
     private String providerTraceId;
+    /** 图片子任务所属的内容审核主任务 ID */
+    private Long parentAuditId;
     private Long operatorId;
     private Long reportId;
     private Long createdBy;

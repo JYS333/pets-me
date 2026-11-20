@@ -213,6 +213,11 @@
   `MessageAdminService` 只允许人工补发 `type=system`、`targetType=none` 的系统通知（标题 1-64 字、正文 1-500 字、
   单次最多 500 人），查询走 `MessageAdminQueryMapper`（左连 `pm_user_profile` 取昵称与用户号）；
   页面 `ruoyi-ui/src/views/pets/messages/index.vue`（菜单 21036/21037）。互动、服务与审核结果消息仍只由业务事件写入。
+- 页面图片配置（契约 v0.17）：`pm_page_assets` + `PageAssetService`，一个 `asset_key` 下可配一张或多张图片；
+  小程序 `GET /api/v1/page-assets`（匿名，单次最多 20 个 key，未配置返回空数组）由 `PageAssetController` 提供；
+  管理端 `PageAssetAdminController` `/pet-admin/page-assets`（`pets:pageAsset:*`）含 `POST /upload`，
+  复用 `MediaStorageService` 做类型/像素校验与重编码后 `publish`，地址与尺寸不接受客户端传值；
+  页面 `ruoyi-ui/src/views/pets/page-assets/index.vue`（菜单 21038-21042）。
 - 持久化：schema v3.0 全量 34 张表均有实体与 Mapper；聚合查询集中在 `CommunityQueryMapper.xml`，
   互动写入集中在 `CommunityMutationMapper`。DDL 位于 `sql/pets-me-community.sql` 与 `sql/pets-me-community-mbti.sql`，
   分类/MBTI 内容种子在 `sql/pets-me-community-pet-categories.sql`、`sql/pets-me-community-mbti-data.sql`。

@@ -72,7 +72,8 @@ mysql -u root -p pets_me < sql/pets-me-care-types-2026-11-20.sql
 
 - 已存在的 `vaccine/deworm` 数据无需迁移。
 - 新增数据可使用全部 8 个值。
-- `nextDueAt` 对全部类型继续允许为空；目前到期提醒业务仍以疫苗、驱虫定义为准。
+- `nextDueAt` 对全部类型继续允许为空；`remindCareDue` 会扫描所有带 `next_due_at` 的记录，
+  提醒文案的类型展示名统一由 `PetCareTypes.labelOf` 提供（后端自用；管理端展示仍取 `pets_care_type` 字典）。
 - 管理端和真实数据库未执行升级脚本时，新增扩展类型会保存失败，因此应和前端版本同批部署。
 
 ## 四、验证
@@ -91,3 +92,19 @@ mysql -u root -p pets_me < sql/pets-me-care-types-2026-11-20.sql
 - `ApiDocsSnapshotTest` 通过，OpenAPI 快照中的 `type` 正则已更新为 8 个值。
 - `CommunityFlowIntegrationTest` 已增加洗护写入和时间线投影断言并通过测试编译；
   当前机器未运行 MySQL/Redis，因此未执行该真实集成用例。
+
+## 五、后端规范复核与修正（2026-11-20 复核）
+
+复核结论：枚举、DDL 约束、字典与请求校验四处保持一致，`PetCareTypes` 作为唯一定义处，符合后端规范；
+发现并修正一处文案缺陷：
+
+- `PetsTaskService.label(type)` 原实现为 `"deworm".equals(type) ? "驱虫" : "疫苗"`，扩展到 8 类后，
+  `grooming`/`checkup` 等类型的到期提醒会被写成「疫苗将在 X 到期」。
+  现改为 `PetCareTypes.labelOf(type)`，并在 `PetCareTypes` 内维护 8 个展示名（后端自用），
+  `PetCareTypesTest` 增加「每种类型都必须有展示名」断言。
+
+复核同时确认：
+
+- `pet_care_records.type` 与 `pet_timeline_events.care_type` 的 CHECK 约束均在主脚本和升级脚本中同步；
+- `pets_care_type` 字典的主脚本、升级脚本与前端展示顺序一致；
+- 时间线自动投影只复制 `care_type`，不复制展示名，避免字典变更后历史数据漂移。

@@ -151,3 +151,41 @@ export function getMessageStats(query) {
 export function sendMessage(data) {
   return request({ url: '/pet-admin/messages/send', method: 'post', data })
 }
+
+// 页面图片配置（分享图、Banner 等按 key 取图）
+export function listPageAssets(query) {
+  return request({ url: '/pet-admin/page-assets/list', method: 'get', params: query })
+}
+
+export function listPageAssetKeys() {
+  return request({ url: '/pet-admin/page-assets/keys', method: 'get' })
+}
+
+export function getPageAsset(id) {
+  return request({ url: `/pet-admin/page-assets/${id}`, method: 'get' })
+}
+
+export function addPageAsset(data) {
+  return request({ url: '/pet-admin/page-assets', method: 'post', data })
+}
+
+export function updatePageAsset(data) {
+  return request({ url: '/pet-admin/page-assets', method: 'put', data })
+}
+
+export function delPageAsset(ids) {
+  return request({ url: `/pet-admin/page-assets/${ids}`, method: 'delete' })
+}
+
+// 上传页面图片：返回 fileId/url/width/height，供新建配置引用
+export function uploadPageAssetImage(file) {
+  const data = new FormData()
+  data.append('file', file)
+  return request({
+    url: '/pet-admin/page-assets/upload',
+    method: 'post',
+    headers: { 'Content-Type': 'multipart/form-data', repeatSubmit: false },
+    timeout: 60000,
+    data
+  })
+}

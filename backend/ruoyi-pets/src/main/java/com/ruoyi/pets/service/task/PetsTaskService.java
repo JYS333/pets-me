@@ -1,6 +1,7 @@
 package com.ruoyi.pets.service.task;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.ruoyi.pets.domain.PetCareTypes;
 import com.ruoyi.pets.domain.entity.Pet;
 import com.ruoyi.pets.domain.entity.PetCareRecord;
 import com.ruoyi.pets.mapper.PetCareRecordMapper;
@@ -67,7 +68,9 @@ public class PetsTaskService
     }
 
     /**
-     * 疫苗/驱虫到期提醒：到期前 7 天内提醒宠物主管理员，按记录 + 日期去重。
+     * 健康记录到期提醒：`next_due_at` 在 7 天内的记录提醒宠物主管理员，按记录 + 日期去重。
+     *
+     * <p>类型覆盖 {@link PetCareTypes#SUPPORTED} 全部 8 类，展示名由 {@link PetCareTypes#labelOf} 统一提供。</p>
      */
     public int remindCareDue()
     {
@@ -150,6 +153,6 @@ public class PetsTaskService
 
     private String label(String type)
     {
-        return "deworm".equals(type) ? "驱虫" : "疫苗";
+        return PetCareTypes.labelOf(type);
     }
 }

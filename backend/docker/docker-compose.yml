@@ -76,8 +76,13 @@ services:
       # 与 front 共用同一份手机号加密密钥：管理端维护白名单需要生成同样的 HMAC 索引
       RUOYI_PHONE_AES_KEY: ${RUOYI_FRONT_PHONE_AES_KEY:?required}
       RUOYI_PHONE_HMAC_KEY: ${RUOYI_FRONT_PHONE_HMAC_KEY:?required}
+      # 管理端也要写媒体（页面配置上传图片）：本地目录与 front 共用同一个卷，公开地址同源
+      PET_MEDIA_LOCAL_ROOT: /data/media
+      PET_MEDIA_PUBLIC_BASE_URL: ${PET_MEDIA_PUBLIC_BASE_URL:-}
     ports:
       - "8080:8080"
+    volumes:
+      - media-data:/data/media
     depends_on:
       mysql:
         condition: service_healthy

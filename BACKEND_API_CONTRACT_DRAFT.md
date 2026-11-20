@@ -2,7 +2,7 @@
 
 > 文档类型：shared-contract
 >
-> 版本：v0.16
+> 版本：v0.17
 >
 > 契约状态：in_review
 >
@@ -209,6 +209,7 @@
 | 性格测试 | `GET` | `/pets/{petId}/mbti-results` | 是 | 获取历史测试结果 | 已有前后端实现 |
 | 消息 | `GET` | `/messages` | 是 | 获取互动和系统消息 | 已有前后端实现 |
 | 消息 | `POST` | `/messages/read` | 是 | 按分类标记已读 | 已有前后端实现 |
+| 页面配置 | `GET` | `/page-assets` | 否 | 按 key 读取运营配置的页面图片（分享图、Banner 等） | 已有前后端实现 |
 
 后端实现状态（2026-11-20）：后端确认下表列出的全部接口均已实现；表中“待实现”“待调整”“暂定”等描述仅表示前端尚未完成真实接口切换或契约仍需联调确认，不代表后端缺失。
 
@@ -1671,6 +1672,69 @@ Query：
 6. 同一普通成员退出后重新绑定，是否恢复其对旧节点的管理权。
 7. 共同养护成员上限从 `1` 提升到 `2` 的产品时间和后台配置方式。
 
+### 5.40 页面图片配置：`GET /page-assets`
+
+运营按 key 配置页面图片，小程序不需要发版即可换图。典型用途：
+
+| key 示例 | 用途 | 图片数量 |
+| --- | --- | --- |
+| `share-home` | 首页分享图 | 1 张 |
+| `share-mine` | 我的页分享图 | 1 张 |
+| `home-banner` | 首页 Banner 轮播 | 多张，按顺序 |
+
+Query：
+
+| 字段 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `key` | string | 否 | 单个页面配置 key |
+| `keys` | string | 否 | 多个 key，逗号分隔（兼容中文逗号、分号与空白），最多 20 个 |
+
+`key` 与 `keys` 至少传一个，否则返回 HTTP `400`、`code=1001`。
+
+响应 `data`：`PageAssetGroup[]`，按请求顺序返回：
+
+| 字段 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `key` | string | 是 | 本次请求的配置 key |
+| `images` | PageAssetImage[] | 是 | 该 key 下已启用的图片；没有配置时为空数组 |
+
+`PageAssetImage`：
+
+| 字段 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `id` | string | 是 | 配置 ID |
+| `fileId` | string | 是 | 媒体文件 ID（`media_files.id`） |
+| `url` | string | 是 | 图片地址 |
+| `width` | integer | 是 | 图片宽（服务端上传解析结果） |
+| `height` | integer | 是 | 图片高 |
+| `title` | string | 是 | 运营备注标题，可为空字符串 |
+| `sortOrder` | integer | 是 | 同 key 下的排序，小的在前 |
+
+规则：
+
+- 匿名可读；`key` 只允许小写字母、数字与短横线（`^[a-z0-9][a-z0-9-]{0,63}$`），大小写不敏感（服务端转小写）。
+- 只返回 `enabled=true` 的配置，按 `sortOrder`、`id` 升序。
+- 未配置或已全部停用的 key 返回空数组，前端不用判空。
+- 图片地址与宽高一律以服务端上传解析结果为准，不接受客户端传值。
+
+管理端维护（需要 `pets:pageAsset:list|add|edit|remove|upload`）：
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| `GET` | `/pet-admin/page-assets/list` | 分页列表，支持 `assetKey`、`enabled`、`keyword`（标题/备注/key） |
+| `GET` | `/pet-admin/page-assets/keys` | 配置键概览：`key`、`total`、`enabledCount` |
+| `GET` | `/pet-admin/page-assets/{id}` | 单条详情 |
+| `POST` | `/pet-admin/page-assets` | 新增：`{ assetKey, fileId, title?, sortOrder?, enabled?, remark? }`，`fileId` 必须来自上传接口 |
+| `PUT` | `/pet-admin/page-assets` | 修改：`{ id, assetKey?, title?, sortOrder?, enabled?, remark? }`，不支持换图，换图请删除后重新上传 |
+| `DELETE` | `/pet-admin/page-assets/{ids}` | 删除多条；图片在没有其他引用时回收 |
+| `POST` | `/pet-admin/page-assets/upload` | 上传图片（`multipart file`），复用小程序媒体管线校验与重编码，返回 `{ fileId, url, width, height }` 并置为已发布 |
+
+约束：
+
+- 同一个 key 下同一张图片只能配置一次（唯一键 `(asset_key, media_file_id)`）。
+- 图片类型、大小与像素上限沿用媒体规则（jpg/png/webp/gif）。
+- 删除配置按引用计数回收媒体文件，不做物理删除以外的批量清理。
+
 ## 七、前端反向审计与剩余缺口
 
 2026-11-19 已从前端 service、页面动作和 Mock 开关完成反向审计。
@@ -1710,6 +1774,7 @@ Query：
 
 | 日期 | 版本 | 内容 |
 | --- | --- | --- |
+| 2026-11-20 | v0.17 | 新增页面图片配置 `GET /page-assets`（匿名，按 key 返回一张或多张已启用图片）+ 管理端 `/pet-admin/page-assets/*`（列表、key 概览、增删改与图片上传）；健康记录 8 类到期提醒文案改为按类型取展示名，不再退化为「疫苗」 |
 | 2026-11-20 | v0.16 | 健康记录类型扩展为 8 类，新增洗护 `grooming`；同步请求校验、时间线 `careType`、数据库约束和 `pets_care_type` 字典 |
 | 2026-11-20 | v0.14 | 宠物档案增加绝育状态公开和照片墙公开设置；访客按公开范围过滤；照片墙新增 `1-a` 单张 1:1 模板；明确喜爱统计 `updatedAt` 非空来源 |
 | 2026-11-20 | v0.15 | 后端落地 v0.14 的档案隐私与 `1-a` 单张墙（`pets.neutered_visible`/`wall_public`、访客字段过滤、喜爱统计 `weekEnd`/`updatedAt`）与审核重提接口（`PUT /community/posts/{postId}/resubmit`、`PUT /community/votes/{voteId}/resubmit`，仅作者、仅 `rejected`、重复请求 409）；新增管理端站内信接口 `GET/POST /pet-admin/messages/*`；关注 4 个接口与审核重提状态更新为「已有前后端实现」，前端 29 个 Mock 全部关闭 |

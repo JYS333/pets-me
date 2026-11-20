@@ -78,7 +78,18 @@ INSERT INTO sys_menu (
    1, 0, 'C', '0', '0', 'pets:message:list', 'message', 'admin',
    CURRENT_TIMESTAMP, '', NULL, '小程序站内信查看、未读统计与人工补发系统通知'),
   (21037, '发送站内信', 21036, 1, '', '', '', '', 1, 0, 'F', '0', '0',
-   'pets:message:send', '#', 'admin', CURRENT_TIMESTAMP, '', NULL, '')
+   'pets:message:send', '#', 'admin', CURRENT_TIMESTAMP, '', NULL, ''),
+  (21038, '页面配置', 21000, 11, 'page-assets', 'pets/page-assets/index', '', '',
+   1, 0, 'C', '0', '0', 'pets:pageAsset:list', 'picture', 'admin',
+   CURRENT_TIMESTAMP, '', NULL, '按 key 配置页面图片（分享图、Banner 等），支持上传'),
+  (21039, '页面配置新增', 21038, 1, '', '', '', '', 1, 0, 'F', '0', '0',
+   'pets:pageAsset:add', '#', 'admin', CURRENT_TIMESTAMP, '', NULL, ''),
+  (21040, '页面配置修改', 21038, 2, '', '', '', '', 1, 0, 'F', '0', '0',
+   'pets:pageAsset:edit', '#', 'admin', CURRENT_TIMESTAMP, '', NULL, ''),
+  (21041, '页面配置删除', 21038, 3, '', '', '', '', 1, 0, 'F', '0', '0',
+   'pets:pageAsset:remove', '#', 'admin', CURRENT_TIMESTAMP, '', NULL, ''),
+  (21042, '页面配置上传图片', 21038, 4, '', '', '', '', 1, 0, 'F', '0', '0',
+   'pets:pageAsset:upload', '#', 'admin', CURRENT_TIMESTAMP, '', NULL, '')
 ON DUPLICATE KEY UPDATE
   menu_name = VALUES(menu_name),
   visible = VALUES(visible),

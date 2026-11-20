@@ -118,11 +118,23 @@ export function delRegion(id) {
   return request({ url: `/pet-admin/region/${id}`, method: 'delete' })
 }
 
-// 注册用户查看（小程序手机号注册）
+// 小程序用户管理
 export function listRegisteredUsers(query) {
   return request({ url: '/pet-admin/users/list', method: 'get', params: query })
 }
 
 export function getRegisteredUser(userId) {
   return request({ url: `/pet-admin/users/${userId}`, method: 'get' })
+}
+
+export function updateRegisteredUserStatus(userId, data) {
+  return request({ url: `/pet-admin/users/${userId}/status`, method: 'post', data })
+}
+
+export function listRegisteredUserStatusLogs(userId, query) {
+  return request({ url: `/pet-admin/users/${userId}/status-logs`, method: 'get', params: query })
+}
+
+export function listRegisteredUserContent(userId, query) {
+  return request({ url: `/pet-admin/users/${userId}/content`, method: 'get', params: query })
 }

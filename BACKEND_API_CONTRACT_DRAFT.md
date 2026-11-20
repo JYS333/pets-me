@@ -756,16 +756,31 @@
 | 手机号已被其他账号绑定 | 409 | `1205` | 该手机号已被其他账号绑定 |
 | 触发限流 | 429 | `1004` | 操作过于频繁，请稍后再试 |
 
-注册用户查看（管理端，需要 `pets:user:list` 权限，只读）：
+小程序用户管理（管理端，查询需 `pets:user:list`，封禁/解封需 `pets:user:edit`）：
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
 | `GET` | `/pet-admin/users/list` | 分页查询注册用户；支持 `keyword`（昵称/用户号/完整手机号）、`city`、`registered`（`registered`/`unregistered`）、`accountStatus`（`active`/`disabled`） |
 | `GET` | `/pet-admin/users/{userId}` | 单个用户详情，字段与列表行一致 |
+| `POST` | `/pet-admin/users/{userId}/status` | 封禁/解封：`{ status, reason }`，`status` 为 `active` 或 `disabled`，`reason` 去首尾空格后 1-200 字必填；返回更新后的用户详情 |
+| `GET` | `/pet-admin/users/{userId}/status-logs` | 分页查询该用户的封禁/解封历史（`pageNum`/`pageSize`，最新在前） |
+| `GET` | `/pet-admin/users/{userId}/content` | 分页查询该用户内容：`type=posts`（帖子与投票，含未通过审核）或 `type=pets`（该用户作为主管护人的宠物） |
 
 列表行返回：`userId`、`publicUserNo`、`nickname`、`avatarUrl`、`bio`、`gender`、`isGenderVisible`、`birthday`、`city`、
 `phoneMasked`、`phoneBound`、`registrationStatus`、`accountStatus`、`registeredAt`、`userCreatedAt`、`lastLoginAt`，
 以及 `postCount/likeCount/createdVoteCount/petCount/followerCount/followingCount` 统计。
+
+状态日志行返回：`id`、`userId`、`beforeStatus`、`afterStatus`、`reason`、`operatorId`、`operatorName`、`createdAt`。
+
+封禁/解封规则：
+
+- 状态变更与审计记录（`pm_user_status_logs`，含原因、操作人、前后状态）同一事务提交，管理员操作同时写入 RuoYi 操作日志。
+- 原因必填且不超过 200 字；目标状态与当前状态相同时不落库、不写假日志。
+- 管理端沿用 RuoYi `AjaxResult` 信封：校验失败与「用户不存在」均返回 HTTP `200` + `code=500` + 可直接展示的 `msg`
+  （`账号状态未变化`、`封禁或解封原因不能为空`、`封禁或解封原因不能超过200字`、`账号状态必须为 active 或 disabled`、`用户不存在`）。
+  这是管理端与 `/api/v1` 的已知差异，已登记在 `backend/docs/code-registry/changelog.md` 待整理清单。
+- 封禁后账号状态立即生效：已有 Token 在小程序侧的下一次请求即返回 HTTP `401`、业务码 `1002`，Redis 登录态同时被清理；重新登录返回 HTTP `403`、业务码 `1003`「账号已被禁用」。
+- 解封不恢复旧 Token，用户需重新登录；解封同样必须留原因。
 
 白名单维护（管理端，需要 `pets:phoneWhitelist:*` 权限）：
 
@@ -801,7 +816,8 @@
 - 小程序前端已改为统一认证会话管理：请求前检查 Token、30 秒安全窗口、并发获取合并、用户资料刷新和 401 单次重放。
 - 小程序注册浮层已提交 `{ phone, nickname, gender, city }`；H5 Mock 流程与测试环境真实接口联调均已通过。
 - 迁移期兼容：`POST /auth/wechat/login`、`GET /auth/session`、`POST /auth/wechat/phone/manual` 保留可用（旧手工认证走同一套注册逻辑，昵称/性别/城市不写入）。
-- 管理端新增「宠物社区 → 注册用户」只读页面，复用 `/pet-admin/users` 查询认证域 + 社区资料 + 脱敏手机号。
+- 管理端「宠物社区 → 用户管理」页面复用 `/pet-admin/users` 查询认证域 + 社区资料 + 脱敏手机号，并支持封禁/解封（必须填原因）、
+  封禁/解封历史与用户内容查看；封禁即时生效——`ruoyi-front` 在校验 Token 时回数据库复核账号状态，封禁或解封都会让签发早于该操作的旧 Token 失效。
 - 白名单支持管理端维护：`pm_phone_whitelist` 表 + `/pet-admin/phone-whitelist` 接口 + 管理端「宠物社区 → 手机号白名单」页面。
 - 端到端用例 `ManualPhoneAuthIntegrationTest` 覆盖：无 Token、格式错误、非白名单、成功绑定、重复提交、手机号被占用、账号禁用。
 - `pm_user_phone.phone_hash` 已改为唯一索引；`USER_NOT_FOUND` 的业务码由 `1203` 调整为 `1204`，把 `1203` 让给本契约的 `REGISTRATION_PHONE_NOT_ALLOWED`。
@@ -811,6 +827,8 @@
 - 注册接口成功后，以响应中的 `UserProfile` 覆盖本地用户资料，不再单独依赖旧的 `phoneBound` 字段判断完整登录态。
 - 完整登录态条件为：Token 有效、`registrationStatus=registered`、`accountStatus=active`。
 - Token 缺失、过期或失效时先重新获取 Token，再刷新用户信息；用户未注册时恢复“手机号注册”浮层和原业务动作。
+- 管理端封禁后，旧 Token 在下一次请求即被服务端判定失效（HTTP `401`、业务码 `1002`），小程序必须清理本地登录态后重新注册/登录；
+  重新登录返回 HTTP `403`、业务码 `1003`「账号已被禁用」，前端以 Toast 展示，不进入业务页面。
 
 ### 5.4 更新当前用户：`PATCH /users/me`
 
@@ -823,6 +841,7 @@
 | `isGenderVisible` | boolean | 是 | `gender=0` 时必须为 `false` | 是否公开性别 |
 | `birthday` | string | 是 | `YYYY-MM-DD` 或空字符串 | 生日 |
 | `bio` | string | 是 | 最多 `60` 字符 | 简介 |
+| `avatarFileId` | string | 否 | 由 `POST /media/images` 返回的媒体 ID；缺省或空字符串表示不修改头像 | 头像媒体 |
 
 响应 `data`：更新后的 `UserProfile`。
 
@@ -1678,7 +1697,7 @@ Query：
 | 日期 | 版本 | 内容 |
 | --- | --- | --- |
 | 2026-11-20 | v0.14 | 宠物档案增加绝育状态公开和照片墙公开设置；访客按公开范围过滤；照片墙新增 `1-a` 单张 1:1 模板；明确喜爱统计 `updatedAt` 非空来源 |
-| 2026-11-20 | v0.13 | 新增帖子/投票审核结果字段和同 ID 修改重提接口；消息增加 `post_review`/`vote_review` 跳转；公开主页明确仅展示已发布内容 |
+| 2026-11-20 | v0.13 | 新增帖子/投票审核结果字段和同 ID 修改重提接口，消息增加 `post_review`/`vote_review` 跳转；管理端「注册用户」升级为「用户管理」，新增封禁/解封、封禁历史和用户内容接口，明确封禁后旧 Token 失效；`PATCH /users/me` 补登 `avatarFileId` |
 | 2026-11-19 | v0.12 | 补齐前端反向审计缺口：新增 `GET /community/votes/participated`；发帖 `petIds`/`petCategoryL1Ids` 多宠关联（落 `post_pets`，出参 `petIds`/`linkedPets`）；时间线事件增加 `photoFiles`；视频上传按 PRD §2.2 明确不进一期 |
 | 2026-11-19 | v0.11 | 新增省市区三级结构树 `GET /regions/tree` 与 IP 归属地 `GET /regions/locate`（匿名），共享模型新增 §4.23；`Post` 增加 `provinceId`/`provinceName` 发布地快照；完成前端反向审计，登记参与投票、多宠关联、时间线照片引用和视频上传缺口，同步我的内容分页响应 |
 | 2026-11-19 | v0.10 | 认证契约重构为 Token、全量用户信息和注册三段式；新增请求前 Token 校验规则 |

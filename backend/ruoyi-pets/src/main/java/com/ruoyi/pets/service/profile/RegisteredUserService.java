@@ -1,10 +1,13 @@
 package com.ruoyi.pets.service.profile;
 
 import com.ruoyi.pets.domain.PetsErrorCode;
+import com.ruoyi.pets.domain.entity.PmUserStatusLog;
 import com.ruoyi.pets.domain.query.RegisteredUserRow;
 import com.ruoyi.pets.domain.result.CommunityResponses.PageResult;
 import com.ruoyi.pets.domain.result.RegisteredUserView;
+import com.ruoyi.pets.domain.result.UserStatusLogView;
 import com.ruoyi.pets.exception.PetsBusinessException;
+import com.ruoyi.pets.mapper.PmUserStatusLogMapper;
 import com.ruoyi.pets.mapper.RegisteredUserQueryMapper;
 import com.ruoyi.pets.security.PhoneCryptoService;
 import java.time.LocalDate;
@@ -14,9 +17,10 @@ import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 管理端注册用户查询。
+ * 管理端小程序用户查询与账号状态管理。
  *
  * <p>用于「宠物社区 → 注册用户」页面：把认证域账号（`pm_user`）、社区资料（`pm_user_profile`）
  * 和手机号（`pm_user_phone`）聚合成一屏可查的读模型。手机号在服务层解密后立即脱敏，
@@ -33,13 +37,21 @@ public class RegisteredUserService
     private static final String ACCOUNT_ACTIVE = "active";
     private static final String ACCOUNT_DISABLED = "disabled";
     private static final int MAX_PAGE_SIZE = 100;
+    private static final int USER_STATUS_NORMAL = 0;
+    private static final int USER_STATUS_DISABLED = 1;
+    private static final int MAX_STATUS_REASON_LENGTH = 200;
 
     private final RegisteredUserQueryMapper queryMapper;
+    private final PmUserStatusLogMapper statusLogMapper;
     private final PhoneCryptoService phoneCryptoService;
 
-    public RegisteredUserService(RegisteredUserQueryMapper queryMapper, PhoneCryptoService phoneCryptoService)
+    public RegisteredUserService(
+            RegisteredUserQueryMapper queryMapper,
+            PmUserStatusLogMapper statusLogMapper,
+            PhoneCryptoService phoneCryptoService)
     {
         this.queryMapper = queryMapper;
+        this.statusLogMapper = statusLogMapper;
         this.phoneCryptoService = phoneCryptoService;
     }
 
@@ -91,6 +103,76 @@ public class RegisteredUserService
             throw new PetsBusinessException(PetsErrorCode.USER_NOT_FOUND, "用户不存在");
         }
         return toView(row);
+    }
+
+    /**
+     * 封禁或解封小程序用户。
+     *
+     * <p>状态更新与审计日志同一事务提交。状态未变化时不写假日志，直接返回业务错误。</p>
+     *
+     * @param userId 目标小程序用户 ID
+     * @param targetStatus `active` 或 `disabled`
+     * @param reason 高风险操作原因，去首尾空格后 1-200 字
+     * @param operatorId 管理端 sys_user.user_id
+     * @param operatorName 管理端登录名
+     */
+    @Transactional
+    public RegisteredUserView updateStatus(
+            long userId,
+            String targetStatus,
+            String reason,
+            long operatorId,
+            String operatorName)
+    {
+        String normalizedStatus = normalizeRequiredStatus(targetStatus);
+        String normalizedReason = normalizeStatusReason(reason);
+        Integer currentValue = queryMapper.selectUserStatusForUpdate(userId);
+        if (currentValue == null)
+        {
+            throw new PetsBusinessException(PetsErrorCode.USER_NOT_FOUND, "用户不存在");
+        }
+        String currentStatus = currentValue == USER_STATUS_NORMAL ? ACCOUNT_ACTIVE : ACCOUNT_DISABLED;
+        if (currentStatus.equals(normalizedStatus))
+        {
+            throw new PetsBusinessException(PetsErrorCode.INVALID_ARGUMENT, "账号状态未变化");
+        }
+
+        int targetValue = ACCOUNT_ACTIVE.equals(normalizedStatus) ? USER_STATUS_NORMAL : USER_STATUS_DISABLED;
+        if (queryMapper.updateUserStatus(userId, targetValue, operatorId) != 1)
+        {
+            throw new PetsBusinessException(PetsErrorCode.USER_NOT_FOUND, "用户不存在");
+        }
+
+        PmUserStatusLog log = new PmUserStatusLog();
+        log.setUserId(userId);
+        log.setBeforeStatus(currentStatus);
+        log.setAfterStatus(normalizedStatus);
+        log.setReason(normalizedReason);
+        log.setOperatorId(operatorId);
+        log.setOperatorName(nullToEmpty(operatorName));
+        log.setCreatedBy(operatorId);
+        log.setUpdatedBy(operatorId);
+        statusLogMapper.insert(log);
+        return detail(userId);
+    }
+
+    /** 分页查询用户状态操作历史，最新操作在前。 */
+    public PageResult<UserStatusLogView> statusLogs(long userId, int page, int pageSize)
+    {
+        int safePage = Math.max(page, 1);
+        int safeSize = Math.min(Math.max(pageSize, 1), MAX_PAGE_SIZE);
+        List<UserStatusLogView> items = statusLogMapper.selectList(
+                        new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<PmUserStatusLog>()
+                                .eq(PmUserStatusLog::getUserId, userId)
+                                .orderByDesc(PmUserStatusLog::getCreatedAt, PmUserStatusLog::getId)
+                                .last("LIMIT " + safeSize + " OFFSET " + (safePage - 1) * safeSize))
+                .stream()
+                .map(this::toStatusLogView)
+                .toList();
+        long total = statusLogMapper.selectCount(
+                new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<PmUserStatusLog>()
+                        .eq(PmUserStatusLog::getUserId, userId));
+        return PageResult.of(items, safePage, safeSize, total);
     }
 
     private RegisteredUserView toView(RegisteredUserRow row)
@@ -158,6 +240,44 @@ public class RegisteredUserService
     {
         String normalized = trimToEmpty(value).toLowerCase();
         return first.equals(normalized) || second.equals(normalized) ? normalized : "";
+    }
+
+    private String normalizeRequiredStatus(String value)
+    {
+        String normalized = trimToEmpty(value).toLowerCase();
+        if (!ACCOUNT_ACTIVE.equals(normalized) && !ACCOUNT_DISABLED.equals(normalized))
+        {
+            throw new PetsBusinessException(PetsErrorCode.INVALID_ARGUMENT, "账号状态必须为 active 或 disabled");
+        }
+        return normalized;
+    }
+
+    private String normalizeStatusReason(String value)
+    {
+        String normalized = trimToEmpty(value);
+        if (normalized.isEmpty())
+        {
+            throw new PetsBusinessException(PetsErrorCode.INVALID_ARGUMENT, "封禁或解封原因不能为空");
+        }
+        if (normalized.length() > MAX_STATUS_REASON_LENGTH)
+        {
+            throw new PetsBusinessException(PetsErrorCode.INVALID_ARGUMENT,
+                    "封禁或解封原因不能超过" + MAX_STATUS_REASON_LENGTH + "字");
+        }
+        return normalized;
+    }
+
+    private UserStatusLogView toStatusLogView(PmUserStatusLog log)
+    {
+        return new UserStatusLogView(
+                log.getId() == null ? "" : log.getId().toString(),
+                log.getUserId() == null ? "" : log.getUserId().toString(),
+                nullToEmpty(log.getBeforeStatus()),
+                nullToEmpty(log.getAfterStatus()),
+                nullToEmpty(log.getReason()),
+                log.getOperatorId() == null ? "" : log.getOperatorId().toString(),
+                nullToEmpty(log.getOperatorName()),
+                timeOrEmpty(log.getCreatedAt()));
     }
 
     private String trimToEmpty(String value)

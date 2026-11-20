@@ -2,7 +2,7 @@
 
 > 文档范围：backend 部署记录（非共享契约，不参与根目录契约状态流转）
 >
-> 更新日期：2026-11-18
+> 更新日期：2026-11-20
 >
 > 负责人：后端
 >
@@ -166,6 +166,48 @@ docker exec petsme-nginx nginx -s reload
 - 9 个导出接口均返回 `Microsoft OOXML`（xlsx），帖子导出行含 IP 属地与图片数。
 - 菜单 21019 已变为可见（数据总览）。
 
+## 三·八、2026-11-20 用户管理：封禁/解封与登录态复核
+
+| 项 | 内容 |
+| --- | --- |
+| 新表 | `pm_user_status_logs`（小程序用户封禁/解封审计：前后状态、原因、操作人快照），脚本 `sql/pets-me-front-auth.sql`（全部 `CREATE TABLE IF NOT EXISTS`，可整文件重放） |
+| 新增接口 | `POST /pet-admin/users/{userId}/status`（封禁/解封，`pets:user:edit`）、`GET /pet-admin/users/{userId}/status-logs`、`GET /pet-admin/users/{userId}/content?type=posts|pets` |
+| 登录态变更 | `ruoyi-front` 校验 Token 时回库复核 `pm_user.status` 与「登录时间之后是否有封禁/解封」，命中即删 Redis 登录态并返回 401/`1002` |
+| 菜单 | `sql/pets-me-community-menus.sql`：21030 改名「用户管理」，新增按钮 21035「用户封禁/解封」（`pets:user:edit`） |
+| 产物 | `jars/ruoyi-admin.jar`、`jars/ruoyi-front.jar`（同版本重建）、`web/`（`app.3fd17a50.js`） |
+
+执行步骤（已执行）：
+
+```bash
+# 1) 建表 + 菜单（两个脚本都幂等）
+docker cp sql/pets-me-front-auth.sql petsme-mysql:/tmp/
+docker cp sql/pets-me-community-menus.sql petsme-mysql:/tmp/
+docker exec petsme-mysql sh -c "mysql --default-character-set=utf8mb4 -uroot -p'$PW' pets_me < /tmp/pets-me-front-auth.sql"
+docker exec petsme-mysql sh -c "mysql --default-character-set=utf8mb4 -uroot -p'$PW' pets_me < /tmp/pets-me-community-menus.sql"
+# 2) 换 jar（旧件留 .bak3）
+cd jars && cp ruoyi-admin.jar ruoyi-admin.jar.bak3 && cp ruoyi-front.jar ruoyi-front.jar.bak3
+mv ruoyi-admin.jar.new ruoyi-admin.jar && mv ruoyi-front.jar.new ruoyi-front.jar
+# 3) 静态产物拷进原目录（bind mount，不能 mv）
+tar xzf /tmp/pets-web4.tgz -C /tmp/web.build && find web -mindepth 1 -delete && cp -a /tmp/web.build/. web/
+# 4) 重启 + reload（两个服务各需约 60–70 秒；未启动完就 reload 会得到 502）
+docker compose restart admin front && sleep 60
+docker exec petsme-nginx nginx -s reload
+```
+
+验证记录（2026-11-20，生产实测）：
+
+- 表数量 68 → 69，`pm_user_status_logs` 的 CHECK 约束生效；菜单 21030/21035 权限分别为 `pets:user:list`/`pets:user:edit`。
+- `/pet-admin/users/list` 返回真实用户（脱敏手机号）；`/pet-admin/users/1/content?type=posts` 返回 2 条（含 pending 投票），`type=pets` 返回 1 条。
+- 封禁（原因必填）：`POST /pet-admin/users/1/status {"status":"disabled","reason":"…"}` → `code=200`、返回 `accountStatus=disabled`、`pm_user_status_logs` 落 1 条（操作人 `admin`）。
+- 封禁即时生效：同一登录态立刻请求 `GET /api/v1/users/me` → HTTP 401 + `code=1002`，Redis `ruoyi:front:login_tokens:{jti}` 被删除（`EXISTS` = 0）。
+- 解封后用**新签发**登录态访问 `GET /api/v1/users/me` → HTTP 200、`accountStatus=active`；**旧登录态仍 401**（已删除，需重新登录），符合「解封不恢复旧 token」。
+- 边界：重复封禁、原因为空白、目标用户不存在均被拒绝（RuoYi `AjaxResult`：HTTP 200 + `code=500` + 可展示 `msg`，业务码在管理端信封中不体现，已登记到 `docs/code-registry/changelog.md` 待整理清单）。
+- 审计留痕：本轮验收在用户 #1 上留下 2 条 `pm_user_status_logs`（封禁 + 解封，原因前缀「部署验收」），用于证明留痕真实有效，未删除。
+
+> **踩坑**：`cp /tmp/pets-front-auth.sql sql/` 会把文件落到 `sql/pets-front-auth.sql`（少了 `me-`），
+> 随后 `docker cp sql/pets-me-front-auth.sql` 复制的仍是旧文件，导入「成功」但表不存在。
+> 覆盖 SQL 时必须写全目标文件名，并在导入后立刻 `SHOW TABLES LIKE` 复核。
+
 ## 四、本地构建环境
 
 | 工具 | 版本/路径 |
@@ -275,13 +317,17 @@ docker exec -it petsme-mysql mysql -uroot -p"$MYSQL_ROOT_PASSWORD" pets_me   -e 
 | 管理端新增的号码小程序不认 | 两端 `pets.phone.crypto` 密钥不一致（HMAC 对不上） | 核对 admin 与 front 的 AES/HMAC 密钥是否同一份 |
 | 429 + 1004 | 单用户 `phone-manual` 限流（默认 5 次/60 秒） | 等待窗口结束，或调整 `RUOYI_FRONT_RATE_LIMIT_PHONE_MANUAL` |
 
-### 7.4 查看注册用户（管理端）
+### 7.4 用户管理（查看、封禁/解封、看内容）
 
-「宠物社区 → 注册用户」（菜单 21030，权限 `pets:user:list`，只读）支持：
+「宠物社区 → 用户管理」（菜单 21030，查询权限 `pets:user:list`，封禁/解封权限 `pets:user:edit`）：
 
 - 关键字：昵称 / 公开用户号模糊匹配；输入**完整 11 位手机号**时按 HMAC 精确命中（不会退化成全量返回）；
 - 城市模糊筛选、注册状态（已注册/未注册）、账号状态（正常/禁用）筛选；
-- 列表与详情只显示脱敏手机号（`139****1234`），不返回密文或明文。
+- 列表与详情只显示脱敏手机号（`139****1234`），不返回密文或明文；
+- 封禁/解封：弹窗必填原因（1-200 字），写入 `pm_user_status_logs`（前后状态、原因、操作人 + RuoYi 操作日志）；
+- 封禁后**已有登录态立即失效**（小程序下一次请求 401/`1002`，Redis 登录态被删），重新登录返回 403/`1003`；
+  解封不恢复旧登录态，用户需重新登录；
+- 「查看内容」可看该用户的帖子/投票（含未通过审核）与宠物，不用再去内容页逐个搜。
 
 命令核对：
 
@@ -313,3 +359,4 @@ ORDER BY p.registered_at IS NULL, p.registered_at DESC LIMIT 20;"
 | 2026-11-19 | 托管两款 Web 游戏（`/games/starflip/`、`/games/neon-rush/`），游戏目录独立挂载 `/srv/games`；新增运维 MCP `ecs-mcp`（实例信息配置化，支持换实例），已通过 `cordis.patch.yml` 热加载进运行中的 harness |
 | 2026-11-20 | 认证三段式上线：新增 `POST /api/v1/auth/token`（匿名换 Token）与 `POST /api/v1/auth/register`（手机号+昵称必填、性别/城市选填），`GET /users/me` 返回全量资料（`city/phoneBound/phoneMasked/registrationStatus/accountStatus/createdAt/updatedAt`）；`pm_user_profile` 增量列 `city`、`registered_at` + 索引；管理端新增「注册用户」只读页（菜单 21030）；front 新增环境变量 `RUOYI_FRONT_USER_REGISTER_ENABLED`、`RUOYI_FRONT_RATE_LIMIT_REGISTER`。生产已验证：注册落库（昵称/性别/城市）、重复提交幂等、非白名单 403/1203、昵称为空 400、手机号被占用 409/1205、管理端列表/城市筛选/手机号精确搜索/详情，测试数据已清理 |
 | 2026-11-20 | 上线白名单手机号手工认证：新增 `pm_phone_auth_logs`（审计）、`pm_phone_whitelist`（管理端可维护白名单）两张表；`pm_user_phone.phone_hash` 由普通索引改为唯一索引 `uk_pm_user_phone_hash`（一个手机号只能绑一个账号）；菜单 21026-21029「宠物社区 → 手机号白名单」；admin 新增 `RUOYI_PHONE_AES_KEY` / `RUOYI_PHONE_HMAC_KEY`；`ruoyi-ui` 与两个 jar 重新构建上传（旧件在 `jars/*.bak`、`web.bak.*`）。已在生产验证：非白名单 403/1203、手机号被占用 409/1205、格式错误 400/1001、管理端新增号码即时生效、停用后立即拒绝、删除后清空 |
+| 2026-11-20 | 用户管理上线：`pm_user_status_logs` 建表、菜单 21030 改名「用户管理」+ 新增按钮 21035（`pets:user:edit`）、两个 jar 与 `ruoyi-ui` 产物更新；`ruoyi-front` 校验 Token 时回库复核账号状态，封禁/解封即时踢下线。生产已验证：封禁后旧 Token 立即 401/`1002` 且 Redis 登录态被删、审计留痕与用户内容接口正常、解封后旧 Token 仍失效而新登录可用（详见三·八） |

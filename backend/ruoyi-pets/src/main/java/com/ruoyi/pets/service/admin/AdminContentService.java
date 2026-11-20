@@ -146,6 +146,15 @@ public class AdminContentService
         return post == null ? null : enrich(List.of(post)).get(0);
     }
 
+    /** 用户管理页：查看该用户发布的全部帖子与投票，不按审核状态隐藏。 */
+    public List<AdminPost> postsOfUser(long userId)
+    {
+        List<Post> posts = postMapper.selectList(new QueryWrapper<Post>()
+                .eq("user_id", userId)
+                .orderByDesc("id"));
+        return enrich(posts);
+    }
+
     /** 帖子删除：级联清理图片、关联宠物、投票与选票，并回收媒体引用。 */
     public void deletePost(long postId)
     {
@@ -270,6 +279,17 @@ public class AdminContentService
 
     public List<AdminPet> pets(String keyword, String visibility, String status)
     {
+        return pets(keyword, visibility, status, null);
+    }
+
+    /** 用户管理页：查看该用户作为主管理员的宠物。 */
+    public List<AdminPet> petsOfOwner(long userId)
+    {
+        return pets(null, null, null, userId);
+    }
+
+    private List<AdminPet> pets(String keyword, String visibility, String status, Long adminUserId)
+    {
         QueryWrapper<Pet> query = new QueryWrapper<>();
         if (keyword != null && !keyword.isBlank())
         {
@@ -285,6 +305,10 @@ public class AdminContentService
         if (status != null && !status.isBlank())
         {
             query.eq("status", status.trim());
+        }
+        if (adminUserId != null)
+        {
+            query.eq("admin_user_id", adminUserId);
         }
         query.orderByDesc("id");
         List<Pet> pets = petMapper.selectList(query);

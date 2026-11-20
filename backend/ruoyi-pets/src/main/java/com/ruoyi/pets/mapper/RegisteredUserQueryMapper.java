@@ -3,11 +3,13 @@ package com.ruoyi.pets.mapper;
 import com.ruoyi.pets.domain.query.RegisteredUserRow;
 import java.util.List;
 import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Update;
 
 /**
  * 管理端注册用户查询：认证域账号 + 社区资料 + 手机号密文的聚合读模型。
  *
- * <p>SQL 位于 resources/mapper/pets/RegisteredUserMapper.xml；只读，不写业务表。</p>
+ * <p>查询 SQL 位于 resources/mapper/pets/RegisteredUserMapper.xml；这里补充带行锁的状态读写。</p>
  */
 public interface RegisteredUserQueryMapper
 {
@@ -39,4 +41,21 @@ public interface RegisteredUserQueryMapper
             @Param("accountStatus") String accountStatus);
 
     RegisteredUserRow selectRegisteredUser(@Param("userId") long userId);
+
+    /** 锁定用户行，供管理端状态变更串行化同一用户的并发操作。 */
+    @Select("SELECT status FROM pm_user WHERE id = #{userId} FOR UPDATE")
+    Integer selectUserStatusForUpdate(@Param("userId") long userId);
+
+    /** 管理端更新小程序用户状态，0=正常，1=禁用。 */
+    @Update("""
+            UPDATE pm_user
+               SET status = #{status},
+                   updated_by = #{operatorId},
+                   updated_at = CURRENT_TIMESTAMP(3)
+             WHERE id = #{userId}
+            """)
+    int updateUserStatus(
+            @Param("userId") long userId,
+            @Param("status") int status,
+            @Param("operatorId") long operatorId);
 }

@@ -186,8 +186,14 @@
   为 `UserProfile` 提供 `phoneBound/phoneMasked/accountStatus`（解密后脱敏）。
 - 管理端：`PhoneWhitelistAdminController` `/pet-admin/phone-whitelist`（`pets:phoneWhitelist:list|add|edit|remove`）
   维护 `pm_phone_whitelist`；页面 `ruoyi-ui/src/views/pets/phone-whitelist/index.vue`（菜单 21026，宠物社区 → 手机号白名单）。
-- 管理端：`RegisteredUserAdminController` `/pet-admin/users` 只读查询注册用户（`RegisteredUserService` 聚合三方表并脱敏手机号），
-  页面 `ruoyi-ui/src/views/pets/registered-users/index.vue`（菜单 21030）。
+- 管理端：`RegisteredUserAdminController` `/pet-admin/users` 查询 + 封禁/解封（`pets:user:list` 查询、`pets:user:edit` 写）：
+  列表与详情由 `RegisteredUserService` 聚合 `pm_user`+`pm_user_profile`+`pm_user_phone` 并脱敏手机号；`POST /{userId}/status`
+  在同一事务写账号状态与 `pm_user_status_logs` 审计（原因必填 1-200 字，`FOR UPDATE` 行锁串行同一用户，状态未变化拒绝写假日志）；
+  `GET /{userId}/status-logs` 查审计历史；`GET /{userId}/content` 看该用户的帖子/投票或宠物
+  （`AdminContentService.postsOfUser`/`petsOfOwner`）。页面 `ruoyi-ui/src/views/pets/registered-users/index.vue`（菜单 21030，按钮 21035）。
+- 封禁即时生效：`FrontTokenService#getLoginUser` 除校验 JWT 与 Redis 登录态外，还经 `FrontUserSecurityMapper.selectSecurityState`
+  回库复核 `pm_user.status` 并判断是否存在 `created_at >= 登录时间` 的状态操作；命中即返回 `null` 并删除 Redis key，
+  所以管理端封禁/解封后旧 Token 在下一次请求即失效（小程序侧 401/`1002`），登录链路仍对禁用账号返回 403/`1003`。
 - 共享领域服务：`ruoyi-pets` 的 `PhoneWhitelistService`（判定 + CRUD）与 `PhoneCryptoService`／`PhoneCryptoProperties`
   （两端共用 `pets.phone.crypto` 密钥）；小程序侧只通过 `ManualPhoneWhitelist` 做「数据库白名单 ∪ 环境变量兜底」判定。
 - 文档：[实施计划](../2026/wechat-mini-program-auth/2026-11-12-wechat-mini-program-auth-plan.md)、[认证设计](../2026/wechat-mini-program-auth/2026-11-12-wechat-mini-program-auth-design.md)、[OpenAPI](../2026/wechat-mini-program-auth/2026-11-12-wechat-mini-program-auth-openapi.json)。

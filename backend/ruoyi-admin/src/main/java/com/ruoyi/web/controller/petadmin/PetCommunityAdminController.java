@@ -31,6 +31,7 @@ import com.ruoyi.pets.domain.entity.PetTimelinePhoto;
 import com.ruoyi.pets.domain.entity.PetWeeklyStats;
 import com.ruoyi.pets.domain.entity.VoteImage;
 import com.ruoyi.pets.domain.entity.PmUserProfile;
+import com.ruoyi.pets.domain.entity.PmUserStatusLog;
 import com.ruoyi.pets.domain.entity.Post;
 import com.ruoyi.pets.domain.entity.PostImage;
 import com.ruoyi.pets.domain.entity.PostLike;
@@ -62,6 +63,7 @@ import com.ruoyi.pets.mapper.PetTimelinePhotoMapper;
 import com.ruoyi.pets.mapper.PetWeeklyStatsMapper;
 import com.ruoyi.pets.mapper.VoteImageMapper;
 import com.ruoyi.pets.mapper.PmUserProfileMapper;
+import com.ruoyi.pets.mapper.PmUserStatusLogMapper;
 import com.ruoyi.pets.mapper.PostImageMapper;
 import com.ruoyi.pets.mapper.PostLikeMapper;
 import com.ruoyi.pets.mapper.PostMapper;
@@ -121,11 +123,13 @@ public class PetCommunityAdminController extends BaseController
             MessageMapper messageMapper,
             AuditTaskMapper auditTaskMapper,
             ReportMapper reportMapper,
-            PetAvatarConfigMapper avatarMapper)
+            PetAvatarConfigMapper avatarMapper,
+            PmUserStatusLogMapper userStatusLogMapper)
     {
         this.objectMapper = objectMapper;
         this.resources = Arrays.asList(
                 new Resource("profiles", PmUserProfile.class, profileMapper, true),
+                new Resource("user-status-logs", PmUserStatusLog.class, userStatusLogMapper, true),
                 new Resource("pets", Pet.class, petMapper, true),
                 new Resource("categories", PetCategory.class, categoryMapper, true),
                 new Resource("care-records", PetCareRecord.class, careMapper, true),

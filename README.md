@@ -8,7 +8,7 @@
 >
 > 生效状态：active
 >
-> 更新日期：2026-11-19
+> 更新日期：2026-11-20
 >
 > 负责人：前端、后端
 >
@@ -46,6 +46,8 @@
   「宠物社区 → 手机号白名单」维护（表 `pm_phone_whitelist`，改完即时生效），环境变量白名单仅作应急兜底。
   前端关闭 Mock 后即可正式联调。
 - 一键部署见 `backend/docker/`（MySQL + Redis + ruoyi-front + ruoyi-admin），OpenAPI 快照由测试生成。
+- 管理端「宠物社区 → 用户管理」支持查看注册用户、封禁/解封（原因必填并留痕 `pm_user_status_logs`）与查看其内容；
+  `ruoyi-front` 校验 Token 时回库复核账号状态，封禁后已有登录态下一次请求即 401/`1002`，解封不恢复旧登录态。
 - 已部署环境登记见 [`backend/docker/DEPLOYMENT.md`](backend/docker/DEPLOYMENT.md)：阿里云 ECS
   `i-2ze8uhsi4rslbg2g66np`（cn-beijing），公网 IP `60.205.106.113`，
   管理端 <http://60.205.106.113:8080/>，小程序 API <http://60.205.106.113:8081/api/v1/>。

@@ -170,7 +170,7 @@ Review 范围：
 
 - 资料编辑头像入口已接入选图、压缩、`/media/images` 上传、上传中遮罩和本地预览。
 - 后端实际 `UpdateProfileCommand` 支持 `avatarFileId`；保存资料时会携带该字段，成功响应继续写回用户 Store。
-- 根目录共享契约草案的 `PATCH /users/me` 字段表尚未登记 `avatarFileId`，后续契约维护需同步补齐。
+- 根目录共享契约草案的 `PATCH /users/me` 字段表已在 v0.13（2026-11-20）补登 `avatarFileId`（可选，缺省表示不修改头像），与后端 `UpdateProfileCommand` 及 OpenAPI 快照一致。
 - H5 模拟上传验证返回 `avatar-file-1`；模拟保存请求确认发送 `avatarFileId`，表单未丢失。
 - 已统一 7 处选择项：资料性别、注册性别、投票时长、投票详情、Feed 投票、宠物标签、宠物多选。它们只保留高亮，不再叠加对勾。
 - 隐私协议复选框和“全部已读”动作图标不属于“高亮 + 对勾”选择态，保持原样。

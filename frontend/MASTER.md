@@ -102,6 +102,7 @@ frontend/
 | 宠物 | `/packages/pet/pages/mbti-result/index` | 性格画像、四维百分比与历史结果 |
 | 个人 | `/packages/profile/pages/posts/index` | 我的帖子、双列瀑布流与长按删除 |
 | 个人 | `/packages/profile/pages/votes/index` | 我的投票、发布/参与双 Tab、右侧“去发布”入口、纵向列表与发布记录长按删除 |
+| 个人 | `/packages/profile/pages/audit-result/index` | 帖子/投票审核状态、驳回原因、修改重提和已发布内容入口 |
 | 个人 | `/packages/profile/pages/user/index` | 个人公开主页 |
 | 个人 | `/packages/profile/pages/edit/index` | 用户资料编辑 |
 | 个人 | `/packages/profile/pages/settings/index` | 设置、清缓存与协议入口 |
@@ -199,7 +200,9 @@ frontend/
 | 图片选择 | `src/components/business/image-picker/index.vue` | 选图、压缩、预览和删除 | `v-model` 控制，传 `max`、`disabled` |
 | 宠物照片墙 | `src/components/business/pet-photo-wall/index.vue` | 按 3/4/6/8/9 图模板显示的宠物照片墙 | 传 `photos`、`wall`、`schematic`；监听 `preview`；`schematic` 只画宫格结构 |
 | 个人主页帖子流 | `src/components/business/profile-post-grid/index.vue` | 公开主页与我的帖子共用的双列瀑布流 | 传 `items`，监听 `open`、`longpress` |
-| 个人主页投票流 | `src/components/business/profile-vote-list/index.vue` | 公开主页与我的投票共用的纵向列表 | 传 `items`，监听 `open`、`longpress` |
+| 审核状态标签 | `src/components/business/content-review-status/index.vue` | 待审核、已发布、已驳回的状态语义和可访问文本 | 传 `status`；状态不得只靠颜色表达 |
+| 个人主页帖子流 | `src/components/business/profile-post-grid/index.vue` | 公开主页与我的帖子共用的双列瀑布流 | 传 `items`、`showReviewStatus`，监听 `open`、`longpress` |
+| 个人主页投票流 | `src/components/business/profile-vote-list/index.vue` | 公开主页与我的投票共用的纵向列表 | 传 `items`、`showReviewStatus`，监听 `open`、`longpress` |
 | 宠物性格卡 | `src/packages/pet/pages/detail/components/PetMbtiCard.vue` | 个宠页展示最新性格画像或测试入口 | 传 `petName`、`profile`、`canTest`；监听 `test`、`result` |
 | 帖子关联宠物卡 | `src/packages/community/pages/post-detail/components/LinkedPetCard.vue` | 帖子详情反显关联宠物、MBTI 插画或进入箭头 | 传 `pet`；监听 `open`；有 `pet.mbti.typeCode` 时展示插画和 `CODE型` |
 | 宠物分类选择 | `src/packages/pet/pages/edit/components/PetCategoryPicker.vue` | 一级分类 Tab、二级分类选择和别名搜索 | 传 `tree`、`selectedId`；监听 `select`；弹层固定 `60vh`，选项区独立滚动 |
@@ -315,6 +318,8 @@ frontend/
 | `src/composables/useTabbar.js` | 自定义 TabBar 选中态同步 |
 | `src/composables/compose/useComposePost.js` | 发帖草稿、图片上传和提交 |
 | `src/composables/compose/useComposeVote.js` | 投票草稿、校验和提交 |
+| `src/composables/compose/reviewResubmission.js` | 审核驳回内容回填、已有图片复用和重提请 payload |
+| `src/composables/compose/useVoteDraftPersistence.js` | 投票草稿恢复、自动保存和提交后清理 |
 | `src/composables/compose/publishedFeedItem.js` | 构造待审核帖子/投票并发送前端首条展示事件 |
 | `src/composables/useAuthGuard.js` | 写操作前等待登录完成 |
 | `src/composables/useContentDeletion.js` | 本人帖子/投票长按确认删除、失败恢复和 Feed 刷新 |
@@ -366,14 +371,14 @@ request({
 | 模块 | 职责 |
 | --- | --- |
 | `src/service/auth.js` | Token 获取、当前用户全量信息、用户注册和后续可选手机号快速授权 |
-| `src/service/community.js` | Feed（帖子/投票内容类型）、帖子、点赞、删除、隐藏投票和发布 |
-| `src/service/vote.js` | 投票详情、提交、理由、发布/参与记录和删除 |
+| `src/service/community.js` | Feed、帖子详情、点赞、删除、发布、审核结果读取和帖子重提 |
+| `src/service/vote.js` | 投票详情、提交、理由、发布/参与记录、删除、审核结果读取和投票重提 |
 | `src/service/pet.js` | 宠物、共同养护关系、独立点赞、获赞统计、已结算排行、照片墙、健康记录和时间线读写 |
 | `src/service/petCategory.js` | 动态宠物分类树、二级分类解析和猫狗测试能力判断 |
 | `src/service/petMbti.js` | MBTI 题库、结果上传和历史结果 |
 | `src/service/profile.js` | 用户搜索、个人公开主页、用户公开资料更新及公开内容 |
 | `src/service/media.js` | 图片上传 |
-| `src/service/message.js` | 消息列表与已读 |
+| `src/service/message.js` | 消息列表与已读；审核消息由页面按 `post_review/vote_review` 跳转审核结果 |
 
 接口契约草案：
 

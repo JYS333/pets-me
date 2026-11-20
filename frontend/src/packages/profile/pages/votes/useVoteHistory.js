@@ -117,6 +117,15 @@ export function useVoteHistory() {
 
   function openVote(voteItem) {
     if (shouldIgnoreTap()) return
+    if (
+      activeTab.value === 'published' &&
+      ['pending', 'rejected'].includes(voteItem.reviewStatus)
+    ) {
+      uni.$router.navigateTo({
+        url: `/packages/profile/pages/audit-result/index?contentType=vote&contentId=${voteItem.id}`,
+      })
+      return
+    }
     uni.$router.navigateTo({
       url: `/packages/community/pages/vote-detail/index?voteId=${voteItem.id}`,
     })

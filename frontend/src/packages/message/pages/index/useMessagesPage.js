@@ -95,6 +95,16 @@ export function useMessagesPage() {
   }
 
   function openMessage(message) {
+    if (
+      ['post_review', 'vote_review'].includes(message.targetType) &&
+      message.targetId
+    ) {
+      const contentType = message.targetType === 'post_review' ? 'post' : 'vote'
+      uni.$router.navigateTo({
+        url: `/packages/profile/pages/audit-result/index?contentType=${contentType}&contentId=${message.targetId}`,
+      })
+      return
+    }
     if (message.targetType === 'post' && message.targetId) {
       uni.$router.navigateTo({
         url: `/packages/community/pages/post-detail/index?postId=${message.targetId}`,

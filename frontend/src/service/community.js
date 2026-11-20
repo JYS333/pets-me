@@ -8,6 +8,10 @@ import {
   mockFetchPostDetail,
   mockTogglePostLike,
 } from '@/mock/modules/community'
+import {
+  mockFetchPostReviewDetail,
+  mockResubmitPost,
+} from '@/mock/modules/contentReview'
 import request from '@/utils/request'
 import { unwrapApiResponse } from './response'
 
@@ -30,6 +34,14 @@ export function fetchPostDetail(postId) {
     method: 'GET',
     auth: 'optional',
   }).then(unwrapApiResponse)
+}
+
+export function fetchPostReviewDetail(postId) {
+  if (isMockEnabled('community.review-detail')) {
+    return mockFetchPostReviewDetail(postId)
+  }
+
+  return fetchPostDetail(postId)
 }
 
 export function togglePostLike(postId, isLiked) {
@@ -80,16 +92,34 @@ export function createPost(payload) {
   return request({
     url: '/community/posts',
     method: 'POST',
-    data: {
-      content: payload.content,
-      images: (payload.images || []).map(image => ({
-        fileId: image.fileId,
-      })),
-      tags: payload.tags || [],
-      categoryL1Id: payload.petCategoryL1Id || '',
-      petId: payload.petId || '',
-    },
+    data: buildPostPayload(payload),
   }).then(unwrapApiResponse)
+}
+
+export function resubmitPost(postId, payload) {
+  if (isMockEnabled('community.resubmit-post')) {
+    return mockResubmitPost(postId, payload)
+  }
+
+  return request({
+    url: `/community/posts/${postId}/resubmit`,
+    method: 'PUT',
+    data: buildPostPayload(payload),
+  }).then(unwrapApiResponse)
+}
+
+function buildPostPayload(payload) {
+  return {
+    content: payload.content,
+    images: (payload.images || []).map(image => ({
+      fileId: image.fileId,
+    })),
+    tags: payload.tags || [],
+    categoryL1Id: payload.petCategoryL1Id || '',
+    petId: payload.petId || '',
+    petIds: payload.petIds || [],
+    petCategoryL1Ids: payload.petCategoryL1Ids || [],
+  }
 }
 
 export function reportContent(payload) {

@@ -15,3 +15,18 @@ export function saveVoteDraft(draft) {
 export function clearVoteDraft() {
   storage.remove(DRAFT_STORAGE_KEY)
 }
+
+export function normalizeVoteDraft(draft) {
+  if (!draft) return null
+  return {
+    question: draft.question || '',
+    durationHours: Number(draft.durationHours) || 24,
+    petId: draft.petId || '',
+    options: Array.isArray(draft.options) && draft.options.length >= 2
+      ? draft.options.slice(0, 4).map((text, index) => ({
+          id: `option-draft-${index + 1}`,
+          text: String(text || ''),
+        }))
+      : null,
+  }
+}

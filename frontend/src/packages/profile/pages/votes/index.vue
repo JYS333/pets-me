@@ -74,6 +74,7 @@
           <view v-else-if="hasLoaded" class="profile-votes__list">
             <profile-vote-list
               :items="votes"
+              :show-review-status="activeTab === 'published'"
               @open="openVote"
               @longpress="handleTabLongPress"
             />

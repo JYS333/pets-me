@@ -145,6 +145,17 @@
           </view>
 
           <view class="public-profile__content-section">
+            <view class="public-profile__content-heading">
+              <text class="pm-type-title-relaxed">公开内容</text>
+              <pm-button
+                icon-only
+                variant="bare"
+                aria-label="了解公开内容范围"
+                @click="isContentInfoVisible = true"
+              >
+                <pm-icon name="alert-circle" :size="30" />
+              </pm-button>
+            </view>
             <view class="public-profile__tabs">
               <pm-tabs
                 v-model="activeContentType"
@@ -217,15 +228,25 @@
         @confirm="confirmDelete"
         @cancel="resetDeleteState"
       />
+      <pm-modal
+        v-model="isContentInfoVisible"
+        title="公开内容说明"
+        content="这里仅展示审核通过并已发布的内容。待审核和已驳回的内容不会出现在个人主页，可在“我的帖子 / 我的投票”中查看原因、修改并重新提交。"
+        confirm-text="知道了"
+        :show-cancel="false"
+      />
     </view>
   </app-shell>
 </template>
 
 <script setup>
+import { ref } from 'vue'
 import AppShell from '@/components/business/app-shell/index.vue'
 import ProfilePostGrid from '@/components/business/profile-post-grid/index.vue'
 import ProfileVoteList from '@/components/business/profile-vote-list/index.vue'
 import { usePublicProfilePage } from './usePublicProfilePage'
+
+const isContentInfoVisible = ref(false)
 
 const {
   person,

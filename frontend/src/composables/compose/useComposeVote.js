@@ -1,27 +1,28 @@
 // 发布分包和社区全屏创作层共用这套草稿、校验与提交状态。
 import {
   computed,
-  onBeforeUnmount,
   onMounted,
   ref,
-  watch,
 } from 'vue'
 import { requireAuthentication } from '@/composables/useAuthGuard'
-import { DEFAULT_HOME_PAGE } from '@/constants'
-import { createVote } from '@/service/vote'
+import {
+  createVote,
+  resubmitVote,
+} from '@/service/vote'
 import { uploadImage } from '@/service/media'
 import { useUserStore } from '@/store'
-import {
-  clearVoteDraft,
-  loadVoteDraft,
-  saveVoteDraft,
-} from './voteDraft'
 import { publishPendingVoteFeedItem } from './publishedFeedItem'
 import {
   createDraftOption,
   getFirstVoteValidationMessage,
 } from './voteValidation'
 import { useVotePetSelector } from './useVotePetSelector'
+import { leaveComposePage } from './leaveComposePage'
+import {
+  loadVoteReviewDraft,
+  prepareVoteSubmission,
+} from './reviewResubmission'
+import { useVoteDraftPersistence } from './useVoteDraftPersistence'
 const DEFAULT_DURATION_HOURS = 24
 export function useComposeVote(config = {}) {
   const {
@@ -35,6 +36,7 @@ export function useComposeVote(config = {}) {
   const images = ref([])
   const durationHours = ref(DEFAULT_DURATION_HOURS)
   const isLeaveModalVisible = ref(false)
+  const resubmitId = ref('')
   const isSubmitting = ref(false)
   const isUploading = ref(false)
   const uploadPosition = ref(0)
@@ -47,11 +49,9 @@ export function useComposeVote(config = {}) {
     selectPet,
     showPetPicker,
   } = useVotePetSelector()
-  let draftTimer = null
   let optionSequence = 2
   let pendingPetId = ''
   let hasConfirmedLeave = false
-  let hasCompletedSubmission = false
   let hasInitialized = false
 
   const durationOptions = [
@@ -64,8 +64,12 @@ export function useComposeVote(config = {}) {
     if (isUploading.value) {
       return `正在上传 ${uploadPosition.value}/${images.value.length}`
     }
-    return isSubmitting.value ? '正在发起' : '发起投票'
+    if (isSubmitting.value) {
+      return resubmitId.value ? '正在重新提交' : '正在发起'
+    }
+    return resubmitId.value ? '重新提交' : '发起投票'
   })
+  const isResubmitting = computed(() => Boolean(resubmitId.value))
 
   const hasUnsavedChanges = computed(
     () =>
@@ -78,47 +82,20 @@ export function useComposeVote(config = {}) {
       ),
   )
 
-  function restoreDraft() {
-    const draft = loadVoteDraft()
-    if (!draft) return
-
-    question.value = draft.question || ''
-    durationHours.value =
-      Number(draft.durationHours) || DEFAULT_DURATION_HOURS
-    pendingPetId = draft.petId || ''
-
-    if (Array.isArray(draft.options) && draft.options.length >= 2) {
-      options.value = draft.options.slice(0, 4).map((text, index) => ({
-        id: `option-draft-${index + 1}`,
-        text: String(text || ''),
-      }))
-      optionSequence = options.value.length
-    }
-  }
-
-  function saveDraft() {
-    if (draftTimer) {
-      clearTimeout(draftTimer)
-      draftTimer = null
-    }
-
-    if (hasCompletedSubmission || !hasUnsavedChanges.value) {
-      clearVoteDraft()
-      return
-    }
-
-    saveVoteDraft({
-      question: question.value,
-      options: options.value.map(option => option.text),
-      durationHours: durationHours.value,
-      petId: selectedPet.value?.id || '',
-    })
-  }
-
-  function scheduleDraftSave() {
-    if (draftTimer) clearTimeout(draftTimer)
-    draftTimer = setTimeout(saveDraft, 400)
-  }
+  const {
+    restoreDraft,
+    saveDraft,
+    markSubmitted,
+    startDraftPersistence,
+  } = useVoteDraftPersistence({
+    question,
+    options,
+    images,
+    durationHours,
+    selectedPet,
+    isResubmitting,
+    hasUnsavedChanges,
+  })
 
   function addOption() {
     if (options.value.length >= 4) return
@@ -138,18 +115,7 @@ export function useComposeVote(config = {}) {
 
   function leavePage() {
     hasConfirmedLeave = true
-    if (onClose) {
-      onClose()
-      return
-    }
-
-    const pages = getCurrentPages()
-    if (pages.length > 1) {
-      uni.$router.navigateBack()
-      return
-    }
-
-    uni.$router.reLaunch({ url: DEFAULT_HOME_PAGE })
+    leaveComposePage(onClose)
   }
 
   function handleBack() {
@@ -192,40 +158,49 @@ export function useComposeVote(config = {}) {
     isSubmitting.value = true
 
     try {
-      const uploadedImages = []
-      if (images.value.length) {
-        isUploading.value = true
-        for (let index = 0; index < images.value.length; index += 1) {
-          uploadPosition.value = index + 1
-          uploadedImages.push(await uploadImage(images.value[index]))
-        }
+      const editorImages = images.value
+      isUploading.value = Boolean(images.value.length)
+      const votePayload = await prepareVoteSubmission({
+        question: question.value,
+        options: options.value,
+        images: images.value,
+        durationHours: durationHours.value,
+        selectedPet: selectedPet.value,
+      }, uploadImage, position => {
+        uploadPosition.value = position
+      })
+      isUploading.value = false
+      const savedVote = resubmitId.value
+        ? await resubmitVote(resubmitId.value, votePayload)
+        : await createVote(votePayload)
+
+      markSubmitted()
+      question.value = ''
+      options.value = [createDraftOption(1), createDraftOption(2)]
+      images.value = []
+
+      if (resubmitId.value) {
+        uni.$showToast('已重新提交，审核通过后可在社区中展示。')
+        setTimeout(() => {
+          if (onSubmitted) {
+            onSubmitted({ resubmitted: true })
+            return
+          }
+          uni.$router.navigateBack()
+        }, 300)
+        return
       }
 
-      isUploading.value = false
-      const createdVote = await createVote({
-        question: question.value.trim(),
-        options: options.value.map(option => option.text.trim()),
-        images: uploadedImages,
-        durationHours: durationHours.value,
-        petId: selectedPet.value?.id || '',
-        petCategoryL1Id:
-          selectedPet.value?.category?.firstLevel?.id || '',
-      })
-
       publishPendingVoteFeedItem({
-        id: createdVote?.id,
-        question: question.value.trim(),
-        options: options.value.map(option => option.text.trim()),
-        uploadedImages,
-        localImages: images.value,
-        durationHours: durationHours.value,
-        petCategoryL1Id:
-          selectedPet.value?.category?.firstLevel?.id || '',
+        id: savedVote?.id,
+        question: votePayload.question,
+        options: votePayload.options,
+        uploadedImages: votePayload.images,
+        localImages: editorImages,
+        durationHours: votePayload.durationHours,
+        petCategoryL1Id: votePayload.petCategoryL1Id,
         author: userStore.profile,
       })
-      hasCompletedSubmission = true
-      images.value = []
-      clearVoteDraft()
       uni.$showToast('发布成功，审核通过后可在社区中展示。')
       setTimeout(() => {
         if (onSubmitted) {
@@ -242,24 +217,36 @@ export function useComposeVote(config = {}) {
     }
   }
 
-  watch(
-    [question, options, durationHours, () => selectedPet.value?.id],
-    () => {
-      scheduleDraftSave()
-    },
-    { deep: true },
-  )
+  startDraftPersistence()
 
-  async function initialize() {
+  async function initialize(routeOptions = {}) {
     if (hasInitialized) return
     hasInitialized = true
-    restoreDraft()
-    await loadPets(pendingPetId)
+    try {
+      const requestedResubmitId = String(routeOptions.resubmitId || '')
+      if (requestedResubmitId) {
+        const draft = await loadVoteReviewDraft(requestedResubmitId)
+        resubmitId.value = requestedResubmitId
+        question.value = draft.question
+        options.value = draft.options
+        optionSequence = options.value.length
+        images.value = draft.images
+        durationHours.value = draft.durationHours
+        pendingPetId = draft.petId
+      } else {
+        const draft = restoreDraft()
+        if (draft?.options) optionSequence = options.value.length
+        pendingPetId = draft?.petId || ''
+      }
+      await loadPets(pendingPetId)
+    } catch (error) {
+      hasInitialized = false
+      uni.$showToast(error?.message || '投票暂时没有加载出来')
+      setTimeout(() => uni.$router.navigateBack(), 300)
+    }
   }
 
   if (initializeOnMount) onMounted(initialize)
-
-  onBeforeUnmount(saveDraft)
 
   return {
     question,
@@ -271,6 +258,7 @@ export function useComposeVote(config = {}) {
     isPetPickerVisible,
     isLeaveModalVisible,
     isSubmitting,
+    isResubmitting,
     submitButtonText,
     hasUnsavedChanges,
     petLoadError,

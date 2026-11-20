@@ -13,6 +13,7 @@ const helpers = await import('../src/mock/helpers.js')
 
 helpers.setMockScenario(helpers.MOCK_SCENARIOS.DEFAULT)
 const communityMock = await import('../src/mock/modules/community.js')
+const contentReviewMock = await import('../src/mock/modules/contentReview.js')
 const voteMock = await import('../src/mock/modules/vote.js')
 const petMock = await import('../src/mock/modules/pet.js')
 const petTimelineMock = await import('../src/mock/modules/petTimeline.js')
@@ -123,6 +124,40 @@ const createdVote = await voteMock.mockCreateVote({
 const voteDetail = await voteMock.mockFetchVoteDetail(createdVote.id)
 assert.equal(voteDetail.vote.options.length, 2)
 assert.equal(voteDetail.vote.images.length, 3)
+
+const rejectedPost = await contentReviewMock.mockFetchPostReviewDetail(
+  'rejected-post-1',
+)
+assert.equal(rejectedPost.reviewStatus, 'rejected')
+assert.ok(rejectedPost.reviewRejectionReason)
+const resubmittedPost = await contentReviewMock.mockResubmitPost(
+  rejectedPost.id,
+  {
+    content: '修改后的帖子',
+    images: [{ fileId: 'review-file-1', url: 'mock://review-post.jpg' }],
+  },
+)
+assert.equal(resubmittedPost.id, rejectedPost.id)
+assert.equal(resubmittedPost.reviewStatus, 'pending')
+
+const rejectedVote = await contentReviewMock.mockFetchVoteReviewDetail(
+  'rejected-vote-1',
+)
+assert.equal(rejectedVote.reviewStatus, 'rejected')
+const resubmittedVote = await contentReviewMock.mockResubmitVote(
+  rejectedVote.id,
+  {
+    question: '修改后的投票',
+    options: ['选项一', '选项二'],
+    images: [],
+  },
+)
+assert.equal(resubmittedVote.id, rejectedVote.id)
+assert.equal(resubmittedVote.reviewStatus, 'pending')
+assert.deepEqual(
+  resubmittedVote.vote.options.map(option => option.text),
+  ['选项一', '选项二'],
+)
 
 const imagelessVote = await voteMock.mockCreateVote({
   question: '自动检查无图投票',

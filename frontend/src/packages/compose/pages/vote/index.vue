@@ -3,9 +3,9 @@
     <view class="compose-vote compose-vote--secondary pm-page">
       <pm-page-heading
         class="compose-vote__heading"
-        eyebrow="MAKE A CHOICE"
-        title="听听，"
-        accent="大家的选择。"
+        :eyebrow="isResubmitting ? 'REVISE & RESUBMIT' : 'MAKE A CHOICE'"
+        :title="isResubmitting ? '修改后，' : '听听，'"
+        :accent="isResubmitting ? '再提交一次。' : '大家的选择。'"
         tone="secondary"
       />
 
@@ -44,8 +44,12 @@
 
       <pm-modal
         v-model="isLeaveModalVisible"
-        title="要离开这次提问吗？"
-        content="问题、选项和设置会保存为草稿。"
+        :title="isResubmitting ? '要停止重新提交吗？' : '要离开这次提问吗？'"
+        :content="
+          isResubmitting
+            ? '当前修改不会覆盖原内容，原内容仍保留在审核结果中。'
+            : '问题、选项和设置会保存为草稿。'
+        "
         confirm-text="离开"
         cancel-text="继续编辑"
         @confirm="confirmLeave"
@@ -55,7 +59,7 @@
 </template>
 
 <script setup>
-import { onBackPress } from '@dcloudio/uni-app'
+import { onBackPress, onLoad } from '@dcloudio/uni-app'
 import AppShell from '@/components/business/app-shell/index.vue'
 import ComposeVoteEditor from '@/components/business/compose/vote-editor/index.vue'
 import { useComposeVote } from '@/composables/compose/useComposeVote'
@@ -70,6 +74,7 @@ const {
   isPetPickerVisible,
   isLeaveModalVisible,
   isSubmitting,
+  isResubmitting,
   submitButtonText,
   hasUnsavedChanges,
   petLoadError,
@@ -80,12 +85,19 @@ const {
   openPetPicker,
   handleBack,
   confirmLeave,
+  initialize,
   submit,
-} = useComposeVote()
+} = useComposeVote({ initializeOnMount: false })
+
+onLoad(options => {
+  initialize({ resubmitId: options?.resubmitId || '' })
+})
 
 onBackPress(() => {
   if (isSubmitting.value) {
-    uni.$showToast('正在发起，请稍等一下')
+    uni.$showToast(
+      isResubmitting.value ? '正在重新提交，请稍等一下' : '正在发起，请稍等一下',
+    )
     return true
   }
 

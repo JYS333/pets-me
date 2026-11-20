@@ -118,6 +118,15 @@
     margin-top: var(--pm-space-7);
   }
 
+  &__content-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--pm-space-3);
+    margin-bottom: var(--pm-space-2);
+    color: var(--pm-color-text);
+  }
+
   &__tabs {
     position: sticky;
     top: 0;

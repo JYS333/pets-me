@@ -10,6 +10,11 @@
       @tap="emit('open', item)"
       @longpress="emit('longpress', item)"
     >
+      <content-review-status
+        v-if="showReviewStatus"
+        class="profile-vote-row__status"
+        :status="item.reviewStatus"
+      />
       <text class="profile-vote-row__question">
         {{ item.vote.question }}
       </text>
@@ -28,10 +33,16 @@
 </template>
 
 <script setup>
+import ContentReviewStatus from '@/components/business/content-review-status/index.vue'
+
 defineProps({
   items: {
     type: Array,
     default: () => [],
+  },
+  showReviewStatus: {
+    type: Boolean,
+    default: false,
   },
 })
 
@@ -59,10 +70,15 @@ const emit = defineEmits(['open', 'longpress'])
   }
 
   &__question {
+    display: block;
     color: var(--pm-color-text);
     font-size: var(--pm-font-size-body);
     font-weight: 650;
     line-height: 1.6;
+  }
+
+  &__status {
+    margin-bottom: var(--pm-space-2);
   }
 
   &__meta {

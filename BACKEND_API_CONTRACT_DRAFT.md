@@ -2,7 +2,7 @@
 
 > 文档类型：shared-contract
 >
-> 版本：v0.12
+> 版本：v0.13
 >
 > 契约状态：in_review
 >
@@ -10,7 +10,7 @@
 >
 > 生效状态：pending
 >
-> 更新日期：2026-11-19
+> 更新日期：2026-11-20
 >
 > 负责人：前端、后端
 >
@@ -127,6 +127,7 @@
 | `VOTE_NOT_FOUND` | 404 | 投票不存在 |
 | `VOTE_ALREADY_SUBMITTED` | 409 | 已经参与过该投票 |
 | `VOTE_NOT_SELECTED` | 409 | 当前没有可取消的投票 |
+| `CONTENT_REVIEW_STATE_INVALID` | 409 | 只有已驳回的本人内容可以修改并重新提交 |
 | `INVALID_OPTION` | 400 | 投票选项无效 |
 | `PET_NOT_FOUND` | 404 | 宠物不存在 |
 | `PET_LIMIT` | 409 | 当前用户宠物数量已达上限 |
@@ -161,16 +162,18 @@
 | 媒体 | `POST` | `/media/videos` | 是 | 上传视频 | 待补充接口定义 |
 | 宠物分类 | `GET` | `/pet-categories` | 否 | 获取一、二级分类树 | 已有前后端实现 |
 | 社区 | `GET` | `/community/feed` | 否 | 获取帖子/投票信息流与搜索 | 已有前后端实现 |
-| 社区 | `GET` | `/community/posts/{postId}` | 否 | 获取帖子详情 | 已有前后端实现 |
-| 社区 | `GET` | `/community/posts/mine` | 是 | 获取我的帖子 | 已有前后端实现 |
+| 社区 | `GET` | `/community/posts/{postId}` | 否 | 获取帖子详情；作者本人可读取待审核或已驳回内容及审核结果 | 已有前后端实现 |
+| 社区 | `GET` | `/community/posts/mine` | 是 | 获取我的全部帖子，包含待审核和已驳回内容 | 已有前后端实现 |
 | 社区 | `POST` | `/community/posts` | 是 | 发布帖子 | 已有前后端实现 |
+| 社区 | `PUT` | `/community/posts/{postId}/resubmit` | 是 | 修改已驳回帖子并沿用原 ID 重新提交 | 待后端实现 |
 | 社区 | `DELETE` | `/community/posts/{postId}` | 是 | 删除帖子 | 已有前后端实现 |
 | 社区 | `POST` | `/community/reports` | 是 | 举报帖子或投票 | 前后端已实现，页面待接入 |
 | 社区 | `POST` | `/community/posts/{postId}/like` | 是 | 点赞帖子 | 已有前后端实现 |
 | 社区 | `DELETE` | `/community/posts/{postId}/like` | 是 | 取消点赞帖子 | 已有前后端实现 |
 | 投票 | `POST` | `/community/votes` | 是 | 发起投票 | 已有前后端实现 |
-| 投票 | `GET` | `/community/votes/{voteId}` | 否 | 获取投票详情 | 已有前后端实现 |
-| 投票 | `GET` | `/community/votes/mine` | 是 | 获取我发布的投票 | 已有前后端实现 |
+| 投票 | `GET` | `/community/votes/{voteId}` | 否 | 获取投票详情；发起人可读取待审核或已驳回投票及审核结果 | 已有前后端实现 |
+| 投票 | `GET` | `/community/votes/mine` | 是 | 获取我发布的全部投票，包含待审核和已驳回内容 | 已有前后端实现 |
+| 投票 | `PUT` | `/community/votes/{voteId}/resubmit` | 是 | 修改已驳回投票并沿用原 ID 重新提交 | 待后端实现 |
 | 投票 | `GET` | `/community/votes/participated` | 是 | 获取我参与的投票 | 已有前后端实现 |
 | 投票 | `POST` | `/community/votes/{voteId}/participate` | 是 | 提交投票与理由 | 已有前后端实现 |
 | 投票 | `DELETE` | `/community/votes/{voteId}/participate` | 是 | 取消已提交投票 | 已有前后端实现 |
@@ -404,6 +407,8 @@
 | `linkedPets` | LinkedPet[] | 否 | 关联宠物摘要数组，与 `petIds` 同序同数量；无关联宠物为 `[]` |
 | `createdAt` | string | 是 | 发布时间 |
 | `reviewStatus` | string | 是 | `draft/pending/published/rejected`，信息流只返回 `published` |
+| `reviewRejectionReason` | string | 否 | 最近一次驳回原因；仅作者本人且当前状态为 `rejected` 时返回 |
+| `reviewedAt` | string | 否 | 最近一次审核完成时间；尚未完成审核时省略 |
 | `provinceId` | integer | 否 | 发布地省份 ID（`pm_region.id`，按请求 IP 解析），解析不到为 `null` |
 | `provinceName` | string | 否 | 发布地省份名称快照，端上直接展示「IP 属地：xx省」 |
 
@@ -447,6 +452,8 @@
 | `author` | UserSummary | 是 | 发起人 |
 | `createdAt` | string | 是 | 发起时间 |
 | `reviewStatus` | string | 是 | 信息流只返回 `published` |
+| `reviewRejectionReason` | string | 否 | 最近一次驳回原因；仅发起人且当前状态为 `rejected` 时返回 |
+| `reviewedAt` | string | 否 | 最近一次审核完成时间；尚未完成审核时省略 |
 | `vote` | Vote | 是 | 投票主体 |
 
 ### 4.16 `VoteReason`
@@ -589,7 +596,7 @@
 | `body` | string | 是 | 消息正文 |
 | `createdAt` | string | 是 | 消息时间 |
 | `isRead` | boolean | 是 | 是否已读 |
-| `targetType` | string | 是 | `post/vote/pet/user/none` |
+| `targetType` | string | 是 | `post/vote/post_review/vote_review/pet/user/none` |
 | `targetId` | string | 否 | 跳转目标 ID；`targetType=none` 时为空字符串 |
 
 ### 4.23 `RegionTreeItem` / `IpLocation`
@@ -828,6 +835,8 @@
 - 匿名可访问。
 - 携带 Token 时，`posts[].isLiked`、`votes[].vote.hasVoted` 应返回当前用户状态。
 - 私密字段是否展示由服务端结合 `isGenderVisible` 控制。
+- `posts`、`votes` 只返回 `published` 内容；待审核和已驳回内容只能通过作者本人的“我的帖子 / 我的投票”和审核结果接口读取。
+- 前端在公开内容区展示口径说明，不改变公开计数和列表范围。
 
 ### 5.5.0 用户搜索：`GET /users/search`
 
@@ -1006,11 +1015,23 @@ Query：
 
 响应 `data`：`Post`。
 
+说明：
+
+- 匿名和非作者只能读取 `published` 内容；作者本人可以读取自己的 `pending`、`rejected` 内容。
+- 作者读取 `rejected` 内容时，`reviewRejectionReason` 必须返回最近一次人工驳回或下架原因，`reviewedAt` 返回对应完成时间。
+- 该接口也是前端“审核结果”页读取原帖内容的唯一来源，不另建重复的帖子审核详情接口。
+
 ### 5.10 我的帖子：`GET /community/posts/mine`
 
 Query：`page`、`pageSize`，规则同 §2.4。
 
 响应 `data`：`PageResult<Post>`。
+
+说明：
+
+- 返回当前用户帖子（不含投票），按创建时间倒序，包含 `pending`、`published`、`rejected`。
+- 列表项必须返回 `reviewStatus`；`rejected` 项同时返回 `reviewRejectionReason`，供“我的帖子”状态标识和审核结果入口使用。
+- 公开 Feed 和公开主页仍只返回 `published` 内容。
 
 ### 5.11 发布帖子：`POST /community/posts`
 
@@ -1026,6 +1047,25 @@ Query：`page`、`pageSize`，规则同 §2.4。
 | `petCategoryL1Ids` | string[] | 否 | 关联一级分类数组，必须与 `petIds` 等长同序；实际分类以宠物档案为准 |
 
 响应 `data`：创建后的 `Post`，需包含创建时间和初始点赞状态。
+
+### 5.11.1 修改并重新提交帖子：`PUT /community/posts/{postId}/resubmit`
+
+权限：仅帖子作者本人，且当前 `reviewStatus=rejected`。
+
+请求体：与 §5.11 发布帖子一致，按完整内容替换原帖正文、图片和关联宠物。
+
+响应 `data`：更新后的 `Post`，必须满足：
+
+- `id` 与原帖子一致，不创建新帖子。
+- `reviewStatus` 变为 `pending`。
+- `reviewRejectionReason`、`reviewedAt` 在待审核响应中省略或为空。
+- 不进入 Feed、搜索和公开主页，直到本次审核通过。
+
+状态约束：
+
+- `pending` 状态不允许重提，避免重复审核任务。
+- `published` 状态不允许通过该接口修改。
+- 重提成功后必须创建新的审核任务；旧审核记录保留用于追溯。
 
 ### 5.12 删除帖子：`DELETE /community/posts/{postId}`（暂定）
 
@@ -1105,11 +1145,22 @@ Query：`page`、`pageSize`，规则同 §2.4。
 
 响应 `data`：`VotePost`，可选附带 `reasons: VoteReason[]`（当前 Mock 返回前 3 条）。
 
+说明：
+
+- 匿名和非发起人只能读取 `published` 内容；发起人本人可以读取自己的 `pending`、`rejected` 内容。
+- 发起人读取 `rejected` 内容时，`reviewRejectionReason` 和 `reviewedAt` 按 §4.15 返回。
+- 该接口也是前端“审核结果”页读取原投票内容的唯一来源，不另建重复的投票审核详情接口。
+
 ### 5.17 我的投票：`GET /community/votes/mine`
 
 Query：`page`、`pageSize`，规则同 §2.4。
 
 响应 `data`：`PageResult<VotePost>`，按创建时间倒序。
+
+说明：
+
+- 返回当前用户发起的全部投票，包含 `pending`、`published`、`rejected`。
+- `rejected` 项必须返回 `reviewRejectionReason`，供“我的投票”状态标识和审核结果入口使用。
 
 ### 5.17.1 我参与的投票：`GET /community/votes/participated`
 
@@ -1129,6 +1180,25 @@ Query：
 - 返回当前用户已提交过选票的投票，不包含仅发起但未参与的投票。
 - 投票已截止仍保留在历史中。
 - 排序用本人选票时间（`vote_ballots.created_at`）倒序表达参与时间；响应不额外返回 `participatedAt`。
+
+### 5.17.2 修改并重新提交投票：`PUT /community/votes/{voteId}/resubmit`
+
+权限：仅投票发起人本人，且当前 `reviewStatus=rejected`。
+
+请求体：与 §5.15 发起投票一致，按完整内容替换问题、选项、图片、关联宠物和开放时长。
+
+响应 `data`：更新后的 `VotePost`，必须满足：
+
+- `id` 与原投票一致，不创建新的投票或帖子记录。
+- `reviewStatus` 变为 `pending`，旧票数和理由不得带入新的审核展示；审核通过前不公开。
+- `reviewRejectionReason`、`reviewedAt` 在待审核响应中省略或为空。
+- 新的开放时长从重提成功时重新计算 `endsAt`。
+
+状态约束：
+
+- `pending` 状态不允许重复提交。
+- `published`、已截止投票不允许通过该接口修改。
+- 重提成功后必须创建新的审核任务，旧审核记录保留用于追溯。
 
 ### 5.18 提交投票：`POST /community/votes/{voteId}/participate`
 
@@ -1522,6 +1592,14 @@ Query：
 
 响应 `data`：`Message[]`，按时间倒序。`service` 是正式消息类型，不得由前端永久过滤。
 
+审核结果消息要求：
+
+- 审核通过或驳回使用 `type=system`。
+- 帖子审核消息使用 `targetType=post_review`，投票审核消息使用 `targetType=vote_review`，`targetId` 为对应内容 ID。
+- `title` 明确区分“内容已通过审核”“内容未通过审核”，`body` 对被驳回内容给出可直接阅读的驳回原因摘要。
+- 客户端点击后进入 `/packages/profile/pages/audit-result/index`，再通过帖子或投票详情接口读取完整审核状态和原因。
+- 每次审核通过或驳回都必须生成独立消息；去重键应包含审核任务或轮次，不得只使用内容 ID 与结果，否则第二次驳回会被误判为重复消息。
+
 ### 5.39 标记消息已读：`POST /messages/read`
 
 请求体：
@@ -1552,12 +1630,16 @@ Query：
 
 2026-11-19 已从前端 service、页面动作和 Mock 开关完成反向审计。
 
-Mock 已全部关闭（2026-11-19 补齐缺口后）：
+2026-11-20 新增审核重提闭环，相关接口在后端实现前使用显式 Mock：
 
 | 能力 | 状态 |
 | --- | --- |
 | `vote.participated-votes` | 已接 `GET /community/votes/participated`，Mock 关闭 |
 | `pet.timeline-update` | 事件响应新增 `photoFiles`，编辑用 `fileId` 回填，Mock 关闭 |
+| `community.review-detail` | 待后端合入审核结果字段，Mock 开启 |
+| `community.resubmit-post` | 待后端实现同 ID 重提接口，Mock 开启 |
+| `vote.review-detail` | 待后端合入审核结果字段，Mock 开启 |
+| `vote.resubmit-vote` | 待后端实现同 ID 重提接口，Mock 开启 |
 
 前端待处理但不需要新增接口：
 
@@ -1566,6 +1648,7 @@ Mock 已全部关闭（2026-11-19 补齐缺口后）：
 - 举报接口已存在，但页面尚未提供举报入口。
 - 健康记录页面已收敛到接口支持的疫苗、驱虫；其余历史原型类型已移除。
 - `/media/images` 后端忽略客户端 `width/height`，以后端解析结果为准。
+- 审核结果页、我的帖子/投票状态和公开主页口径说明已由前端实现，待后端字段与重提接口完成后关闭对应 Mock。
 
 原本需要补充契约或后端能力的项，2026-11-19 已全部落地：
 
@@ -1582,6 +1665,7 @@ Mock 已全部关闭（2026-11-19 补齐缺口后）：
 
 | 日期 | 版本 | 内容 |
 | --- | --- | --- |
+| 2026-11-20 | v0.13 | 新增帖子/投票审核结果字段和同 ID 修改重提接口；消息增加 `post_review`/`vote_review` 跳转；公开主页明确仅展示已发布内容 |
 | 2026-11-19 | v0.12 | 补齐前端反向审计缺口：新增 `GET /community/votes/participated`；发帖 `petIds`/`petCategoryL1Ids` 多宠关联（落 `post_pets`，出参 `petIds`/`linkedPets`）；时间线事件增加 `photoFiles`；视频上传按 PRD §2.2 明确不进一期 |
 | 2026-11-19 | v0.11 | 新增省市区三级结构树 `GET /regions/tree` 与 IP 归属地 `GET /regions/locate`（匿名），共享模型新增 §4.23；`Post` 增加 `provinceId`/`provinceName` 发布地快照；完成前端反向审计，登记参与投票、多宠关联、时间线照片引用和视频上传缺口，同步我的内容分页响应 |
 | 2026-11-19 | v0.10 | 认证契约重构为 Token、全量用户信息和注册三段式；新增请求前 Token 校验规则 |

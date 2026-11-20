@@ -19,6 +19,9 @@
           mode="aspectFill"
           :image-label="item.content"
         />
+        <view v-if="showReviewStatus" class="profile-post-card__status">
+          <content-review-status :status="item.reviewStatus" />
+        </view>
       </view>
       <text class="profile-post-card__content">
         {{ item.content }}
@@ -32,6 +35,7 @@
 </template>
 
 <script setup>
+import ContentReviewStatus from '@/components/business/content-review-status/index.vue'
 import {
   formatCompactNumber,
   formatDate,
@@ -41,6 +45,10 @@ defineProps({
   items: {
     type: Array,
     default: () => [],
+  },
+  showReviewStatus: {
+    type: Boolean,
+    default: false,
   },
 })
 
@@ -65,10 +73,17 @@ const emit = defineEmits(['open', 'longpress'])
   }
 
   &__image {
+    position: relative;
     width: 100%;
     height: 360rpx;
     overflow: hidden;
     background: var(--pm-color-surface-muted);
+  }
+
+  &__status {
+    position: absolute;
+    top: var(--pm-space-2);
+    left: var(--pm-space-2);
   }
 
   &__content {

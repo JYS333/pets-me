@@ -2,12 +2,12 @@
   <view class="image-picker">
     <view
       v-for="(image, index) in modelValue"
-      :key="image.tempFilePath"
+      :key="image.tempFilePath || image.url"
       class="image-picker__item"
     >
       <view class="image-picker__preview" @tap="preview(index)">
         <pm-image
-          :src="image.tempFilePath"
+          :src="image.tempFilePath || image.url"
           width="100%"
           height="100%"
           :radius="20"
@@ -106,9 +106,10 @@ function remove(index) {
 }
 
 function preview(index) {
+  const urls = props.modelValue.map(image => image.tempFilePath || image.url)
   uni.previewImage({
-    current: props.modelValue[index]?.tempFilePath,
-    urls: props.modelValue.map(image => image.tempFilePath),
+    current: urls[index],
+    urls,
   })
 }
 </script>

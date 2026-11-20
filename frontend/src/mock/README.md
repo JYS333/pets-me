@@ -20,11 +20,15 @@ Mock 数据不得直接拼接 `/static/images`；删除 Mock 场景时同步清�
 | `community.delete-post` | `modules/community.js` | Mock |
 | `community.dismiss-vote` | `modules/community.js` | Mock |
 | `community.my-posts` | `modules/community.js` | Mock |
+| `community.review-detail` | `modules/contentReview.js` | Mock |
+| `community.resubmit-post` | `modules/contentReview.js` | Mock |
 | `community.create-post` | `modules/community.js` | Mock |
 | `vote.detail` | `modules/vote.js` | Mock |
 | `vote.submit` | `modules/vote.js` | Mock |
 | `vote.reasons` | `modules/vote.js` | Mock |
 | `vote.my-votes` | `modules/vote.js` | Mock |
+| `vote.review-detail` | `modules/contentReview.js` | Mock |
+| `vote.resubmit-vote` | `modules/contentReview.js` | Mock |
 | `vote.create-vote` | `modules/vote.js` | Mock |
 | `vote.delete-vote` | `modules/vote.js` | Mock |
 | `pet.list` | `modules/pet.js` | Mock |

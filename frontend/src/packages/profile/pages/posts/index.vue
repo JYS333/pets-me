@@ -61,6 +61,7 @@
           <view v-else-if="hasLoaded" class="profile-posts__grid">
             <profile-post-grid
               :items="posts"
+              show-review-status
               @open="openPost"
               @longpress="handlePostLongPress"
             />
@@ -151,6 +152,12 @@ async function loadPosts(options = {}) {
 
 function openPost(post) {
   if (shouldIgnoreTap()) return
+  if (['pending', 'rejected'].includes(post.reviewStatus)) {
+    uni.$router.navigateTo({
+      url: `/packages/profile/pages/audit-result/index?contentType=post&contentId=${post.id}`,
+    })
+    return
+  }
   uni.$router.navigateTo({
     url: `/packages/community/pages/post-detail/index?postId=${post.id}`,
   })

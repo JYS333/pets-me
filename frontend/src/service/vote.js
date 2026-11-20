@@ -9,6 +9,10 @@ import {
   mockFetchVoteReasons,
   mockSubmitVote,
 } from '@/mock/modules/vote'
+import {
+  mockFetchVoteReviewDetail,
+  mockResubmitVote,
+} from '@/mock/modules/contentReview'
 import request from '@/utils/request'
 import { unwrapApiResponse } from './response'
 
@@ -20,6 +24,14 @@ export function fetchVoteDetail(voteId) {
     method: 'GET',
     auth: 'optional',
   }).then(unwrapApiResponse)
+}
+
+export function fetchVoteReviewDetail(voteId) {
+  if (isMockEnabled('vote.review-detail')) {
+    return mockFetchVoteReviewDetail(voteId)
+  }
+
+  return fetchVoteDetail(voteId)
 }
 
 export function submitVote(payload) {
@@ -97,22 +109,38 @@ export function createVote(payload) {
   return request({
     url: '/community/votes',
     method: 'POST',
-    data: {
-      question: payload.question,
-      options: (payload.options || []).map(option => (
-        typeof option === 'string'
-          ? { text: option }
-          : {
-              text: option.text,
-              imageFileId: option.image?.fileId || '',
-            }
-      )),
-      images: (payload.images || []).map(image => ({
-        fileId: image.fileId,
-      })),
-      durationHours: payload.durationHours,
-      categoryL1Id: payload.petCategoryL1Id || '',
-      petId: payload.petId || '',
-    },
+    data: buildVotePayload(payload),
   }).then(unwrapApiResponse)
+}
+
+export function resubmitVote(voteId, payload) {
+  if (isMockEnabled('vote.resubmit-vote')) {
+    return mockResubmitVote(voteId, payload)
+  }
+
+  return request({
+    url: `/community/votes/${voteId}/resubmit`,
+    method: 'PUT',
+    data: buildVotePayload(payload),
+  }).then(unwrapApiResponse)
+}
+
+function buildVotePayload(payload) {
+  return {
+    question: payload.question,
+    options: (payload.options || []).map(option => (
+      typeof option === 'string'
+        ? { text: option }
+        : {
+            text: option.text,
+            imageFileId: option.image?.fileId || '',
+          }
+    )),
+    images: (payload.images || []).map(image => ({
+      fileId: image.fileId,
+    })),
+    durationHours: payload.durationHours,
+    categoryL1Id: payload.petCategoryL1Id || '',
+    petId: payload.petId || '',
+  }
 }

@@ -52,6 +52,9 @@
 - 主识别键为 `(app_id, openid)`。`openid` 只在同一小程序 AppID 内唯一；`unionid` 可能缺失，只保存为可选辅助标识，不能作为首期唯一主键。
 - 不保存或返回 `session_key`；登录 code、手机号 code、AppSecret、微信 Access Token、原始 token 和手机号明文不得写入日志。
 - 小程序 token 使用 JWT 会话标识 + Redis 登录态：JWT 仅保存 `jti`、`sub`、`aud`、`iss` 和 AppID，不保存 openid/unionid；Redis key 使用 `ruoyi:front:login_tokens:{jti}`，7 天 TTL，临期自动滑动刷新。
+- 登录态除 JWT 与 Redis 外必须回库复核账号状态：`FrontTokenService` 调 `FrontUserSecurityMapper.selectSecurityState`
+  校验 `pm_user.status` 与「登录时间之后是否有封禁/解封操作」，命中即删 Redis key 并返回未登录。
+  管理端封禁/解封因此即时生效，禁用账号重新登录返回 403/`1003`。
 - 小程序 token 密钥、issuer 和 audience 与管理端完全独立，管理端 token 不可用于 `ruoyi-front`，反向亦然。
 - `/api/v1/**` 当前实现使用独立安全链和 `{code,msg,data}` 响应，成功码为 `0`；根目录接口草案要求字符串 `code`、`message` 和可选 `requestId`。这是待收敛差异，最终以冻结后的根目录共享契约为准。管理端继续使用 `AjaxResult`，小程序契约变更不得改变管理端响应。
 - 详细方案见 [认证设计](docs/2026/wechat-mini-program-auth/2026-11-12-wechat-mini-program-auth-design.md)，接口见 [OpenAPI](docs/2026/wechat-mini-program-auth/2026-11-12-wechat-mini-program-auth-openapi.json)。
@@ -68,6 +71,7 @@
 | `pm_user_phone` | 已实现：`id`, `user_id(唯一)`, `country_code`, `phone_ciphertext`, `phone_hash(唯一)`, `authorized_at`, `created_at`, `updated_at` |
 | `pm_phone_whitelist` | 已实现：白名单手机号（手工认证），`phone_ciphertext` + `phone_hash(唯一)` + `phone_masked` + `remark` + `enabled` + `expires_at`，由管理端维护 |
 | `pm_phone_auth_logs` | 已实现：手机号认证/注册审计，成功与失败尝试都落库（`channel=register/wechat/manual`），只存脱敏值与 HMAC 索引 |
+| `pm_user_status_logs` | 已实现：小程序用户封禁/解封审计（`before_status`/`after_status`/`reason`/`operator_id`/`operator_name` 快照），CHECK 约束限定 `active|disabled` 且前后状态必须不同；由管理端「用户管理」页面写入，`FrontTokenService` 用它判定旧登录态是否失效 |
 
 ### 4.2 后续宠物业务表
 
@@ -174,7 +178,7 @@
 ## 7. 代码风格与日志规范
 
 - 默认遵循团队标准规范；本项目现有命名、接口返回、权限注解、数据权限和日志写法详见 [项目特有规范](docs/code-registry/code-style.md)。
-- 管理端页面按业务域组织在 `ruoyi-ui/src/views/pets/`（内容、审核举报、分类、MBTI、榜单、媒体清理、手机号白名单、注册用户、省市区、数据总览），
+- 管理端页面按业务域组织在 `ruoyi-ui/src/views/pets/`（内容、审核举报、分类、MBTI、榜单、媒体清理、手机号白名单、用户管理、省市区、数据总览），
   api 模块在 `ruoyi-ui/src/api/pets/index.js`；通用资源式 `/pet-admin/{resource}` 作为兜底与只读查询入口。
 - 管理端「看数据」有两条口径，新增业务表时必须至少落到第二条：
   1. 聚合视图 `PetContentAdminController` `/pet-admin/content`：帖子（图片、作者、关联宠物、投票选项、IP 属地）、

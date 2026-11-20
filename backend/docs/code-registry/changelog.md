@@ -33,25 +33,6 @@
 | 2026-11-20 | 实现 | 白名单改为管理端可维护：新增 `pm_phone_whitelist` 表、`ruoyi-pets` 的 `PhoneWhitelistService`、`PhoneWhitelistAdminController`（`/pet-admin/phone-whitelist`）、`ruoyi-ui` 页面与菜单（21026-21029）、`api/pets/index.js` 4 个方法 | `ruoyi-pets/`、`ruoyi-admin/`、`ruoyi-ui/`、`sql/` |
 | 2026-11-20 | 重构 | 手机号加密下沉到共享库：`PhoneCryptoService`/`PhoneEncryptionResult`/`PhoneCryptoProperties` 从 `ruoyi-front` 移到 `ruoyi-pets`，配置前缀由 `front.phone.crypto` 改为 `pets.phone.crypto`；管理端通过 `RUOYI_PHONE_AES_KEY`/`RUOYI_PHONE_HMAC_KEY` 注入同一份密钥 | `ruoyi-pets/security`、`ruoyi-pets/config`、两端 `application.yml`、`docker-compose.yml` |
 | 2026-11-20 | 部署 | ECS 上线：`/data/logs` 日志目录、`pm_phone_auth_logs`/`pm_phone_whitelist` 建表、`pm_user_phone.phone_hash` 唯一索引、菜单 21026-21029 入库、front/admin jar 与 ruoyi-ui 产物更新；端到端验证管理端新增号码即时生效、停用后 403/1203、删除后清空 | `docker/DEPLOYMENT.md` |
-
-## AI 生成代码待整理清单
-
-| 日期 | 内容 | 当前位置 | 建议归属 | 状态 |
-|---|---|---|---|---|
-| 2026-11-12 | 数据库、Redis、Druid 控制台和 JWT 密钥存在明文配置 | `ruoyi-admin/src/main/resources/application.yml`、`application-druid.yml` | 已改环境变量；历史已暴露凭据仍需轮换 | 代码已处理 |
-| 2026-11-12 | 创建/解析 Token 时输出完整 token，并打印 JWT Header/Payload | `TokenService#createToken`、`TokenService#parseToken` | 删除敏感日志，仅保留脱敏关联标识 | 待处理 |
-| 2026-11-12 | 登录主流程中的验证码校验调用被注释，`/login` 实际不校验验证码 | `SysLoginService#login` | 恢复受配置控制的验证码校验并补测试 | 待处理 |
-| 2026-11-12 | 在线用户列表两个参数都绑定为 `ipaddr`，用户名过滤不可用 | `SysUserOnlineController#list` | 第二个参数改为 `@RequestParam("userName")` | 待处理 |
-| 2026-11-12 | `genValue` 将表名、列名和值直接拼入 SQL，存在注入与数据破坏风险 | `GenTableServiceImpl#genValue` | 参数化 SQL、字段白名单或移除该能力 | 待处理 |
-| 2026-11-12 | Druid 控制台路径被全局放行，且配置中存在默认控制台账号 | `SecurityConfig#filterChain`、`application-druid.yml` | 生产禁用或限定内网/角色访问 | 待处理 |
-| 2026-11-12 | 小程序 `/api/v1`、`code=0` 与管理端 RuoYi 返回契约并存 | 小程序规划、`AjaxResult`、`TableDataInfo` | 已通过独立响应适配器和安全链隔离 | 已实现 |
-| 2026-11-12 | 小程序与管理端需要独立认证域，但同进程应避免两套 token 算法重复维护 | 认证设计、现有 `TokenService` | 先隔离认证策略，后续按需抽取通用 token 编解码原语 | 待人工确认 |
-| 2026-11-12 | 调度任务数据库更新与 Quartz 更新缺少跨资源补偿 | `SysJobServiceImpl` | 明确失败回滚、对账任务或重建策略 | 待人工确认 |
-
-## 冲突与人工确认
-
-- `StringUtils`、`DictUtils` 与 `ISysDictTypeService` 都提供字典转换/读取入口，但职责分别是转换工具、缓存工具和业务查询，暂不按重复能力处理。
-- `PRD.md`、小程序认证需求和 `AGENTS.md` 中的目标业务设计尚未经过代码验证；登记册只把它们作为规划输入。
 | 2026-11-20 | 实现 | 认证三段式迁移：新增 `POST /api/v1/auth/token`（匿名，返回 token/tokenType/expiresIn/expiresAt）与 `POST /api/v1/auth/register`（phone+nickname 必填、gender/city 选填），`GET /users/me` 升级为全量 `UserProfile`（city/phoneBound/phoneMasked/registrationStatus/accountStatus/createdAt/updatedAt）；新增 `UserAccountPort` + `FrontUserAccountAdapter`、`ProfileService#completeRegistration`、审计渠道 `register`、限流动作 `register` | `ruoyi-front/`、`ruoyi-pets/` |
 | 2026-11-20 | 数据库 | `pm_user_profile` 增加 `city`（VARCHAR(32)）与 `registered_at`（DATETIME(3)）及索引 `idx_pm_user_profile_registered_at` | `sql/pets-me-community.sql` |
 | 2026-11-20 | 实现 | 管理端「注册用户」只读页：`RegisteredUserQueryMapper`（`mapper/pets/RegisteredUserMapper.xml`）聚合 `pm_user`+`pm_user_profile`+`pm_user_phone`，`RegisteredUserService` 解密后脱敏；`RegisteredUserAdminController` `/pet-admin/users`（`pets:user:list`）、页面 `views/pets/registered-users`、菜单 21030 | `ruoyi-pets/`、`ruoyi-admin/`、`ruoyi-ui/`、`sql/` |
@@ -70,3 +51,29 @@
 | 2026-11-20 | 实现 | 管理端内容聚合：`PetContentAdminController` `/pet-admin/content`（posts/pets/media 只读聚合 + 删除帖子），`AdminContentService` 批量补齐图片、作者、关联宠物、投票选项、IP 属地、宠物相册/照片墙/健康记录/时间线/共养成员 | `ruoyi-admin/`、`ruoyi-pets/` |
 | 2026-11-20 | 实现 | 管理端导出：`AdminExportService` + `AdminContentExcel`（@Excel 列定义），9 个 `POST /pet-admin/content/*/export` 覆盖帖子/宠物/投票/媒体/审核任务/举报/省市区/手机号白名单/注册用户，手机号只导脱敏值 | `ruoyi-pets/`、`ruoyi-admin/` |
 | 2026-11-20 | 前端 | 内容页重写为「帖子/宠物/投票/媒体」四页签：缩略图与可放大预览、帖子详情（图片+投票选项+关联宠物）、帖子编辑/下架/删除、宠物详情（相册/健康/时间线/共养）、筛选与 Excel 导出；审核、举报、注册用户、省市区、白名单页补导出按钮；「数据总览」页开放并加 CSV/JSON 导出与图片预览 | `ruoyi-ui/`、`sql/pets-me-community-menus.sql` |
+| 2026-11-20 | 实现 | 管理端「注册用户」升级为「用户管理」：`RegisteredUserAdminController` 新增 `POST /pet-admin/users/{userId}/status`（封禁/解封，`pets:user:edit`，原因去空格后 1-200 字必填）、`GET /pet-admin/users/{userId}/status-logs`、`GET /pet-admin/users/{userId}/content`（`type=posts|pets`）；`RegisteredUserService.updateStatus` 用 `FOR UPDATE` 行锁串行同一用户，状态更新与审计写同一事务，状态未变化直接拒绝不写假日志；`AdminContentService.postsOfUser`/`petsOfOwner` 提供用户内容视图 | `ruoyi-pets/`、`ruoyi-admin/`、`ruoyi-ui/` |
+| 2026-11-20 | 安全 | 小程序 Token 校验回库复核账号状态：新增 `FrontUserSecurityMapper.selectSecurityState`（读 `pm_user.status`，并判断是否存在 `created_at >= 登录时间` 的状态日志），`FrontTokenService#getLoginUser` 命中禁用或晚于登录时间的状态操作时直接返回 `null` 并删除 Redis 登录态；登录链路（`WechatAuthServiceImpl#issueToken`）原本已拒绝禁用账号（403/`1003`），两条路径合起来实现「封禁即时踢下线」 | `ruoyi-front/` |
+| 2026-11-20 | 数据库 | 新增 `pm_user_status_logs`（小程序用户封禁/解封审计：`before_status`/`after_status`/`reason`/`operator_id`/`operator_name` 快照 + `created_by`/`updated_by`），CHECK 约束限定状态枚举且要求前后状态不同；建表脚本 `sql/pets-me-front-auth.sql`（幂等，可整文件重放），索引 `(user_id, created_at DESC, id DESC)` 与 `(operator_id, created_at DESC)` | `sql/pets-me-front-auth.sql` |
+| 2026-11-20 | 菜单 | 菜单 21030 改名「用户管理」（备注改为查看/封禁解封/内容审计），新增按钮菜单 21035「用户封禁/解封」（`pets:user:edit`） | `sql/pets-me-community-menus.sql` |
+| 2026-11-20 | 验证 | 新增 `RegisteredUserServiceTest`（4 例：状态+审计同一次调用、状态未变化拒绝且不落日志、原因空白前置拒绝、日志倒序与字段映射安全）与 `FrontTokenServiceTest`（禁用账号使既有 Token 失效并删除 Redis key）；生产端到端验证见 `docker/DEPLOYMENT.md` 三·八 | `ruoyi-pets/src/test/`、`ruoyi-front/src/test/` |
+| 2026-11-20 | 部署 | ECS 上线用户管理：建 `pm_user_status_logs`、菜单 21030/21035 入库、两个 jar 与 ruoyi-ui 产物更新；生产实测封禁后旧 Token 立即 401/`1002`、审计日志与内容接口正常、解封后旧 Token 仍失效而新登录可用 | `docker/DEPLOYMENT.md` |
+
+## AI 生成代码待整理清单
+
+| 日期 | 内容 | 当前位置 | 建议归属 | 状态 |
+|---|---|---|---|---|
+| 2026-11-12 | 数据库、Redis、Druid 控制台和 JWT 密钥存在明文配置 | `ruoyi-admin/src/main/resources/application.yml`、`application-druid.yml` | 已改环境变量；历史已暴露凭据仍需轮换 | 代码已处理 |
+| 2026-11-12 | 创建/解析 Token 时输出完整 token，并打印 JWT Header/Payload | `TokenService#createToken`、`TokenService#parseToken` | 删除敏感日志，仅保留脱敏关联标识 | 待处理 |
+| 2026-11-12 | 登录主流程中的验证码校验调用被注释，`/login` 实际不校验验证码 | `SysLoginService#login` | 恢复受配置控制的验证码校验并补测试 | 待处理 |
+| 2026-11-12 | 在线用户列表两个参数都绑定为 `ipaddr`，用户名过滤不可用 | `SysUserOnlineController#list` | 第二个参数改为 `@RequestParam("userName")` | 待处理 |
+| 2026-11-12 | `genValue` 将表名、列名和值直接拼入 SQL，存在注入与数据破坏风险 | `GenTableServiceImpl#genValue` | 参数化 SQL、字段白名单或移除该能力 | 待处理 |
+| 2026-11-12 | Druid 控制台路径被全局放行，且配置中存在默认控制台账号 | `SecurityConfig#filterChain`、`application-druid.yml` | 生产禁用或限定内网/角色访问 | 待处理 |
+| 2026-11-12 | 小程序 `/api/v1`、`code=0` 与管理端 RuoYi 返回契约并存 | 小程序规划、`AjaxResult`、`TableDataInfo` | 已通过独立响应适配器和安全链隔离 | 已实现 |
+| 2026-11-12 | 小程序与管理端需要独立认证域，但同进程应避免两套 token 算法重复维护 | 认证设计、现有 `TokenService` | 先隔离认证策略，后续按需抽取通用 token 编解码原语 | 待人工确认 |
+| 2026-11-12 | 调度任务数据库更新与 Quartz 更新缺少跨资源补偿 | `SysJobServiceImpl` | 明确失败回滚、对账任务或重建策略 | 待人工确认 |
+| 2026-11-20 | 管理端业务异常丢失业务码：`RegisteredUserService` 抛 `PetsBusinessException`（`1001` 参数错误 / `1204` 用户不存在），但管理端走 RuoYi 全局异常处理，实际返回 HTTP 200 + `{"code":500,"msg":"…"}`，小程序侧的细分业务码在管理端不可见 | `ruoyi-admin` 全局异常处理、`RegisteredUserAdminController` | 为 `/pet-admin/**` 增加 `@RestControllerAdvice` 映射 `PetsBusinessException` → 对应 HTTP 状态 + `code`，或明确管理端只保证 `msg` 可展示（当前契约按后者描述） | 待人工确认 |
+
+## 冲突与人工确认
+
+- `StringUtils`、`DictUtils` 与 `ISysDictTypeService` 都提供字典转换/读取入口，但职责分别是转换工具、缓存工具和业务查询，暂不按重复能力处理。
+- `PRD.md`、小程序认证需求和 `AGENTS.md` 中的目标业务设计尚未经过代码验证；登记册只把它们作为规划输入。

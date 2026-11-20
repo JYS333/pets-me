@@ -109,16 +109,55 @@ public class RankingService
     {
         Pet pet = requirePet(petId);
         LocalDate weekStart = currentWeekStart();
-        int weekly = weeklyCount(petId, weekStart);
+        PetWeeklyStats stats = ensureWeeklyStats(petId, weekStart);
         boolean isLiked = viewerId != null
                 && mutationMapper.countPetLike(petId, viewerId) > 0;
         return new PetPopularity(
                 Long.toString(petId),
                 pet.getLikeCount() == null ? 0 : pet.getLikeCount(),
                 isLiked,
-                weekly,
+                stats.getLikeCount() == null ? 0 : stats.getLikeCount(),
                 weekStart.toString(),
-                weeklyRank(petId));
+                weekStart.plusDays(6).toString(),
+                weeklyRank(petId),
+                TimeSupport.toOffsetDateTime(stats.getUpdatedAt()));
+    }
+
+    /**
+     * 读取本周统计；本周还没有点赞时不落库返回空值，而是补一行零值统计。
+     *
+     * <p>「喜爱统计」接口要求 `updatedAt` 必须非空，前端用它展示真实更新时间。</p>
+     */
+    private PetWeeklyStats ensureWeeklyStats(long petId, LocalDate weekStart)
+    {
+        PetWeeklyStats stats = weeklyStatsMapper.selectOne(new LambdaQueryWrapper<PetWeeklyStats>()
+                .eq(PetWeeklyStats::getPetId, petId)
+                .eq(PetWeeklyStats::getWeekStart, weekStart)
+                .last("LIMIT 1"));
+        if (stats != null)
+        {
+            return stats;
+        }
+        PetWeeklyStats created = new PetWeeklyStats();
+        created.setPetId(petId);
+        created.setWeekStart(weekStart);
+        created.setLikeCount(0);
+        created.setCreatedAt(LocalDateTime.now());
+        created.setUpdatedAt(LocalDateTime.now());
+        try
+        {
+            weeklyStatsMapper.insert(created);
+            return created;
+        }
+        catch (org.springframework.dao.DuplicateKeyException e)
+        {
+            // 并发点赞刚插入同一行，回读即可。
+            PetWeeklyStats existing = weeklyStatsMapper.selectOne(new LambdaQueryWrapper<PetWeeklyStats>()
+                    .eq(PetWeeklyStats::getPetId, petId)
+                    .eq(PetWeeklyStats::getWeekStart, weekStart)
+                    .last("LIMIT 1"));
+            return existing == null ? created : existing;
+        }
     }
 
     @Transactional

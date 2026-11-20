@@ -204,6 +204,14 @@
   - `ruoyi-front`：`UserController`、`MediaController`、`CommunityController`、`VoteController`、`PetController`、`PetCategoryController`、`RegionController`、`RankingController`、`MbtiController`、`AvatarController`、`MessageController`，统一位于 `/api/v1`。
   - `ruoyi-admin`：`PetCommunityAdminController` `/pet-admin/{resource}`、`PetCommunityModerationController` `/pet-admin/moderation`、`RegionAdminController` `/pet-admin/region`。
 - Service：`ruoyi-pets` 提供 `ProfileService`、`FollowService`、`PetService`、`PetAccess`、`PetCoCareService`、`PetTimelineService`、`PetCategoryService`、`RankingService`、`MbtiService`、`MediaStorageService`、`CommunityService`、`VoteService`、`MessageService`、`AuditService`、`ModerationService`、`AvatarService`、`PetsTaskService`、`ViewAssembler`。
+- 个宠档案隐私（契约 v0.15）：`pets.neutered_visible`/`wall_public` 控制访客可见性，`PetService` 在装配
+  `PetSummary`/`PetDetail` 时按 `PetAccess.Role` 过滤（访客未公开时 `neutered=null`、`photos=[]`、`wall=null`，
+  封面 `avatarUrl` 始终返回）；照片墙多图模板包含 `1-a` 单张 1:1，只有一张照片时详情自动回退；喜爱统计由
+  `RankingService.popularity` 返回 `weekEnd` 与非空 `updatedAt`（缺失时补零值周统计行）。
+- 管理端站内信：`MessageAdminController` `/pet-admin/messages`（`pets:message:list` 查看、`pets:message:send` 发送），
+  `MessageAdminService` 只允许人工补发 `type=system`、`targetType=none` 的系统通知（标题 1-64 字、正文 1-500 字、
+  单次最多 500 人），查询走 `MessageAdminQueryMapper`（左连 `pm_user_profile` 取昵称与用户号）；
+  页面 `ruoyi-ui/src/views/pets/messages/index.vue`（菜单 21036/21037）。互动、服务与审核结果消息仍只由业务事件写入。
 - 持久化：schema v3.0 全量 34 张表均有实体与 Mapper；聚合查询集中在 `CommunityQueryMapper.xml`，
   互动写入集中在 `CommunityMutationMapper`。DDL 位于 `sql/pets-me-community.sql` 与 `sql/pets-me-community-mbti.sql`，
   分类/MBTI 内容种子在 `sql/pets-me-community-pet-categories.sql`、`sql/pets-me-community-mbti-data.sql`。

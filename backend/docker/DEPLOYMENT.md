@@ -208,6 +208,58 @@ docker exec petsme-nginx nginx -s reload
 > 随后 `docker cp sql/pets-me-front-auth.sql` 复制的仍是旧文件，导入「成功」但表不存在。
 > 覆盖 SQL 时必须写全目标文件名，并在导入后立刻 `SHOW TABLES LIKE` 复核。
 
+## 三·九、2026-11-20 审核重提、档案隐私与站内信
+
+| 项 | 内容 |
+| --- | --- |
+| 数据变更 | `sql/pets-me-content-review-2026-11-20.sql`：`messages.target_type` CHECK 扩到 `post_review`/`vote_review`，`audit_tasks` 增加 `parent_audit_id` + `idx_audit_parent`/`idx_audit_trace`；`sql/pets-me-pet-profile-2026-11-20.sql`：`pets.neutered_visible`（默认 0）/`wall_public`（默认 1） |
+| 新增接口 | `PUT /api/v1/community/posts/{postId}/resubmit`、`PUT /api/v1/community/votes/{voteId}/resubmit`；`GET /pet-admin/messages/list`、`GET /pet-admin/messages/stats`、`POST /pet-admin/messages/send` |
+| 字段变更 | `PetSummary` 增加 `isNeuteredVisible`/`wallPublic`，`neutered` 改为可空；`PetPopularity` 增加 `weekEnd`/`updatedAt`；图片机审子任务落 `audit_tasks.target_type=image` + `parent_audit_id` |
+| 修复 | `CONTENT_REVIEW_STATE_INVALID` 未映射到 409（重提非驳回内容返回 500）；已并入冲突分支 |
+| 菜单 | `sql/pets-me-community-menus.sql`：新增 21036「站内信」（`pets:message:list`）与 21037「发送站内信」（`pets:message:send`） |
+| 前端 | 29 个 Mock 全部关闭（含 `community.review-detail`/`community.resubmit-post`/`vote.review-detail`/`vote.resubmit-vote`）；管理端新增站内信页面、内容页宠物隐私列、审核队列父任务列 |
+
+执行步骤（已执行）：
+
+```bash
+# 1) 两个结构升级脚本（各执行一次，不做重复重放）
+docker cp sql/pets-me-content-review-2026-11-20.sql petsme-mysql:/tmp/
+docker cp sql/pets-me-pet-profile-2026-11-20.sql petsme-mysql:/tmp/
+docker exec petsme-mysql sh -c "mysql --default-character-set=utf8mb4 -uroot -p'$PW' pets_me < /tmp/pets-me-content-review-2026-11-20.sql"
+docker exec petsme-mysql sh -c "mysql --default-character-set=utf8mb4 -uroot -p'$PW' pets_me < /tmp/pets-me-pet-profile-2026-11-20.sql"
+# 2) 菜单（幂等）
+docker cp sql/pets-me-community-menus.sql petsme-mysql:/tmp/
+docker exec petsme-mysql sh -c "mysql --default-character-set=utf8mb4 -uroot -p'$PW' pets_me < /tmp/pets-me-community-menus.sql"
+# 3) 换 jar（旧件 .bak4）
+cd jars && cp ruoyi-admin.jar ruoyi-admin.jar.bak4 && cp ruoyi-front.jar ruoyi-front.jar.bak4
+mv ruoyi-admin.jar.new ruoyi-admin.jar && mv ruoyi-front.jar.new ruoyi-front.jar
+# 4) 静态产物拷进原目录（bind mount，不能 mv）
+tar xzf /tmp/pets-web5.tgz -C /tmp/web.build && find web -mindepth 1 -delete && cp -a /tmp/web.build/. web/
+# 5) 重启并 reload（两个服务各需 60-70 秒，未启动完 reload 会 502）
+docker compose restart admin front && sleep 65
+docker exec petsme-nginx nginx -s reload
+```
+
+环境变量：`wechat.content-security.callback-token` 使用 `WECHAT_CALLBACK_TOKEN`（默认空）。生产
+`WECHAT_CONTENT_SECURITY_ENABLED=false`，回调地址 `POST /api/v1/wechat/callback/content-security` 仅在开启机审后生效；
+开启前必须在微信后台填同一 Token，否则回调签名校验不通过。
+
+验证记录（2026-11-20，生产实测，数据已清理）：
+
+- 表结构：`pets.wall_public`（默认 1）/`neutered_visible`（默认 0）、`audit_tasks.parent_audit_id`+`provider_trace_id` 索引、
+  `ck_messages_target_type` 含 `post_review`/`vote_review`；菜单 21036/21037 入库。
+- 档案隐私：作者创建 `isNeuteredVisible=false, wallPublic=false` 的宠物后，作者视角 `neutered=true`、`photos=1`、`wall=1-a`；
+  匿名访客 `neutered=null`、`photos=[]`、`wall=null`，封面 `avatarUrl` 仍可读；`/pets/{id}/popularity` 返回
+  `weekStart=2026-11-16`、`weekEnd=2026-11-22`、`updatedAt=2026-11-20T16:50:18+08:00`。
+- 审核重提：生产 `PET_AUDIT_AUTO_APPROVE=false`，发帖落 `pending`（audit #3）；管理端驳回（原因「验收：图片含敏感信息」）后
+  作者读到 `reviewStatus=rejected` + 原因 + `reviewedAt`，匿名 Feed 不含该帖；`PUT /community/posts/{id}/resubmit` 同 ID 回到
+  `pending`、正文被替换、`audit_tasks` 由 1 条变 2 条（旧驳回任务保留），`messages` 生成 `target_type=post_review` 审核消息。
+- 站内信：`GET /pet-admin/messages/stats` 返回 `{total,unread,interaction,service,system}`；`POST /pet-admin/messages/send`
+  向用户 #1 发送系统通知后，`/pet-admin/messages/list` 带昵称回显，小程序 `GET /api/v1/messages` 立即收到该消息。
+- 清理：验收帖/宠物/站内信与孤儿审核任务已删除，生产恢复为 posts 2 / pets 1 / messages 0 / audit_tasks 2。
+- 踩坑：`selectStats` 里 `AS system`/`AS service` 在 MySQL 8 触发语法错误（`system` 为保留字），已改为
+  `AS interactionCount/serviceCount/systemCount` 后正常。
+
 ## 四、本地构建环境
 
 | 工具 | 版本/路径 |
@@ -338,6 +390,24 @@ FROM pm_user u LEFT JOIN pm_user_profile p ON p.user_id = u.id
 ORDER BY p.registered_at IS NULL, p.registered_at DESC LIMIT 20;"
 ```
 
+### 7.5 站内信（消息）运维
+
+「宠物社区 → 站内信」（菜单 21036，查看 `pets:message:list`，发送 `pets:message:send`）：
+
+- 顶部统计：消息总数、未读、互动/服务、系统；筛选支持收件人 ID、类型、已读状态、标题/正文关键字。
+- 列表带收件人昵称与公开用户号；详情弹窗展示完整正文与跳转目标（`post_review#12` 之类）。
+- 「发送站内信」只写 `type=system`、`targetType=none` 的系统通知：标题 1-64 字、正文 1-500 字、单次最多 500 人，
+  写入 `payload={"source":"admin"}`，并记录 RuoYi 操作日志。
+- 互动、服务、审核结果消息由业务事件自动写入，管理端不提供编辑或补发审核回执。
+
+命令核对：
+
+```bash
+docker exec -it petsme-mysql mysql -uroot -p"$MYSQL_ROOT_PASSWORD" pets_me -e "
+SELECT message_type, target_type, COUNT(*) cnt, SUM(is_read = 0) unread
+FROM messages GROUP BY message_type, target_type ORDER BY cnt DESC;"
+```
+
 ## 八、运维 MCP（ecs-mcp）
 
 服务器运维已封装为 MCP 服务端，供 DSH 各会话调用（工具名 `mcp__ecs__*`）：
@@ -360,3 +430,4 @@ ORDER BY p.registered_at IS NULL, p.registered_at DESC LIMIT 20;"
 | 2026-11-20 | 认证三段式上线：新增 `POST /api/v1/auth/token`（匿名换 Token）与 `POST /api/v1/auth/register`（手机号+昵称必填、性别/城市选填），`GET /users/me` 返回全量资料（`city/phoneBound/phoneMasked/registrationStatus/accountStatus/createdAt/updatedAt`）；`pm_user_profile` 增量列 `city`、`registered_at` + 索引；管理端新增「注册用户」只读页（菜单 21030）；front 新增环境变量 `RUOYI_FRONT_USER_REGISTER_ENABLED`、`RUOYI_FRONT_RATE_LIMIT_REGISTER`。生产已验证：注册落库（昵称/性别/城市）、重复提交幂等、非白名单 403/1203、昵称为空 400、手机号被占用 409/1205、管理端列表/城市筛选/手机号精确搜索/详情，测试数据已清理 |
 | 2026-11-20 | 上线白名单手机号手工认证：新增 `pm_phone_auth_logs`（审计）、`pm_phone_whitelist`（管理端可维护白名单）两张表；`pm_user_phone.phone_hash` 由普通索引改为唯一索引 `uk_pm_user_phone_hash`（一个手机号只能绑一个账号）；菜单 21026-21029「宠物社区 → 手机号白名单」；admin 新增 `RUOYI_PHONE_AES_KEY` / `RUOYI_PHONE_HMAC_KEY`；`ruoyi-ui` 与两个 jar 重新构建上传（旧件在 `jars/*.bak`、`web.bak.*`）。已在生产验证：非白名单 403/1203、手机号被占用 409/1205、格式错误 400/1001、管理端新增号码即时生效、停用后立即拒绝、删除后清空 |
 | 2026-11-20 | 用户管理上线：`pm_user_status_logs` 建表、菜单 21030 改名「用户管理」+ 新增按钮 21035（`pets:user:edit`）、两个 jar 与 `ruoyi-ui` 产物更新；`ruoyi-front` 校验 Token 时回库复核账号状态，封禁/解封即时踢下线。生产已验证：封禁后旧 Token 立即 401/`1002` 且 Redis 登录态被删、审计留痕与用户内容接口正常、解封后旧 Token 仍失效而新登录可用（详见三·八） |
+| 2026-11-20 | 审核重提 / 档案隐私 / 站内信上线：执行 `pets-me-content-review-2026-11-20.sql`（`messages.target_type` 增加 `post_review`/`vote_review`、`audit_tasks.parent_audit_id`+索引）与 `pets-me-pet-profile-2026-11-20.sql`（`pets.neutered_visible`/`wall_public`）；`PUT /community/posts|votes/{id}/resubmit` 上线并修复 `CONTENT_REVIEW_STATE_INVALID` 返回 500；新增管理端「站内信」页（21036/21037）与 `/pet-admin/messages/{list,stats,send}`；前端 29 个 Mock 全部关闭；生产实测驳回重提、访客隐私过滤、1-a 单张墙、喜爱统计时间与站内信查询发送 |

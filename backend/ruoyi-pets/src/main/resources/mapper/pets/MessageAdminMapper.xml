@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.pets.mapper.MessageAdminQueryMapper">
+
+    <sql id="messageColumns">
+        m.id            AS id,
+        m.user_id       AS userId,
+        p.nickname      AS userNickname,
+        p.public_user_no AS userPublicNo,
+        m.message_type  AS messageType,
+        m.title         AS title,
+        m.body          AS body,
+        m.is_read       AS isRead,
+        m.target_type   AS targetType,
+        m.target_id     AS targetId,
+        m.created_at    AS createdAt,
+        m.read_at       AS readAt
+    </sql>
+
+    <sql id="messageFilters">
+        <if test="userId != null">
+            AND m.user_id = #{userId}
+        </if>
+        <if test="messageType != null and messageType != ''">
+            AND m.message_type = #{messageType}
+        </if>
+        <if test="isRead != null">
+            AND m.is_read = #{isRead}
+        </if>
+        <if test="keyword != null and keyword != ''">
+            AND (m.title LIKE CONCAT('%', #{keyword}, '%')
+                 OR m.body LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+    </sql>
+
+    <select id="selectMessages" resultType="com.ruoyi.pets.domain.query.AdminMessageRow">
+        SELECT
+        <include refid="messageColumns"/>
+        FROM messages m
+        LEFT JOIN pm_user_profile p ON p.user_id = m.user_id
+        WHERE 1 = 1
+        <include refid="messageFilters"/>
+        ORDER BY m.created_at DESC, m.id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countMessages" resultType="long">
+        SELECT COUNT(*)
+        FROM messages m
+        LEFT JOIN pm_user_profile p ON p.user_id = m.user_id
+        WHERE 1 = 1
+        <include refid="messageFilters"/>
+    </select>
+
+    <select id="selectStats" resultType="java.util.Map">
+        SELECT
+            COUNT(*) AS total,
+            COALESCE(SUM(CASE WHEN m.is_read = 0 THEN 1 ELSE 0 END), 0) AS unread,
+            COALESCE(SUM(CASE WHEN m.message_type = 'interaction' THEN 1 ELSE 0 END), 0) AS interactionCount,
+            COALESCE(SUM(CASE WHEN m.message_type = 'service' THEN 1 ELSE 0 END), 0) AS serviceCount,
+            COALESCE(SUM(CASE WHEN m.message_type = 'system' THEN 1 ELSE 0 END), 0) AS systemCount
+        FROM messages m
+        WHERE 1 = 1
+        <if test="userId != null">
+            AND m.user_id = #{userId}
+        </if>
+        <if test="keyword != null and keyword != ''">
+            AND (m.title LIKE CONCAT('%', #{keyword}, '%')
+                 OR m.body LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+    </select>
+
+    <select id="selectAllUserIds" resultType="long">
+        SELECT id FROM pm_user ORDER BY id
+    </select>
+</mapper>

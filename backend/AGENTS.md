@@ -81,7 +81,8 @@
 - 关注关系：`pm_user_follow`（粉丝数/关注数计数在 `pm_user_profile`，同一事务维护）
 - 分类树：`pm_pet_category`
 - 省市区字典：`pm_region`（省 34 / 市 366 / 县 3439，GB/T 2260 编码，唯一键 `(level, code)`；建表与种子 `sql/pets-me-region.sql`），`posts` 的 `province_id`/`province_name` 是发布地省份快照
-- 宠物与成长记录：`pets`、`pet_photos`、`pet_photo_walls`、`pet_care_records`、`pet_timeline_events`、`pet_timeline_photos`
+- 宠物与成长记录：`pets`、`pet_photos`、`pet_photo_walls`、`pet_care_records`、`pet_timeline_events`、`pet_timeline_photos`；
+  `pets.neutered_visible`（默认 0）与 `pets.wall_public`（默认 1）控制访客可见性，照片墙多图模板含 `1-a` 单张 1:1
 - 共同养护：`pets.admin_user_id`、`pet_care_members`、`pet_care_member_logs`
 - 宠物人气与榜单：`pet_likes`、`pet_weekly_stats`、`pet_ranking_periods`、`pet_ranking_snapshots`
 - 内容与互动：`media_files`、`posts`、`post_images`、`post_pets`（帖子关联宠物，最多 3 只，`(post_id, pet_id)` 联合主键 + `sort_order`）、`post_likes`、`feed_dismissals`
@@ -178,7 +179,7 @@
 ## 7. 代码风格与日志规范
 
 - 默认遵循团队标准规范；本项目现有命名、接口返回、权限注解、数据权限和日志写法详见 [项目特有规范](docs/code-registry/code-style.md)。
-- 管理端页面按业务域组织在 `ruoyi-ui/src/views/pets/`（内容、审核举报、分类、MBTI、榜单、媒体清理、手机号白名单、用户管理、省市区、数据总览），
+- 管理端页面按业务域组织在 `ruoyi-ui/src/views/pets/`（内容、审核举报、分类、MBTI、榜单、媒体清理、手机号白名单、用户管理、站内信、省市区、数据总览），
   api 模块在 `ruoyi-ui/src/api/pets/index.js`；通用资源式 `/pet-admin/{resource}` 作为兜底与只读查询入口。
 - 管理端「看数据」有两条口径，新增业务表时必须至少落到第二条：
   1. 聚合视图 `PetContentAdminController` `/pet-admin/content`：帖子（图片、作者、关联宠物、投票选项、IP 属地）、

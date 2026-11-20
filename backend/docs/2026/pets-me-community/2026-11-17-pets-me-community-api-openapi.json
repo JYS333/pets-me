@@ -3012,6 +3012,12 @@
           "neutered" : {
             "type" : "boolean"
           },
+          "isNeuteredVisible" : {
+            "type" : "boolean"
+          },
+          "wallPublic" : {
+            "type" : "boolean"
+          },
           "personality" : {
             "maxItems" : 5,
             "minItems" : 1,
@@ -3167,6 +3173,9 @@
           "neutered" : {
             "type" : "boolean"
           },
+          "isNeuteredVisible" : {
+            "type" : "boolean"
+          },
           "personality" : {
             "type" : "array",
             "items" : {
@@ -3191,6 +3200,9 @@
           "sortOrder" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "wallPublic" : {
+            "type" : "boolean"
           },
           "timelinePublic" : {
             "type" : "boolean"
@@ -4159,6 +4171,12 @@
           "neutered" : {
             "type" : "boolean"
           },
+          "isNeuteredVisible" : {
+            "type" : "boolean"
+          },
+          "wallPublic" : {
+            "type" : "boolean"
+          },
           "personality" : {
             "maxItems" : 5,
             "minItems" : 0,
@@ -4725,9 +4743,16 @@
           "weekStart" : {
             "type" : "string"
           },
+          "weekEnd" : {
+            "type" : "string"
+          },
           "weeklyRank" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
           }
         }
       },

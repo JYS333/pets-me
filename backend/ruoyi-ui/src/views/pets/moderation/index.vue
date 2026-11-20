@@ -13,6 +13,13 @@
           <el-table-column label="目标类型" prop="targetType" width="100" />
           <el-table-column label="目标 ID" prop="targetId" width="100" />
           <el-table-column label="来源" prop="source" width="100" />
+          <el-table-column label="父任务" width="90">
+            <template slot-scope="scope">
+              <span v-if="scope.row.parentAuditId">{{ scope.row.parentAuditId }}</span>
+              <span v-else class="muted">主任务</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="回调追踪" prop="providerTraceId" width="150" show-overflow-tooltip />
           <el-table-column label="机审" prop="machineStatus" width="100" />
           <el-table-column label="人工" prop="humanStatus" width="100" />
           <el-table-column label="驳回原因" prop="rejectReason" min-width="180" />
@@ -143,3 +150,10 @@ export default {
   }
 }
 </script>
+
+<style scoped>
+.muted {
+  color: #909399;
+  font-size: 12px;
+}
+</style>

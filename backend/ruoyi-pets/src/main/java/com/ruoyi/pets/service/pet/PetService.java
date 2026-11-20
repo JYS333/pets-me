@@ -64,7 +64,7 @@ public class PetService
     private static final Set<String> GENDERS = Set.of("male", "female", "unknown");
     private static final Set<String> VISIBILITIES = Set.of("public", "private");
     private static final Set<String> CARE_TYPES = Set.of("vaccine", "deworm");
-    private static final Set<Integer> WALL_MULTI_COUNTS = Set.of(3, 4, 6, 8, 9);
+    private static final Set<Integer> WALL_MULTI_COUNTS = Set.of(1, 3, 4, 6, 8, 9);
     private static final Set<Integer> WALL_SINGLE_COUNTS = Set.of(4, 9);
     private static final int MAX_PHOTOS = 9;
     private static final int MAX_SELF_PETS = 3;
@@ -196,6 +196,9 @@ public class PetService
         pet.setBirthday(parseDate(command.birthday()));
         pet.setHomeDate(parseDate(command.homeDate()));
         pet.setNeutered(Boolean.TRUE.equals(command.neutered()));
+        // 绝育状态默认不公开，照片墙默认公开（保持既有行为）。
+        pet.setNeuteredVisible(Boolean.TRUE.equals(command.isNeuteredVisible()));
+        pet.setWallPublic(!Boolean.FALSE.equals(command.wallPublic()));
         pet.setPersonality(personality);
         pet.setIntro(command.intro() == null ? "" : truncate(command.intro().trim(), MAX_INTRO));
         pet.setAvatarFileId(photos.get(0).getId());
@@ -261,6 +264,14 @@ public class PetService
         if (command.neutered() != null)
         {
             pet.setNeutered(command.neutered());
+        }
+        if (command.isNeuteredVisible() != null)
+        {
+            pet.setNeuteredVisible(command.isNeuteredVisible());
+        }
+        if (command.wallPublic() != null)
+        {
+            pet.setWallPublic(command.wallPublic());
         }
         if (command.personality() != null)
         {
@@ -492,17 +503,38 @@ public class PetService
     {
         Map<Long, List<PetPhoto>> photos = loadPhotos(List.of(pet.getId()));
         PetSummary summary = toSummary(pet, role, photos);
-        return new PetDetail(summary, toWallView(wallMapper.selectById(pet.getId())));
+        PetWallView wall = wallVisible(pet, role) ? toWallView(wallMapper.selectById(pet.getId())) : null;
+        if (wall == null && wallVisible(pet, role) && summary.photos().size() == 1)
+        {
+            // 只有一张照片（封面）时回退为 1-a 单张 1:1 照片墙，不要求作者先保存墙配置。
+            String photoId = summary.photos().get(0).id();
+            wall = new PetWallView("1-a", "multi", List.of(photoId), photoId, WALL_GAP);
+        }
+        return new PetDetail(summary, wall);
+    }
+
+    /** 照片墙对当前访问者是否可见：主管理员与共同养护始终可见，访客取决于 pets.wall_public。 */
+    private boolean wallVisible(Pet pet, PetAccess.Role role)
+    {
+        return role != PetAccess.Role.VISITOR || Boolean.TRUE.equals(pet.getWallPublic());
+    }
+
+    /** 绝育状态对当前访问者是否可见：主管理员与共同养护始终可见，访客取决于 pets.neutered_visible。 */
+    private boolean neuteredVisible(Pet pet, PetAccess.Role role)
+    {
+        return role != PetAccess.Role.VISITOR || Boolean.TRUE.equals(pet.getNeuteredVisible());
     }
 
     private PetSummary toSummary(Pet pet, PetAccess.Role role, Map<Long, List<PetPhoto>> photos)
     {
         PmUserProfile owner = profileMapper.selectById(pet.getAdminUserId());
-        List<PetImageView> photoViews = photos.getOrDefault(pet.getId(), List.of()).stream()
-                .map(photo -> assembler.petImageView(
-                        photo.getId(), photo.getMediaFileId(), photo.getUrl(),
-                        photo.getWidth(), photo.getHeight(), photo.getSortOrder()))
-                .toList();
+        List<PetImageView> photoViews = wallVisible(pet, role)
+                ? photos.getOrDefault(pet.getId(), List.of()).stream()
+                        .map(photo -> assembler.petImageView(
+                                photo.getId(), photo.getMediaFileId(), photo.getUrl(),
+                                photo.getWidth(), photo.getHeight(), photo.getSortOrder()))
+                        .toList()
+                : List.of();
         return new PetSummary(
                 Long.toString(pet.getId()),
                 Long.toString(pet.getAdminUserId()),
@@ -523,13 +555,15 @@ public class PetService
                 pet.getGender(),
                 pet.getBirthday() == null ? "" : pet.getBirthday().toString(),
                 pet.getHomeDate() == null ? "" : pet.getHomeDate().toString(),
-                Boolean.TRUE.equals(pet.getNeutered()),
+                neuteredVisible(pet, role) ? Boolean.valueOf(Boolean.TRUE.equals(pet.getNeutered())) : null,
+                Boolean.TRUE.equals(pet.getNeuteredVisible()),
                 assembler.readStringList(pet.getPersonality()),
                 pet.getIntro() == null ? "" : pet.getIntro(),
                 toMbtiSummary(pet),
                 pet.getAvatarUrl() == null ? "" : pet.getAvatarUrl(),
                 photoViews,
                 pet.getSortOrder() == null ? 0 : pet.getSortOrder(),
+                !Boolean.FALSE.equals(pet.getWallPublic()),
                 Boolean.TRUE.equals(pet.getTimelinePublic()),
                 petAccess.permissions(pet, role));
     }

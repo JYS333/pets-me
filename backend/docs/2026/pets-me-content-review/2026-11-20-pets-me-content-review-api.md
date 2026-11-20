@@ -196,3 +196,14 @@ audit-result:{auditTaskId}:{published|rejected}
 9. 同一内容经历两轮驳回时产生两条独立审核消息。
 
 前端已完成对应页面、状态标签、消息跳转和原位重提交互；后端完成后关闭四个审核重提 Mock。
+
+## 八、落地验证（2026-11-20 已完成）
+
+`ContentResubmitIntegrationTest`（3 例，真实 MySQL/Redis，`pets.audit.auto-approve=false` 走人工审核）全部通过：
+
+1. 帖子：作者读取 `reviewStatus=rejected` + `reviewRejectionReason` + `reviewedAt`；公开 Feed 不含该帖；`messages.target_type=post_review` 产生审核消息；`PUT /community/posts/{id}/resubmit` 后 ID 不变、正文与图片被替换、状态回到 `pending`、`audit_tasks` 由 1 条变 2 条（旧任务保留）；`pending` 再次重提返回 409。
+2. 投票：同 ID 重提后问题、选项（2 项）与截止时间重置，状态回到 `pending`，`messages.target_type=vote_review` 产生消息。
+3. 权限：未登录重提返回 401，非作者重提返回 403。
+
+同时修复一处契约偏差：`PetsErrorCode.CONTENT_REVIEW_STATE_INVALID`（2007）此前未在
+`FrontGlobalExceptionHandler` 的冲突分支中登记，实际返回 500；已并入 409 分支，与契约一致。

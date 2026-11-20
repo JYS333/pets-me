@@ -73,7 +73,12 @@ INSERT INTO sys_menu (
   (21034, '区域删除', 21031, 3, '', '', '', '', 1, 0, 'F', '0', '0',
    'pets:region:remove', '#', 'admin', CURRENT_TIMESTAMP, '', NULL, ''),
   (21035, '用户封禁/解封', 21030, 1, '', '', '', '', 1, 0, 'F', '0', '0',
-   'pets:user:edit', '#', 'admin', CURRENT_TIMESTAMP, '', NULL, '高风险操作必须填写原因并留痕')
+   'pets:user:edit', '#', 'admin', CURRENT_TIMESTAMP, '', NULL, '高风险操作必须填写原因并留痕'),
+  (21036, '站内信', 21000, 9, 'messages', 'pets/messages/index', '', '',
+   1, 0, 'C', '0', '0', 'pets:message:list', 'message', 'admin',
+   CURRENT_TIMESTAMP, '', NULL, '小程序站内信查看、未读统计与人工补发系统通知'),
+  (21037, '发送站内信', 21036, 1, '', '', '', '', 1, 0, 'F', '0', '0',
+   'pets:message:send', '#', 'admin', CURRENT_TIMESTAMP, '', NULL, '')
 ON DUPLICATE KEY UPDATE
   menu_name = VALUES(menu_name),
   visible = VALUES(visible),

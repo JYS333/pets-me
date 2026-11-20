@@ -119,6 +119,10 @@ public final class CommunityCommands
             String birthday,
             String homeDate,
             Boolean neutered,
+            /** 是否公开绝育状态；null 或 false 写入 0 */
+            Boolean isNeuteredVisible,
+            /** 是否公开照片墙；null 或 true 写入 1 */
+            Boolean wallPublic,
             @NotNull @Size(min = 1, max = 5) List<@Size(max = 12) String> personality,
             @Size(max = 120) String intro,
             @NotBlank String avatarFileId,
@@ -139,6 +143,10 @@ public final class CommunityCommands
             String birthday,
             String homeDate,
             Boolean neutered,
+            /** 是否公开绝育状态；null 表示不修改 */
+            Boolean isNeuteredVisible,
+            /** 是否公开照片墙；null 表示不修改 */
+            Boolean wallPublic,
             @Size(max = 5) List<@Size(max = 12) String> personality,
             String intro,
             String avatarFileId,

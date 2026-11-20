@@ -29,6 +29,8 @@ public class Pet implements Serializable
     private LocalDate birthday;
     private LocalDate homeDate;
     private Boolean neutered;
+    /** 是否公开绝育状态；默认否 */
+    private Boolean neuteredVisible;
     /** 性格标签 JSON 数组 */
     private String personality;
     private String intro;
@@ -37,6 +39,8 @@ public class Pet implements Serializable
     private Integer likeCount;
     private String visibility;
     private Boolean timelinePublic;
+    /** 是否公开照片墙；默认是 */
+    private Boolean wallPublic;
     private Integer memberLimit;
     private String status;
     private Integer sortOrder;

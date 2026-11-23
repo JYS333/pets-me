@@ -19,7 +19,10 @@
           mode="aspectFill"
           :image-label="item.content"
         />
-        <view v-if="showReviewStatus" class="profile-post-card__status">
+        <view
+          v-if="showReviewStatus && item.reviewStatus !== 'published'"
+          class="profile-post-card__status"
+        >
           <content-review-status :status="item.reviewStatus" />
         </view>
       </view>

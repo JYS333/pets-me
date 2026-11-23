@@ -202,7 +202,7 @@ frontend/
 | 个人主页帖子流 | `src/components/business/profile-post-grid/index.vue` | 公开主页与我的帖子共用的双列瀑布流 | 传 `items`，监听 `open`、`longpress` |
 | 审核状态标签 | `src/components/business/content-review-status/index.vue` | 待审核、已发布、已驳回的状态语义和可访问文本 | 传 `status`；状态不得只靠颜色表达 |
 | 个人主页帖子流 | `src/components/business/profile-post-grid/index.vue` | 公开主页与我的帖子共用的双列瀑布流 | 传 `items`、`showReviewStatus`，监听 `open`、`longpress` |
-| 个人主页投票流 | `src/components/business/profile-vote-list/index.vue` | 公开主页与我的投票共用的纵向列表 | 传 `items`、`showReviewStatus`，监听 `open`、`longpress` |
+| 个人主页投票流 | `src/components/business/profile-vote-list/index.vue` | 公开主页与我的投票共用的纵向列表 | 传 `items`、`showReviewStatus`，监听 `open`、`longpress`；右侧展示首图，非已发布状态叠图或独立展示 |
 | 导航统计摘要 | `src/components/business/profile-nav-summary/index.vue` | 我的帖子与我的投票导航栏右侧的紧凑统计 | 传 `items`（`label/value`）和完整可访问 `label`；不发起请求 |
 | 宠物性格卡 | `src/packages/pet/pages/detail/components/PetMbtiCard.vue` | 个宠页展示最新性格画像或测试入口 | 传 `petName`、`profile`、`canTest`；监听 `test`、`result` |
 | 帖子关联宠物卡 | `src/packages/community/pages/post-detail/components/LinkedPetCard.vue` | 帖子详情反显关联宠物、MBTI 插画或进入箭头 | 传 `pet`；监听 `open`；有 `pet.mbti.typeCode` 时展示插画和 `CODE型` |

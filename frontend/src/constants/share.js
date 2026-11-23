@@ -4,8 +4,8 @@ export const DEFAULT_SHARE_TITLE = 'Pets Me｜记录每一份陪伴。'
 export const DEFAULT_SHARE_IMAGE_URL = '/static/images/share-default.jpg'
 
 export const SHARE_CONFIG_KEYS = Object.freeze({
-  COMMUNITY_HOME: 'community_home',
-  MINE_HOME: 'mine_home',
+  COMMUNITY_HOME: 'share-home',
+  MINE_HOME: 'share-mine',
 })
 
 export const COMMUNITY_HOME_SHARE_DEFAULT = Object.freeze({

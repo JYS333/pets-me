@@ -72,10 +72,10 @@
             v-model="form.configKey"
             :disabled="Boolean(form.id)"
             maxlength="64"
-            placeholder="例如 community_home"
+            placeholder="例如 share-home"
           />
           <div class="form-tip">
-            小写字母开头，仅支持小写字母、数字和下划线；保存后不可修改。
+            仅支持小写字母、数字和连字符；保存后不可修改。
           </div>
         </el-form-item>
         <el-form-item label="页面名称" prop="pageName">
@@ -161,8 +161,8 @@ export default {
         configKey: [
           { required: true, message: '请输入配置键', trigger: 'blur' },
           {
-            pattern: /^[a-z][a-z0-9_]{1,63}$/,
-            message: '以小写字母开头，仅支持小写字母、数字和下划线',
+            pattern: /^[a-z0-9][a-z0-9-]{0,63}$/,
+            message: '仅支持小写字母、数字和连字符',
             trigger: 'blur'
           }
         ],

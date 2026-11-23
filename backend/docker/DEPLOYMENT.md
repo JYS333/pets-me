@@ -492,8 +492,8 @@ FROM messages GROUP BY message_type, target_type ORDER BY cnt DESC;"
 
 「宠物社区 → 分享配置」（菜单 21043，权限 `pets:shareConfig:*`）只维护首页和我的页等固定页面：
 
-- `community_home`：社区首页，默认链接 `/pages/community/index`
-- `mine_home`：我的页，默认链接 `/pages/mine/index`
+- `share-home`：社区首页，默认链接 `/pages/community/index`
+- `share-mine`：我的页，默认链接 `/pages/mine/index`
 - 分享图默认使用小程序包内 `/static/images/share-default.jpg`，也可改为稳定业务图片地址。
 - 帖子、投票、个宠和个人主页继续由小程序按当前内容生成，不在该页维护。
 
@@ -537,6 +537,6 @@ FROM pm_share_config ORDER BY config_key;"
 | 2026-11-20 | 上线白名单手机号手工认证：新增 `pm_phone_auth_logs`（审计）、`pm_phone_whitelist`（管理端可维护白名单）两张表；`pm_user_phone.phone_hash` 由普通索引改为唯一索引 `uk_pm_user_phone_hash`（一个手机号只能绑一个账号）；菜单 21026-21029「宠物社区 → 手机号白名单」；admin 新增 `RUOYI_PHONE_AES_KEY` / `RUOYI_PHONE_HMAC_KEY`；`ruoyi-ui` 与两个 jar 重新构建上传（旧件在 `jars/*.bak`、`web.bak.*`）。已在生产验证：非白名单 403/1203、手机号被占用 409/1205、格式错误 400/1001、管理端新增号码即时生效、停用后立即拒绝、删除后清空 |
 | 2026-11-20 | 用户管理上线：`pm_user_status_logs` 建表、菜单 21030 改名「用户管理」+ 新增按钮 21035（`pets:user:edit`）、两个 jar 与 `ruoyi-ui` 产物更新；`ruoyi-front` 校验 Token 时回库复核账号状态，封禁/解封即时踢下线。生产已验证：封禁后旧 Token 立即 401/`1002` 且 Redis 登录态被删、审计留痕与用户内容接口正常、解封后旧 Token 仍失效而新登录可用（详见三·八） |
 | 2026-11-20 | 审核重提 / 档案隐私 / 站内信上线：执行 `pets-me-content-review-2026-11-20.sql`（`messages.target_type` 增加 `post_review`/`vote_review`、`audit_tasks.parent_audit_id`+索引）与 `pets-me-pet-profile-2026-11-20.sql`（`pets.neutered_visible`/`wall_public`）；`PUT /community/posts|votes/{id}/resubmit` 上线并修复 `CONTENT_REVIEW_STATE_INVALID` 返回 500；新增管理端「站内信」页（21036/21037）与 `/pet-admin/messages/{list,stats,send}`；前端 29 个 Mock 全部关闭；生产实测驳回重提、访客隐私过滤、1-a 单张墙、喜爱统计时间与站内信查询发送 |
-| 2026-11-20 | 固定页面分享配置：新增 `pm_share_config`、匿名接口 `GET /api/v1/share-configs/{configKey}`、管理端「分享配置」页与菜单 21043–21046；小程序新增全局分享钩子并接入首页 `community_home`、我的页 `mine_home`，动态内容页继续按页面字段生成。部署时执行 `pets-me-share-config-2026-11-20.sql`、`pets-me-community-menus.sql`，并更新 front/admin/ui 产物 |
+| 2026-11-23 | 固定页面分享配置：统一为匿名接口 `GET /api/v1/share-configs?key=`，key 为 `share-home`、`share-mine`；管理端「分享配置」页维护标题、图片和链接。部署时执行 `pets-me-share-config-2026-11-20.sql`、`pets-me-community-menus.sql`，并更新 front/admin/ui 产物 |
 | 2026-11-20 | 页面图片配置上线：`pm_page_assets` 建表 + 菜单 21038-21042 + 管理端「页面配置」页（多图上传/排序/启停/删除）+ 小程序匿名 `GET /api/v1/page-assets`；同批上线健康记录 8 类（`pets-me-care-types-2026-11-20.sql`，两个 CHECK 与 `pets_care_type` 字典）并修复到期提醒类型文案 |
 | 2026-11-20 | 确认媒体落盘：图片存放在宿主机 Docker 命名卷 `pets-me_media-data`（`/var/lib/docker/volumes/pets-me_media-data/_data`），`front` 与 `admin` 共用同一卷，容器层不含图片；补充卷路径、核对命令与备份/恢复步骤 |

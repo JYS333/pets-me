@@ -1649,15 +1649,15 @@
         "security" : [ ]
       }
     },
-    "/api/v1/share-configs/{configKey}" : {
+    "/api/v1/share-configs" : {
       "get" : {
         "tags" : [ "分享配置" ],
         "summary" : "按页面 key 查询分享配置（匿名可读）",
-        "description" : "配置不存在时 data 为 null；enabled=false 表示客户端应关闭当前页分享入口。",
+        "description" : "key 取 share-home、share-mine；配置不存在时 data 为 null，enabled=false 表示客户端应关闭当前页分享入口。",
         "operationId" : "getConfig",
         "parameters" : [ {
-          "name" : "configKey",
-          "in" : "path",
+          "name" : "key",
+          "in" : "query",
           "required" : true,
           "schema" : {
             "type" : "string"
@@ -4180,6 +4180,14 @@
             "format" : "int64"
           },
           "createdVoteCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "participatedVoteCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "petLikeCount" : {
             "type" : "integer",
             "format" : "int64"
           },

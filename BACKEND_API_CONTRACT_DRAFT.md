@@ -2,7 +2,7 @@
 
 > 文档类型：shared-contract
 >
-> 版本：v0.17
+> 版本：v0.19
 >
 > 契约状态：in_review
 >
@@ -10,7 +10,7 @@
 >
 > 生效状态：pending
 >
-> 更新日期：2026-11-20
+> 更新日期：2026-11-23
 >
 > 负责人：前端、后端
 >
@@ -161,7 +161,7 @@
 | 媒体 | `POST` | `/media/images` | 是 | 上传图片 | 已有前后端实现 |
 | 媒体 | `POST` | `/media/videos` | 是 | 上传视频 | PRD §2.2 明确不进一期，后端不实现 |
 | 宠物分类 | `GET` | `/pet-categories` | 否 | 获取一、二级分类树 | 已有前后端实现 |
-| 分享配置 | `GET` | `/share-configs/{configKey}` | 否 | 按页面 key 获取固定分享标题、图片和链接 | 已有前后端实现 |
+| 分享配置 | `GET` | `/share-configs?key=` | 否 | 按页面 key 获取固定分享标题、图片和链接 | 已有前后端实现 |
 | 社区 | `GET` | `/community/feed` | 否 | 获取帖子/投票信息流与搜索 | 已有前后端实现 |
 | 社区 | `GET` | `/community/posts/{postId}` | 否 | 获取帖子详情；作者本人可读取待审核或已驳回内容及审核结果 | 已有前后端实现 |
 | 社区 | `GET` | `/community/posts/mine` | 是 | 获取我的全部帖子，包含待审核和已驳回内容 | 已有前后端实现 |
@@ -237,9 +237,11 @@
 
 | 字段 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
-| `postCount` | integer | 是 | 已发布帖子数 |
-| `likeCount` | integer | 是 | 帖子累计获赞数 |
-| `createdVoteCount` | integer | 是 | 发起投票数 |
+| `postCount` | integer | 是 | 已发布图片帖子数，不含投票 |
+| `likeCount` | integer | 是 | 帖子历史累计获赞数；取消点赞递减，删除帖子不回退 |
+| `createdVoteCount` | integer | 是 | 已发布投票数 |
+| `participatedVoteCount` | integer | 是 | 当前用户已参与的投票数 |
+| `petLikeCount` | integer | 是 | 当前用户作为主养护人的全部正常小宠累计获得喜爱数 |
 | `followerCount` | integer | 是 | 粉丝数 |
 | `followingCount` | integer | 是 | 当前用户关注的人数 |
 
@@ -646,7 +648,7 @@
 
 | 字段 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
-| `configKey` | string | 是 | 页面唯一配置键，例如 `community_home`、`mine_home` |
+| `configKey` | string | 是 | 页面唯一配置键，例如 `share-home`、`share-mine` |
 | `enabled` | boolean | 是 | 是否允许当前页分享；`false` 时客户端隐藏分享菜单 |
 | `title` | string | 是 | 分享标题 |
 | `imageUrl` | string | 否 | 分享图片，可为端内静态资源路径或稳定业务图片地址 |
@@ -708,6 +710,8 @@
 - `registrationStatus=unregistered` 时，前端展示“手机号注册”入口；注册成功后必须刷新该接口。
 - `accountStatus=disabled` 时必须阻止业务操作并给出 Toast。
 - 该接口也是 Token 自动重取后的用户资料刷新入口。
+- “我的”页“发布内容”由 `postCount + createdVoteCount` 组成；帖子页分别使用 `postCount`、`likeCount`，投票页分别使用 `createdVoteCount`、`participatedVoteCount`。
+- `petLikeCount` 由服务端聚合 `pets.like_count`，前端不得逐只请求人气接口后求和。
 
 ### 5.2.1 后续可选：手机号快速授权：`POST /auth/wechat/phone`
 
@@ -1028,13 +1032,13 @@ Query：
 - 结果是「IP 归属地」而不是用户真实位置，端上文案建议写「IP 属地：江苏省」。
 - 发帖/投票时服务端用同一链路把省份写进 `posts.province_id` / `province_name`，响应里的 `provinceName` 即该快照。
 
-### 5.7.3 固定页面分享配置：`GET /share-configs/{configKey}`
+### 5.7.3 固定页面分享配置：`GET /share-configs?key=`
 
-路径参数：
+Query：
 
 | 字段 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
-| `configKey` | string | 是 | 页面配置键，当前为 `community_home`、`mine_home` |
+| `key` | string | 是 | 页面配置键，当前为 `share-home`、`share-mine` |
 
 鉴权：匿名。
 
@@ -1813,6 +1817,8 @@ Query：
 
 | 日期 | 版本 | 内容 |
 | --- | --- | --- |
+| 2026-11-23 | v0.19 | 固定页面分享配置改为单一接口 `GET /share-configs?key=`；配置键统一为 `share-home`、`share-mine`，与页面图片配置 key 命名保持一致 |
+| 2026-11-23 | v0.18 | `UserStats` 新增 `participatedVoteCount`、`petLikeCount`；明确 `postCount` 仅统计图片帖子，`likeCount` 为帖子历史累计获赞；修复点赞同步、内容计数口径和存量回填 |
 | 2026-11-20 | v0.17.1 | 文档状态同步：实现状态由 `partial` 调整为 `implemented`；明确「下表接口全部已由后端实现并在生产验证」、视频上传按 PRD 不做、剩余三项属前端（分页 UI、`service` 过滤、举报入口）；删除帖子/取消投票/删除投票三处「暂定」标记转正 |
 | 2026-11-20 | v0.17 | 新增固定页面分享配置 `GET /share-configs/{configKey}`（匿名）、`ShareConfig` 模型及管理端 `/pet-admin/share-configs`；当前接入首页 `community_home`、我的页 `mine_home`，动态内容页继续按页面字段生成 |
 | 2026-11-20 | v0.17 | 新增页面图片配置 `GET /page-assets`（匿名，按 key 返回一张或多张已启用图片）+ 管理端 `/pet-admin/page-assets/*`（列表、key 概览、增删改与图片上传）；健康记录 8 类到期提醒文案改为按类型取展示名，不再退化为「疫苗」 |

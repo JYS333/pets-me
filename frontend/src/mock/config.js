@@ -3,6 +3,7 @@
  * 真实接口完成后将对应方法改为 false，再补充真实请求实现。
  */
 export const MOCK_METHODS = Object.freeze({
+  'profile.current': false,
   'profile.public': false,
   'profile.search-users': false,
   'profile.update': false,

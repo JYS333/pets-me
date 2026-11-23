@@ -7,8 +7,8 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -30,11 +30,12 @@ public class ShareConfigController
 
     @Operation(
             summary = "按页面 key 查询分享配置（匿名可读）",
-            description = "配置不存在时 data 为 null；enabled=false 表示客户端应关闭当前页分享入口。")
+            description = "key 取 share-home、share-mine；配置不存在时 data 为 null，"
+                    + "enabled=false 表示客户端应关闭当前页分享入口。")
     @SecurityRequirements
-    @GetMapping("/{configKey}")
-    public MiniApiResponse<ShareConfigView> getConfig(@PathVariable String configKey)
+    @GetMapping
+    public MiniApiResponse<ShareConfigView> getConfig(@RequestParam String key)
     {
-        return MiniApiResponse.success(shareConfigService.getPublic(configKey));
+        return MiniApiResponse.success(shareConfigService.getPublic(key));
     }
 }

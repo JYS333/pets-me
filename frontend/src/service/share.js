@@ -14,8 +14,9 @@ export function fetchShareConfig(configKey) {
   if (!normalizedKey) return Promise.resolve(null)
 
   return request({
-    url: `/share-configs/${encodeURIComponent(normalizedKey)}`,
+    url: '/share-configs',
     method: 'GET',
+    data: { key: normalizedKey },
     auth: false,
     handleAuthError: false,
   })

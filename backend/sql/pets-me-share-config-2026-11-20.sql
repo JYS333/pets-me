@@ -3,7 +3,7 @@
 
 CREATE TABLE IF NOT EXISTS `pm_share_config` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
-  `config_key` VARCHAR(64) NOT NULL COMMENT '页面唯一配置键，例如 community_home',
+  `config_key` VARCHAR(64) NOT NULL COMMENT '页面唯一配置键，例如 share-home',
   `page_name` VARCHAR(64) NOT NULL COMMENT '页面名称，供管理端辨识',
   `enabled` TINYINT(1) NOT NULL DEFAULT 1 COMMENT '是否允许分享：1 允许，0 关闭',
   `title` VARCHAR(64) NOT NULL DEFAULT '' COMMENT '分享标题',
@@ -19,19 +19,40 @@ CREATE TABLE IF NOT EXISTS `pm_share_config` (
   KEY `idx_pm_share_config_enabled` (`enabled`, `id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='小程序固定页面分享配置';
 
-INSERT INTO `pm_share_config` (
+-- 修正早期错误 key，同时保留已手动维护的标题、图片和链接。
+UPDATE `pm_share_config` AS legacy
+LEFT JOIN `pm_share_config` AS current_config
+  ON current_config.`config_key` = 'share-home'
+SET legacy.`config_key` = 'share-home'
+WHERE legacy.`config_key` = 'community_home'
+  AND current_config.`id` IS NULL;
+
+DELETE legacy
+FROM `pm_share_config` AS legacy
+INNER JOIN `pm_share_config` AS current_config
+  ON current_config.`config_key` = 'share-home'
+WHERE legacy.`config_key` = 'community_home';
+
+UPDATE `pm_share_config` AS legacy
+LEFT JOIN `pm_share_config` AS current_config
+  ON current_config.`config_key` = 'share-mine'
+SET legacy.`config_key` = 'share-mine'
+WHERE legacy.`config_key` = 'mine_home'
+  AND current_config.`id` IS NULL;
+
+DELETE legacy
+FROM `pm_share_config` AS legacy
+INNER JOIN `pm_share_config` AS current_config
+  ON current_config.`config_key` = 'share-mine'
+WHERE legacy.`config_key` = 'mine_home';
+
+INSERT IGNORE INTO `pm_share_config` (
   `config_key`, `page_name`, `enabled`, `title`, `image_url`, `link_path`,
   `remark`, `created_by`, `updated_by`, `created_at`, `updated_at`
 ) VALUES
-  ('community_home', '社区首页', 1, 'Pets Me｜小世界，大陪伴。',
+  ('share-home', '社区首页', 1, 'Pets Me｜小世界，大陪伴。',
    '/static/images/share-default.jpg', '/pages/community/index',
    '社区首页默认分享配置', NULL, NULL, CURRENT_TIMESTAMP(3), CURRENT_TIMESTAMP(3)),
-  ('mine_home', '我的页', 1, 'Pets Me｜记录你和宠物的小世界。',
+  ('share-mine', '我的页', 1, 'Pets Me｜记录你和宠物的小世界。',
    '/static/images/share-default.jpg', '/pages/mine/index',
-   '我的页默认分享配置', NULL, NULL, CURRENT_TIMESTAMP(3), CURRENT_TIMESTAMP(3))
-ON DUPLICATE KEY UPDATE
-  `page_name` = VALUES(`page_name`),
-  `title` = VALUES(`title`),
-  `image_url` = VALUES(`image_url`),
-  `link_path` = VALUES(`link_path`),
-  `remark` = VALUES(`remark`);
+   '我的页默认分享配置', NULL, NULL, CURRENT_TIMESTAMP(3), CURRENT_TIMESTAMP(3));

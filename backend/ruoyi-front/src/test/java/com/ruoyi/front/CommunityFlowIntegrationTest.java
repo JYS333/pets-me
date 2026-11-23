@@ -326,6 +326,14 @@ class CommunityFlowIntegrationTest
                 .andExpect(jsonPath("$.data.images.length()", org.hamcrest.Matchers.is(1)))
                 .andReturn();
         String postId = json(postResult).path("data").path("id").asText();
+        mockMvc.perform(get("/api/v1/users/me")
+                        .header("Authorization", "Bearer " + ownerToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.stats.postCount", org.hamcrest.Matchers.is(1)))
+                .andExpect(jsonPath("$.data.stats.likeCount", org.hamcrest.Matchers.is(0)))
+                .andExpect(jsonPath("$.data.stats.createdVoteCount", org.hamcrest.Matchers.is(0)))
+                .andExpect(jsonPath("$.data.stats.participatedVoteCount", org.hamcrest.Matchers.is(0)))
+                .andExpect(jsonPath("$.data.stats.petLikeCount", org.hamcrest.Matchers.is(0)));
 
         // Feed 与详情
         mockMvc.perform(get("/api/v1/community/feed").param("contentType", "post"))
@@ -341,10 +349,18 @@ class CommunityFlowIntegrationTest
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.isLiked", org.hamcrest.Matchers.is(true)))
                 .andExpect(jsonPath("$.data.likeCount", org.hamcrest.Matchers.is(1)));
+        mockMvc.perform(get("/api/v1/users/me")
+                        .header("Authorization", "Bearer " + ownerToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.stats.likeCount", org.hamcrest.Matchers.is(1)));
         mockMvc.perform(delete("/api/v1/community/posts/" + postId + "/like")
                         .header("Authorization", "Bearer " + friendToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.likeCount", org.hamcrest.Matchers.is(0)));
+        mockMvc.perform(get("/api/v1/users/me")
+                        .header("Authorization", "Bearer " + ownerToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.stats.likeCount", org.hamcrest.Matchers.is(0)));
 
         // 发起投票并参与
         MvcResult voteResult = mockMvc.perform(post("/api/v1/community/votes")
@@ -361,6 +377,11 @@ class CommunityFlowIntegrationTest
         String voteId = json(voteResult).path("data").path("id").asText();
         String optionId = json(voteResult).path("data").path("vote").path("options")
                 .path(0).path("id").asText();
+        mockMvc.perform(get("/api/v1/users/me")
+                        .header("Authorization", "Bearer " + ownerToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.stats.postCount", org.hamcrest.Matchers.is(1)))
+                .andExpect(jsonPath("$.data.stats.createdVoteCount", org.hamcrest.Matchers.is(1)));
 
         mockMvc.perform(post("/api/v1/community/votes/" + voteId + "/participate")
                         .header("Authorization", "Bearer " + friendToken)
@@ -370,6 +391,11 @@ class CommunityFlowIntegrationTest
                 .andExpect(jsonPath("$.data.hasVoted", org.hamcrest.Matchers.is(true)))
                 .andExpect(jsonPath("$.data.totalVotes", org.hamcrest.Matchers.is(1)))
                 .andExpect(jsonPath("$.data.reasonCount", org.hamcrest.Matchers.is(1)));
+        mockMvc.perform(get("/api/v1/users/me")
+                        .header("Authorization", "Bearer " + friendToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.stats.participatedVoteCount",
+                        org.hamcrest.Matchers.is(1)));
 
         mockMvc.perform(get("/api/v1/community/votes/" + voteId + "/reasons"))
                 .andExpect(status().isOk())
@@ -396,6 +422,10 @@ class CommunityFlowIntegrationTest
                 .andExpect(jsonPath("$.data.isLiked", org.hamcrest.Matchers.is(true)))
                 .andExpect(jsonPath("$.data.likeCount", org.hamcrest.Matchers.is(1)))
                 .andExpect(jsonPath("$.data.weeklyLikeCount", org.hamcrest.Matchers.is(1)));
+        mockMvc.perform(get("/api/v1/users/me")
+                        .header("Authorization", "Bearer " + ownerToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.stats.petLikeCount", org.hamcrest.Matchers.is(1)));
 
         mockMvc.perform(get("/api/v1/pets/" + petId + "/popularity"))
                 .andExpect(status().isOk())

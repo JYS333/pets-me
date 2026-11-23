@@ -319,6 +319,8 @@ public class ProfileService
                 queryMapper.countPublishedPosts(userId),
                 queryMapper.sumReceivedLikes(userId),
                 queryMapper.countCreatedVotes(userId),
+                queryMapper.countParticipatedVotes(userId),
+                petMapper.sumOwnedPetLikes(userId),
                 profile.getFollowerCount() == null ? 0 : profile.getFollowerCount(),
                 profile.getFollowingCount() == null ? 0 : profile.getFollowingCount());
     }
@@ -355,6 +357,8 @@ public class ProfileService
                         profile.getPostCount() == null ? 0 : profile.getPostCount(),
                         profile.getLikeCount() == null ? 0 : profile.getLikeCount(),
                         profile.getCreatedVoteCount() == null ? 0 : profile.getCreatedVoteCount(),
+                        queryMapper.countParticipatedVotes(profile.getUserId()),
+                        petMapper.sumOwnedPetLikes(profile.getUserId()),
                         profile.getFollowerCount() == null ? 0 : profile.getFollowerCount(),
                         profile.getFollowingCount() == null ? 0 : profile.getFollowingCount()));
     }

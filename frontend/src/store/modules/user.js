@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { APP_EVENTS, STORAGE_KEYS } from '@/constants'
 import { registerUser } from '@/service/auth'
+import { fetchCurrentProfile } from '@/service/profile'
 import {
   clearAuthSession,
   ensureAuthSession,
@@ -169,6 +170,16 @@ export const useUserStore = defineStore('user', {
       })()
 
       return bootstrapPromise
+    },
+    async refreshProfile() {
+      if (!this.token) return false
+
+      try {
+        this.setProfile(await fetchCurrentProfile())
+        return true
+      } catch {
+        return false
+      }
     },
     async login() {
       if (this.loginLoading) return false

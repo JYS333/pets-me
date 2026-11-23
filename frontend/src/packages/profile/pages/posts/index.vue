@@ -20,6 +20,12 @@
             照片留得住，日子就不会悄悄溜走。
           </text>
 
+          <profile-stat-strip
+            v-if="hasAccess"
+            :items="postStats"
+            label="帖子统计"
+          />
+
           <view v-if="!hasAccess" class="profile-posts__state">
             <pm-empty
               title="登录后，接着记录"
@@ -91,13 +97,16 @@ import { storeToRefs } from 'pinia'
 import { onShow } from '@dcloudio/uni-app'
 import AppShell from '@/components/business/app-shell/index.vue'
 import ProfilePostGrid from '@/components/business/profile-post-grid/index.vue'
+import ProfileStatStrip from '@/components/business/profile-stat-strip/index.vue'
 import { useContentDeletion } from '@/composables/useContentDeletion'
 import { useNavbar } from '@/composables/useNavbar'
 import { requireAuthentication } from '@/composables/useAuthGuard'
 import { useUserStore } from '@/store'
 import { fetchMyPosts } from '@/service/community'
+import { formatCompactNumber } from '@/utils/format'
 
-const { isLoggedIn } = storeToRefs(useUserStore())
+const userStore = useUserStore()
+const { isLoggedIn, profile } = storeToRefs(userStore)
 const { totalHeight } = useNavbar()
 const hasAccess = ref(false)
 const isLoading = ref(false)
@@ -108,6 +117,16 @@ const errorMessage = ref('')
 const contentHeight = computed(
   () => `calc(100vh - ${totalHeight}rpx)`,
 )
+const postStats = computed(() => [
+  {
+    label: '发布帖子',
+    value: formatCompactNumber(profile.value?.stats?.postCount || 0),
+  },
+  {
+    label: '累计获赞',
+    value: formatCompactNumber(profile.value?.stats?.likeCount || 0),
+  },
+])
 
 const {
   isDeleteModalVisible,
@@ -120,9 +139,10 @@ const {
   resetDeleteState,
 } = useContentDeletion({
   canDelete: () => hasAccess.value,
-  removePost(post) {
+  async removePost(post) {
     const index = posts.value.findIndex(item => item.id === post.id)
     if (index >= 0) posts.value.splice(index, 1)
+    await userStore.refreshProfile()
   },
 })
 
@@ -182,8 +202,10 @@ watch(
   { immediate: true },
 )
 
-onShow(() => {
-  if (isLoggedIn.value && hasLoaded.value) loadPosts({ silent: true })
+onShow(async () => {
+  if (!isLoggedIn.value) return
+  await userStore.refreshProfile()
+  if (hasLoaded.value) loadPosts({ silent: true })
 })
 </script>
 

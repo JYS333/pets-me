@@ -14,6 +14,7 @@ import {
   fetchMyVotes,
   fetchParticipatedVotes,
 } from '@/service/vote'
+import { formatCompactNumber } from '@/utils/format'
 
 export const voteHistoryTabs = [
   { label: '我发布的', value: 'published' },
@@ -35,7 +36,8 @@ function createTabState() {
 }
 
 export function useVoteHistory() {
-  const { isLoggedIn } = storeToRefs(useUserStore())
+  const userStore = useUserStore()
+  const { isLoggedIn, profile } = storeToRefs(userStore)
   const { totalHeight } = useNavbar()
   const hasAccess = ref(false)
   const activeTab = ref('published')
@@ -53,6 +55,18 @@ export function useVoteHistory() {
   const isLoading = computed(() => activeState.value.isLoading)
   const hasLoaded = computed(() => activeState.value.hasLoaded)
   const errorMessage = computed(() => activeState.value.errorMessage)
+  const voteStats = computed(() => [
+    {
+      label: '发起投票',
+      value: formatCompactNumber(profile.value?.stats?.createdVoteCount || 0),
+    },
+    {
+      label: '参与投票',
+      value: formatCompactNumber(
+        profile.value?.stats?.participatedVoteCount || 0,
+      ),
+    },
+  ])
   const emptyTitle = computed(() =>
     activeTab.value === 'published' ? '还没有发起投票' : '还没有参与记录',
   )
@@ -74,10 +88,11 @@ export function useVoteHistory() {
   } = useContentDeletion({
     canDelete: () =>
       hasAccess.value && activeTab.value === 'published',
-    removeVote(vote) {
+    async removeVote(vote) {
       const items = tabStates.published.items
       const index = items.findIndex(item => item.id === vote.id)
       if (index >= 0) items.splice(index, 1)
+      await userStore.refreshProfile()
     },
   })
 
@@ -108,6 +123,7 @@ export function useVoteHistory() {
   async function requestAccess() {
     if (!(await requireAuthentication())) return
     hasAccess.value = true
+    await userStore.refreshProfile()
     await loadVotes()
   }
 
@@ -183,10 +199,10 @@ export function useVoteHistory() {
     }
   })
 
-  onShow(() => {
-    if (isLoggedIn.value && activeState.value.hasLoaded) {
-      loadVotes({ silent: true })
-    }
+  onShow(async () => {
+    if (!isLoggedIn.value) return
+    await userStore.refreshProfile()
+    if (activeState.value.hasLoaded) loadVotes({ silent: true })
   })
 
   return {
@@ -198,6 +214,7 @@ export function useVoteHistory() {
     isLoading,
     hasLoaded,
     errorMessage,
+    voteStats,
     emptyTitle,
     emptyDescription,
     isDeleteModalVisible,

@@ -4,6 +4,7 @@ import {
   mockSearchUsers,
   mockUpdateCurrentProfile,
 } from '@/mock/modules/profile'
+import { getMockCurrentUser } from '@/mock/modules/currentUser'
 import request from '@/utils/request'
 import { unwrapApiResponse } from './response'
 
@@ -16,6 +17,18 @@ export function fetchPublicProfile(userId) {
     url: `/users/${userId}/profile`,
     method: 'GET',
     auth: 'optional',
+  }).then(unwrapApiResponse)
+}
+
+export function fetchCurrentProfile() {
+  if (isMockEnabled('profile.current')) {
+    return Promise.resolve(getMockCurrentUser())
+  }
+
+  return request({
+    url: '/users/me',
+    method: 'GET',
+    auth: true,
   }).then(unwrapApiResponse)
 }
 

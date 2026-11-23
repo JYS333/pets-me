@@ -19,7 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class ShareConfigService
 {
-    private static final Pattern CONFIG_KEY = Pattern.compile("^[a-z][a-z0-9_]{1,63}$");
+    private static final Pattern CONFIG_KEY = Pattern.compile("^[a-z0-9][a-z0-9-]{0,63}$");
     private static final int PAGE_NAME_MAX_LENGTH = 64;
     private static final int TITLE_MAX_LENGTH = 64;
     private static final int IMAGE_URL_MAX_LENGTH = 500;
@@ -178,7 +178,7 @@ public class ShareConfigService
         if (!CONFIG_KEY.matcher(normalized).matches())
         {
             throw new IllegalArgumentException(
-                    "分享配置键需以小写字母开头，只能包含小写字母、数字和下划线");
+                    "分享配置键只能包含小写字母、数字和连字符");
         }
         return normalized;
     }

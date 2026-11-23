@@ -96,6 +96,7 @@ public interface CommunityQueryMapper
               FROM posts
              WHERE user_id = #{userId}
                AND review_status = 'published'
+               AND card_type = 'image'
             """)
     long countPublishedPosts(@Param("userId") Long userId);
 

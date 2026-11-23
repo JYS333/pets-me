@@ -76,6 +76,7 @@
 | 2026-11-20 | 实现 | 健康记录扩展为 8 类并新增洗护 `grooming`：新增 `PetCareTypes` 统一白名单，扩展请求正则、Service 校验、健康记录与时间线 CHECK、`pets_care_type` 字典；新增存量库升级脚本和实现说明 | `ruoyi-pets/`、`sql/`、`docs/2026/pets-me-care-records/` |
 | 2026-11-20 | 验证 | `PetCareTypesTest` 2 例通过；`ApiDocsSnapshotTest` 通过并刷新健康记录类型正则；`CommunityFlowIntegrationTest` 已编译，因本地无 MySQL/Redis 未执行；JDK 17 兼容编译通过，待 JDK 21 CI 复验 | `ruoyi-pets/src/test/`、`ruoyi-front/src/test/`、OpenAPI 快照 |
 | 2026-11-20 | 实现 | 固定页面分享配置：新增 `pm_share_config`、`PmShareConfig`、`ShareConfigService`、匿名接口 `GET /api/v1/share-configs/{configKey}`（契约 v0.17）及管理端 `/pet-admin/share-configs` 与“分享配置”页面；首页 `community_home`、我的页 `mine_home` 由后台维护，动态内容页继续按页面字段生成 | `ruoyi-pets/`、`ruoyi-front/`、`ruoyi-admin/`、`ruoyi-ui/`、`sql/`、`docs/2026/pets-me-share-config/` |
+| 2026-11-23 | 接口 | 分享配置收敛为单一匿名接口 `GET /api/v1/share-configs?key=`，key 改为 `share-home`、`share-mine`；配置键允许连字符，SQL 幂等迁移旧 key 并保留已有标题、图片和链接 | `frontend/`、`ruoyi-front/`、`ruoyi-pets/`、`ruoyi-ui/`、`sql/`、根目录契约 |
 | 2026-11-20 | 验证 | 新增 `ShareConfigServiceTest` 5 例；Java 模块兼容编译通过，`ApiDocsSnapshotTest` 通过并快照分享配置接口；当前机器仅有 JDK 17，使用 `-Djava.version=17` 验证源码兼容，待 JDK 21 CI 按项目基线复验 | `ruoyi-pets/src/test/`、`docs/2026/pets-me-community/2026-11-17-pets-me-community-api-openapi.json` |
 
 ## AI 生成代码待整理清单

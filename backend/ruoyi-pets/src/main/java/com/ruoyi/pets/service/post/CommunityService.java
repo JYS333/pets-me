@@ -402,8 +402,11 @@ public class CommunityService
         postMapper.deleteById(postId);
         if ("published".equals(post.getReviewStatus()))
         {
-            mutationMapper.adjustProfileCounters(userId, -1,
-                    "vote".equals(post.getCardType()) ? -1 : 0);
+            boolean isVote = "vote".equals(post.getCardType());
+            mutationMapper.adjustProfileCounters(
+                    userId,
+                    isVote ? 0 : -1,
+                    isVote ? -1 : 0);
         }
         return new DeleteResult(Long.toString(postId));
     }
@@ -422,6 +425,7 @@ public class CommunityService
         if (inserted > 0)
         {
             mutationMapper.incrementPostLikeCount(postId, userId);
+            mutationMapper.adjustProfileLikeCount(post.getUserId(), 1);
             if (!post.getUserId().equals(userId))
             {
                 messageService.notify(
@@ -447,6 +451,7 @@ public class CommunityService
         if (deleted > 0)
         {
             mutationMapper.decrementPostLikeCount(postId, userId);
+            mutationMapper.adjustProfileLikeCount(post.getUserId(), -1);
         }
         Post latest = postMapper.selectById(postId);
         return new LikeState(false, latest.getLikeCount() == null ? 0 : latest.getLikeCount(), 0);

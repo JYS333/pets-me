@@ -21,7 +21,7 @@ public class PmShareConfig implements Serializable
 
     @TableId(type = IdType.AUTO)
     private Long id;
-    /** 页面唯一配置键，例如 community_home、mine_home */
+    /** 页面唯一配置键，例如 share-home、share-mine */
     private String configKey;
     private String pageName;
     private Boolean enabled;

@@ -1,4 +1,4 @@
-# Pets Me 小程序接口契约落地方案（v2.7）
+# Pets Me 小程序接口契约落地方案（v2.9）
 
 > 文档类型：shared-plan
 >
@@ -8,13 +8,13 @@
 >
 > 生效状态：pending
 >
-> 文档日期：2026-11-20
+> 文档日期：2026-11-23
 >
 > 负责人：前端、后端
 >
 > 替代关系：替代 2026-11-16 的差异收敛方案
 >
-> 目标基线：[BACKEND_API_CONTRACT_DRAFT.md](BACKEND_API_CONTRACT_DRAFT.md) v0.16
+> 目标基线：[BACKEND_API_CONTRACT_DRAFT.md](BACKEND_API_CONTRACT_DRAFT.md) v0.18
 >
 > 数据基线：[数据库结构设计 v3.0](backend/docs/2026/pets-me-community/2026-11-17-pets-me-schema-v3-design.md)
 
@@ -103,7 +103,7 @@ schema v3.0 已直接按目标契约设计：
 ### 3.5 用户与关注
 
 - `followerCount` 表示粉丝数。
-- `UserStats` 增加 `followingCount`。
+- `UserStats` 分别返回图片帖子数、帖子累计获赞、发起投票数、参与投票数、小宠累计喜爱数、粉丝数和关注数。
 - `PublicProfile` 增加 `isFollowing`。
 - `pm_user_profile.public_user_no` 支持唯一公开标识。
 - 昵称使用 ngram 搜索，公开用户号支持精确和前缀搜索。
@@ -296,6 +296,7 @@ schema v3.0 已直接按目标契约设计：
 
 | 日期 | 版本 | 内容 |
 | --- | --- | --- |
+| 2026-11-23 | v2.9 | “我的”页统计收敛为发布内容、累计获赞、获得喜爱和我的粉丝；`UserStats` 新增 `participatedVoteCount`、`petLikeCount`，修正 `postCount` 仅统计图片帖子并补齐点赞累计与存量回填 |
 | 2026-11-20 | v2.8 | 后端完成状态同步（契约 v0.17.1）：接口清单全部实现并通过生产验证；新增页面图片配置 `GET /page-assets` 与管理端 `/pet-admin/page-assets/*`（含上传）、站内信、用户管理封禁、审核重提、健康记录 8 类；明确视频上传按 PRD 不做，剩余三项属前端 |
 | 2026-11-20 | v2.7 | 健康记录类型扩展为 8 类并新增洗护 `grooming`；同步根目录契约 v0.16、后端请求校验、Service 白名单、数据库约束、时间线约束和字典升级脚本 |
 | 2026-11-19 | v2.6 | 完成前端反向审计，登记参与投票、多宠发帖、时间线照片引用和视频上传缺口 |

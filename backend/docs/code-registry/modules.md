@@ -218,8 +218,8 @@
   管理端 `PageAssetAdminController` `/pet-admin/page-assets`（`pets:pageAsset:*`）含 `POST /upload`，
   复用 `MediaStorageService` 做类型/像素校验与重编码后 `publish`，地址与尺寸不接受客户端传值；
   页面 `ruoyi-ui/src/views/pets/page-assets/index.vue`（菜单 21038-21042）。
-- 固定页面分享配置：`ShareConfigService` 读取 `pm_share_config`，匿名接口 `GET /api/v1/share-configs/{configKey}`
-  返回 `ShareConfigView`；当前种子为首页 `community_home`、我的页 `mine_home`。管理端
+- 固定页面分享配置：`ShareConfigService` 读取 `pm_share_config`，匿名接口 `GET /api/v1/share-configs?key=`
+  返回 `ShareConfigView`；当前种子为首页 `share-home`、我的页 `share-mine`。管理端
   `ShareConfigAdminController` `/pet-admin/share-configs`（`pets:shareConfig:*`）维护配置，
   页面 `ruoyi-ui/src/views/pets/share-configs/index.vue`（菜单 21043-21046）。动态内容页不读取本表。
 - 持久化：schema v3.0 全量 34 张社区表均有实体与 Mapper；固定页面分享配置另增 `pm_share_config`，

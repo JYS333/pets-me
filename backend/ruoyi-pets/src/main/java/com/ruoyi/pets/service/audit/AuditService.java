@@ -487,10 +487,11 @@ public class AuditService
         if (wasPublished != nowPublished && post.getUserId() != null)
         {
             int delta = nowPublished ? 1 : -1;
+            boolean isVote = "vote".equals(post.getCardType());
             mutationMapper.adjustProfileCounters(
                     post.getUserId(),
-                    delta,
-                    "vote".equals(post.getCardType()) ? delta : 0);
+                    isVote ? 0 : delta,
+                    isVote ? delta : 0);
         }
     }
 

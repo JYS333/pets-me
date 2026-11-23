@@ -22,7 +22,10 @@ const DEFAULT_CURRENT_USER = {
     postCount: 0,
     likeCount: 0,
     createdVoteCount: 0,
+    participatedVoteCount: 0,
+    petLikeCount: 0,
     followerCount: 12,
+    followingCount: 0,
   },
 }
 

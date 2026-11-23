@@ -20,6 +20,12 @@
             我发起的提问，与认真做过的选择。
           </text>
 
+          <profile-stat-strip
+            v-if="hasAccess"
+            :items="voteStats"
+            label="投票统计"
+          />
+
           <view class="profile-votes__tabs">
             <pm-tabs
               class="profile-votes__tab-list"
@@ -101,6 +107,7 @@
 <script setup>
 import AppShell from '@/components/business/app-shell/index.vue'
 import ProfileVoteList from '@/components/business/profile-vote-list/index.vue'
+import ProfileStatStrip from '@/components/business/profile-stat-strip/index.vue'
 import {
   useVoteHistory,
   voteHistoryTabs,
@@ -114,6 +121,7 @@ const {
   isLoading,
   hasLoaded,
   errorMessage,
+  voteStats,
   emptyTitle,
   emptyDescription,
   isDeleteModalVisible,

@@ -559,7 +559,7 @@ public class VoteService
         postMapper.deleteById(post.getId());
         if ("published".equals(post.getReviewStatus()))
         {
-            mutationMapper.adjustProfileCounters(userId, -1, -1);
+            mutationMapper.adjustProfileCounters(userId, 0, -1);
         }
         return new DeleteResult(Long.toString(voteId));
     }

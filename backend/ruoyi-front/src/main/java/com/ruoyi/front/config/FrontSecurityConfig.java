@@ -72,7 +72,7 @@ public class FrontSecurityConfig
                                 "/api/v1/users/{userId}/following",
                                 "/api/v1/pet-categories",
                                 "/api/v1/page-assets",
-                                "/api/v1/share-configs/{configKey}",
+                                "/api/v1/share-configs",
                                 "/api/v1/regions/tree",
                                 "/api/v1/regions/locate",
                                 "/api/v1/avatar/manifest").permitAll()

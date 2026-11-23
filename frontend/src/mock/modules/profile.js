@@ -20,6 +20,7 @@ const profiles = {
     bio: '和它们一起，把普通日子慢慢过成值得记住的故事。',
     stats: {
       followerCount: 12,
+      followingCount: 0,
     },
     pets: [
       {
@@ -46,6 +47,7 @@ const profiles = {
     isGenderVisible: true,
     stats: {
       followerCount: 128,
+      followingCount: 0,
     },
     pets: [
       {
@@ -66,6 +68,7 @@ const profiles = {
     isGenderVisible: true,
     stats: {
       followerCount: 86,
+      followingCount: 0,
     },
     pets: [
       {
@@ -86,6 +89,7 @@ const profiles = {
     isGenderVisible: false,
     stats: {
       followerCount: 54,
+      followingCount: 0,
     },
     pets: [
       {
@@ -230,6 +234,9 @@ export async function mockFetchPublicProfile(userId) {
     stats: {
       ...currentProfile.stats,
       postCount: userPosts.length,
+      createdVoteCount: userVotes.length,
+      participatedVoteCount: 0,
+      petLikeCount: 0,
       followerCount: currentProfile.stats?.followerCount || 0,
     },
   })

@@ -49,6 +49,14 @@ public interface PetMapper extends BaseMapper<Pet>
     long countOwnedPets(@Param("userId") Long userId);
 
     @Select("""
+            SELECT COALESCE(SUM(like_count), 0)
+              FROM pets
+             WHERE admin_user_id = #{userId}
+               AND status = 'normal'
+            """)
+    long sumOwnedPetLikes(@Param("userId") Long userId);
+
+    @Select("""
             SELECT sort_order
               FROM pets
              WHERE admin_user_id = #{userId}

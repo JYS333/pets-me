@@ -119,15 +119,17 @@
 
   &__stats {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     margin-top: var(--pm-space-4);
   }
 
   &__stat {
     display: flex;
+    min-width: 0;
     align-items: center;
     flex-direction: column;
     gap: 4rpx;
+    padding-inline: 4rpx;
     text-align: center;
   }
 
@@ -142,6 +144,8 @@
   &__stat-label {
     color: var(--pm-color-text-muted);
     font-size: 20rpx;
+    line-height: 1.35;
+    white-space: nowrap;
   }
 
   &__section {

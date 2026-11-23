@@ -8,7 +8,7 @@
 >
 > 生效状态：pending
 >
-> 更新日期：2026-11-20
+> 更新日期：2026-11-23
 >
 > 负责人：前端、后端
 >
@@ -20,8 +20,8 @@
 
 | 页面 | 配置键 | 默认链接 |
 | --- | --- | --- |
-| 社区首页 | `community_home` | `/pages/community/index` |
-| 我的页 | `mine_home` | `/pages/mine/index` |
+| 社区首页 | `share-home` | `/pages/community/index` |
+| 我的页 | `share-mine` | `/pages/mine/index` |
 
 帖子详情、投票详情、个宠主页和个人主页继续由小程序根据当前内容动态生成分享标题、图片和链接。
 
@@ -41,11 +41,11 @@
 | `created_by` / `updated_by` | 管理端操作人 |
 | `created_at` / `updated_at` | 创建和更新时间 |
 
-配置键只允许小写字母、数字和下划线，且必须以小写字母开头。启用分享时标题和站内链接必填，链接必须以单个 `/` 开头。
+配置键只允许小写字母、数字和连字符。启用分享时标题和站内链接必填，链接必须以单个 `/` 开头。
 
 ## 三、小程序接口
 
-`GET /api/v1/share-configs/{configKey}`，匿名。
+`GET /api/v1/share-configs?key=share-home`，匿名。
 
 响应：
 
@@ -54,7 +54,7 @@
   "code": 0,
   "msg": "success",
   "data": {
-    "configKey": "community_home",
+    "configKey": "share-home",
     "enabled": true,
     "title": "Pets Me｜小世界，大陪伴。",
     "imageUrl": "/static/images/share-default.jpg",
@@ -83,7 +83,7 @@
 
 ## 五、部署
 
-1. 执行 `sql/pets-me-share-config-2026-11-20.sql` 建表并写入首页、我的页默认配置。
+1. 执行 `sql/pets-me-share-config-2026-11-20.sql` 建表，并迁移旧的 `community_home`/`mine_home` 为 `share-home`/`share-mine`。
 2. 执行 `sql/pets-me-community-menus.sql` 更新分享配置菜单与权限。
 3. 更新 `ruoyi-front`、`ruoyi-admin` 和 `ruoyi-ui` 产物。
 4. 小程序端确保 `src/static/images/share-default.jpg` 已随包发布，或在管理页替换为稳定业务图片地址。

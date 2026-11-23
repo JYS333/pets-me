@@ -36,6 +36,8 @@ public final class CommunityResponses
             long postCount,
             long likeCount,
             long createdVoteCount,
+            long participatedVoteCount,
+            long petLikeCount,
             long followerCount,
             long followingCount)
     {

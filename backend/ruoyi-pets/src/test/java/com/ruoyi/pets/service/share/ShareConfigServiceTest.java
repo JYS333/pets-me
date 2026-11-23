@@ -30,12 +30,12 @@ class ShareConfigServiceTest
     @Test
     void publicConfigReturnsDisabledStateSoClientCanCloseShareMenu()
     {
-        PmShareConfig entity = entity("community_home", false);
+        PmShareConfig entity = entity("share-home", false);
         when(mapper.selectOne(any())).thenReturn(entity);
 
-        ShareConfigView view = service.getPublic("community_home");
+        ShareConfigView view = service.getPublic("share-home");
 
-        assertThat(view.configKey()).isEqualTo("community_home");
+        assertThat(view.configKey()).isEqualTo("share-home");
         assertThat(view.enabled()).isFalse();
         assertThat(view.title()).isEqualTo("Pets Me｜小世界，大陪伴。");
         assertThat(view.link()).isEqualTo("/pages/community/index");
@@ -46,14 +46,14 @@ class ShareConfigServiceTest
     {
         when(mapper.selectOne(any())).thenReturn(null);
 
-        assertThat(service.getPublic("mine_home")).isNull();
+        assertThat(service.getPublic("share-mine")).isNull();
     }
 
     @Test
     void createNormalizesContentAndTracksOperator()
     {
         ShareConfigCommand command = new ShareConfigCommand(
-                "community_home",
+                "share-home",
                 " 社区首页 ",
                 true,
                 " 分享标题 ",
@@ -63,7 +63,7 @@ class ShareConfigServiceTest
 
         PmShareConfig result = service.create(command, 9L);
 
-        assertThat(result.getConfigKey()).isEqualTo("community_home");
+        assertThat(result.getConfigKey()).isEqualTo("share-home");
         assertThat(result.getPageName()).isEqualTo("社区首页");
         assertThat(result.getTitle()).isEqualTo("分享标题");
         assertThat(result.getLinkPath()).isEqualTo("/pages/community/index");
@@ -76,7 +76,7 @@ class ShareConfigServiceTest
     void enabledConfigRequiresTitleAndInternalLink()
     {
         ShareConfigCommand command = new ShareConfigCommand(
-                "community_home",
+                "share-home",
                 "社区首页",
                 true,
                 "",
@@ -93,11 +93,11 @@ class ShareConfigServiceTest
     @Test
     void configKeyCannotChangeDuringEdit()
     {
-        PmShareConfig existing = entity("community_home", true);
+        PmShareConfig existing = entity("share-home", true);
         existing.setId(1L);
         when(mapper.selectById(1L)).thenReturn(existing);
         ShareConfigCommand command = new ShareConfigCommand(
-                "mine_home",
+                "share-mine",
                 "社区首页",
                 true,
                 "标题",

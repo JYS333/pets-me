@@ -90,6 +90,16 @@ public interface CommunityMutationMapper
 
     @Update("""
             UPDATE pm_user_profile
+               SET like_count = GREATEST(0, like_count + #{likeDelta}),
+                   updated_at = CURRENT_TIMESTAMP(3)
+             WHERE user_id = #{userId}
+            """)
+    int adjustProfileLikeCount(
+            @Param("userId") Long userId,
+            @Param("likeDelta") int likeDelta);
+
+    @Update("""
+            UPDATE pm_user_profile
                SET follower_count = GREATEST(0, follower_count + #{followerDelta}),
                    updated_at = CURRENT_TIMESTAMP(3)
              WHERE user_id = #{userId}

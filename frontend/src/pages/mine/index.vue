@@ -95,7 +95,7 @@
               </view>
             </view>
 
-            <view class="mine__stats" aria-label="我的内容统计">
+            <view class="mine__stats" aria-label="我的统计">
               <view
                 v-for="stat in stats"
                 :key="stat.label"

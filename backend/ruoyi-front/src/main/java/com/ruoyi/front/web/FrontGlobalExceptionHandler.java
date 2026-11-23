@@ -55,6 +55,7 @@ public class FrontGlobalExceptionHandler
                     PetsErrorCode.VOTE_NOT_FOUND,
                     PetsErrorCode.PET_NOT_FOUND,
                     PetsErrorCode.USER_NOT_FOUND,
+                    PetsErrorCode.POLICY_NOT_FOUND,
                     PetsErrorCode.TIMELINE_EVENT_NOT_FOUND -> HttpStatus.NOT_FOUND;
             case PetsErrorCode.CONTENT_STATE_CONFLICT,
                     PetsErrorCode.CONTENT_REVIEW_STATE_INVALID,
@@ -70,6 +71,7 @@ public class FrontGlobalExceptionHandler
                     PetsErrorCode.INVALID_VOTE_OPTION,
                     PetsErrorCode.INVALID_VOTE_REASON,
                     PetsErrorCode.INVALID_AVATAR_CONFIG,
+                    PetsErrorCode.INVALID_THEME_PRESET,
                     PetsErrorCode.MBTI_RESULT_INVALID,
                     PetsErrorCode.MBTI_CATEGORY_UNSUPPORTED,
                     PetsErrorCode.ADMIN_CANNOT_LEAVE -> HttpStatus.BAD_REQUEST;

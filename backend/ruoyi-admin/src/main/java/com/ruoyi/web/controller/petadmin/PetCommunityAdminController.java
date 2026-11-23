@@ -31,7 +31,9 @@ import com.ruoyi.pets.domain.entity.PetTimelinePhoto;
 import com.ruoyi.pets.domain.entity.PetWeeklyStats;
 import com.ruoyi.pets.domain.entity.VoteImage;
 import com.ruoyi.pets.domain.entity.PageAsset;
+import com.ruoyi.pets.domain.entity.PmPolicy;
 import com.ruoyi.pets.domain.entity.PmShareConfig;
+import com.ruoyi.pets.domain.entity.PmUserSetting;
 import com.ruoyi.pets.domain.entity.PmUserProfile;
 import com.ruoyi.pets.domain.entity.PmUserStatusLog;
 import com.ruoyi.pets.domain.entity.Post;
@@ -65,8 +67,10 @@ import com.ruoyi.pets.mapper.PetTimelinePhotoMapper;
 import com.ruoyi.pets.mapper.PetWeeklyStatsMapper;
 import com.ruoyi.pets.mapper.VoteImageMapper;
 import com.ruoyi.pets.mapper.PageAssetMapper;
+import com.ruoyi.pets.mapper.PmPolicyMapper;
 import com.ruoyi.pets.mapper.PmShareConfigMapper;
 import com.ruoyi.pets.mapper.PmUserProfileMapper;
+import com.ruoyi.pets.mapper.PmUserSettingMapper;
 import com.ruoyi.pets.mapper.PmUserStatusLogMapper;
 import com.ruoyi.pets.mapper.PostImageMapper;
 import com.ruoyi.pets.mapper.PostLikeMapper;
@@ -130,7 +134,9 @@ public class PetCommunityAdminController extends BaseController
             PetAvatarConfigMapper avatarMapper,
             PmShareConfigMapper shareConfigMapper,
             PmUserStatusLogMapper userStatusLogMapper,
-            PageAssetMapper pageAssetMapper)
+            PageAssetMapper pageAssetMapper,
+            PmPolicyMapper policyMapper,
+            PmUserSettingMapper userSettingMapper)
     {
         this.objectMapper = objectMapper;
         this.resources = Arrays.asList(
@@ -138,6 +144,9 @@ public class PetCommunityAdminController extends BaseController
                 new Resource("share-configs", PmShareConfig.class, shareConfigMapper, true),
                 new Resource("user-status-logs", PmUserStatusLog.class, userStatusLogMapper, true),
                 new Resource("page-assets", PageAsset.class, pageAssetMapper, true),
+                new Resource("policies", PmPolicy.class, policyMapper, true),
+                // 用户设置只是便于排障查看，真值由小程序 PATCH /users/me/settings 维护
+                new Resource("user-settings", PmUserSetting.class, userSettingMapper, false),
                 new Resource("pets", Pet.class, petMapper, true),
                 new Resource("categories", PetCategory.class, categoryMapper, true),
                 new Resource("care-records", PetCareRecord.class, careMapper, true),

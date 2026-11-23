@@ -26,10 +26,12 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 /**
- * 页面图片配置：分享图、Banner 等按 key 取图的运营配置。
+ * 页面配置：按 key 组织的运营图片位（首页 Banner、活动图片位等），每张图片可配置点击跳转。
  *
  * <p>图片先走 `POST /pet-admin/page-assets/upload` 上传（服务端重编码并写 `media_files`），
  * 再用返回的 `fileId` 建配置；地址与宽高一律来自服务端解析结果，不接收客户端传值。</p>
+ *
+ * <p>分享卡片（标题、分享图、站内链接）是另一个功能，见 `/pet-admin/share-configs`。</p>
  */
 @RestController
 @RequestMapping("/pet-admin/page-assets")
@@ -77,7 +79,7 @@ public class PageAssetAdminController extends BaseController
     }
 
     @PreAuthorize("@ss.hasPermi('pets:pageAsset:add')")
-    @Log(title = "页面图片配置", businessType = BusinessType.INSERT)
+    @Log(title = "页面配置", businessType = BusinessType.INSERT)
     @PostMapping
     public AjaxResult add(@RequestBody PageAssetForm form)
     {
@@ -88,11 +90,13 @@ public class PageAssetAdminController extends BaseController
                 form.title(),
                 form.sortOrder(),
                 form.enabled(),
+                form.jumpType(),
+                form.jumpPath(),
                 form.remark()));
     }
 
     @PreAuthorize("@ss.hasPermi('pets:pageAsset:edit')")
-    @Log(title = "页面图片配置", businessType = BusinessType.UPDATE)
+    @Log(title = "页面配置", businessType = BusinessType.UPDATE)
     @PutMapping
     public AjaxResult edit(@RequestBody PageAssetEditForm form)
     {
@@ -103,11 +107,13 @@ public class PageAssetAdminController extends BaseController
                 form.title(),
                 form.sortOrder(),
                 form.enabled(),
+                form.jumpType(),
+                form.jumpPath(),
                 form.remark()));
     }
 
     @PreAuthorize("@ss.hasPermi('pets:pageAsset:remove')")
-    @Log(title = "页面图片配置", businessType = BusinessType.DELETE)
+    @Log(title = "页面配置", businessType = BusinessType.DELETE)
     @DeleteMapping("/{ids}")
     public AjaxResult remove(@PathVariable Long[] ids)
     {
@@ -117,7 +123,7 @@ public class PageAssetAdminController extends BaseController
 
     /** 上传页面图片：复用小程序媒体管线（类型/像素校验、服务端重编码），返回 fileId 与尺寸。 */
     @PreAuthorize("@ss.hasPermi('pets:pageAsset:upload')")
-    @Log(title = "页面图片配置", businessType = BusinessType.INSERT)
+    @Log(title = "页面配置", businessType = BusinessType.INSERT)
     @PostMapping("/upload")
     public AjaxResult upload(@RequestParam("file") MultipartFile file)
     {
@@ -125,24 +131,38 @@ public class PageAssetAdminController extends BaseController
         return AjaxResult.success(view);
     }
 
-    /** 新增请求体。 */
+    /**
+     * 新增请求体。
+     *
+     * @param jumpType 点击跳转方式：none|page|tab|webview|copy，空按 none
+     * @param jumpPath 点击跳转目标：page/tab 站内页面路径、webview http(s) 地址、copy 复制文案
+     */
     public record PageAssetForm(
             String assetKey,
             String fileId,
             String title,
             Integer sortOrder,
             Boolean enabled,
+            String jumpType,
+            String jumpPath,
             String remark)
     {
     }
 
-    /** 修改请求体（不支持换图，换图请删除后重新上传）。 */
+    /**
+     * 修改请求体（不支持换图，换图请删除后重新上传）。
+     *
+     * @param jumpType 不传保持原值；改成 none 会同时清空 jumpPath
+     * @param jumpPath 不传保持原值
+     */
     public record PageAssetEditForm(
             long id,
             String assetKey,
             String title,
             Integer sortOrder,
             Boolean enabled,
+            String jumpType,
+            String jumpPath,
             String remark)
     {
     }

@@ -82,6 +82,10 @@
 | 2026-11-23 | 修复 | 用户统计口径收口：删除 `CommunityQueryMapper` 中与契约冲突的 `countPublishedPosts/countCreatedVotes/sumReceivedLikes` 现算查询（删除帖子不回退获赞，现算会与计数列漂移），`ProfileService.stats` 与 `toProfile` 统一走私有 `toStats(PmUserProfile)`，四项统计以 `pm_user_profile` 计数列为唯一来源 | `ruoyi-pets/` |
 | 2026-11-23 | 修复 | 管理端「页面配置」上传弹窗的配置 key 由 `el-select`（含 `allow-create`）改为文本框直填，查询区下拉仅保留库里已配置的 key 作为筛选选项；`ShareConfigIntegrationTest` 3 例、`DevLoginIntegrationTest` 3 例、`DevLoginDisabledIntegrationTest` 1 例通过 | `ruoyi-ui/`、`ruoyi-front/src/test/` |
 | 2026-11-20 | 验证 | 新增 `ShareConfigServiceTest` 5 例；Java 模块兼容编译通过，`ApiDocsSnapshotTest` 通过并快照分享配置接口；当前机器仅有 JDK 17，使用 `-Djava.version=17` 验证源码兼容，待 JDK 21 CI 按项目基线复验 | `ruoyi-pets/src/test/`、`docs/2026/pets-me-community/2026-11-17-pets-me-community-api-openapi.json` |
+| 2026-11-23 | 实现 | 页面配置新增点击跳转：`pm_page_assets` 加 `jump_type`/`jump_path`（取值 `none`/`page`/`tab`/`webview`/`copy`），`PageAssetService` 按类型校验路径（`tab` 禁 query、`webview` 只收 http(s)、`copy` 非空），管理端 `POST/PUT /pet-admin/page-assets` 与页面同步支持；契约明确页面配置（图片位 + 跳转）与分享配置（分享卡片）职责分离 | `ruoyi-pets/`、`ruoyi-admin/`、`ruoyi-ui/`、`sql/pets-me-page-assets-jump-2026-11-23.sql` |
+| 2026-11-23 | 实现 | 协议规范 `pm_policy` + `PolicyService`/`PolicyAdminController`：匿名 `GET /api/v1/policies`、`/policies/{keyword}`，管理端 `/pet-admin/policies/*`（菜单 21047-21050），关键字不可改、`privacy` 不可删不可停用，正文经 jsoup 白名单入库与下发各过滤一次 | `ruoyi-pets/`、`ruoyi-front/`、`ruoyi-admin/`、`ruoyi-ui/`、`sql/pets-me-policy-2026-11-23.sql` |
+| 2026-11-23 | 实现 | 用户可扩展设置 `pm_user_setting` + `UserSettingService`：`GET/PATCH /api/v1/users/me/settings`，登记 10 个主题键只放行 4 个，错误码 `INVALID_THEME_PRESET=1005` | `ruoyi-pets/`、`ruoyi-front/`、`sql/pets-me-user-setting-2026-11-23.sql` |
+| 2026-11-23 | 新增 | 引入 jsoup 1.16.1（`ruoyi-pets`）作为协议正文富文本白名单过滤器，`support/HtmlSanitizer` 统一入口 | 根 `pom.xml`、`ruoyi-pets/pom.xml` |
 
 ## AI 生成代码待整理清单
 

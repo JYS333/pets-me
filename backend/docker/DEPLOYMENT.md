@@ -389,6 +389,53 @@ docker exec petsme-nginx nginx -s reload
 - 联调账号保留：`pm_user.id=999999913`（openid `devlogin-openid-0001`，未注册状态）；
   若要联调需注册接口，用白名单手机号 `185****2730` / `185****0081` 之一调用 `POST /auth/register`。
 
+## 三·十三、2026-11-23 页面配置跳转、协议配置与用户设置
+
+| 项 | 内容 |
+| --- | --- |
+| 数据变更 | `sql/pets-me-page-assets-jump-2026-11-23.sql`（`pm_page_assets` 加 `jump_type`/`jump_path` + CHECK，一次性）、`sql/pets-me-policy-2026-11-23.sql`（建 `pm_policy` + 3 条首期协议 + 菜单 21047-21050，可重复执行）、`sql/pets-me-user-setting-2026-11-23.sql`（建 `pm_user_setting`，可重复执行） |
+| 接口变更 | 页面配置新增 `jumpType`（`none/page/tab/webview/copy`）/`jumpPath`（小程序 `GET /api/v1/page-assets` 与管理端 list/详情同步返回）；新增匿名 `GET /api/v1/policies`、`GET /api/v1/policies/{keyword}`（未找到/停用 404 + `2008`）；新增 `GET/PATCH /api/v1/users/me/settings`（`themeKey` 缺省不改、空串清空、未开放键 400 + `1005`）；管理端新增 `/pet-admin/policies/*`（`pets:policy:*`） |
+| 管理端 | 「页面配置」页增加跳转方式/路径表单与列表列；新增「协议配置」页（菜单 21047-21050，含富文本编辑与预览）；「数据总览」新增 `policies`（可写）与 `user-settings`（只读）两个资源 |
+| 依赖 | `ruoyi-pets` 新增 jsoup 1.16.1，`support/HtmlSanitizer` 统一做协议正文白名单过滤 |
+| 产物 | `jars/ruoyi-admin.jar`、`jars/ruoyi-front.jar`（本地 JDK 21 构建）、`web/`（含 `chunk-83a83b64`（协议配置）、`chunk-d2163e56`（页面配置）），旧 web 备份 `web.bak.1795431725` |
+
+执行步骤（已执行）：
+
+```bash
+cd /opt/pets-me
+PW=$(grep '^MYSQL_ROOT_PASSWORD' .env | cut -d= -f2)
+# 1) 三个 SQL（前两个分别是一次性 ALTER 与幂等建表/种子/菜单）
+docker exec -i petsme-mysql mysql -uroot -p"$PW" --default-character-set=utf8mb4 pets_me < sql/pets-me-page-assets-jump-2026-11-23.sql
+docker exec -i petsme-mysql mysql -uroot -p"$PW" --default-character-set=utf8mb4 pets_me < sql/pets-me-policy-2026-11-23.sql
+docker exec -i petsme-mysql mysql -uroot -p"$PW" --default-character-set=utf8mb4 pets_me < sql/pets-me-user-setting-2026-11-23.sql
+# 2) 静态产物：先备份再整目录替换（web 由 nginx 容器挂载）
+cp -a web web.bak.$(date +%s)
+rm -rf web.new && mkdir -p web.new && tar -xzf ruoyi-ui-dist-2026-11-23.tar.gz -C web.new
+rm -rf web && mv web.new web && chown -R 501:games web
+docker compose restart nginx
+# 3) 换 jar（覆盖前先停服务，避免运行中覆盖）与重启
+docker compose stop admin front && docker compose start admin front && sleep 75
+```
+
+验证记录（2026-11-23，测试环境实测）：
+
+- 页面配置跳转：`PUT /pet-admin/page-assets` 把行 4 配成 `page` + `/packages/community/pages/ranking/index?period=week` →
+  `GET /api/v1/page-assets?key=share-mine` 返回 `jumpType=page, jumpPath=...`；
+  `tab` 带 query、`weapp` 未知类型、`javascript:` 网页地址均被拒（HTTP 400 + 中文提示）；
+  改回 `none` 时 `jumpPath` 自动清空。
+- 新建 `home-banner`（复用 `fileId=10`）→ 小程序读到带跳转的 banner → 删除后返回空数组，
+  同时 `media_files.id=10` 仍在（被 `share-home` 引用，未被引用计数误删）。
+- 协议：`GET /api/v1/policies` 返回 `privacy/community-guidelines/disclaimer`；新建 `return-refund`（正文含 `<script>`）
+  → 入库与下发正文均为 `<p>正文</p>`（脚本被剥离）；改关键字、停用 `privacy`、删除 `privacy` 均被拒；
+  删除 `return-refund` 后小程序详情 404 + `2008`。
+- 用户设置：`GET` 首次 `themeKey=null` → `PATCH theme-03` 落库 → `PATCH ""` 清空后**重新 GET 仍为 null**
+  （验证清空真的写库：MyBatis-Plus `updateById` 会忽略 null 字段，已改为显式 `updateTheme`）；
+  `theme-04`（预留键）→ HTTP 400 + `1005`。
+- 管理端：`/prod-api/pet-admin/policies/list` 3 条、`/pet-admin/page-assets/list` 返回 `jumpType/jumpPath`、
+  `/pet-admin/{policies,user-settings}/list` 通用资源可用；`web/chunk-83a83b64`、`chunk-d2163e56` 均 200，`index.html` 引用一致。
+- 已知遗留：`pm_page_assets` 里仍有历史 `share-home`/`share-mine` 两行（图片+尺寸），按新定位已属分享配置职责范畴，
+  前端未消费该 key，保留未删；确认无用后可在「页面配置」页删除（图片仍被 `pm_share_config` 静态图引用时不会误删）。
+
 ## 四、本地构建环境
 
 | 工具 | 版本/路径 |
@@ -589,4 +636,5 @@ FROM pm_share_config ORDER BY config_key;"
 | 2026-11-23 | 固定页面分享配置：统一为匿名接口 `GET /api/v1/share-configs?key=`，key 为 `share-home`、`share-mine`；管理端「分享配置」页维护标题、图片和链接。部署时执行 `pets-me-share-config-2026-11-20.sql`、`pets-me-community-menus.sql`，并更新 front/admin/ui 产物 |
 | 2026-11-23 | 三·十二上线：`GET /api/v1/share-configs?key=` 生效（匿名）、`POST /api/v1/auth/dev/login` 联调登录（默认关闭 + 密钥，本次在测试环境开启）、用户统计四口径（`participatedVoteCount`/`petLikeCount`，`postCount` 仅图片帖）与存量回填、管理端页面配置 key 改文本框、用户管理展示 `appId/openid/unionid`；执行三个 SQL、更新两个 jar 与 `ruoyi-ui`（`app.deff7012.js`）、front 增加 `RUOYI_FRONT_DEV_LOGIN_*` 并 `up -d --force-recreate front`。验证详见三·十二 |
 | 2026-11-20 | 页面图片配置上线：`pm_page_assets` 建表 + 菜单 21038-21042 + 管理端「页面配置」页（多图上传/排序/启停/删除）+ 小程序匿名 `GET /api/v1/page-assets`；同批上线健康记录 8 类（`pets-me-care-types-2026-11-20.sql`，两个 CHECK 与 `pets_care_type` 字典）并修复到期提醒类型文案 |
+| 2026-11-23 | 三·十三上线：页面配置新增点击跳转（`jumpType`/`jumpPath`，取值 `none/page/tab/webview/copy`）、协议配置（`pm_policy` + 菜单 21047-21050 + jsoup 白名单过滤）、用户可扩展设置（`pm_user_setting`，`theme-01/02/03/09`）；执行三个 SQL、更新两个 jar 与 `ruoyi-ui` 产物（web 备份 `web.bak.1795431725`）。验证：跳转读写/非法值拒绝/`none` 清空、banner 增删与媒体引用计数、协议增删改与脚本剥离、设置清空真的落库（修正 `updateById` 忽略 null 的坑）、管理端 4 个新接口与新页面 chunk 均正常 |
 | 2026-11-20 | 确认媒体落盘：图片存放在宿主机 Docker 命名卷 `pets-me_media-data`（`/var/lib/docker/volumes/pets-me_media-data/_data`），`front` 与 `admin` 共用同一卷，容器层不含图片；补充卷路径、核对命令与备份/恢复步骤 |

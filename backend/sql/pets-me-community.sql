@@ -73,6 +73,18 @@ CREATE TABLE IF NOT EXISTS `pm_user_follow` (
   CONSTRAINT `ck_pm_user_follow_self` CHECK (`follower_id` <> `followee_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户关注关系';
 
+-- 用户可扩展设置（契约 v0.22 §5.4.1）：独立资源，后续偏好继续在本表加列。
+CREATE TABLE IF NOT EXISTS `pm_user_setting` (
+  `user_id` BIGINT NOT NULL COMMENT '小程序用户ID，引用 pm_user.id',
+  `theme_key` VARCHAR(32) DEFAULT NULL COMMENT '主题稳定键，如 theme-01；NULL 表示沿用本地默认',
+  `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
+  `updated_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
+  PRIMARY KEY (`user_id`),
+  CONSTRAINT `ck_pm_user_setting_theme`
+    CHECK (`theme_key` IS NULL
+      OR `theme_key` REGEXP '^theme-(0[1-9]|10)$')
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='小程序用户可扩展设置（主题等）';
+
 -- ---------------------------------------------------------------------------
 -- 2. 宠物分类树
 -- ---------------------------------------------------------------------------
@@ -728,6 +740,8 @@ CREATE TABLE IF NOT EXISTS `pm_page_assets` (
   `title` VARCHAR(64) NOT NULL DEFAULT '' COMMENT '运营备注标题，可为空',
   `sort_order` INT NOT NULL DEFAULT 0 COMMENT '同 key 下的展示顺序，小的在前',
   `enabled` TINYINT(1) NOT NULL DEFAULT 1 COMMENT '是否启用',
+  `jump_type` VARCHAR(16) NOT NULL DEFAULT 'none' COMMENT '点击跳转方式：none|page|tab|webview|copy',
+  `jump_path` VARCHAR(512) NOT NULL DEFAULT '' COMMENT '点击跳转目标：page/tab 为站内页面路径，webview 为 http(s) 地址，copy 为复制文本',
   `remark` VARCHAR(200) NOT NULL DEFAULT '' COMMENT '配置说明',
   `created_by` BIGINT DEFAULT NULL COMMENT '创建人用户ID',
   `updated_by` BIGINT DEFAULT NULL COMMENT '最后修改人用户ID',
@@ -738,5 +752,27 @@ CREATE TABLE IF NOT EXISTS `pm_page_assets` (
   KEY `idx_page_assets_key` (`asset_key`, `enabled`, `sort_order`),
   CONSTRAINT `ck_page_assets_key`
     CHECK (`asset_key` REGEXP '^[a-z0-9][a-z0-9-]{0,63}$'),
-  CONSTRAINT `ck_page_assets_media` CHECK (`media_file_id` > 0)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='页面图片配置（分享图、Banner 等按 key 取图）';
+  CONSTRAINT `ck_page_assets_media` CHECK (`media_file_id` > 0),
+  CONSTRAINT `ck_page_assets_jump_type`
+    CHECK (`jump_type` IN ('none', 'page', 'tab', 'webview', 'copy'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='页面图片配置（分享图、Banner 等按 key 取图，可带点击跳转）';
+
+-- 协议与规范（契约 v0.21 §5.41）：小程序匿名读取，管理端「协议配置」维护。
+CREATE TABLE IF NOT EXISTS `pm_policy` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `keyword` VARCHAR(64) NOT NULL COMMENT '稳定协议关键字，小写字母/数字/短横线，创建后不可修改',
+  `title` VARCHAR(100) NOT NULL COMMENT '展示名称',
+  `content` MEDIUMTEXT NOT NULL COMMENT '富文本 HTML 正文，入库前已过滤脚本与事件属性',
+  `enabled` TINYINT(1) NOT NULL DEFAULT 1 COMMENT '是否启用：停用后小程序列表与详情均不可见',
+  `sort_order` INT NOT NULL DEFAULT 0 COMMENT '列表排序，小的在前',
+  `remark` VARCHAR(255) NOT NULL DEFAULT '' COMMENT '管理备注',
+  `created_by` BIGINT DEFAULT NULL COMMENT '创建人（管理端用户ID）',
+  `updated_by` BIGINT DEFAULT NULL COMMENT '最后修改人（管理端用户ID）',
+  `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
+  `updated_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_pm_policy_keyword` (`keyword`),
+  KEY `idx_pm_policy_enabled_sort` (`enabled`, `sort_order`, `id`),
+  CONSTRAINT `ck_pm_policy_keyword`
+    CHECK (`keyword` REGEXP '^[a-z0-9][a-z0-9-]{0,63}$')
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='小程序协议与规范（隐私协议、社区规范、免责声明等）';

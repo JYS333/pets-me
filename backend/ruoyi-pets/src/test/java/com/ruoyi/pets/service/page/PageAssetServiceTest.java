@@ -87,34 +87,38 @@ class PageAssetServiceTest
         when(mediaFileMapper.selectById(11L)).thenReturn(file);
         when(pageAssetMapper.selectCount(any())).thenReturn(0L);
 
-        AdminPageAsset created = service.add(7L, "share-home", "11", "首页分享图", 3, true, "运营配置");
+        AdminPageAsset created = service.add(7L, "home-banner", "11", "春节活动头图", 3, true,
+                PageAssetService.JUMP_PAGE, "/packages/community/pages/ranking/index?period=week", "运营配置");
 
         ArgumentCaptor<PageAsset> captor = ArgumentCaptor.forClass(PageAsset.class);
         verify(pageAssetMapper).insert(captor.capture());
         PageAsset stored = captor.getValue();
-        assertThat(stored.getAssetKey()).isEqualTo("share-home");
+        assertThat(stored.getAssetKey()).isEqualTo("home-banner");
         assertThat(stored.getMediaFileId()).isEqualTo(11L);
         assertThat(stored.getUrl()).isEqualTo("http://media/11.png");
         assertThat(stored.getWidth()).isEqualTo(750);
         assertThat(stored.getHeight()).isEqualTo(400);
         assertThat(stored.getSortOrder()).isEqualTo(3);
+        assertThat(stored.getJumpType()).isEqualTo(PageAssetService.JUMP_PAGE);
+        assertThat(stored.getJumpPath()).isEqualTo("/packages/community/pages/ranking/index?period=week");
         assertThat(stored.getCreatedBy()).isEqualTo(7L);
         verify(mediaStorageService).publish(11L);
-        assertThat(created.assetKey()).isEqualTo("share-home");
+        assertThat(created.assetKey()).isEqualTo("home-banner");
+        assertThat(created.jumpType()).isEqualTo(PageAssetService.JUMP_PAGE);
     }
 
     @Test
     void addRejectsUnknownMediaAndDuplicateConfiguration()
     {
         when(mediaFileMapper.selectById(11L)).thenReturn(null);
-        assertThatThrownBy(() -> service.add(7L, "share-home", "11", null, 0, true, null))
+        assertThatThrownBy(() -> service.add(7L, "home-banner", "11", null, 0, true, null, null, null))
                 .isInstanceOf(PetsBusinessException.class)
                 .hasMessageContaining("图片不存在");
         verify(pageAssetMapper, never()).insert(any(PageAsset.class));
 
         when(mediaFileMapper.selectById(12L)).thenReturn(new MediaFile());
         when(pageAssetMapper.selectCount(any())).thenReturn(1L);
-        assertThatThrownBy(() -> service.add(7L, "share-home", "12", null, 0, true, null))
+        assertThatThrownBy(() -> service.add(7L, "home-banner", "12", null, 0, true, null, null, null))
                 .isInstanceOf(PetsBusinessException.class)
                 .hasMessageContaining("已配置在这个 key 下");
     }
@@ -141,6 +145,83 @@ class PageAssetServiceTest
                 .isEqualTo(PetsErrorCode.INVALID_ARGUMENT);
     }
 
+    @Test
+    void addStoresJumpConfigurationAndClearsPathForNone()
+    {
+        MediaFile file = new MediaFile();
+        file.setId(11L);
+        file.setUrl("http://media/11.png");
+        file.setWidth(750);
+        file.setHeight(400);
+        when(mediaFileMapper.selectById(11L)).thenReturn(file);
+        when(mediaFileMapper.selectById(12L)).thenReturn(file);
+        when(pageAssetMapper.selectCount(any())).thenReturn(0L);
+
+        AdminPageAsset banner = service.add(7L, "home-banner", "11", "跳详情", 0, true,
+                PageAssetService.JUMP_PAGE, "/packages/community/pages/post-detail/index?id=9", null);
+        assertThat(banner.jumpType()).isEqualTo(PageAssetService.JUMP_PAGE);
+        assertThat(banner.jumpPath()).isEqualTo("/packages/community/pages/post-detail/index?id=9");
+
+        AdminPageAsset plain = service.add(7L, "home-banner", "12", "纯展示", 1, true,
+                PageAssetService.JUMP_NONE, "/pages/community/index", null);
+        assertThat(plain.jumpType()).isEqualTo(PageAssetService.JUMP_NONE);
+        // none 必须把路径清空，避免运营以为还挂着旧地址。
+        assertThat(plain.jumpPath()).isEmpty();
+    }
+
+    @Test
+    void addRejectsIllegalJumpConfiguration()
+    {
+        MediaFile file = new MediaFile();
+        file.setId(11L);
+        file.setUrl("http://media/11.png");
+        when(mediaFileMapper.selectById(11L)).thenReturn(file);
+
+        assertThatThrownBy(() -> service.add(7L, "home-banner", "11", null, 0, true, "weapp", "/a", null))
+                .isInstanceOf(PetsBusinessException.class)
+                .hasMessageContaining("跳转方式只能是");
+        assertThatThrownBy(() -> service.add(7L, "home-banner", "11", null, 0, true,
+                PageAssetService.JUMP_PAGE, "pages/community/index", null))
+                .isInstanceOf(PetsBusinessException.class)
+                .hasMessageContaining("必须以单个 / 开头");
+        assertThatThrownBy(() -> service.add(7L, "home-banner", "11", null, 0, true,
+                PageAssetService.JUMP_PAGE, "//evil.example.com", null))
+                .isInstanceOf(PetsBusinessException.class)
+                .hasMessageContaining("必须以单个 / 开头");
+        assertThatThrownBy(() -> service.add(7L, "home-banner", "11", null, 0, true,
+                PageAssetService.JUMP_TAB, "/pages/community/index?tab=1", null))
+                .isInstanceOf(PetsBusinessException.class)
+                .hasMessageContaining("不支持带参数");
+        assertThatThrownBy(() -> service.add(7L, "home-banner", "11", null, 0, true,
+                PageAssetService.JUMP_WEBVIEW, "javascript:alert(1)", null))
+                .isInstanceOf(PetsBusinessException.class)
+                .hasMessageContaining("http:// 或 https://");
+        assertThatThrownBy(() -> service.add(7L, "home-banner", "11", null, 0, true,
+                PageAssetService.JUMP_COPY, "   ", null))
+                .isInstanceOf(PetsBusinessException.class)
+                .hasMessageContaining("跳转路径不能为空");
+        verify(pageAssetMapper, never()).insert(any(PageAsset.class));
+    }
+
+    @Test
+    void updateOnlyTouchesJumpFieldsWhenProvided()
+    {
+        PageAsset existing = asset(5L, "home-banner", 21L, 0);
+        existing.setJumpType(PageAssetService.JUMP_WEBVIEW);
+        existing.setJumpPath("https://example.com/act");
+        when(pageAssetMapper.selectById(5L)).thenReturn(existing);
+
+        // 不传跳转字段：原值保留。
+        service.update(7L, 5L, null, "新标题", null, null, null, null, null);
+        assertThat(existing.getJumpType()).isEqualTo(PageAssetService.JUMP_WEBVIEW);
+        assertThat(existing.getJumpPath()).isEqualTo("https://example.com/act");
+
+        // 只改方式为 none：路径一并清空。
+        service.update(7L, 5L, null, null, null, null, PageAssetService.JUMP_NONE, null, null);
+        assertThat(existing.getJumpType()).isEqualTo(PageAssetService.JUMP_NONE);
+        assertThat(existing.getJumpPath()).isEmpty();
+    }
+
     private PageAsset asset(long id, String key, long mediaFileId, int sortOrder)
     {
         PageAsset asset = new PageAsset();
@@ -153,6 +234,8 @@ class PageAssetServiceTest
         asset.setTitle("");
         asset.setSortOrder(sortOrder);
         asset.setEnabled(true);
+        asset.setJumpType(PageAssetService.JUMP_NONE);
+        asset.setJumpPath("");
         asset.setRemark("");
         asset.setCreatedAt(LocalDateTime.now());
         asset.setUpdatedAt(LocalDateTime.now());

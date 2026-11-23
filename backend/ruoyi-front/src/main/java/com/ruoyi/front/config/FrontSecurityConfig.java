@@ -74,6 +74,8 @@ public class FrontSecurityConfig
                                 "/api/v1/pet-categories",
                                 "/api/v1/page-assets",
                                 "/api/v1/share-configs",
+                                "/api/v1/policies",
+                                "/api/v1/policies/{keyword}",
                                 "/api/v1/regions/tree",
                                 "/api/v1/regions/locate",
                                 "/api/v1/avatar/manifest").permitAll()

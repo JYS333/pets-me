@@ -46,6 +46,7 @@
         <dynamic-ds.version>4.3.1</dynamic-ds.version>
         <webp-imageio.version>3.12.0</webp-imageio.version>
         <ip2region.version>3.3.8</ip2region.version>
+        <jsoup.version>1.16.1</jsoup.version>
     </properties>
 
     <!-- 依赖声明 -->
@@ -259,6 +260,13 @@
                 <groupId>org.lionsoul</groupId>
                 <artifactId>ip2region</artifactId>
                 <version>${ip2region.version}</version>
+            </dependency>
+
+            <!-- 协议正文富文本白名单过滤（去脚本、事件属性与危险 URL）-->
+            <dependency>
+                <groupId>org.jsoup</groupId>
+                <artifactId>jsoup</artifactId>
+                <version>${jsoup.version}</version>
             </dependency>
 
             <!-- 定时任务-->

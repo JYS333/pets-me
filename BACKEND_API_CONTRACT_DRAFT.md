@@ -154,8 +154,8 @@
 | 认证 | `POST` | `/auth/register` | 是 | 未注册用户提交资料完成注册 | 已有前后端实现 |
 | 用户 | `GET` | `/users/me` | 是 | 获取当前用户全量基本信息 | 已有前后端实现 |
 | 用户 | `PATCH` | `/users/me` | 是 | 更新当前用户资料 | 已有前后端实现 |
-| 用户设置 | `GET` | `/users/me/settings` | 是 | 获取当前用户可扩展设置 | 前端已接，Mock 待后端替换 |
-| 用户设置 | `PATCH` | `/users/me/settings` | 是 | 部分更新当前用户设置 | 前端已接，Mock 待后端替换 |
+| 用户设置 | `GET` | `/users/me/settings` | 是 | 获取当前用户可扩展设置 | 已有后端实现，前端可关 Mock |
+| 用户设置 | `PATCH` | `/users/me/settings` | 是 | 部分更新当前用户设置 | 已有后端实现，前端可关 Mock |
 | 用户 | `GET` | `/users/search` | 可选 | 按昵称/公开用户号搜索用户 | 已有前后端实现 |
 | 用户 | `GET` | `/users/{userId}/profile` | 否 | 获取公开主页 | 已有前后端实现 |
 | 关注 | `POST` | `/users/{userId}/follow` | 是 | 关注用户，幂等 | 已有前后端实现 |
@@ -216,9 +216,9 @@
 | 性格测试 | `GET` | `/pets/{petId}/mbti-results` | 是 | 获取历史测试结果 | 已有前后端实现 |
 | 消息 | `GET` | `/messages` | 是 | 获取互动和系统消息 | 已有前后端实现 |
 | 消息 | `POST` | `/messages/read` | 是 | 按分类标记已读 | 已有前后端实现 |
-| 页面配置 | `GET` | `/page-assets` | 否 | 按 key 读取运营配置的页面图片（分享图、Banner 等） | 已有前后端实现 |
-| 协议规范 | `GET` | `/policies` | 否 | 获取当前已启用的协议规范列表 | 前端已接，Mock 待后端替换 |
-| 协议规范 | `GET` | `/policies/{keyword}` | 否 | 按稳定关键字获取协议详情 | 前端已接，Mock 待后端替换 |
+| 页面配置 | `GET` | `/page-assets` | 否 | 按 key 读取运营图片位（Banner 等）与点击跳转 | 已有后端实现 |
+| 协议规范 | `GET` | `/policies` | 否 | 获取当前已启用的协议规范列表 | 已有后端实现，前端可关 Mock |
+| 协议规范 | `GET` | `/policies/{keyword}` | 否 | 按稳定关键字获取协议详情 | 已有后端实现，前端可关 Mock |
 
 后端实现状态（2026-11-23，`partial`）：
 
@@ -974,7 +974,7 @@ curl -X POST 'http://60.205.106.113:8081/api/v1/auth/dev/login' \
 - 当前阶段后端 `PATCH` 只接受“启用”状态的 4 个主题键；预留键在前端精修并通过验收后再提升为启用。
 - `themeKey` 非法时返回 HTTP `400`、`code=INVALID_THEME_PRESET`。
 
-建议表结构：
+表结构（已实现，`backend/sql/pets-me-community.sql` 与存量库脚本 `pets-me-user-setting-2026-11-23.sql`）：
 
 ```sql
 CREATE TABLE `pm_user_setting` (
@@ -983,9 +983,19 @@ CREATE TABLE `pm_user_setting` (
   `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   `updated_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3)
     ON UPDATE CURRENT_TIMESTAMP(3),
-  PRIMARY KEY (`user_id`)
+  PRIMARY KEY (`user_id`),
+  CONSTRAINT `ck_pm_user_setting_theme`
+    CHECK (`theme_key` IS NULL OR `theme_key` REGEXP '^theme-(0[1-9]|10)$')
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 ```
+
+后端实现说明（2026-11-23 落地）：
+
+- `UserSettingController` `/api/v1/users/me/settings`，需要 Token；未落库用户 `GET` 返回 `themeKey=null`，不抛错。
+- `PATCH` 语义：`themeKey` 缺省（JSON 无该字段或 null）表示不改主题；传空字符串表示清空服务端选择，
+  回到客户端本地主题。
+- 当前可写入 `theme-01`、`theme-02`、`theme-03`、`theme-09`；`theme-04`～`theme-08`、`theme-10` 已登记但未开放。
+- 非法或未开放主题返回 HTTP `400`；本服务响应信封使用数值业务码，`INVALID_THEME_PRESET` 对应 `1005`。
 
 ### 5.5 公开主页：`GET /users/{userId}/profile`
 
@@ -1834,15 +1844,18 @@ Query：
 6. 同一普通成员退出后重新绑定，是否恢复其对旧节点的管理权。
 7. 共同养护成员上限从 `1` 提升到 `2` 的产品时间和后台配置方式。
 
-### 5.40 页面图片配置：`GET /page-assets`
+### 5.40 页面配置：`GET /page-assets`
 
-运营按 key 配置页面图片，小程序不需要发版即可换图。典型用途：
+运营按 key 配置页面图片位，小程序不需要发版即可换图和换跳转。典型用途：
 
 | key 示例 | 用途 | 图片数量 |
 | --- | --- | --- |
-| `share-home` | 首页分享图 | 1 张 |
-| `share-mine` | 我的页分享图 | 1 张 |
 | `home-banner` | 首页 Banner 轮播 | 多张，按顺序 |
+| `activity-spring` | 活动专题头图 | 1～多张 |
+
+**与分享配置（§5.42）的分工**：本接口只管「图片位 + 点击跳转」，服务 Banner、活动头图等运营位；
+分享卡片的标题、分享图和站内链接由 `GET /share-configs`（`pm_share_config`）维护。两者互不覆盖，
+也不共用 key：页面配置的 key 由运营自拟，分享配置的 key 固定为 `share-home`、`share-mine`。
 
 Query：
 
@@ -1869,8 +1882,20 @@ Query：
 | `url` | string | 是 | 图片地址 |
 | `width` | integer | 是 | 图片宽（服务端上传解析结果） |
 | `height` | integer | 是 | 图片高 |
-| `title` | string | 是 | 运营备注标题，可为空字符串 |
+| `title` | string | 是 | 运营标题/文案，可为空字符串 |
 | `sortOrder` | integer | 是 | 同 key 下的排序，小的在前 |
+| `jumpType` | string | 是 | 点击跳转方式，取值见下表；无跳转时为 `none` |
+| `jumpPath` | string | 是 | 与 `jumpType` 匹配的跳转目标；`none` 时固定为空字符串 |
+
+`jumpType` 取值：
+
+| 取值 | 点击行为 | 端上动作 | `jumpPath` 约束 |
+| --- | --- | --- | --- |
+| `none` | 不响应点击 | 无 | 必须为空字符串 |
+| `page` | 打开小程序普通页面 | `wx.navigateTo` | 单个 `/` 开头，可带 query；不得含空白与 `://` |
+| `tab` | 切换底部 tab 页 | `wx.switchTab` | 单个 `/` 开头，不接受 query |
+| `webview` | 打开网页 | 网页容器（webview 页） | `http://` 或 `https://` 完整地址，正式环境建议 https |
+| `copy` | 复制文本（微信号、口令等） | `wx.setClipboardData` | 非空文案，≤512 字符 |
 
 规则：
 
@@ -1878,6 +1903,9 @@ Query：
 - 只返回 `enabled=true` 的配置，按 `sortOrder`、`id` 升序。
 - 未配置或已全部停用的 key 返回空数组，前端不用判空。
 - 图片地址与宽高一律以服务端上传解析结果为准，不接受客户端传值。
+- 跳转路径由服务端按 `jumpType` 校验形态；`none` 会强制清空 `jumpPath`，避免停用跳转后残留旧地址。
+- 客户端必须按 `jumpType` 选择跳转 API：`tab` 用 `wx.switchTab`，其余页面用 `wx.navigateTo`；
+  `webview` 需要小程序侧提供承载页并做域名白名单；`none` 时图片不可点击。
 
 管理端维护（需要 `pets:pageAsset:list|add|edit|remove|upload`）：
 
@@ -1886,8 +1914,8 @@ Query：
 | `GET` | `/pet-admin/page-assets/list` | 分页列表，支持 `assetKey`、`enabled`、`keyword`（标题/备注/key） |
 | `GET` | `/pet-admin/page-assets/keys` | 配置键概览：`key`、`total`、`enabledCount` |
 | `GET` | `/pet-admin/page-assets/{id}` | 单条详情 |
-| `POST` | `/pet-admin/page-assets` | 新增：`{ assetKey, fileId, title?, sortOrder?, enabled?, remark? }`，`fileId` 必须来自上传接口 |
-| `PUT` | `/pet-admin/page-assets` | 修改：`{ id, assetKey?, title?, sortOrder?, enabled?, remark? }`，不支持换图，换图请删除后重新上传 |
+| `POST` | `/pet-admin/page-assets` | 新增：`{ assetKey, fileId, title?, sortOrder?, enabled?, jumpType?, jumpPath?, remark? }`，`fileId` 必须来自上传接口 |
+| `PUT` | `/pet-admin/page-assets` | 修改：`{ id, assetKey?, title?, sortOrder?, enabled?, jumpType?, jumpPath?, remark? }`；不传跳转字段保持原值，改成 `none` 会清空 `jumpPath`；不支持换图，换图请删除后重新上传 |
 | `DELETE` | `/pet-admin/page-assets/{ids}` | 删除多条；图片在没有其他引用时回收 |
 | `POST` | `/pet-admin/page-assets/upload` | 上传图片（`multipart file`），复用小程序媒体管线校验与重编码，返回 `{ fileId, url, width, height }` 并置为已发布 |
 
@@ -1896,6 +1924,8 @@ Query：
 - 同一个 key 下同一张图片只能配置一次（唯一键 `(asset_key, media_file_id)`）。
 - 图片类型、大小与像素上限沿用媒体规则（jpg/png/webp/gif）。
 - 删除配置按引用计数回收媒体文件，不做物理删除以外的批量清理。
+- 跳转字段落库为 `jump_type` / `jump_path`，数据库 CHECK 限定 `jump_type IN ('none','page','tab','webview','copy')`。
+- 存量库升级：`backend/sql/pets-me-page-assets-jump-2026-11-23.sql`（一次性执行，默认 `none`，升级后行为不变）。
 
 ### 5.41 协议规范列表与详情
 
@@ -1967,7 +1997,7 @@ Query：
 | `21049` | 协议修改 | `21047` | 按钮 | `pets:policy:edit` | `#` |
 | `21050` | 协议删除 | `21047` | 按钮 | `pets:policy:remove` | `#` |
 
-建议表结构：
+表结构（已实现，`backend/sql/pets-me-community.sql` 与存量库脚本 `pets-me-policy-2026-11-23.sql`）：
 
 ```sql
 CREATE TABLE `pm_policy` (
@@ -1991,6 +2021,17 @@ CREATE TABLE `pm_policy` (
 
 初始化至少写入 `privacy`、`community-guidelines`、`disclaimer` 三条记录。正式运营正文由产品提供，不把前端占位文案作为后端初始内容。
 
+后端实现说明（2026-11-23 落地）：
+
+- `PolicyController` `/api/v1/policies`、`/api/v1/policies/{keyword}`，均匿名可读（已加入 `FrontSecurityConfig` 白名单）。
+- `PolicyAdminController` `/pet-admin/policies/*`，权限 `pets:policy:list|add|edit|remove`，菜单 21047-21050
+  （宠物社区 → 协议配置，页面 `ruoyi-ui/src/views/pets/policies/index.vue`）。
+- 新增时 `keyword` 必填并校验格式；`PUT` 请求体里的 `keyword` 与路径不一致直接拒绝（关键字不可修改）。
+- `privacy` 不允许删除、不允许停用；只能改标题、正文与排序。
+- 正文入库前与下发前各过滤一次：保留排版标签与 http(s)/mailto 链接，去掉 `script`/`style`/`iframe`/`form`
+  一类可执行节点、所有 `on*` 事件属性与 `javascript:` 链接（jsoup 白名单）。
+- 未找到或已停用返回 HTTP `404`；本服务响应信封使用数值业务码，`POLICY_NOT_FOUND` 对应 `2008`。
+
 ## 七、前端反向审计与剩余缺口
 
 2026-11-19 已从前端 service、页面动作和 Mock 开关完成反向审计。
@@ -2005,10 +2046,10 @@ CREATE TABLE `pm_policy` (
 | `community.resubmit-post` | 已接 `PUT /community/posts/{postId}/resubmit`，Mock 关闭 |
 | `vote.review-detail` | 复用 `GET /community/votes/{voteId}` 的审核结果字段，Mock 关闭 |
 | `vote.resubmit-vote` | 已接 `PUT /community/votes/{voteId}/resubmit`，Mock 关闭 |
-| `policy.list` | 已接 `GET /policies` 前端 service，后端待实现 |
-| `policy.detail` | 已接 `GET /policies/{keyword}` 前端 service，后端待实现 |
-| `settings.detail` | 已接 `GET /users/me/settings` 前端 service，后端待实现 |
-| `settings.save` | 已接 `PATCH /users/me/settings` 前端 service，后端待实现 |
+| `policy.list` | 已接 `GET /policies`，后端已实现，可关 Mock |
+| `policy.detail` | 已接 `GET /policies/{keyword}`，后端已实现，可关 Mock |
+| `settings.detail` | 已接 `GET /users/me/settings`，后端已实现，可关 Mock |
+| `settings.save` | 已接 `PATCH /users/me/settings`，后端已实现，可关 Mock |
 
 前端待处理但不需要新增接口：
 
@@ -2034,6 +2075,7 @@ CREATE TABLE `pm_policy` (
 
 | 日期 | 版本 | 内容 |
 | --- | --- | --- |
+| 2026-11-23 | v0.23 | 页面配置新增点击跳转：`PageAssetImage` 增加 `jumpType`（取值 `none`/`page`/`tab`/`webview`/`copy`）与 `jumpPath`，管理端 `POST/PUT /pet-admin/page-assets` 同步支持；明确页面配置（图片位 + 跳转）与分享配置（分享卡片）的分工；后端落地 `GET/PATCH /users/me/settings`、`GET /policies`、`GET /policies/{keyword}` 与 `/pet-admin/policies/*`，四个前端 Mock 可关闭 |
 | 2026-11-23 | v0.22 | 新增可扩展用户设置资源 `GET/PATCH /users/me/settings`、`UserSettings`、10 个登记主题键、`INVALID_THEME_PRESET` 与 `pm_user_setting` 方案；首轮开放 `theme-01/02/03/09`，其余键预留 |
 | 2026-11-23 | v0.21 | 新增协议规范匿名列表/详情接口 `GET /policies`、`GET /policies/{keyword}`；定义稳定关键字、`pm_policy` 表、管理端 `/pet-admin/policies/*`、协议配置菜单与权限；前端接入前暂保留 `policy.list/detail` Mock |
 | 2026-11-23 | v0.20 | 新增联调专用登录 `POST /auth/dev/login`（跳过微信 code，按 `openid/unionid` 签发 Token，默认关闭 + 密钥校验，错误码 `1206`）；明确 `openid/unionid` 落库位置与管理端「用户管理」可见；`UserStats` 四项统计口径以 `pm_user_profile` 计数列为唯一来源（`GET /share-configs?key=` 维持 v0.19） |

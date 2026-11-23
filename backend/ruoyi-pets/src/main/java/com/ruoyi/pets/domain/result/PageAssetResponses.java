@@ -4,9 +4,11 @@ import java.time.OffsetDateTime;
 import java.util.List;
 
 /**
- * 页面图片配置读模型。
+ * 页面配置读模型。
  *
- * <p>`images` 与小程序接口同构：列表按 `sortOrder`、`id` 升序，管理端与小程序共用字段名。</p>
+ * <p>`images` 与小程序接口同构：列表按 `sortOrder`、`id` 升序，管理端与小程序共用字段名。
+ * 每张图片都带 `jumpType` / `jumpPath`：`none` 不响应点击，`page`/`tab` 走小程序页面，
+ * `webview` 走网页容器，`copy` 复制文案。分享卡片信息不在本读模型内，见 `pm_share_config`。</p>
  */
 public final class PageAssetResponses
 {
@@ -22,7 +24,9 @@ public final class PageAssetResponses
             int width,
             int height,
             String title,
-            int sortOrder)
+            int sortOrder,
+            String jumpType,
+            String jumpPath)
     {
     }
 
@@ -42,6 +46,8 @@ public final class PageAssetResponses
             String title,
             int sortOrder,
             boolean enabled,
+            String jumpType,
+            String jumpPath,
             String remark,
             OffsetDateTime createdAt,
             OffsetDateTime updatedAt)

@@ -98,7 +98,16 @@ INSERT INTO sys_menu (
   (21045, '分享配置修改', 21043, 2, '', '', '', '', 1, 0, 'F', '0', '0',
    'pets:shareConfig:edit', '#', 'admin', CURRENT_TIMESTAMP, '', NULL, ''),
   (21046, '分享配置删除', 21043, 3, '', '', '', '', 1, 0, 'F', '0', '0',
-   'pets:shareConfig:remove', '#', 'admin', CURRENT_TIMESTAMP, '', NULL, '')
+   'pets:shareConfig:remove', '#', 'admin', CURRENT_TIMESTAMP, '', NULL, ''),
+  (21047, '协议配置', 21000, 13, 'policies', 'pets/policies/index', '', '',
+   1, 0, 'C', '0', '0', 'pets:policy:list', 'documentation', 'admin',
+   CURRENT_TIMESTAMP, '', NULL, '隐私协议、社区规范、免责声明等小程序协议'),
+  (21048, '协议新增', 21047, 1, '', '', '', '', 1, 0, 'F', '0', '0',
+   'pets:policy:add', '#', 'admin', CURRENT_TIMESTAMP, '', NULL, ''),
+  (21049, '协议修改', 21047, 2, '', '', '', '', 1, 0, 'F', '0', '0',
+   'pets:policy:edit', '#', 'admin', CURRENT_TIMESTAMP, '', NULL, ''),
+  (21050, '协议删除', 21047, 3, '', '', '', '', 1, 0, 'F', '0', '0',
+   'pets:policy:remove', '#', 'admin', CURRENT_TIMESTAMP, '', NULL, '')
 ON DUPLICATE KEY UPDATE
   menu_name = VALUES(menu_name),
   visible = VALUES(visible),

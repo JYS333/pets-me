@@ -169,7 +169,7 @@ export function sendMessage(data) {
   return request({ url: '/pet-admin/messages/send', method: 'post', data })
 }
 
-// 页面图片配置（分享图、Banner 等按 key 取图）
+// 页面配置：按 key 组织的运营图片位（首页 Banner 等），每张图可配点击跳转
 export function listPageAssets(query) {
   return request({ url: '/pet-admin/page-assets/list', method: 'get', params: query })
 }
@@ -204,5 +204,37 @@ export function uploadPageAssetImage(file) {
     headers: { 'Content-Type': 'multipart/form-data', repeatSubmit: false },
     timeout: 60000,
     data
+  })
+}
+
+// 协议配置（隐私协议、社区内容规范、免责声明等）
+export function listPolicies(query) {
+  return request({ url: '/pet-admin/policies/list', method: 'get', params: query })
+}
+
+export function listPolicyKeywords() {
+  return request({ url: '/pet-admin/policies/keywords', method: 'get' })
+}
+
+export function getPolicy(keyword) {
+  return request({ url: `/pet-admin/policies/${encodeURIComponent(keyword)}`, method: 'get' })
+}
+
+export function addPolicy(data) {
+  return request({ url: '/pet-admin/policies', method: 'post', data })
+}
+
+export function updatePolicy(data) {
+  return request({
+    url: `/pet-admin/policies/${encodeURIComponent(data.keyword)}`,
+    method: 'put',
+    data
+  })
+}
+
+export function delPolicy(keyword) {
+  return request({
+    url: `/pet-admin/policies/${encodeURIComponent(keyword)}`,
+    method: 'delete'
   })
 }

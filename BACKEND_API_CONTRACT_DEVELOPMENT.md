@@ -1,4 +1,4 @@
-# Pets Me 小程序接口契约落地方案（v3.2）
+# Pets Me 小程序接口契约落地方案（v3.3）
 
 > 文档类型：shared-plan
 >
@@ -14,7 +14,7 @@
 >
 > 替代关系：替代 2026-11-16 的差异收敛方案
 >
-> 目标基线：[BACKEND_API_CONTRACT_DRAFT.md](BACKEND_API_CONTRACT_DRAFT.md) v0.22
+> 目标基线：[BACKEND_API_CONTRACT_DRAFT.md](BACKEND_API_CONTRACT_DRAFT.md) v0.23
 >
 > 数据基线：[数据库结构设计 v3.0](backend/docs/2026/pets-me-community/2026-11-17-pets-me-schema-v3-design.md)
 
@@ -286,9 +286,17 @@ schema v3.0 已直接按目标契约设计：
 7. 成员退出后重新绑定是否恢复旧节点管理权。
 8. 共同养护普通成员上限从 `1` 提升到 `2` 的时间与配置方式。
 
-待实现项：协议规范 `GET /policies`、`GET /policies/{keyword}`、管理端 `/pet-admin/policies/*`、
-“协议配置”菜单和 `pm_policy` 表。2026-11-20 已确认其余既有接口完成实现与生产验证；
-唯一例外 `POST /media/videos` 按 PRD §2.2 不做。
+待实现项：无。2026-11-23 已补齐此前挂起的三项后端能力：
+
+1. 协议规范 `GET /policies`、`GET /policies/{keyword}`、管理端 `/pet-admin/policies/*`、「协议配置」菜单
+   （21047-21050）与 `pm_policy` 表（`backend/sql/pets-me-policy-2026-11-23.sql`）。
+2. 可扩展用户设置 `GET/PATCH /users/me/settings` 与 `pm_user_setting` 表
+   （`backend/sql/pets-me-user-setting-2026-11-23.sql`），首轮开放 `theme-01/02/03/09`。
+3. 页面配置新增点击跳转 `jumpType`/`jumpPath`（`none|page|tab|webview|copy`），
+   存量库执行 `backend/sql/pets-me-page-assets-jump-2026-11-23.sql`；页面配置与分享配置的职责边界
+   在契约 §5.40 中写清（图片位 + 跳转 vs 分享卡片）。
+
+2026-11-20 已确认其余既有接口完成实现与生产验证；唯一例外 `POST /media/videos` 按 PRD §2.2 不做。
 
 前端动作：请求层 Token 前置校验、认证 service 切换、注册表单和 H5 Mock 流程已完成；
 `/auth/token`、`/users/me`、`/auth/register` 已通过测试环境真实接口联调。
@@ -312,6 +320,7 @@ schema v3.0 已直接按目标契约设计：
 
 | 日期 | 版本 | 内容 |
 | --- | --- | --- |
+| 2026-11-23 | v3.3 | 后端补齐协议规范、用户设置与页面配置点击跳转三项能力，待实现项清零；页面配置（图片位 + 跳转）与分享配置（分享卡片）职责边界写入契约 §5.40 |
 | 2026-11-23 | v3.2 | 新增用户设置资源、10 个稳定主题键和 `pm_user_setting` 方案；前端完成主题选择、预览、持久化和显式 Mock，等待后端实现 `GET/PATCH /users/me/settings` |
 | 2026-11-23 | v3.1 | 新增协议规范列表/详情接口、稳定关键字约束、`pm_policy` 表及管理端“协议配置”菜单方案；前端已接入 service 并保留两个显式 Mock，等待后端实现 |
 | 2026-11-23 | v3.0 | 新增联调专用登录 `POST /auth/dev/login`（默认关闭 + `X-Dev-Login-Secret` 密钥闸门，错误码 `1206`），`openid/unionid` 与微信登录同表同列落库；用户内容统计改为以 `pm_user_profile` 计数列为唯一口径并删除与契约冲突的现算查询；管理端「用户管理」补充 `appId/openid/unionid` 展示 |

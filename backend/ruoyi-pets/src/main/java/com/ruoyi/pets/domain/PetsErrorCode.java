@@ -4,6 +4,8 @@ public final class PetsErrorCode
 {
     public static final int INVALID_ARGUMENT = 1001;
     public static final int RATE_LIMITED = 1004;
+    /** 主题键未登记或当前未开放（契约 §5.4.1 的 INVALID_THEME_PRESET）。 */
+    public static final int INVALID_THEME_PRESET = 1005;
     public static final int UNAUTHORIZED = 1101;
     public static final int FORBIDDEN = 1201;
     public static final int POST_NOT_FOUND = 2002;
@@ -12,6 +14,8 @@ public final class PetsErrorCode
     public static final int CONTENT_UNAVAILABLE = 2005;
     public static final int INVALID_REPORT = 2006;
     public static final int CONTENT_REVIEW_STATE_INVALID = 2007;
+    /** 协议不存在或已停用（契约 §5.41 的 POLICY_NOT_FOUND）。 */
+    public static final int POLICY_NOT_FOUND = 2008;
     public static final int VOTE_NOT_FOUND = 3001;
     public static final int VOTE_CLOSED = 3002;
     public static final int VOTE_ALREADY_SUBMITTED = 3003;

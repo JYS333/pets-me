@@ -29,8 +29,11 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * 页面图片配置：小程序按 key 取图，管理端维护。
  *
- * <p>一个 key 可以配置一张或多张图片（分享图通常一张，Banner 可多张）。图片地址、宽高一律取
+ * <p>一个 key 可以配置一张或多张图片（首页 Banner、运营图片位）。图片地址、宽高一律取
  * `media_files` 的上传解析结果，不接受客户端传入；删除配置时按引用计数回收媒体文件。</p>
+ *
+ * <p>Banner 位需要点击行为：每张图片带 `jumpType`（`none|page|tab|webview|copy`）与 `jumpPath`。
+ * 服务端按类型校验路径形态，避免运营填出端上打不开的地址。</p>
  */
 @Service
 public class PageAssetService
@@ -41,6 +44,23 @@ public class PageAssetService
     private static final int MAX_PAGE_SIZE = 100;
     private static final int MAX_TITLE = 64;
     private static final int MAX_REMARK = 200;
+    private static final int MAX_JUMP_PATH = 512;
+
+    /** 跳转方式：不跳转 / 小程序页面 / tabBar 页面 / 网页 / 复制文本。 */
+    public static final String JUMP_NONE = "none";
+    public static final String JUMP_PAGE = "page";
+    public static final String JUMP_TAB = "tab";
+    public static final String JUMP_WEBVIEW = "webview";
+    public static final String JUMP_COPY = "copy";
+
+    private static final Set<String> JUMP_TYPES = Set.of(
+            JUMP_NONE, JUMP_PAGE, JUMP_TAB, JUMP_WEBVIEW, JUMP_COPY);
+    private static final List<String> JUMP_TYPE_HINTS = List.of(
+            "none（不跳转）", "page（小程序页面）", "tab（tabBar 页面）",
+            "webview（网页）", "copy（复制文本）");
+    /** 页面路径里出现这些片段一律拒绝，避免把协议或脚本当路径存下来。 */
+    private static final Pattern JUMP_PATH_WHITESPACE = Pattern.compile("\\s");
+    private static final Pattern WEB_URL = Pattern.compile("^(?i:https?)://[^\\s/$.?#].[^\\s]*$");
 
     private final PageAssetMapper pageAssetMapper;
     private final MediaFileMapper mediaFileMapper;
@@ -171,10 +191,13 @@ public class PageAssetService
             String title,
             Integer sortOrder,
             Boolean enabled,
+            String jumpType,
+            String jumpPath,
             String remark)
     {
         String key = requireKey(assetKey);
         long mediaFileId = parseFileId(fileId);
+        JumpConfig jump = normalizeJump(jumpType, jumpPath, JUMP_NONE, "");
         MediaFile file = mediaFileMapper.selectById(mediaFileId);
         if (file == null)
         {
@@ -199,6 +222,8 @@ public class PageAssetService
         asset.setTitle(truncate(title, MAX_TITLE));
         asset.setSortOrder(sortOrder == null ? 0 : sortOrder);
         asset.setEnabled(!Boolean.FALSE.equals(enabled));
+        asset.setJumpType(jump.type());
+        asset.setJumpPath(jump.path());
         asset.setRemark(truncate(remark, MAX_REMARK));
         asset.setCreatedBy(operatorId);
         asset.setUpdatedBy(operatorId);
@@ -209,7 +234,9 @@ public class PageAssetService
     }
 
     /**
-     * 修改配置：只允许改 key、排序、标题、启用状态与备注，图片本身通过删除后重新上传更换。
+     * 修改配置：只允许改 key、排序、标题、启用状态、跳转与备注，图片本身通过删除后重新上传更换。
+     *
+     * <p>`jumpType` 与 `jumpPath` 未传时保持原值；只改方式（例如 page→none）会把路径一并清空。</p>
      */
     @Transactional
     public AdminPageAsset update(
@@ -219,6 +246,8 @@ public class PageAssetService
             String title,
             Integer sortOrder,
             Boolean enabled,
+            String jumpType,
+            String jumpPath,
             String remark)
     {
         PageAsset asset = requireAsset(id);
@@ -237,6 +266,16 @@ public class PageAssetService
                 }
                 asset.setAssetKey(key);
             }
+        }
+        if (jumpType != null || jumpPath != null)
+        {
+            JumpConfig jump = normalizeJump(
+                    jumpType,
+                    jumpPath,
+                    asset.getJumpType() == null ? JUMP_NONE : asset.getJumpType(),
+                    asset.getJumpPath() == null ? "" : asset.getJumpPath());
+            asset.setJumpType(jump.type());
+            asset.setJumpPath(jump.path());
         }
         if (title != null)
         {
@@ -346,6 +385,91 @@ public class PageAssetService
         }
     }
 
+    /**
+     * 归一化并校验一组跳转配置。
+     *
+     * <p>`jumpType` 为空时沿用 `fallbackType`；`jumpPath` 为空时沿用 `fallbackPath`。
+     * 目标为 `none` 时路径一律清空，避免停用跳转后仍残留旧地址。</p>
+     */
+    private JumpConfig normalizeJump(
+            String jumpType,
+            String jumpPath,
+            String fallbackType,
+            String fallbackPath)
+    {
+        String type = jumpType == null || jumpType.isBlank()
+                ? fallbackType
+                : jumpType.trim().toLowerCase(Locale.ROOT);
+        if (!JUMP_TYPES.contains(type))
+        {
+            throw new PetsBusinessException(PetsErrorCode.INVALID_ARGUMENT,
+                    "跳转方式只能是 " + String.join("、", JUMP_TYPE_HINTS));
+        }
+        String rawPath = jumpPath == null ? fallbackPath : jumpPath.trim();
+        if (JUMP_NONE.equals(type))
+        {
+            return new JumpConfig(JUMP_NONE, "");
+        }
+        if (rawPath.isEmpty())
+        {
+            throw new PetsBusinessException(PetsErrorCode.INVALID_ARGUMENT,
+                    "跳转方式为 " + type + " 时，跳转路径不能为空");
+        }
+        if (rawPath.length() > MAX_JUMP_PATH)
+        {
+            throw new PetsBusinessException(PetsErrorCode.INVALID_ARGUMENT,
+                    "跳转路径不能超过 " + MAX_JUMP_PATH + " 个字符");
+        }
+        switch (type)
+        {
+            case JUMP_PAGE, JUMP_TAB -> requireInternalPath(rawPath, type);
+            case JUMP_WEBVIEW -> requireWebUrl(rawPath);
+            default -> requireCopyText(rawPath);
+        }
+        return new JumpConfig(type, rawPath);
+    }
+
+    private void requireInternalPath(String path, String type)
+    {
+        if (!path.startsWith("/") || path.startsWith("//"))
+        {
+            throw new PetsBusinessException(PetsErrorCode.INVALID_ARGUMENT,
+                    "小程序页面路径必须以单个 / 开头，例如 /pages/community/index");
+        }
+        if (JUMP_PATH_WHITESPACE.matcher(path).find())
+        {
+            throw new PetsBusinessException(PetsErrorCode.INVALID_ARGUMENT, "小程序页面路径不能包含空白字符");
+        }
+        if (path.contains("://"))
+        {
+            throw new PetsBusinessException(PetsErrorCode.INVALID_ARGUMENT,
+                    "网页地址请把跳转方式改为 webview");
+        }
+        if (JUMP_TAB.equals(type) && path.contains("?"))
+        {
+            // wx.switchTab 不接受 query，带了会被端上静默丢弃。
+            throw new PetsBusinessException(PetsErrorCode.INVALID_ARGUMENT,
+                    "tabBar 页面不支持带参数，请改用 page 方式");
+        }
+    }
+
+    private void requireWebUrl(String path)
+    {
+        if (!WEB_URL.matcher(path).matches())
+        {
+            throw new PetsBusinessException(PetsErrorCode.INVALID_ARGUMENT,
+                    "网页跳转路径必须是以 http:// 或 https:// 开头的完整地址");
+        }
+    }
+
+    private void requireCopyText(String path)
+    {
+        if (path.isBlank())
+        {
+            throw new PetsBusinessException(PetsErrorCode.INVALID_ARGUMENT, "复制内容不能为空");
+        }
+    }
+
     private String truncate(String value, int max)
     {
         String normalized = value == null ? "" : value.trim();
@@ -361,7 +485,9 @@ public class PageAssetService
                 asset.getWidth() == null ? 0 : asset.getWidth(),
                 asset.getHeight() == null ? 0 : asset.getHeight(),
                 asset.getTitle() == null ? "" : asset.getTitle(),
-                asset.getSortOrder() == null ? 0 : asset.getSortOrder());
+                asset.getSortOrder() == null ? 0 : asset.getSortOrder(),
+                asset.getJumpType() == null ? JUMP_NONE : asset.getJumpType(),
+                asset.getJumpPath() == null ? "" : asset.getJumpPath());
     }
 
     private AdminPageAsset toAdminView(PageAsset asset)
@@ -376,8 +502,15 @@ public class PageAssetService
                 asset.getTitle() == null ? "" : asset.getTitle(),
                 asset.getSortOrder() == null ? 0 : asset.getSortOrder(),
                 !Boolean.FALSE.equals(asset.getEnabled()),
+                asset.getJumpType() == null ? JUMP_NONE : asset.getJumpType(),
+                asset.getJumpPath() == null ? "" : asset.getJumpPath(),
                 asset.getRemark() == null ? "" : asset.getRemark(),
                 TimeSupport.toOffsetDateTime(asset.getCreatedAt()),
                 TimeSupport.toOffsetDateTime(asset.getUpdatedAt()));
+    }
+
+    /** 跳转方式与目标的归一化结果。 */
+    private record JumpConfig(String type, String path)
+    {
     }
 }

@@ -43,9 +43,22 @@
   内容安全/订阅消息/限流/媒体回收/榜单结算已接线，管理端提供了分类、MBTI、审核举报、榜单与媒体清理页面。
 - 健康记录已扩展为疫苗、驱虫、绝育、体检、就诊、洗护、用药和其他治疗；固定页面分享配置、协议配置和用户设置方案已登记，契约升级至 v0.22；
   现有库部署需执行 `backend/sql/pets-me-care-types-2026-11-20.sql`、`backend/sql/pets-me-share-config-2026-11-20.sql`
-  与 `backend/sql/pets-me-user-content-stats-2026-11-23.sql`（用户内容计数回填）。
+  与 `backend/sql/pets-me-user-content-stats-2026-11-23.sql`（用户内容计数回填）；
+  2026-11-23 还需执行 `pets-me-page-assets-jump-2026-11-23.sql`（页面配置跳转字段）、
+  `pets-me-policy-2026-11-23.sql`（协议表 + 种子 + 菜单 21047-21050）、
+  `pets-me-user-setting-2026-11-23.sql`（用户设置表）。
 - 固定页面分享配置统一为匿名接口 `GET /api/v1/share-configs?key=share-home|share-mine`（契约 v0.19），
   管理端「宠物社区 → 分享配置」维护；页面配置的图片 key 由运营在文本框直填，没有单独的 key 字典。
+- **页面配置与分享配置是两个功能，定位不同**（契约 v0.23）：页面配置（`pm_page_assets`，
+  `GET /api/v1/page-assets`）管运营图片位（首页 Banner 等），每张图可配点击跳转
+  `jumpType`（`none|page|tab|webview|copy`）+ `jumpPath`；分享配置（`pm_share_config`，
+  `GET /api/v1/share-configs`）管分享卡片的标题、分享图和站内链接。两者不共用 key、互不覆盖。
+- 协议规范（契约 v0.23）：`GET /api/v1/policies`、`GET /api/v1/policies/{keyword}` 匿名可读，
+  管理端「宠物社区 → 协议配置」维护 `pm_policy`；关键字创建后不可改，`privacy` 不可删不可停用，
+  正文经白名单过滤后入库。
+- 用户可扩展设置（契约 v0.23）：`GET/PATCH /api/v1/users/me/settings` 已由后端实现（`pm_user_setting`），
+  登记 10 个主题键、首轮开放 `theme-01/02/03/09`；前端关闭 `settings.detail/save` 与
+  `policy.list/detail` 四个 Mock 后即可正式联调。
 - 联调专用登录 `POST /api/v1/auth/dev/login`（契约 v0.20）：跳过微信 code，按 `openid/unionid` 签发 Token，
   默认关闭且必须配置 `RUOYI_FRONT_DEV_LOGIN_SECRET` 并携带 `X-Dev-Login-Secret` 请求头，生产保持关闭；
   说明见 `backend/docs/2026/wechat-mini-program-auth/2026-11-23-pets-me-dev-login-api.md`。

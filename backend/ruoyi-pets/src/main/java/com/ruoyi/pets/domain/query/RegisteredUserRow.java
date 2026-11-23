@@ -17,6 +17,10 @@ public class RegisteredUserRow
     /** pm_user.status：0 正常、1 禁用 */
     private Integer userStatus;
     private String appId;
+    /** 小程序 openid：管理端只读展示，用于定位联调账号；不参与导出 */
+    private String openid;
+    /** 微信开放平台 unionid，可能为空 */
+    private String unionid;
     private LocalDateTime userCreatedAt;
     private LocalDateTime lastLoginAt;
 

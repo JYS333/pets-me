@@ -1143,6 +1143,45 @@
         }
       }
     },
+    "/api/v1/auth/dev/login" : {
+      "post" : {
+        "tags" : [ "认证与会话" ],
+        "summary" : "联调登录（跳过微信 code，默认关闭）",
+        "description" : "仅供接口联调与自动化验证：不请求微信 jscode2session，直接用请求体里的 openid/unionid\n查建小程序账号并签发 Token，openid 与 unionid 会写入 pm_user（unionid 已有值时不被覆盖）。\n入口由 front.dev-login.enabled 控制（默认 false），且调用方必须携带\nX-Dev-Login-Secret 请求头与 front.dev-login.secret 一致；\n入口关闭或密钥不正确时统一返回 HTTP 403 与业务码 1206。\n日志与响应不回传 session_key，生产环境必须保持关闭。",
+        "operationId" : "devLogin",
+        "parameters" : [ {
+          "name" : "X-Dev-Login-Secret",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DevLoginCommand"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MiniApiResponseDevLoginResponse"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ ]
+      }
+    },
     "/api/v1/users/me" : {
       "get" : {
         "tags" : [ "用户与关注" ],
@@ -4198,6 +4237,77 @@
           "followingCount" : {
             "type" : "integer",
             "format" : "int64"
+          }
+        }
+      },
+      "DevLoginCommand" : {
+        "required" : [ "openid" ],
+        "type" : "object",
+        "properties" : {
+          "openid" : {
+            "maxLength" : 64,
+            "minLength" : 0,
+            "pattern" : "^[A-Za-z0-9_-]{4,64}$",
+            "type" : "string"
+          },
+          "unionid" : {
+            "maxLength" : 64,
+            "minLength" : 0,
+            "pattern" : "^$|^[A-Za-z0-9_-]{4,64}$",
+            "type" : "string"
+          },
+          "appId" : {
+            "maxLength" : 64,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "DevLoginResponse" : {
+        "type" : "object",
+        "properties" : {
+          "token" : {
+            "type" : "string"
+          },
+          "tokenType" : {
+            "type" : "string"
+          },
+          "expiresIn" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "expiresAt" : {
+            "type" : "string"
+          },
+          "userId" : {
+            "type" : "string"
+          },
+          "appId" : {
+            "type" : "string"
+          },
+          "openid" : {
+            "type" : "string"
+          },
+          "unionid" : {
+            "type" : "string"
+          },
+          "created" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "MiniApiResponseDevLoginResponse" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "msg" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/DevLoginResponse"
           }
         }
       },

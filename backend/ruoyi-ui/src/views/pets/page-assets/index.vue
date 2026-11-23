@@ -6,7 +6,7 @@
       show-icon
       style="margin-bottom: 12px"
       title="页面图片配置：同一个 key 可以配置一张或多张图片，小程序按 key 取图（匿名可读）。"
-      description="常见用途：首页/我的页分享图（单张）、首页 Banner（多张按顺序轮播）。图片先上传再建配置，地址与尺寸以服务端解析结果为准。"
+      description="常见用途：首页/我的页分享图（单张）、首页 Banner（多张按顺序轮播）。配置 key 由上传时直接填写（无独立选项字典），图片先上传再建配置，地址与尺寸以服务端解析结果为准。"
     />
 
     <el-form :inline="true" size="small">
@@ -16,8 +16,6 @@
           placeholder="全部"
           clearable
           filterable
-          allow-create
-          default-first-option
           style="width: 200px"
         >
           <el-option
@@ -125,17 +123,18 @@
     <el-dialog title="上传并新建配置" :visible.sync="uploadOpen" width="640px" append-to-body>
       <el-form :model="uploadForm" label-width="96px" size="small">
         <el-form-item label="配置 key" required>
-          <el-select
+          <el-input
             v-model="uploadForm.assetKey"
-            placeholder="选择或输入 key，例如 share-home"
-            filterable
-            allow-create
-            default-first-option
-            style="width: 100%"
-          >
-            <el-option v-for="item in keyOptions" :key="item.key" :label="item.key" :value="item.key" />
-          </el-select>
-          <p class="hint">key 只能使用小写字母、数字和短横线；分享图建议 `share-home` / `share-mine`，Banner 建议 `home-banner`。</p>
+            maxlength="64"
+            placeholder="直接填写 key，例如 share-home"
+          />
+          <p class="hint">
+            key 在这里直接输入，服务端没有单独的「选项字典」要维护；同一个 key 可以配置一张或多张图片。
+            只能使用小写字母、数字和短横线：分享图用 `share-home` / `share-mine`，Banner 用 `home-banner`。
+            <template v-if="existingKeys.length">
+              已配置的 key：{{ existingKeys.join('、') }}。
+            </template>
+          </p>
         </el-form-item>
         <el-form-item label="标题">
           <el-input v-model="uploadForm.title" maxlength="64" show-word-limit placeholder="运营备注，例如：双十一活动头图" />
@@ -259,6 +258,12 @@ export default {
     }
   },
   computed: {
+    existingKeys() {
+      return this.keySummaries
+        .map(item => item.key)
+        .filter(Boolean)
+        .slice(0, 12)
+    },
     keyOptions() {
       const map = new Map()
       PRESET_KEYS.forEach(key => map.set(key, { key, total: 0, enabledCount: 0 }))

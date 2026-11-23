@@ -4,9 +4,9 @@
 >
 > 契约状态：in_review
 >
-> 实现状态：implemented
+> 实现状态：verified
 >
-> 生效状态：pending
+> 生效状态：active
 >
 > 更新日期：2026-11-23
 >
@@ -63,9 +63,23 @@
 }
 ```
 
-- 配置不存在时 `data=null`。
+- 配置不存在时 `data` 字段缺省（统一信封 `@JsonInclude(NON_NULL)`，等价于 `data=null`）。
 - `enabled=false` 时仍返回配置，小程序据此隐藏分享菜单。
+- 缺失 `key` 参数、`key` 含大写或下划线时返回 HTTP `400` + 业务码 `1001`。
 - 接口不可用时小程序继续使用本地默认值，不阻断分享。
+
+调用示例：
+
+```bash
+# 首页固定分享配置（匿名）
+curl -sS 'http://60.205.106.113:8080/api/v1/share-configs?key=share-home'
+
+# 我的页
+curl -sS 'http://60.205.106.113:8080/api/v1/share-configs?key=share-mine'
+```
+
+> 小程序侧 `src/service/share.js` 用 `GET /share-configs` + query 参数 `key` 调用；不要再使用
+> v0.17 的路径参数形式 `GET /share-configs/{configKey}`，该形式已下线。
 
 ## 四、管理端接口
 
@@ -81,6 +95,10 @@
 
 管理页面：`ruoyi-ui/src/views/pets/share-configs/index.vue`。菜单为 21043，按钮菜单为 21044–21046。
 
+配置键在新增时手工填写（文本框），服务端没有单独的「配置键字典」；页面图片配置
+（`views/pets/page-assets/index.vue`）的上传弹窗同样改为直接输入 key，查询区的 key 下拉选项
+来自数据库中已配置的 key，只用于筛选。
+
 ## 五、部署
 
 1. 执行 `sql/pets-me-share-config-2026-11-20.sql` 建表，并迁移旧的 `community_home`/`mine_home` 为 `share-home`/`share-mine`。
@@ -90,7 +108,10 @@
 
 ## 六、验证
 
-- `ruoyi-pets` 全量测试 38 例通过，其中 `ShareConfigServiceTest` 5 例。
-- Java 模块编译通过。
-- `ApiDocsSnapshotTest` 通过并写入分享配置路径与响应模型。
-- 前端 `check:components`、`check:routes` 和微信小程序生产构建通过。
+- `ShareConfigServiceTest` 5 例通过（配置键规则、启用必填、编辑不可改键、停用仍返回）。
+- `ShareConfigIntegrationTest` 3 例通过：匿名按 `key` 取配置、停用配置仍返回 `enabled=false`、
+  未配置 key 时 `data` 字段缺省、缺参数/非法 key 返回 400/`1001`。
+- `ApiDocsSnapshotTest` 通过并写入分享配置路径与响应模型（query 参数 `key`）。
+- 匿名放行：`FrontSecurityConfig` 已把 `/api/v1/share-configs` 加进 GET 白名单，无需 Token。
+- 数据库脚本 `sql/pets-me-share-config-2026-11-20.sql` 可重复执行：建表 + 旧 key
+  `community_home`/`mine_home` 幂等迁移为 `share-home`/`share-mine` + 默认种子。

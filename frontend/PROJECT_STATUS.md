@@ -37,7 +37,15 @@
 
 ### 我的页与内容页统计口径
 
-状态：前后端实现完成；待数据库集成环境执行回填脚本和接口回归。
+状态：前后端实现完成，回填脚本与接口回归已于 2026-11-23 在部署环境验证。
+
+验证记录（2026-11-23，`60.205.106.113`）：
+
+- 执行 `backend/sql/pets-me-user-content-stats-2026-11-23.sql` 后，用户 #1 的 `post_count`/`like_count`
+  由 0 修正为 1/1（对应 1 条已发布图片帖、1 个赞）。
+- `GET /api/v1/users/1/profile` 返回 `postCount=1, likeCount=1, participatedVoteCount=0, petLikeCount=0`，
+  与 `/users/me` 使用同一口径（`ProfileService.toStats`，计数列为唯一来源）。
+- `GET /api/v1/users/me`（联调 Token）`stats` 七字段齐全，含 `participatedVoteCount`、`petLikeCount`。
 
 计划范围：
 
@@ -110,7 +118,15 @@ Review 范围：
 
 ### 全局页面分享钩子与固定分享配置
 
-状态：前后端实现完成，待执行数据库脚本和部署复验。
+状态：前后端实现完成，数据库脚本与部署复验已于 2026-11-23 完成。
+
+验证记录（2026-11-23，`60.205.106.113`）：
+
+- 执行 `pets-me-share-config-2026-11-20.sql` 后 `pm_share_config` 落 `share-home`/`share-mine` 两条；
+  菜单 21043-21046 入库。
+- `GET /api/v1/share-configs?key=share-home` 匿名返回 `configKey/enabled/title/imageUrl/link`；
+  未配置 key 返回 `code=0` 且无 `data`；缺参数或非法 key 返回 400/`1001`。
+- 管理端「分享配置」页列表返回 2 条；页面配置上传弹窗的配置 key 已改为文本框直填。
 
 Review 范围：
 

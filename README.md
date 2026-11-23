@@ -41,8 +41,16 @@
 - 宠物分类（10 一级 / 110 二级）与 MBTI（题库 72 题 + 16 型文案）内容已生成种子脚本，前端常量与 Mock 已同源对齐。
 - 后端认证、社区、宠物、消息等核心能力已按 schema v3.0 全量同步，接口路径与字段对齐根目录契约；
   内容安全/订阅消息/限流/媒体回收/榜单结算已接线，管理端提供了分类、MBTI、审核举报、榜单与媒体清理页面。
-- 健康记录已扩展为疫苗、驱虫、绝育、体检、就诊、洗护、用药和其他治疗；固定页面分享配置与管理端维护已接入，契约升级至 v0.19；
-  现有库部署需执行 `backend/sql/pets-me-care-types-2026-11-20.sql`。
+- 健康记录已扩展为疫苗、驱虫、绝育、体检、就诊、洗护、用药和其他治疗；固定页面分享配置与管理端维护已接入，契约升级至 v0.20；
+  现有库部署需执行 `backend/sql/pets-me-care-types-2026-11-20.sql`、`backend/sql/pets-me-share-config-2026-11-20.sql`
+  与 `backend/sql/pets-me-user-content-stats-2026-11-23.sql`（用户内容计数回填）。
+- 固定页面分享配置统一为匿名接口 `GET /api/v1/share-configs?key=share-home|share-mine`（契约 v0.19），
+  管理端「宠物社区 → 分享配置」维护；页面配置的图片 key 由运营在文本框直填，没有单独的 key 字典。
+- 联调专用登录 `POST /api/v1/auth/dev/login`（契约 v0.20）：跳过微信 code，按 `openid/unionid` 签发 Token，
+  默认关闭且必须配置 `RUOYI_FRONT_DEV_LOGIN_SECRET` 并携带 `X-Dev-Login-Secret` 请求头，生产保持关闭；
+  说明见 `backend/docs/2026/wechat-mini-program-auth/2026-11-23-pets-me-dev-login-api.md`。
+- 用户内容统计（发布内容/累计获赞/获得喜爱/我的粉丝）以 `pm_user_profile` 计数列为唯一口径，
+  帖子点赞、参与投票、小宠喜爱分别由写路径与实时聚合维护；存量数据用计数回填脚本修正。
 - 白名单手机号手工认证已后端落地（`POST /api/v1/auth/wechat/phone/manual`）：校验手机号格式/白名单/账号状态/
   手机号唯一性，成功与失败均写审计表 `pm_phone_auth_logs`，按用户限流。白名单在管理端
   「宠物社区 → 手机号白名单」维护（表 `pm_phone_whitelist`，改完即时生效），环境变量白名单仅作应急兜底。

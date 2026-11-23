@@ -340,6 +340,55 @@ tar xzf /data/backup/media-YYYY-MM-DD.tgz -C /var/lib/docker/volumes/pets-me_med
 > 如需改成普通目录（例如 `/opt/pets-me/media` 便于 rsync），把 compose 的 `media-data:/data/media` 换成
 > `./media:/data/media`，先停 `front`/`admin`、把卷数据拷进 `./media`，再 `docker compose up -d`。
 
+## 三·十二、2026-11-23 分享配置契约收口、用户统计四口径与联调登录
+
+| 项 | 内容 |
+| --- | --- |
+| 数据变更 | `sql/pets-me-share-config-2026-11-20.sql`（建 `pm_share_config` + 旧 key 幂等迁移 + 种子）、`sql/pets-me-user-content-stats-2026-11-23.sql`（回填 `pm_user_profile.post_count/like_count/created_vote_count`）、`sql/pets-me-community-menus.sql`（菜单 21043-21046） |
+| 接口变更 | `GET /api/v1/share-configs?key=` 上线（匿名，key 为 `share-home`/`share-mine`；缺参数或非法 key 返回 400/`1001`，未配置返回 `code=0` 且无 `data` 字段）；`POST /api/v1/auth/dev/login` 上线（默认关闭，`X-Dev-Login-Secret` 校验，错误码 `1206`） |
+| 字段变更 | `/users/me` 与公开主页 `stats` 增加 `participatedVoteCount`、`petLikeCount`，`postCount` 仅统计图片帖子；`/pet-admin/users/*` 增加 `appId/openid/unionid` |
+| 管理端 | 页面配置上传弹窗的配置 key 改为文本框直填（无 key 字典）；用户管理列表/详情展示小程序身份 |
+| 环境变量 | front 新增 `RUOYI_FRONT_DEV_LOGIN_ENABLED`（本次 `true`）、`RUOYI_FRONT_DEV_LOGIN_SECRET`（本次已生成，仅存服务器 `.env`）、`RUOYI_FRONT_DEV_LOGIN_ALLOW_CREATE`（`true`）；compose 的 `front` 段同步 |
+| 产物 | `jars/ruoyi-admin.jar`、`jars/ruoyi-front.jar`（本地 JDK 21 构建）、`web/`（`app.deff7012.js`） |
+
+执行步骤（已执行）：
+
+```bash
+# 1) 三个 SQL（幂等）
+for f in pets-me-share-config-2026-11-20.sql pets-me-user-content-stats-2026-11-23.sql pets-me-community-menus.sql; do
+  docker cp sql/$f petsme-mysql:/tmp/
+  docker exec petsme-mysql sh -c "mysql --default-character-set=utf8mb4 -uroot -p'$PW' pets_me < /tmp/$f"
+done
+# 2) 静态产物拷进原目录（bind mount，不能 mv）
+rm -rf /tmp/web.new && mkdir -p /tmp/web.new && tar xzf /tmp/pets-web-20261123.tgz -C /tmp/web.new
+find web -mindepth 1 -delete && cp -a /tmp/web.new/. web/
+# 3) 换 jar（本次直接覆盖，未留 .bak）
+# 4) 重启 + reload（两服务各约 60-70 秒）
+docker compose restart admin front && sleep 75
+docker exec petsme-nginx nginx -s reload
+```
+
+> **本次踩坑（务必记住）**：`docker compose restart` **不会**重新读取 `.env`/compose 的 `environment`——
+> 容器沿用创建时的环境变量。新增环境变量的正确做法是 `docker compose up -d --force-recreate front`；
+> 重建后容器 IP 变化，必须再 `docker exec petsme-nginx nginx -s reload`，否则 `/api/v1/` 与 `/media/` 502。
+> 另外：`ecs_upload` 直传 `jars/ruoyi-*.jar` 会**原地覆盖**正在运行的 jar 文件（本次运行中进程未崩，
+> 但下次应先传 `*.jar.new` 再 `mv`）。
+
+验证记录（2026-11-23，生产实测）：
+
+- `GET /api/v1/share-configs?key=share-home` → `{"configKey":"share-home","enabled":true,"title":"Pets Me｜小世界，大陪伴。","imageUrl":"/static/images/share-default.jpg","link":"/pages/community/index"}`，HTTP 200，无需 Token。
+- 同一接口：未配置 key → `{"code":0,"msg":"success"}`（无 `data`）；缺参数 / `Share_Home` → HTTP 400 + `1001`。
+- 计数回填：用户 #1 由 `post_count=0, like_count=0` 修正为 `post_count=1, like_count=1`（1 条已发布图片帖、1 个赞）；
+  `GET /api/v1/users/1/profile` 的 `stats` 返回 `postCount=1, likeCount=1, petLikeCount=0, followerCount=0`。
+- `POST /api/v1/auth/dev/login`（带 `X-Dev-Login-Secret`）→ `code=0`，返回 Token（297 字符）与 `userId/appId/openid/unionid/created=true`；
+  落库 `pm_user(openid=devlogin-openid-0001, unionid=devlogin-unionid-0001)`；重复调用 `created=false` 且 `unionid` 未被覆盖；
+  不带密钥 / 错密钥 → HTTP 403 + `1206`。
+- `GET /api/v1/users/me`（联调 Token）→ `stats` 七字段齐全（含 `participatedVoteCount`、`petLikeCount`）。
+- 管理端 `/prod-api/pet-admin/users/list` 返回 `appId/openid/unionid`；`/pet-admin/share-configs/list` 返回 2 条（share-home/share-mine）；
+  菜单 21043-21046 权限正确；`web/index.html` 与容器内 `app.deff7012.js` 一致。
+- 联调账号保留：`pm_user.id=999999913`（openid `devlogin-openid-0001`，未注册状态）；
+  若要联调需注册接口，用白名单手机号 `185****2730` / `185****0081` 之一调用 `POST /auth/register`。
+
 ## 四、本地构建环境
 
 | 工具 | 版本/路径 |
@@ -538,5 +587,6 @@ FROM pm_share_config ORDER BY config_key;"
 | 2026-11-20 | 用户管理上线：`pm_user_status_logs` 建表、菜单 21030 改名「用户管理」+ 新增按钮 21035（`pets:user:edit`）、两个 jar 与 `ruoyi-ui` 产物更新；`ruoyi-front` 校验 Token 时回库复核账号状态，封禁/解封即时踢下线。生产已验证：封禁后旧 Token 立即 401/`1002` 且 Redis 登录态被删、审计留痕与用户内容接口正常、解封后旧 Token 仍失效而新登录可用（详见三·八） |
 | 2026-11-20 | 审核重提 / 档案隐私 / 站内信上线：执行 `pets-me-content-review-2026-11-20.sql`（`messages.target_type` 增加 `post_review`/`vote_review`、`audit_tasks.parent_audit_id`+索引）与 `pets-me-pet-profile-2026-11-20.sql`（`pets.neutered_visible`/`wall_public`）；`PUT /community/posts|votes/{id}/resubmit` 上线并修复 `CONTENT_REVIEW_STATE_INVALID` 返回 500；新增管理端「站内信」页（21036/21037）与 `/pet-admin/messages/{list,stats,send}`；前端 29 个 Mock 全部关闭；生产实测驳回重提、访客隐私过滤、1-a 单张墙、喜爱统计时间与站内信查询发送 |
 | 2026-11-23 | 固定页面分享配置：统一为匿名接口 `GET /api/v1/share-configs?key=`，key 为 `share-home`、`share-mine`；管理端「分享配置」页维护标题、图片和链接。部署时执行 `pets-me-share-config-2026-11-20.sql`、`pets-me-community-menus.sql`，并更新 front/admin/ui 产物 |
+| 2026-11-23 | 三·十二上线：`GET /api/v1/share-configs?key=` 生效（匿名）、`POST /api/v1/auth/dev/login` 联调登录（默认关闭 + 密钥，本次在测试环境开启）、用户统计四口径（`participatedVoteCount`/`petLikeCount`，`postCount` 仅图片帖）与存量回填、管理端页面配置 key 改文本框、用户管理展示 `appId/openid/unionid`；执行三个 SQL、更新两个 jar 与 `ruoyi-ui`（`app.deff7012.js`）、front 增加 `RUOYI_FRONT_DEV_LOGIN_*` 并 `up -d --force-recreate front`。验证详见三·十二 |
 | 2026-11-20 | 页面图片配置上线：`pm_page_assets` 建表 + 菜单 21038-21042 + 管理端「页面配置」页（多图上传/排序/启停/删除）+ 小程序匿名 `GET /api/v1/page-assets`；同批上线健康记录 8 类（`pets-me-care-types-2026-11-20.sql`，两个 CHECK 与 `pets_care_type` 字典）并修复到期提醒类型文案 |
 | 2026-11-20 | 确认媒体落盘：图片存放在宿主机 Docker 命名卷 `pets-me_media-data`（`/var/lib/docker/volumes/pets-me_media-data/_data`），`front` 与 `admin` 共用同一卷，容器层不含图片；补充卷路径、核对命令与备份/恢复步骤 |

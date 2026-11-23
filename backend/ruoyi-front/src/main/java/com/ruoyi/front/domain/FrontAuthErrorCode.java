@@ -20,6 +20,8 @@ public final class FrontAuthErrorCode
     public static final int MANUAL_PHONE_NOT_ALLOWED = 1203;
     /** 手机号已绑定其他账号 */
     public static final int PHONE_ALREADY_BOUND = 1205;
+    /** 联调专用登录入口未开启（默认关闭，仅联调环境开放） */
+    public static final int DEV_LOGIN_DISABLED = 1206;
 
     private FrontAuthErrorCode()
     {

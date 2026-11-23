@@ -1,4 +1,4 @@
-# Pets Me 小程序接口契约落地方案（v2.9）
+# Pets Me 小程序接口契约落地方案（v3.0）
 
 > 文档类型：shared-plan
 >
@@ -14,7 +14,7 @@
 >
 > 替代关系：替代 2026-11-16 的差异收敛方案
 >
-> 目标基线：[BACKEND_API_CONTRACT_DRAFT.md](BACKEND_API_CONTRACT_DRAFT.md) v0.18
+> 目标基线：[BACKEND_API_CONTRACT_DRAFT.md](BACKEND_API_CONTRACT_DRAFT.md) v0.20
 >
 > 数据基线：[数据库结构设计 v3.0](backend/docs/2026/pets-me-community/2026-11-17-pets-me-schema-v3-design.md)
 
@@ -296,6 +296,7 @@ schema v3.0 已直接按目标契约设计：
 
 | 日期 | 版本 | 内容 |
 | --- | --- | --- |
+| 2026-11-23 | v3.0 | 新增联调专用登录 `POST /auth/dev/login`（默认关闭 + `X-Dev-Login-Secret` 密钥闸门，错误码 `1206`），`openid/unionid` 与微信登录同表同列落库；用户内容统计改为以 `pm_user_profile` 计数列为唯一口径并删除与契约冲突的现算查询；管理端「用户管理」补充 `appId/openid/unionid` 展示 |
 | 2026-11-23 | v2.9 | “我的”页统计收敛为发布内容、累计获赞、获得喜爱和我的粉丝；`UserStats` 新增 `participatedVoteCount`、`petLikeCount`，修正 `postCount` 仅统计图片帖子并补齐点赞累计与存量回填 |
 | 2026-11-20 | v2.8 | 后端完成状态同步（契约 v0.17.1）：接口清单全部实现并通过生产验证；新增页面图片配置 `GET /page-assets` 与管理端 `/pet-admin/page-assets/*`（含上传）、站内信、用户管理封禁、审核重提、健康记录 8 类；明确视频上传按 PRD 不做，剩余三项属前端 |
 | 2026-11-20 | v2.7 | 健康记录类型扩展为 8 类并新增洗护 `grooming`；同步根目录契约 v0.16、后端请求校验、Service 白名单、数据库约束、时间线约束和字典升级脚本 |

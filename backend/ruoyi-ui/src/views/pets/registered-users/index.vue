@@ -51,6 +51,18 @@
       <el-table-column label="用户ID" prop="userId" width="90" />
       <el-table-column label="昵称" prop="nickname" min-width="130" show-overflow-tooltip />
       <el-table-column label="用户号" prop="publicUserNo" width="120" />
+      <el-table-column label="小程序身份" width="200">
+        <template slot-scope="scope">
+          <div class="identity-line">
+            <span class="identity-key">openid</span>
+            <span class="identity-value">{{ scope.row.openid || '—' }}</span>
+          </div>
+          <div class="identity-line">
+            <span class="identity-key">unionid</span>
+            <span class="identity-value">{{ scope.row.unionid || '—' }}</span>
+          </div>
+        </template>
+      </el-table-column>
       <el-table-column label="手机号" width="130">
         <template slot-scope="scope">
           <span v-if="scope.row.phoneMasked">{{ scope.row.phoneMasked }}</span>
@@ -137,6 +149,13 @@
         <el-descriptions-item label="账号创建">{{ formatTime(current.userCreatedAt) || '—' }}</el-descriptions-item>
         <el-descriptions-item label="最近登录">
           {{ formatTime(current.lastLoginAt) || '—' }}
+        </el-descriptions-item>
+        <el-descriptions-item label="小程序 AppID">{{ current.appId || '—' }}</el-descriptions-item>
+        <el-descriptions-item label="openid">
+          <span class="mono">{{ current.openid || '—' }}</span>
+        </el-descriptions-item>
+        <el-descriptions-item label="unionid" :span="2">
+          <span class="mono">{{ current.unionid || '—' }}</span>
         </el-descriptions-item>
         <el-descriptions-item label="简介" :span="2">{{ current.bio || '—' }}</el-descriptions-item>
         <el-descriptions-item label="帖子/获赞">
@@ -473,6 +492,32 @@ export default {
 </script>
 
 <style scoped>
+.identity-line {
+  display: flex;
+  gap: 6px;
+  line-height: 1.4;
+}
+
+.identity-key {
+  flex: 0 0 auto;
+  color: #909399;
+  font-size: 12px;
+}
+
+.identity-value {
+  flex: 1 1 auto;
+  overflow: hidden;
+  color: #303133;
+  font-family: Menlo, Consolas, monospace;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mono {
+  font-family: Menlo, Consolas, monospace;
+  word-break: break-all;
+}
 .muted {
   color: #909399;
   font-size: 12px;

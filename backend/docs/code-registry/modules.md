@@ -222,6 +222,15 @@
   返回 `ShareConfigView`；当前种子为首页 `share-home`、我的页 `share-mine`。管理端
   `ShareConfigAdminController` `/pet-admin/share-configs`（`pets:shareConfig:*`）维护配置，
   页面 `ruoyi-ui/src/views/pets/share-configs/index.vue`（菜单 21043-21046）。动态内容页不读取本表。
+  配置键由运营在文本框直填（无 key 字典），页面图片配置的上传弹窗同样直填 key。
+- 联调登录：`WechatAuthController#devLogin`（`POST /api/v1/auth/dev/login`）+ `FrontDevLoginProperties`
+  （`front.dev-login.enabled/secret/app-id/allow-create`），与微信登录共用 `WechatAuthServiceImpl.issueToken`，
+  跳过 `jscode2session`，`openid/unionid` 落 `pm_user`；管理端「用户管理」展示 `appId/openid/unionid` 便于对账。
+  入口默认关闭，生产保持关闭，详见 `docs/2026/wechat-mini-program-auth/2026-11-23-pets-me-dev-login-api.md`。
+- 用户内容统计：`pm_user_profile.post_count/like_count/created_vote_count/follower_count/following_count`
+  是展示口径的唯一来源，`ProfileService.toStats` 再叠加实时聚合的 `countParticipatedVotes` 与
+  `PetMapper.sumOwnedPetLikes`；不要再从 `posts` 现算帖子/获赞，Stale 计数用
+  `sql/pets-me-user-content-stats-2026-11-23.sql` 回填。
 - 持久化：schema v3.0 全量 34 张社区表均有实体与 Mapper；固定页面分享配置另增 `pm_share_config`，
   页面图片配置另增 `pm_page_assets`；聚合查询集中在 `CommunityQueryMapper.xml`，
   互动写入集中在 `CommunityMutationMapper`。DDL 位于 `sql/pets-me-community.sql` 与 `sql/pets-me-community-mbti.sql`，

@@ -202,7 +202,10 @@ public class RegisteredUserService
                 intToLong(row.getCreatedVoteCount()),
                 intToLong(row.getPetCount()),
                 intToLong(row.getFollowerCount()),
-                intToLong(row.getFollowingCount()));
+                intToLong(row.getFollowingCount()),
+                nullToEmpty(row.getAppId()),
+                nullToEmpty(row.getOpenid()),
+                nullToEmpty(row.getUnionid()));
     }
 
     private String maskedPhone(RegisteredUserRow row)

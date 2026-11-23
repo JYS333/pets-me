@@ -1,9 +1,11 @@
 package com.ruoyi.front.service.auth;
 
+import com.ruoyi.front.domain.command.DevLoginCommand;
 import com.ruoyi.front.domain.command.ManualPhoneCommand;
 import com.ruoyi.front.domain.command.RegisterCommand;
 import com.ruoyi.front.domain.command.WechatLoginCommand;
 import com.ruoyi.front.domain.command.WechatPhoneCommand;
+import com.ruoyi.front.domain.response.DevLoginResponse;
 import com.ruoyi.front.domain.response.TokenResponse;
 import com.ruoyi.front.domain.response.WechatLoginResponse;
 import com.ruoyi.front.domain.response.WechatPhoneResponse;
@@ -29,6 +31,16 @@ public interface IWechatAuthService
      * @return Token 与绝对到期时间
      */
     TokenResponse token(WechatLoginCommand command);
+
+    /**
+     * 联调专用登录：跳过微信 code，直接用 openid/unionid 查建账号并签发 Token。
+     *
+     * <p>入口由 {@code front.dev-login.enabled} 控制，默认关闭；仅用于接口联调和自动化验证。</p>
+     *
+     * @param command 联调登录命令
+     * @return Token 与账号身份信息
+     */
+    DevLoginResponse devLogin(DevLoginCommand command);
 
     /**
      * 用户注册：手机号必填，昵称必填，性别与城市选填；已注册用户重复提交保持幂等。

@@ -5,15 +5,18 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.ruoyi.api.wechat.WechatMiniProgramApi;
 import com.ruoyi.api.wechat.model.WechatCodeSession;
 import com.ruoyi.api.wechat.model.WechatPhoneInfo;
+import com.ruoyi.front.config.FrontDevLoginProperties;
 import com.ruoyi.front.domain.FrontAuthErrorCode;
 import com.ruoyi.front.domain.PhoneAuthChannel;
 import com.ruoyi.front.domain.PhoneAuthResult;
+import com.ruoyi.front.domain.command.DevLoginCommand;
 import com.ruoyi.front.domain.command.ManualPhoneCommand;
 import com.ruoyi.front.domain.command.RegisterCommand;
 import com.ruoyi.front.domain.command.WechatLoginCommand;
 import com.ruoyi.front.domain.command.WechatPhoneCommand;
 import com.ruoyi.front.domain.entity.PmUser;
 import com.ruoyi.front.domain.entity.PmUserPhone;
+import com.ruoyi.front.domain.response.DevLoginResponse;
 import com.ruoyi.front.domain.response.TokenResponse;
 import com.ruoyi.front.domain.response.WechatLoginResponse;
 import com.ruoyi.front.domain.response.WechatPhoneResponse;
@@ -69,6 +72,7 @@ public class WechatAuthServiceImpl implements IWechatAuthService
     private final ProfileService profileService;
     private final ManualPhoneWhitelist manualPhoneWhitelist;
     private final PhoneAuthAuditService phoneAuthAuditService;
+    private final FrontDevLoginProperties devLoginProperties;
 
     public WechatAuthServiceImpl(
             WechatMiniProgramApi wechatApi,
@@ -78,7 +82,8 @@ public class WechatAuthServiceImpl implements IWechatAuthService
             PhoneCryptoService phoneCryptoService,
             ProfileService profileService,
             ManualPhoneWhitelist manualPhoneWhitelist,
-            PhoneAuthAuditService phoneAuthAuditService)
+            PhoneAuthAuditService phoneAuthAuditService,
+            FrontDevLoginProperties devLoginProperties)
     {
         this.wechatApi = wechatApi;
         this.userMapper = userMapper;
@@ -88,6 +93,7 @@ public class WechatAuthServiceImpl implements IWechatAuthService
         this.profileService = profileService;
         this.manualPhoneWhitelist = manualPhoneWhitelist;
         this.phoneAuthAuditService = phoneAuthAuditService;
+        this.devLoginProperties = devLoginProperties;
     }
 
     @Override
@@ -102,18 +108,29 @@ public class WechatAuthServiceImpl implements IWechatAuthService
     private TokenIssued issueToken(WechatLoginCommand command)
     {
         WechatCodeSession session = wechatApi.codeToSession(command.code());
-        PmUser user = findByAppIdAndOpenId(session.appId(), session.openid());
+        return issueToken(session.appId(), session.openid(), session.unionid());
+    }
+
+    /**
+     * 按微信身份查建账号并签发 Token；微信 code 登录与联调登录共用。
+     *
+     * @param appId 小程序 AppID
+     * @param openid 小程序 openid
+     * @param unionid 微信开放平台 unionid，可空
+     * @return 签发结果，含是否新建账号
+     */
+    private TokenIssued issueToken(String appId, String openid, String unionid)
+    {
+        PmUser user = findByAppIdAndOpenId(appId, openid);
+        boolean created = false;
         if (user == null)
         {
-            user = createUser(session);
+            user = createUser(appId, openid, unionid);
+            created = true;
         }
-        else if (isBlank(user.getUnionid()) && !isBlank(session.unionid()))
+        else
         {
-            userMapper.update(null, new LambdaUpdateWrapper<PmUser>()
-                    .eq(PmUser::getId, user.getId())
-                    .isNull(PmUser::getUnionid)
-                    .set(PmUser::getUnionid, session.unionid()));
-            user.setUnionid(session.unionid());
+            syncUnionid(user, unionid);
         }
 
         if (user.getStatus() == null || user.getStatus() != USER_STATUS_NORMAL)
@@ -133,11 +150,43 @@ public class WechatAuthServiceImpl implements IWechatAuthService
         profileService.ensureProfile(user.getId());
 
         long expiresIn = Math.max(1L, Duration.between(Instant.now(), token.expiresAt()).toSeconds());
-        return new TokenIssued(token, expiresIn, phoneBound);
+        return new TokenIssued(token, expiresIn, phoneBound, user, created);
+    }
+
+    /**
+     * 补齐 unionid：本地为空时写入，与本地已有值不同时只告警不覆盖。
+     *
+     * <p>微信设计约定见 {@code docs/2026/wechat-mini-program-auth/2026-11-12-wechat-mini-program-auth-design.md}：
+     * unionid 是辅助标识，冲突不能静默覆盖。</p>
+     */
+    private void syncUnionid(PmUser user, String unionid)
+    {
+        if (isBlank(unionid))
+        {
+            return;
+        }
+        if (isBlank(user.getUnionid()))
+        {
+            userMapper.update(null, new LambdaUpdateWrapper<PmUser>()
+                    .eq(PmUser::getId, user.getId())
+                    .isNull(PmUser::getUnionid)
+                    .set(PmUser::getUnionid, unionid));
+            user.setUnionid(unionid);
+            return;
+        }
+        if (!unionid.equals(user.getUnionid()))
+        {
+            LOG.warn("微信返回的 unionid 与本地不一致，保持本地值, userId={}", user.getId());
+        }
     }
 
     /** Token 签发结果。 */
-    private record TokenIssued(MiniProgramToken token, long expiresIn, boolean phoneBound)
+    private record TokenIssued(
+            MiniProgramToken token,
+            long expiresIn,
+            boolean phoneBound,
+            PmUser user,
+            boolean created)
     {
     }
 
@@ -171,6 +220,47 @@ public class WechatAuthServiceImpl implements IWechatAuthService
                         .atZone(ZoneId.of("Asia/Shanghai"))
                         .toOffsetDateTime()
                         .toString());
+    }
+
+    @Override
+    public DevLoginResponse devLogin(DevLoginCommand command)
+    {
+        if (!devLoginProperties.isEnabled())
+        {
+            throw new MiniApiException(FrontAuthErrorCode.DEV_LOGIN_DISABLED,
+                    "联调登录入口未开启", HttpStatus.FORBIDDEN);
+        }
+        String appId = command.appId() == null || command.appId().isBlank()
+                ? devLoginProperties.getAppId()
+                : command.appId().trim();
+        if (appId.isEmpty())
+        {
+            throw new MiniApiException(FrontAuthErrorCode.INVALID_ARGUMENT,
+                    "联调登录缺少小程序 AppID 配置", HttpStatus.BAD_REQUEST);
+        }
+        String openid = command.openid().trim();
+        String unionid = isBlank(command.unionid()) ? null : command.unionid().trim();
+        if (!devLoginProperties.isAllowCreate() && findByAppIdAndOpenId(appId, openid) == null)
+        {
+            throw new MiniApiException(FrontAuthErrorCode.INVALID_ARGUMENT,
+                    "该 openid 尚未注册，联调入口已禁止自动建号", HttpStatus.NOT_FOUND);
+        }
+
+        TokenIssued issued = issueToken(appId, openid, unionid);
+        MiniProgramToken token = issued.token();
+        return new DevLoginResponse(
+                token.value(),
+                "Bearer",
+                issued.expiresIn(),
+                Instant.ofEpochMilli(token.expiresAt().toEpochMilli())
+                        .atZone(ZoneId.of("Asia/Shanghai"))
+                        .toOffsetDateTime()
+                        .toString(),
+                Long.toString(issued.user().getId()),
+                issued.user().getAppId(),
+                openid,
+                issued.user().getUnionid() == null ? "" : issued.user().getUnionid(),
+                issued.created());
     }
 
     @Override
@@ -380,12 +470,17 @@ public class WechatAuthServiceImpl implements IWechatAuthService
                 .last("LIMIT 1"));
     }
 
-    private PmUser createUser(WechatCodeSession session)
+    /**
+     * 新建小程序账号：openid 与 unionid 都落库，unionid 允许为空。
+     *
+     * <p>并发登录时唯一键 {@code (app_id, openid)} 兜底：重复插入后回查已存在账号。</p>
+     */
+    private PmUser createUser(String appId, String openid, String unionid)
     {
         PmUser user = new PmUser();
-        user.setAppId(session.appId());
-        user.setOpenid(session.openid());
-        user.setUnionid(session.unionid());
+        user.setAppId(appId);
+        user.setOpenid(openid);
+        user.setUnionid(unionid);
         user.setStatus(USER_STATUS_NORMAL);
         LocalDateTime now = LocalDateTime.now();
         user.setCreatedAt(now);
@@ -397,7 +492,7 @@ public class WechatAuthServiceImpl implements IWechatAuthService
         }
         catch (DuplicateKeyException e)
         {
-            PmUser existing = findByAppIdAndOpenId(session.appId(), session.openid());
+            PmUser existing = findByAppIdAndOpenId(appId, openid);
             if (existing == null)
             {
                 throw e;

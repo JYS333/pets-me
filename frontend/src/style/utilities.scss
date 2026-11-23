@@ -1,6 +1,9 @@
 .pm-page {
   min-height: 100vh;
   background: var(--pm-color-background);
+  transition:
+    background-color var(--pm-duration-base) ease,
+    color var(--pm-duration-base) ease;
 }
 
 .pm-tab-page {
@@ -242,7 +245,7 @@
 }
 
 .pm-eyebrow {
-  color: var(--pm-color-secondary);
+  color: var(--pm-color-secondary-strong);
   font-size: var(--pm-font-size-eyebrow);
   font-weight: 650;
   letter-spacing: 4rpx;
@@ -251,7 +254,7 @@
 }
 
 .pm-required-label {
-  color: var(--pm-color-primary);
+  color: var(--pm-color-primary-strong);
   font-size: 20rpx;
   font-weight: 650;
   letter-spacing: 1rpx;

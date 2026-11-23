@@ -126,7 +126,7 @@ function select(item) {
         width: 48rpx;
         height: 6rpx;
         margin-left: -24rpx;
-        background: var(--pm-color-primary);
+        background: var(--pm-color-highlight-strong);
         border-radius: var(--pm-radius-pill);
         animation: pm-tab-indicator-in 180ms var(--pm-easing-out) both;
       }
@@ -134,7 +134,7 @@ function select(item) {
 
     &--active.pm-tabs__item--tone-secondary {
       &::after {
-        background: var(--pm-color-secondary);
+        background: var(--pm-color-highlight-strong);
       }
     }
 

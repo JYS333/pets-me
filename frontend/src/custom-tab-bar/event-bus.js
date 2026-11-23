@@ -4,6 +4,7 @@ var COMPOSE_PANEL_STATE = 'compose-panel:state'
 var COMPOSE_PANEL_SUBMIT = 'compose-panel:submit'
 var COMPOSE_PANEL_FORCE_CLOSE = 'compose-panel:force-close'
 var COMPOSE_PANEL_CLOSE_REQUEST = 'compose-panel:close-request'
+var THEME_CHANGED = 'theme:changed'
 var localEventStore = {}
 
 /**
@@ -63,6 +64,7 @@ module.exports = {
   COMPOSE_PANEL_SUBMIT: COMPOSE_PANEL_SUBMIT,
   COMPOSE_PANEL_FORCE_CLOSE: COMPOSE_PANEL_FORCE_CLOSE,
   COMPOSE_PANEL_CLOSE_REQUEST: COMPOSE_PANEL_CLOSE_REQUEST,
+  THEME_CHANGED: THEME_CHANGED,
   onComposePanelEvent: onComposePanelEvent,
   offComposePanelEvent: offComposePanelEvent,
   emitComposePanelEvent: emitComposePanelEvent,

@@ -38,9 +38,9 @@
   flex: 1;
   height: 100%;
   overflow: hidden;
-  background: #fffdf8;
+  background: var(--tabbar-surface);
   border-radius: 999rpx;
-  box-shadow: 0 16rpx 48rpx rgba(48, 46, 40, 0.16);
+  box-shadow: var(--tabbar-shadow-float);
 }
 
 .tabbar__indicator-slot {
@@ -61,7 +61,7 @@
 .tabbar__indicator {
   width: 100%;
   height: 100%;
-  background: #e8ede3;
+  background: var(--tabbar-highlight-selected);
   border-radius: 999rpx;
   transform-origin: center;
 }
@@ -81,7 +81,7 @@
   box-sizing: border-box;
   min-width: 0;
   height: 88rpx;
-  color: #716e63;
+  color: var(--tabbar-text-muted);
   font-size: 24rpx;
   font-weight: 500;
   transition:
@@ -109,7 +109,7 @@
 }
 
 .tab-item--active {
-  color: #52664e;
+  color: var(--tabbar-highlight-strong);
   font-weight: 650;
 }
 
@@ -129,16 +129,11 @@
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
-  color: #ffffff;
-  background: #bd4d37;
+  color: var(--tabbar-on-primary);
+  background: var(--tabbar-primary);
   border-radius: 50%;
-  box-shadow: 0 8rpx 24rpx rgba(189, 77, 55, 0.24);
+  box-shadow: 0 8rpx 24rpx var(--tabbar-primary-shadow);
   transition: transform 160ms ease;
-}
-
-.tabbar__create--vote {
-  background: #52664e;
-  box-shadow: 0 8rpx 24rpx rgba(82, 102, 78, 0.24);
 }
 
 .tabbar__create--pressed {
@@ -214,8 +209,9 @@
   flex: 1;
   font-size: 28rpx;
   font-weight: 650;
-  background: #bd4d37;
-  box-shadow: 0 8rpx 24rpx rgba(189, 77, 55, 0.24);
+  color: var(--tabbar-on-primary);
+  background: var(--tabbar-primary);
+  box-shadow: 0 8rpx 24rpx var(--tabbar-primary-shadow);
 }
 
 .compose-actions__submit-icon {
@@ -243,11 +239,6 @@
 .compose-actions__submit--loading {
   opacity: 0.6;
   pointer-events: none;
-}
-
-.compose-actions__submit--vote {
-  background: #52664e;
-  box-shadow: 0 8rpx 24rpx rgba(82, 102, 78, 0.24);
 }
 
 .compose-actions__close {

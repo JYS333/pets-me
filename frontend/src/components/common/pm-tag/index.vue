@@ -67,15 +67,20 @@ defineProps({
     font-size: var(--pm-font-size-caption);
   }
 
-  &--primary {
-    color: var(--pm-color-primary-strong);
-    background: var(--pm-color-primary-soft);
+  &--primary,
+  &--highlight {
+    color: var(--pm-color-highlight-strong);
+    background: var(--pm-color-highlight-soft);
   }
 
-  &--sage,
+  &--sage {
+    color: var(--pm-color-highlight-strong);
+    background: var(--pm-color-highlight-soft);
+  }
+
   &--success {
-    color: var(--pm-color-secondary-strong);
-    background: var(--pm-color-secondary-soft);
+    color: var(--pm-color-success);
+    background: var(--pm-color-success-soft);
   }
 
   &--danger {
@@ -84,13 +89,19 @@ defineProps({
   }
 
   &--solid {
-    color: #fff;
-    background: var(--pm-color-primary);
+    color: var(--pm-color-on-highlight-solid);
+    background: var(--pm-color-highlight-solid);
   }
 
-  &--solid.pm-tag--sage,
+  &--solid.pm-tag--highlight,
+  &--solid.pm-tag--sage {
+    color: var(--pm-color-on-highlight-solid);
+    background: var(--pm-color-highlight-solid);
+  }
+
   &--solid.pm-tag--success {
-    background: var(--pm-color-secondary-strong);
+    color: #ffffff;
+    background: var(--pm-color-success);
   }
 
   &--solid.pm-tag--danger {

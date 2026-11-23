@@ -1,60 +1,63 @@
 <template>
-  <view class="policy-page pm-page">
-    <pm-navbar :title="navbarTitle" />
+  <app-shell>
+    <view class="policy-page pm-page">
+      <pm-navbar :title="navbarTitle" />
 
-    <scroll-view
-      class="policy-page__scroll"
-      scroll-y
-      :show-scrollbar="false"
-      :style="{ height: contentHeight }"
-    >
-      <view
-        v-if="isLoading"
-        class="policy-page__state pm-container policy-page__state--loading"
+      <scroll-view
+        class="policy-page__scroll"
+        scroll-y
+        :show-scrollbar="false"
+        :style="{ height: contentHeight }"
       >
-        <pm-skeleton width="72%" height="44" :radius="12" />
-        <pm-skeleton width="100%" height="260" :radius="20" />
-        <pm-skeleton width="100%" height="180" :radius="20" />
-      </view>
-
-      <view
-        v-else-if="policy"
-        class="policy-page__content pm-container pm-animate-fade-in"
-      >
-        <rich-text class="policy-page__richtext" :nodes="policy.content" />
-      </view>
-
-      <view v-else class="policy-page__state pm-container">
-        <pm-empty
-          :title="errorMessage ? '协议加载失败' : '协议暂未收录'"
-          :description="errorMessage
-            || '当前关键字没有对应的协议，请返回上一页重新进入。'"
+        <view
+          v-if="isLoading"
+          class="policy-page__state pm-container policy-page__state--loading"
         >
-          <pm-button
-            v-if="errorMessage"
-            variant="ghost"
-            icon="retry"
-            @click="loadPolicy"
+          <pm-skeleton width="72%" height="44" :radius="12" />
+          <pm-skeleton width="100%" height="260" :radius="20" />
+          <pm-skeleton width="100%" height="180" :radius="20" />
+        </view>
+
+        <view
+          v-else-if="policy"
+          class="policy-page__content pm-container pm-animate-fade-in"
+        >
+          <rich-text class="policy-page__richtext" :nodes="policy.content" />
+        </view>
+
+        <view v-else class="policy-page__state pm-container">
+          <pm-empty
+            :title="errorMessage ? '协议加载失败' : '协议暂未收录'"
+            :description="errorMessage
+              || '当前关键字没有对应的协议，请返回上一页重新进入。'"
           >
-            重新加载
-          </pm-button>
-          <pm-button
-            variant="secondary"
-            icon="arrow-left"
-            :icon-rotate="180"
-            @click="handleBack"
-          >
-            返回上一页
-          </pm-button>
-        </pm-empty>
-      </view>
-    </scroll-view>
-  </view>
+            <pm-button
+              v-if="errorMessage"
+              variant="ghost"
+              icon="retry"
+              @click="loadPolicy"
+            >
+              重新加载
+            </pm-button>
+            <pm-button
+              variant="secondary"
+              icon="arrow-left"
+              :icon-rotate="180"
+              @click="handleBack"
+            >
+              返回上一页
+            </pm-button>
+          </pm-empty>
+        </view>
+      </scroll-view>
+    </view>
+  </app-shell>
 </template>
 
 <script setup>
 import { computed, ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
+import AppShell from '@/components/business/app-shell/index.vue'
 import { POLICY_TYPES } from '@/constants/policies'
 import { useNavbar } from '@/composables/useNavbar'
 import { fetchPolicyDetail } from '@/service/policy'

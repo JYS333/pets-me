@@ -229,7 +229,7 @@ function toggleOption(option) {
   &__option-radio {
     width: 22rpx;
     height: 22rpx;
-    border: 2rpx solid var(--pm-color-secondary);
+    border: 2rpx solid var(--pm-color-secondary-strong);
     border-radius: 50%;
   }
 

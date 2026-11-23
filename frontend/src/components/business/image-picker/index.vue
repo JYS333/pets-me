@@ -43,7 +43,7 @@
         <pm-icon
           name="camera"
           :size="38"
-          color="var(--pm-color-secondary)"
+          color="var(--pm-color-secondary-strong)"
         />
         <text class="image-picker__add-label">添加照片</text>
       </template>
@@ -150,7 +150,7 @@ function preview(index) {
     height: 52rpx;
     align-items: center;
     justify-content: center;
-    color: var(--pm-color-surface-raised);
+    color: #ffffff;
     background: var(--pm-mask);
     border-radius: 50%;
   }

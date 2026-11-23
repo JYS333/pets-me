@@ -2,7 +2,7 @@
 
 > 文档类型：shared-contract
 >
-> 版本：v0.21
+> 版本：v0.22
 >
 > 契约状态：in_review
 >
@@ -122,6 +122,7 @@
 | `DEV_LOGIN_DISABLED` | 403 | 联调专用登录入口未开启、未配置密钥或密钥不正确，业务码使用 `1206`（仅联调环境开放） |
 | `ACCOUNT_DISABLED` | 403 | 账号已被禁用，业务码使用 `1003` |
 | `VALIDATION_ERROR` | 400 | 通用字段校验失败 |
+| `INVALID_THEME_PRESET` | 400 | 主题键不存在或已停用 |
 | `PROFILE_NOT_FOUND` | 404 | 用户主页不存在 |
 | `USER_NOT_FOUND` | 404 | 搜索或绑定目标用户不存在，业务码使用 `1204` |
 | `POST_NOT_FOUND` | 404 | 帖子不存在 |
@@ -153,6 +154,8 @@
 | 认证 | `POST` | `/auth/register` | 是 | 未注册用户提交资料完成注册 | 已有前后端实现 |
 | 用户 | `GET` | `/users/me` | 是 | 获取当前用户全量基本信息 | 已有前后端实现 |
 | 用户 | `PATCH` | `/users/me` | 是 | 更新当前用户资料 | 已有前后端实现 |
+| 用户设置 | `GET` | `/users/me/settings` | 是 | 获取当前用户可扩展设置 | 前端已接，Mock 待后端替换 |
+| 用户设置 | `PATCH` | `/users/me/settings` | 是 | 部分更新当前用户设置 | 前端已接，Mock 待后端替换 |
 | 用户 | `GET` | `/users/search` | 可选 | 按昵称/公开用户号搜索用户 | 已有前后端实现 |
 | 用户 | `GET` | `/users/{userId}/profile` | 否 | 获取公开主页 | 已有前后端实现 |
 | 关注 | `POST` | `/users/{userId}/follow` | 是 | 关注用户，幂等 | 已有前后端实现 |
@@ -220,7 +223,7 @@
 后端实现状态（2026-11-23，`partial`）：
 
 - v0.20 及之前列出的接口已由后端实现，并在生产环境完成端到端验证。
-- v0.21 新增的协议列表、详情及管理端协议配置接口仍待后端实现；前端当前使用显式 `policy.list/detail` Mock。
+- v0.21/v0.22 新增的协议配置和用户设置接口仍待后端实现；前端当前使用显式 `policy.list/detail`、`settings.detail/save` Mock。
 - 唯一例外是媒体 `POST /media/videos`：PRD §2.2 已把视频列入「明确不做（一期）」，后端不实现，契约保留占位。
 - 2026-11-20 新增：页面图片配置 `GET /page-assets`（匿名）与管理端 `/pet-admin/page-assets/*`（含图片上传）、
   站内信 `/pet-admin/messages/*`、用户管理封禁/解封 `/pet-admin/users/{id}/status`、审核重提
@@ -284,6 +287,13 @@
 | `isFollowing` | boolean | 是 | 当前用户是否已关注该主页用户；匿名或本人主页为 `false` |
 
 公开主页的 `pets` 只包含该用户作为主管理员的宠物；共同养护宠物不在多个成员主页重复出现。
+
+### 4.4.0 `UserSettings`
+
+| 字段 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `themeKey` | string/null | 是 | 当前主题稳定键；从未保存过时为 `null` |
+| `updatedAt` | string/null | 是 | 设置最近更新时间；从未保存过时为 `null` |
 
 ### 4.4.1 `UserSearchItem`
 
@@ -925,6 +935,57 @@ curl -X POST 'http://60.205.106.113:8081/api/v1/auth/dev/login' \
 | `avatarFileId` | string | 否 | 由 `POST /media/images` 返回的媒体 ID；缺省或空字符串表示不修改头像 | 头像媒体 |
 
 响应 `data`：更新后的 `UserProfile`。
+
+### 5.4.1 获取与更新用户设置：`GET/PATCH /users/me/settings`
+
+鉴权：必须携带有效 Token。设置采用独立资源，后续主题以外的偏好继续扩展同一接口，不混入 `UserProfile`。
+
+`GET /users/me/settings` 响应 `data`：`UserSettings`。
+
+`PATCH /users/me/settings` 请求体为部分更新：
+
+| 字段 | 类型 | 必填 | 约束 | 说明 |
+| --- | --- | --- | --- | --- |
+| `themeKey` | string | 否 | 必须为下表已登记键 | 主题稳定键 |
+
+响应 `data`：更新后的完整 `UserSettings`。
+
+主题键与前端完整令牌包一一对应。后端只校验并保存稳定键，不保存颜色值、不动态推导色阶。当前仅开放前四套为可选值，其余键保留给后续精修：
+
+| `themeKey` | 原始色组 | 状态 | 说明 |
+| --- | --- | --- | --- |
+| `theme-01` | `#bd4d37/#52664e` | 启用 | 原陶红/鼠尾草绿，默认主题 |
+| `theme-02` | `#1a1a1d/#e6397c` | 启用 | 暗色画布/玫红强调 |
+| `theme-03` | `#122e8a/#f5efea` | 启用 | 米白画布/白色表面/深蓝选中与高亮 |
+| `theme-04` | `#002ea6/#ffe76f` | 预留 | 克莱因蓝/松花黄 |
+| `theme-05` | `#01847f/#f9d2e4` | 预留 | 马尔斯绿/玫瑰粉 |
+| `theme-06` | `#ff770f/#000026` | 预留 | 爱马仕橙/深蓝 |
+| `theme-07` | `#80d1c8/#f8f5d6` | 预留 | 蒂芙尼蓝/奶酪色 |
+| `theme-08` | `#ff0000/#faead3` | 预留 | 中国红/淡黄色 |
+| `theme-09` | `#492d22/#d8c7b5` | 启用 | 暖白画布/凡戴克棕高亮/浅卡其支持面 |
+| `theme-10` | `#003153/#e5ddd7` | 预留 | 普鲁士蓝/雾灰 |
+
+同步规则：
+
+- 启动先读取本地主题，避免默认色闪动；登录完成后以服务端非空 `themeKey` 覆盖本地。
+- 服务端 `themeKey=null` 时保留本地选择；本地不是默认主题时，登录后通过 `PATCH` 上报。
+- 已登录用户确认选择后先本地预览并提交 `PATCH`；失败时回滚到上一主题并保留错误提示。
+- 游客允许本地保存，登录后按上述规则同步。
+- 当前阶段后端 `PATCH` 只接受“启用”状态的 4 个主题键；预留键在前端精修并通过验收后再提升为启用。
+- `themeKey` 非法时返回 HTTP `400`、`code=INVALID_THEME_PRESET`。
+
+建议表结构：
+
+```sql
+CREATE TABLE `pm_user_setting` (
+  `user_id` BIGINT NOT NULL,
+  `theme_key` VARCHAR(32) DEFAULT NULL,
+  `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  `updated_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3)
+    ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+```
 
 ### 5.5 公开主页：`GET /users/{userId}/profile`
 
@@ -1934,7 +1995,7 @@ CREATE TABLE `pm_policy` (
 
 2026-11-19 已从前端 service、页面动作和 Mock 开关完成反向审计。
 
-2026-11-20 审核重提闭环已完成前后端联调，已有业务 Mock 均已关闭。2026-11-23 新增协议配置接口，后端落地前仅保留 `policy.list`、`policy.detail` 两个显式 Mock：
+2026-11-20 审核重提闭环已完成前后端联调，已有业务 Mock 均已关闭。2026-11-23 新增协议配置和用户设置接口，后端落地前保留 `policy.list`、`policy.detail`、`settings.detail`、`settings.save` 四个显式 Mock：
 
 | 能力 | 状态 |
 | --- | --- |
@@ -1946,6 +2007,8 @@ CREATE TABLE `pm_policy` (
 | `vote.resubmit-vote` | 已接 `PUT /community/votes/{voteId}/resubmit`，Mock 关闭 |
 | `policy.list` | 已接 `GET /policies` 前端 service，后端待实现 |
 | `policy.detail` | 已接 `GET /policies/{keyword}` 前端 service，后端待实现 |
+| `settings.detail` | 已接 `GET /users/me/settings` 前端 service，后端待实现 |
+| `settings.save` | 已接 `PATCH /users/me/settings` 前端 service，后端待实现 |
 
 前端待处理但不需要新增接口：
 
@@ -1971,6 +2034,7 @@ CREATE TABLE `pm_policy` (
 
 | 日期 | 版本 | 内容 |
 | --- | --- | --- |
+| 2026-11-23 | v0.22 | 新增可扩展用户设置资源 `GET/PATCH /users/me/settings`、`UserSettings`、10 个登记主题键、`INVALID_THEME_PRESET` 与 `pm_user_setting` 方案；首轮开放 `theme-01/02/03/09`，其余键预留 |
 | 2026-11-23 | v0.21 | 新增协议规范匿名列表/详情接口 `GET /policies`、`GET /policies/{keyword}`；定义稳定关键字、`pm_policy` 表、管理端 `/pet-admin/policies/*`、协议配置菜单与权限；前端接入前暂保留 `policy.list/detail` Mock |
 | 2026-11-23 | v0.20 | 新增联调专用登录 `POST /auth/dev/login`（跳过微信 code，按 `openid/unionid` 签发 Token，默认关闭 + 密钥校验，错误码 `1206`）；明确 `openid/unionid` 落库位置与管理端「用户管理」可见；`UserStats` 四项统计口径以 `pm_user_profile` 计数列为唯一来源（`GET /share-configs?key=` 维持 v0.19） |
 | 2026-11-23 | v0.19 | 固定页面分享配置改为单一接口 `GET /share-configs?key=`；配置键统一为 `share-home`、`share-mine`，与页面图片配置 key 命名保持一致 |

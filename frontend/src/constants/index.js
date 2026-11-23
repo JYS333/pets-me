@@ -4,6 +4,9 @@ export const STORAGE_KEYS = Object.freeze({
   TOKEN: 'token',
   TOKEN_EXPIRES_AT: 'token-expires-at',
   USER_PROFILE: 'user-profile',
+  USER_SETTINGS: 'user-settings',
+  THEME_PRESET: 'theme-preset',
+  THEME_RUNTIME: 'theme-runtime',
 })
 
 export const APP_EVENTS = Object.freeze({
@@ -15,4 +18,5 @@ export const APP_EVENTS = Object.freeze({
   FEED_CHANGED: 'feed:changed',
   FEED_PUBLISHED: 'feed:published',
   PET_CHANGED: 'pet:changed',
+  THEME_CHANGED: 'theme:changed',
 })

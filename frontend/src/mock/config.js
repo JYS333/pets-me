@@ -5,6 +5,8 @@
 export const MOCK_METHODS = Object.freeze({
   'policy.list': true,
   'policy.detail': true,
+  'settings.detail': true,
+  'settings.save': true,
   'profile.current': false,
   'profile.public': false,
   'profile.search-users': false,

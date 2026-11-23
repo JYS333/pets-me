@@ -13,6 +13,7 @@ store.use(
 )
 
 export * from './modules/app'
+export * from './modules/theme'
 export * from './modules/user'
 
 export default store

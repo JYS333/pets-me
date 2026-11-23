@@ -1,6 +1,6 @@
 <!-- 社区创作层与独立投票页共用同一份编辑器。 -->
 <template>
-  <view class="compose-editor compose-editor--vote">
+  <view class="compose-editor">
     <scroll-view
       class="compose-editor__scroll"
       scroll-y

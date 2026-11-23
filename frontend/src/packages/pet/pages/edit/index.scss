@@ -96,7 +96,7 @@
     border-radius: var(--pm-radius-pill);
 
     &--active {
-      color: var(--pm-color-secondary-strong);
+      color: var(--pm-color-highlight-strong);
       background: var(--pm-color-secondary-soft);
     }
   }
@@ -173,14 +173,14 @@
     height: 36rpx;
     align-items: center;
     justify-content: center;
-    color: var(--pm-color-secondary-strong);
-    background: var(--pm-color-secondary-soft);
+    color: var(--pm-color-highlight-strong);
+    background: var(--pm-color-highlight-soft);
     border-radius: 50%;
   }
 
   &__item--active &__index {
-    color: var(--pm-color-surface);
-    background: var(--pm-color-secondary);
+    color: var(--pm-color-on-highlight-solid);
+    background: var(--pm-color-highlight-solid);
   }
 
   &__line {

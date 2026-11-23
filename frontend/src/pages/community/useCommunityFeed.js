@@ -35,8 +35,8 @@ import { useCommunityShare } from './useCommunityShare'
 import { useCommunityVoteMenu } from './useCommunityVoteMenu'
 
 export const communityTabs = [
-  { label: '帖子', value: 'post', tone: 'primary' },
-  { label: '投票', value: 'vote', tone: 'secondary' },
+  { label: '帖子', value: 'post' },
+  { label: '投票', value: 'vote' },
 ]
 
 export function useCommunityFeed() {

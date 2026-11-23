@@ -61,7 +61,7 @@ const { statusBarHeight, rightInset } = useNavbar()
 
   &__eyebrow {
     margin-bottom: 24rpx;
-    color: var(--pm-color-secondary);
+    color: var(--pm-color-secondary-strong);
     font-size: var(--pm-font-size-eyebrow);
     font-weight: 650;
     letter-spacing: 4rpx;
@@ -92,7 +92,7 @@ const { statusBarHeight, rightInset } = useNavbar()
   }
 
   &--secondary &__accent {
-    color: var(--pm-color-secondary);
+    color: var(--pm-color-secondary-strong);
   }
 }
 </style>

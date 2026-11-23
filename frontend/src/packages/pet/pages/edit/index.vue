@@ -138,7 +138,7 @@
                     <pm-tag
                       class="pet-edit__switch-status"
                       :label="form.neutered ? '已绝育' : '未绝育'"
-                      :tone="form.neutered ? 'success' : 'neutral'"
+                      :tone="form.neutered ? 'highlight' : 'neutral'"
                       size="small"
                     />
                     <pm-switch v-model="form.neutered" aria-label="绝育状态" />
@@ -153,7 +153,7 @@
                     <pm-tag
                       class="pet-edit__switch-status"
                       :label="form.isNeuteredVisible ? '公开' : '仅自己'"
-                      :tone="form.isNeuteredVisible ? 'success' : 'neutral'"
+                      :tone="form.isNeuteredVisible ? 'highlight' : 'neutral'"
                       size="small"
                     />
                     <pm-switch

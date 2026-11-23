@@ -44,7 +44,7 @@
       name="arrow-left"
       :size="24"
       :rotate="180"
-      color="var(--pm-color-secondary)"
+      color="var(--pm-color-secondary-strong)"
     />
   </view>
 </template>

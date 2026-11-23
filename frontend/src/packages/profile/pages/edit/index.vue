@@ -120,7 +120,7 @@
                     <pm-icon
                       name="calendar"
                       :size="28"
-                      color="var(--pm-color-secondary)"
+                      color="var(--pm-color-secondary-strong)"
                     />
                     <text>{{ form.birthday || '不填写' }}</text>
                   </view>

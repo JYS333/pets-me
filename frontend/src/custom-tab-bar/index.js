@@ -4,14 +4,19 @@ const {
   COMPOSE_PANEL_OPEN,
   COMPOSE_PANEL_STATE,
   COMPOSE_PANEL_SUBMIT,
+  THEME_CHANGED,
   emitComposePanelEvent,
   offComposePanelEvent,
   onComposePanelEvent,
 } = require('./event-bus')
 const tabbarManager = require('./manager')
-const tabIcon = require('./tab-icon')
+const themeRuntime = require('./theme')
 const {
-  TAB_LIST,
+  buildComposeActionIcon,
+  buildIndicatorStyle,
+  buildTabList,
+} = require('./view-state')
+const {
   getTabByIndex,
   getTabIndexByPagePath,
 } = require('./tabs')
@@ -27,24 +32,17 @@ function isValidTabIndex(list, index) {
   return Number.isInteger(index) && index >= 0 && index < list.length
 }
 
-function buildIndicatorStyle(index) {
-  return `transform: translateX(${index * 100}%);`
-}
-
-function buildComposeActionIcon() {
-  return tabIcon.loadIconDataUrl('/static/icons/publish.svg', '#ffffff')
-}
-
 Component({
   data: {
     selected: 0,
-    list: TAB_LIST,
+    list: buildTabList(themeRuntime.DEFAULT_THEME),
+    themeStyle: themeRuntime.buildThemeStyle(themeRuntime.DEFAULT_THEME),
     indicatorStyle: buildIndicatorStyle(0),
     indicatorSliding: false,
     indicatorBouncing: false,
     isComposeOpen: false,
     composeActionText: '发布',
-    composeActionIcon: buildComposeActionIcon(),
+    composeActionIcon: buildComposeActionIcon(themeRuntime.DEFAULT_THEME),
     composeSubmitting: false,
     contentMode: 'post',
     composeMode: 'post',
@@ -53,19 +51,23 @@ Component({
   attached() {
     this.isComponentAttached = true
     this.indicatorTimer = null
+    this.syncTheme()
     this.composeStateListener = payload => {
       const currentPage = getCurrentPage()
       if (!currentPage?.route || payload?.route !== currentPage.route) return
 
+      const composeMode = payload.mode === 'vote' ? 'vote' : 'post'
       this.setData({
         isComposeOpen: Boolean(payload.open),
         composeActionText: payload.actionText || '发布',
-        composeActionIcon: buildComposeActionIcon(),
+        composeActionIcon: buildComposeActionIcon(this.activeTheme),
         composeSubmitting: Boolean(payload.isSubmitting),
-        composeMode: payload.mode === 'vote' ? 'vote' : 'post',
+        composeMode,
       })
     }
     onComposePanelEvent(COMPOSE_PANEL_STATE, this.composeStateListener)
+    this.themeChangeListener = () => this.syncTheme()
+    onComposePanelEvent(THEME_CHANGED, this.themeChangeListener)
 
     const snapshot = tabbarManager.getSnapshot()
     const targetIndex = isValidTabIndex(this.data.list, snapshot.selectedIndex)
@@ -84,13 +86,30 @@ Component({
     })
   },
 
+  pageLifetimes: {
+    show() {
+      this.syncTheme()
+    },
+  },
+
   detached() {
     this.isComponentAttached = false
     this.clearIndicatorTimer()
     offComposePanelEvent(COMPOSE_PANEL_STATE, this.composeStateListener)
+    offComposePanelEvent(THEME_CHANGED, this.themeChangeListener)
   },
 
   methods: {
+    syncTheme() {
+      const theme = themeRuntime.getActiveTheme()
+      this.activeTheme = theme
+      this.setData({
+        list: buildTabList(theme),
+        themeStyle: themeRuntime.buildThemeStyle(theme),
+        composeActionIcon: buildComposeActionIcon(theme),
+      })
+    },
+
     /**
      * 使用所属 Tab 页面的真实路由同步选中态。
      * @param {string} route 当前 Tab 页面路由
@@ -150,8 +169,9 @@ Component({
     },
 
     setContentMode(mode) {
+      const contentMode = mode === 'vote' ? 'vote' : 'post'
       this.setData({
-        contentMode: mode === 'vote' ? 'vote' : 'post',
+        contentMode,
       })
     },
 
@@ -202,7 +222,7 @@ Component({
       this.setData({
         isComposeOpen: true,
         composeActionText: '发布',
-        composeActionIcon: buildComposeActionIcon(),
+        composeActionIcon: buildComposeActionIcon(this.activeTheme),
         composeSubmitting: false,
       })
       const listenerCount = emitComposePanelEvent(COMPOSE_PANEL_OPEN, {

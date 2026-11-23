@@ -1,5 +1,5 @@
 <template>
-  <view class="app-shell">
+  <view class="app-shell" :style="themeStyle">
     <slot />
     <pm-compose-panel />
     <auth-login-sheet
@@ -21,15 +21,17 @@
 import { storeToRefs } from 'pinia'
 import AuthLoginSheet from '@/components/business/auth-login-sheet/index.vue'
 import AuthPhoneSheet from '@/components/business/auth-phone-sheet/index.vue'
-import { useUserStore } from '@/store'
+import { useThemeStore, useUserStore } from '@/store'
 
 const userStore = useUserStore()
+const themeStore = useThemeStore()
 const {
   loginLoading,
   loginVisible,
   registrationLoading,
   registrationVisible,
 } = storeToRefs(userStore)
+const { cssVariables: themeStyle } = storeToRefs(themeStore)
 
 function handleLoginVisibility(visible) {
   if (visible) {
@@ -53,5 +55,7 @@ function handleRegistrationVisibility(visible) {
 <style lang="scss" scoped>
 .app-shell {
   min-height: 100vh;
+  color: var(--pm-color-text);
+  background: var(--pm-color-background);
 }
 </style>

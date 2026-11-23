@@ -38,8 +38,8 @@
     height: 40rpx;
     align-items: center;
     justify-content: center;
-    color: var(--pm-color-surface);
-    background: var(--pm-color-secondary);
+    color: var(--pm-color-on-secondary-solid);
+    background: var(--pm-color-secondary-solid);
     border-radius: 50%;
     box-shadow: 0 6rpx 18rpx rgba(48, 46, 40, 0.16);
   }
@@ -51,7 +51,7 @@
     align-items: center;
     justify-content: center;
     flex: 0 0 auto;
-    color: var(--pm-color-secondary);
+    color: var(--pm-color-secondary-strong);
     background: var(--pm-color-secondary-soft);
     border-radius: 50%;
   }
@@ -192,7 +192,7 @@
     align-items: center;
     justify-content: center;
     flex: 0 0 auto;
-    color: var(--pm-color-secondary);
+    color: var(--pm-color-secondary-strong);
     background: var(--pm-color-secondary-soft);
     border-radius: 18rpx;
   }

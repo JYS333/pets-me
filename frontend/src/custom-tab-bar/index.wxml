@@ -1,4 +1,4 @@
-<view class="tabbar-root">
+<view class="tabbar-root" style="{{themeStyle}}">
   <view
     class="tabbar {{isComposeOpen ? 'tabbar--morphed' : ''}}"
     aria-hidden="{{isComposeOpen}}"
@@ -35,7 +35,7 @@
       </view>
     </view>
     <view
-      class="tabbar__create {{contentMode == 'vote' ? 'tabbar__create--vote' : ''}}"
+      class="tabbar__create"
       aria-role="button"
       aria-label="发布动态或投票"
       hover-class="tabbar__create--pressed"
@@ -51,7 +51,7 @@
     class="compose-actions compose-actions--active"
   >
     <view
-      class="compose-actions__submit {{composeMode == 'vote' ? 'compose-actions__submit--vote' : ''}} {{composeSubmitting ? 'compose-actions__submit--loading' : ''}}"
+      class="compose-actions__submit {{composeSubmitting ? 'compose-actions__submit--loading' : ''}}"
       aria-role="button"
       aria-label="{{composeActionText}}"
       aria-disabled="{{composeSubmitting}}"

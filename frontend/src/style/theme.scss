@@ -3,13 +3,30 @@ page {
   --pm-color-primary-strong: #9f3e2d;
   --pm-color-primary-soft: #f4e2d9;
   --pm-color-primary-selected: #ebc8bc;
+  --pm-color-on-primary: #ffffff;
+  --pm-color-support: #bd4d37;
+  --pm-color-support-strong: #9f3e2d;
+  --pm-color-support-soft: #f4e2d9;
+  --pm-color-support-selected: #ebc8bc;
+  --pm-color-on-support: #ffffff;
+  --pm-color-highlight: #52664e;
+  --pm-color-highlight-strong: #43563f;
+  --pm-color-highlight-soft: #e8ede3;
+  --pm-color-highlight-selected: #dbe5d4;
+  --pm-color-highlight-solid: #43563f;
+  --pm-color-on-highlight: #ffffff;
+  --pm-color-on-highlight-solid: #ffffff;
   --pm-color-secondary: #52664e;
   --pm-color-secondary-strong: #43563f;
   --pm-color-secondary-soft: #e8ede3;
   --pm-color-secondary-selected: #dbe5d4;
+  --pm-color-on-secondary: #ffffff;
+  --pm-color-on-secondary-strong: #ffffff;
+  --pm-color-secondary-solid: #43563f;
+  --pm-color-on-secondary-solid: #ffffff;
   --pm-color-text: #302e28;
   --pm-color-text-secondary: #5f5b52;
-  --pm-color-text-muted: #716e63;
+  --pm-color-text-muted: #6e6b60;
   --pm-color-background: #f7f5ef;
   --pm-color-surface: #fffdf8;
   --pm-color-surface-raised: #ffffff;
@@ -20,8 +37,10 @@ page {
   --pm-color-danger: #9c332d;
   --pm-color-danger-soft: #f8e6e1;
   --pm-color-success: #52664e;
+  --pm-color-success-soft: #e8ede3;
   --pm-color-warning: #865d22;
   --pm-color-warning-soft: #f3ebd8;
+  --pm-color-overlay-background: rgba(251, 247, 242, 0.9);
   --pm-color-rank-gold: #a8741a;
   --pm-color-rank-silver: #71706b;
   --pm-color-rank-bronze: #9a6844;
@@ -37,6 +56,8 @@ page {
   --pm-care-bg-grooming: #e8f0f2;
   --pm-care-bg-medication: #f5eedc;
   --pm-care-bg-other-treatment: #ececea;
+  --pm-color-primary-glow: rgba(189, 77, 55, 0.16);
+  --pm-color-secondary-glow: rgba(82, 102, 78, 0.14);
   --pm-color-focus: rgba(82, 102, 78, 0.28);
   --pm-mask: rgba(34, 40, 31, 0.38);
   --pm-page-gutter: 32rpx;
@@ -85,5 +106,6 @@ page {
   --pm-shadow-card: 0 16rpx 56rpx rgba(48, 46, 40, 0.04);
   --pm-shadow-float: 0 24rpx 64rpx rgba(48, 46, 40, 0.1);
   --pm-shadow-button: 0 8rpx 24rpx rgba(189, 77, 55, 0.12);
+  --pm-shadow-secondary-button: 0 8rpx 24rpx rgba(82, 102, 78, 0.16);
   --pm-tabbar-height: 120rpx;
 }

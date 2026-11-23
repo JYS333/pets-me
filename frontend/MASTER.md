@@ -171,7 +171,7 @@ frontend/
 | --- | --- | --- | --- |
 | 操作面板 | `src/components/common/pm-action-sheet/index.vue` | 底部操作选项和危险动作入口 | `v-model` 控制，传 `title`、`actions`，监听 `select`；动作支持 `icon`、`rotate`、`tone`、`openType` |
 | 头像 | `src/components/common/pm-avatar/index.vue` | 用户/宠物头像、爪印默认态和加载失败兜底 | 传 `src`、`name`、`size`、`shape` |
-| 品牌字标 | `src/components/common/pm-brand/index.vue` | 首页导航和登录场景的 `Pets Me.` 文字品牌 | 传 `size`，默认 `42rpx`；文字黑色、句点主题红 |
+| 品牌字标 | `src/components/common/pm-brand/index.vue` | 首页导航和登录场景的 `Pets Me.` 文字品牌 | 传 `size`，默认 `42rpx`；文字黑色、句点使用当前主题主色 |
 | 按钮 | `src/components/common/pm-button/index.vue` | 统一按钮、前置图标、加载态与重复提交保护 | 传 `variant`、`size`、`icon`、`iconSize`、`iconRotate`、`loading`、`iconOnly`、`pill`、`openType`；支持转发 `getphonenumber` 事件；加载时前置图标原位替换为 Spinner 并禁用；紧凑胶囊用 `size="compact"`，危险操作用 `variant="danger"`，导航图标用 `variant="bare"` |
 | 空态 | `src/components/common/pm-empty/index.vue` | 统一无装饰图标的空态、花漾标题和动作入口 | 传 `title`、`description`、`compact`，使用默认插槽放动作 |
 | 筛选面板 | `src/components/common/pm-filter-sheet/index.vue` | 统一收纳分类、排序和扩展条件 | 用 `v-model` 控制显示，传 `groups`、`value`，监听 `confirm` |
@@ -191,8 +191,11 @@ frontend/
 | Skeleton | `src/components/common/pm-skeleton/index.vue` | 内容占位和异步加载骨架 | 传 `width`、`height`、`radius`、`animated` |
 | 开关 | `src/components/common/pm-switch/index.vue` | 布尔状态切换 | `v-model` 控制，传 `disabled`、`ariaLabel` |
 | Tabs | `src/components/common/pm-tabs/index.vue` | 横向分类、筛选和计数 | `v-model` 控制，传 `items`，监听 `change` |
-| 标签 | `src/components/common/pm-tag/index.vue` | 状态、分类和轻量元信息 | 传 `label`、`tone`、`variant`、`size`、`dot` |
+| 标签 | `src/components/common/pm-tag/index.vue` | 状态、分类和轻量元信息 | 传 `label`、`tone`、`variant`、`size`、`dot`；设置状态用 `highlight`，审核成功/失败继续用固定 `success/danger` |
 | 应用壳 | `src/components/business/app-shell/index.vue` | 页面内容容器和全局登录半屏 | 页面根节点包裹内容，不需要显式传参 |
+| 主题设置项 | `src/packages/profile/pages/settings/components/ThemeSettingRow.vue` | 设置页主题入口和当前双色摘要 | 监听 `select`；颜色来自主题 Store，不由页面传值 |
+| 主题选择器 | `src/packages/profile/pages/settings/components/ThemePicker.vue` | 当前 4 套开放预设、斜切双色预览和保存 | `v-model` 控制显示；登录用户提交设置接口，游客仅本地保存 |
+| 双色预览 | `src/packages/profile/pages/settings/components/ThemeSwatch.vue` | 可复用的圆形斜切双色图形 | 传 `colors` 两项色值数组和 `size`（`rpx`）；组件本身无业务语义 |
 | 登录半屏 | `src/components/business/auth-login-sheet/index.vue` | 登录引导、隐私协议确认和暂不登录动作 | `v-model` 控制，监听 `login`；登录前必须勾选隐私协议 |
 | 手机号验证 | `src/components/business/auth-phone-sheet/index.vue` | Token 后未注册用户的资料注册；微信快速认证暂停使用 | `v-model` 控制，传 `loading`；监听 `register-submit`，提交 `{ phone, nickname, gender, city }`；Footer 为取消/确认注册，手机号使用数字键盘和 `11` 位上限，错误只使用 Toast |
 | 晒图卡 | `src/components/business/feed-post-card/index.vue` | Feed 双列晒图卡与点赞 | 传 `item`，监听 `open`、`like` |
@@ -229,7 +232,7 @@ frontend/
 
 - SVG 文件按 `src/static/icons/<name>.svg` 命名，组件通过文件名自动加载，不维护第二份注册表。
 - 组件负责将 SVG 转为 CSS mask，使用 `background-color` 染色；仅支持单色结构和透明背景。
-- 微信原生 `custom-tab-bar` 使用本地 SVG 图片及选中态主题绿版本，不使用页面内的 Vue `pm-icon` 渲染。
+- 微信原生 `custom-tab-bar` 使用本地 SVG 图片，运行时按当前主题辅助加强色重新染色，不使用页面内的 Vue `pm-icon` 渲染。
 - 数字 `size` 按 `rpx` 解释，默认 `40`；`color` 默认继承 `currentColor`；`rotate` 支持角度数字或 CSS 角度字符串。
 - 图标内部节点固定为块级尺寸盒并归零自身行高，微信组件宿主节点不得参与图标与单行文字的行盒尺寸计算。
 - 图标只提供装饰语义时不传 `aria-label`；独立表达信息时传入可读标签。
@@ -250,7 +253,7 @@ frontend/
 - 用于带说明页面的透明页头，只呈现英文眉题与中文主标题。
 - 组件负责状态栏间距和微信胶囊避让，不再额外叠加 `pm-navbar`。
 - `embedded` 模式用于导航栏下方的内容区页头，只渲染眉题和标题，不重复计算状态栏或胶囊避让。
-- `tone="primary"` 使用帖子陶红语义，`tone="secondary"` 使用投票鼠尾草绿语义。
+- `tone="primary"` 使用当前主题主色语义，`tone="secondary"` 使用当前主题辅助色语义。
 - 页面负责左右安全边距和页头之后的业务内容；Tab 页可按信息密度省略页头。
 - 中文标题支持拆成 `title + accent`；`accent` 使用主题色和花漾字体，保持首页同一视觉语言。
 
@@ -513,7 +516,10 @@ Review 环境：
 
 ## 十二、样式与资源
 
-- 主题入口：`src/style/theme.scss`。
+- 默认主题令牌：`src/style/theme.scss`。
+- 主题预设与色阶生成：`src/constants/themePresets.js`。
+- 运行时主题状态：`src/store/modules/theme.js`，由 `app-shell` 注入 CSS 变量。
+- 用户设置 service：`src/service/settings.js`，对接 `GET/PATCH /users/me/settings`。
 - 全局样式入口：`src/style/index.scss`，由 `App.vue` 引入。
 - `src/uni.scss` 不承担运行时样式，只保留 UniApp 注入说明。
 - 页面和组件样式默认使用 `<style lang="scss" scoped>`。
@@ -533,6 +539,8 @@ Review 环境：
 | `src/utils/share.js` | query/scene 解析与分享路径生成 |
 | `src/utils/subscribe.js` | 订阅消息授权封装 |
 | `src/config/subscriptions.js` | 订阅消息模板 ID 登记 |
+| `src/constants/themePresets.js` | 10 套登记主题键、当前 4 套开放、原始色组、明暗中性令牌和对比度约束 |
+| `src/extend/theme.js` | 登录成功后同步远端用户设置 |
 | `src/style/utilities.scss` | 全局排版预置、字号行高组合、图标文字对齐和必填标识工具类 |
 | `src/constants/mbtiImages.js` | 16 性格代码到插画地址的映射及按 `typeCode` 反查 |
 | `src/static/icons/` | 单色 SVG 公共图标；文件和用法见目录内 `README.md` |

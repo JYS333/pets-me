@@ -47,7 +47,7 @@
               <pm-tag
                 v-else
                 label="已登录"
-                tone="success"
+                tone="highlight"
                 size="small"
               />
             </view>
@@ -61,6 +61,7 @@
             </view>
 
             <view class="settings-list">
+              <theme-setting-row @select="themePickerVisible = true" />
               <settings-row
                 icon="eraser"
                 title="清除缓存"
@@ -84,16 +85,20 @@
           <text class="settings-page__note">照顾好它，也照顾好自己。</text>
         </view>
       </scroll-view>
+
+      <theme-picker v-model="themePickerVisible" />
     </view>
   </app-shell>
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import AppShell from '@/components/business/app-shell/index.vue'
 import PolicyLinks from './components/PolicyLinks.vue'
 import SettingsRow from './components/SettingsRow.vue'
+import ThemePicker from './components/ThemePicker.vue'
+import ThemeSettingRow from './components/ThemeSettingRow.vue'
 import { useNavbar } from '@/composables/useNavbar'
 import { STORAGE_KEYS } from '@/constants'
 import { useUserStore } from '@/store'
@@ -102,6 +107,7 @@ import storage from '@/utils/storage'
 const userStore = useUserStore()
 const { isLoggedIn, profile } = storeToRefs(userStore)
 const { totalHeight } = useNavbar()
+const themePickerVisible = ref(false)
 
 const contentHeight = computed(
   () => `calc(100vh - ${totalHeight}rpx)`,
@@ -123,6 +129,9 @@ function clearCache() {
     STORAGE_KEYS.TOKEN,
     STORAGE_KEYS.TOKEN_EXPIRES_AT,
     STORAGE_KEYS.USER_PROFILE,
+    STORAGE_KEYS.USER_SETTINGS,
+    STORAGE_KEYS.THEME_PRESET,
+    STORAGE_KEYS.THEME_RUNTIME,
   ])
   uni.$showToast('缓存已清除')
 }

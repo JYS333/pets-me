@@ -73,7 +73,7 @@ function toggle() {
   }
 
   &--checked &__track {
-    background: var(--pm-color-primary);
+    background: var(--pm-color-highlight-solid);
   }
 
   &--checked &__thumb {

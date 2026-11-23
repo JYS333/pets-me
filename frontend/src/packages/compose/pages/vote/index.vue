@@ -1,12 +1,11 @@
 <template>
   <app-shell>
-    <view class="compose-vote compose-vote--secondary pm-page">
+    <view class="compose-vote pm-page">
       <pm-page-heading
         class="compose-vote__heading"
         :eyebrow="isResubmitting ? 'REVISE & RESUBMIT' : 'MAKE A CHOICE'"
         :title="isResubmitting ? '修改后，' : '听听，'"
         :accent="isResubmitting ? '再提交一次。' : '大家的选择。'"
-        tone="secondary"
       />
 
       <view class="compose-vote__editor">

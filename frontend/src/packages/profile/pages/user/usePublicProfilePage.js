@@ -9,6 +9,7 @@ import { fetchPublicProfile } from '@/service/profile'
 import { bindPetMember, fetchPetMembers } from '@/service/pet'
 import { APP_EVENTS } from '@/constants'
 import { createSharePath } from '@/utils/share'
+import { buildProfileStats } from '@/utils/profileStats'
 
 export function usePublicProfilePage() {
   const userStore = useUserStore()
@@ -63,16 +64,7 @@ export function usePublicProfilePage() {
     coCareError.value ||
     '确认后将立即加入共同养护，可查看这只宠物的全部时间线。双方的帖子、投票和个人资料仍保持独立。',
   )
-  const postCount = computed(
-    () =>
-      Number(
-        person.value?.stats?.postCount ??
-          person.value?.posts?.length,
-      ) || 0,
-  )
-  const partnerCount = computed(
-    () => Number(person.value?.stats?.followerCount) || 0,
-  )
+  const stats = computed(() => buildProfileStats(person.value?.stats))
   const genderIcon = computed(() => {
     if (
       !person.value?.isGenderVisible ||
@@ -97,13 +89,11 @@ export function usePublicProfilePage() {
       label: '帖子',
       value: 'posts',
       count: person.value?.posts.length || 0,
-      tone: 'primary',
     },
     {
       label: '投票',
       value: 'votes',
       count: person.value?.votes.length || 0,
-      tone: 'secondary',
     },
   ])
   const {
@@ -130,6 +120,12 @@ export function usePublicProfilePage() {
       const index =
         person.value?.votes?.findIndex(item => item.id === voteItem.id) ?? -1
       if (index >= 0) person.value.votes.splice(index, 1)
+      if (
+        person.value?.stats &&
+        person.value.stats.createdVoteCount > 0
+      ) {
+        person.value.stats.createdVoteCount -= 1
+      }
     },
   })
 
@@ -277,8 +273,7 @@ export function usePublicProfilePage() {
     deleteModalContent,
     contentHeight,
     navbarTitle,
-    postCount,
-    partnerCount,
+    stats,
     genderIcon,
     genderColor,
     genderLabel,

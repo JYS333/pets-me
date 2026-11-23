@@ -79,15 +79,6 @@
 
 }
 
-.compose-editor--vote {
-  --pm-button-background: var(--pm-color-secondary);
-  --pm-button-shadow: 0 8rpx 24rpx rgba(82, 102, 78, 0.16);
-
-  .compose-editor__required {
-    color: var(--pm-color-secondary-strong);
-  }
-}
-
 .compose-footer {
   display: flex;
   width: 100%;
@@ -106,7 +97,7 @@
     align-items: center;
     justify-content: center;
     flex: 0 0 auto;
-    color: var(--pm-color-surface);
+    color: #ffffff;
     background: var(--pm-color-text-muted);
     border-radius: var(--pm-radius-pill);
     box-shadow: 0 8rpx 24rpx rgba(48, 46, 40, 0.12);

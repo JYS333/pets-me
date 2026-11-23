@@ -49,7 +49,7 @@
           <pm-tag
             class="pet-photo-step__switch-status"
             :label="wallPublic ? '公开' : '仅养护人'"
-            :tone="wallPublic ? 'success' : 'neutral'"
+            :tone="wallPublic ? 'highlight' : 'neutral'"
             size="small"
           />
           <pm-switch

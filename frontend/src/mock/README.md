@@ -53,6 +53,8 @@ Mock 数据不得直接拼接 `/static/images`；删除 Mock 场景时同步清�
 | `pet.mbti-results` | `modules/mbti.js` | Mock |
 | `message.list` | `modules/message.js` | Mock |
 | `message.read` | `modules/message.js` | Mock |
+| `settings.detail` | `modules/userSettings.js` | Mock |
+| `settings.save` | `modules/userSettings.js` | Mock |
 
 开发场景：
 

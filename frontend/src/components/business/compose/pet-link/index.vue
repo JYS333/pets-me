@@ -85,7 +85,7 @@ const primaryPet = computed(() => selectedPets.value[0] || null)
     align-items: center;
     justify-content: center;
     flex: 0 0 auto;
-    color: var(--pm-color-secondary);
+    color: var(--pm-color-secondary-strong);
     background: var(--pm-color-secondary-soft);
     border-radius: 50%;
   }

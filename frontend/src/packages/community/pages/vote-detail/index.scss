@@ -219,7 +219,7 @@
     top: 0;
     bottom: 0;
     left: 0;
-    background: rgba(82, 102, 78, 0.14);
+    background: var(--pm-color-secondary-glow);
   }
 
   &__radio {
@@ -227,7 +227,7 @@
     width: 28rpx;
     height: 28rpx;
     flex: 0 0 auto;
-    border: 2rpx solid var(--pm-color-secondary);
+    border: 2rpx solid var(--pm-color-secondary-strong);
     border-radius: 50%;
   }
 

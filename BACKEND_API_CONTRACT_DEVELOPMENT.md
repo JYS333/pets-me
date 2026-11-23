@@ -1,4 +1,4 @@
-# Pets Me 小程序接口契约落地方案（v3.1）
+# Pets Me 小程序接口契约落地方案（v3.2）
 
 > 文档类型：shared-plan
 >
@@ -14,7 +14,7 @@
 >
 > 替代关系：替代 2026-11-16 的差异收敛方案
 >
-> 目标基线：[BACKEND_API_CONTRACT_DRAFT.md](BACKEND_API_CONTRACT_DRAFT.md) v0.21
+> 目标基线：[BACKEND_API_CONTRACT_DRAFT.md](BACKEND_API_CONTRACT_DRAFT.md) v0.22
 >
 > 数据基线：[数据库结构设计 v3.0](backend/docs/2026/pets-me-community/2026-11-17-pets-me-schema-v3-design.md)
 
@@ -140,6 +140,14 @@ schema v3.0 已直接按目标契约设计：
 - 设置页只加载列表；协议详情页及登录浮层等深链入口只传关键字并直接查询详情，不先查列表。
 - 管理后台新增“协议配置”菜单和 `pm_policy` 配置表，支持新增、编辑、启停和删除普通协议。
 - `privacy` 必须保持启用且不可删除；未知或停用协议统一返回 `POLICY_NOT_FOUND`。
+
+### 3.10 用户设置与主题配色
+
+- 使用独立 `GET/PATCH /users/me/settings` 资源保存可扩展用户设置，当前字段只包含 `themeKey`。
+- 主题颜色与完整令牌包由前端版本管理，后端只保存和校验稳定主题键，不接收任意颜色值。
+- 原陶红/鼠尾草绿 `theme-01` 保持默认；首轮精修并开放 `theme-02`、`theme-03`、`theme-09`，其余 6 组保留为预留键。
+- 登录用户修改后通过 `PATCH` 同步；游客先本地保存，登录后由服务端非空值覆盖，服务端为空时上报本地非默认选择。
+- 后端实现前保留 `settings.detail`、`settings.save` 显式 Mock，不宣称正式联调完成。
 
 ## 4. 数据库交付状态
 
@@ -304,6 +312,7 @@ schema v3.0 已直接按目标契约设计：
 
 | 日期 | 版本 | 内容 |
 | --- | --- | --- |
+| 2026-11-23 | v3.2 | 新增用户设置资源、10 个稳定主题键和 `pm_user_setting` 方案；前端完成主题选择、预览、持久化和显式 Mock，等待后端实现 `GET/PATCH /users/me/settings` |
 | 2026-11-23 | v3.1 | 新增协议规范列表/详情接口、稳定关键字约束、`pm_policy` 表及管理端“协议配置”菜单方案；前端已接入 service 并保留两个显式 Mock，等待后端实现 |
 | 2026-11-23 | v3.0 | 新增联调专用登录 `POST /auth/dev/login`（默认关闭 + `X-Dev-Login-Secret` 密钥闸门，错误码 `1206`），`openid/unionid` 与微信登录同表同列落库；用户内容统计改为以 `pm_user_profile` 计数列为唯一口径并删除与契约冲突的现算查询；管理端「用户管理」补充 `appId/openid/unionid` 展示 |
 | 2026-11-23 | v2.9 | “我的”页统计收敛为发布内容、累计获赞、获得喜爱和我的粉丝；`UserStats` 新增 `participatedVoteCount`、`petLikeCount`，修正 `postCount` 仅统计图片帖子并补齐点赞累计与存量回填 |

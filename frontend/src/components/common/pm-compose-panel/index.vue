@@ -30,7 +30,6 @@
         :eyebrow="composeHeading.eyebrow"
         :title="composeHeading.title"
         :accent="composeHeading.accent"
-        :tone="composeHeading.tone"
       />
 
       <view class="compose-panel__body">

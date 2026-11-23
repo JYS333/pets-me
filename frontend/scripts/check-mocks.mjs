@@ -25,6 +25,7 @@ const categoryMock = await import('../src/mock/modules/petCategories.js')
 const mbtiQuestionsMock = await import('../src/mock/modules/mbtiQuestions.js')
 const mbtiMock = await import('../src/mock/modules/mbti.js')
 const messageMock = await import('../src/mock/modules/message.js')
+const userSettingsMock = await import('../src/mock/modules/userSettings.js')
 const wallLayouts = await import('../src/components/business/pet-photo-wall/layouts.js')
 const mbtiScoring = await import('../src/utils/mbtiScoring.js')
 const mbtiConstants = await import('../src/constants/mbti.js')
@@ -516,4 +517,20 @@ const messages = await messageMock.mockFetchMessages()
 assert.ok(messages.length > 0)
 assert.ok(messages.every(message => message.type !== 'service'))
 
-console.log('profile, community, vote, pet category and MBTI mock flows OK')
+const initialUserSettings = await userSettingsMock.mockFetchUserSettings()
+assert.equal(initialUserSettings.themeKey, null)
+const savedUserSettings = await userSettingsMock.mockUpdateUserSettings({
+  themeKey: 'theme-03',
+})
+assert.equal(savedUserSettings.themeKey, 'theme-03')
+assert.ok(savedUserSettings.updatedAt)
+await assert.rejects(
+  () => userSettingsMock.mockUpdateUserSettings({ themeKey: 'unknown' }),
+  error => error?.code === 'INVALID_THEME_PRESET',
+)
+await assert.rejects(
+  () => userSettingsMock.mockUpdateUserSettings({ themeKey: 'theme-04' }),
+  error => error?.code === 'INVALID_THEME_PRESET',
+)
+
+console.log('profile, community, vote, pet category, MBTI and settings mock flows OK')

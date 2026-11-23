@@ -1,15 +1,23 @@
 <script>
 import { DEFAULT_HOME_PAGE } from '@/constants'
-import { useAppStore, useUserStore } from '@/store'
+import { useAppStore, useThemeStore, useUserStore } from '@/store'
 import { installAuthEvents } from '@/extend/auth'
+import { installThemeEvents } from '@/extend/theme'
 import { loadProjectFonts } from '@/utils/font'
 
 installAuthEvents()
+installThemeEvents()
 
 export default {
   onLaunch(options) {
+    const themeStore = useThemeStore()
+    const userStore = useUserStore()
+
     useAppStore().setLaunchOptions(options)
-    useUserStore().bootstrapSession()
+    themeStore.initialize()
+    userStore.bootstrapSession().then(isLoggedIn => {
+      if (isLoggedIn) themeStore.syncFromServer()
+    })
     setTimeout(loadProjectFonts, 300)
   },
   onShow(options) {

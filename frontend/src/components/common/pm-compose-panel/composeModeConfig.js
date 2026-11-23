@@ -1,10 +1,9 @@
 export const COMPOSE_MODE_OPTIONS = [
-  { label: '发帖', value: 'post', icon: 'publish', tone: 'primary' },
+  { label: '发帖', value: 'post', icon: 'publish' },
   {
     label: '发起投票',
     value: 'vote',
     icon: 'publish',
-    tone: 'secondary',
   },
 ]
 
@@ -13,13 +12,11 @@ const COMPOSE_HEADINGS = {
     eyebrow: 'CREATE SOMETHING',
     title: '记录，',
     accent: '这一刻。',
-    tone: 'primary',
   },
   vote: {
     eyebrow: 'MAKE A CHOICE',
     title: '听听，',
     accent: '大家的选择。',
-    tone: 'secondary',
   },
 }
 

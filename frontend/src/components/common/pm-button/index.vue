@@ -171,7 +171,7 @@ function handleGetPhoneNumber(event) {
   }
 
   &--primary {
-    color: var(--pm-button-color, #fff);
+    color: var(--pm-button-color, var(--pm-color-on-primary));
     background: var(--pm-button-background, var(--pm-color-primary));
   }
 
@@ -182,7 +182,7 @@ function handleGetPhoneNumber(event) {
   }
 
   &--outline {
-    color: var(--pm-color-primary);
+    color: var(--pm-color-primary-strong);
     background: var(--pm-color-primary-soft);
     box-shadow: none;
   }

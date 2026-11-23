@@ -158,9 +158,9 @@
     gap: var(--pm-space-2);
     margin-top: 0;
     padding: 0 var(--pm-space-3);
-    color: var(--pm-color-surface);
+    color: var(--pm-color-on-secondary-solid);
     font-size: 23rpx;
-    background: var(--pm-color-secondary);
+    background: var(--pm-color-secondary-solid);
     border-radius: var(--pm-radius-md);
 
     &:active {
@@ -256,7 +256,7 @@
     align-items: center;
     justify-content: center;
     flex: 0 0 auto;
-    color: var(--pm-color-secondary);
+    color: var(--pm-color-secondary-strong);
     background: var(--pm-color-secondary-soft);
     border-radius: 20rpx;
   }

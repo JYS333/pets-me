@@ -1,7 +1,15 @@
 <template>
   <app-shell>
     <view class="profile-votes pm-page">
-      <pm-navbar title="我的投票" />
+      <pm-navbar title="我的投票">
+        <template #right>
+          <profile-nav-summary
+            v-if="hasAccess"
+            :items="voteNavStats"
+            :label="voteNavLabel"
+          />
+        </template>
+      </pm-navbar>
 
       <scroll-view
         class="profile-votes__scroll"
@@ -19,12 +27,6 @@
           <text class="profile-votes__subtitle">
             我发起的提问，与认真做过的选择。
           </text>
-
-          <profile-stat-strip
-            v-if="hasAccess"
-            :items="voteStats"
-            label="投票统计"
-          />
 
           <view class="profile-votes__tabs">
             <pm-tabs
@@ -106,8 +108,8 @@
 
 <script setup>
 import AppShell from '@/components/business/app-shell/index.vue'
+import ProfileNavSummary from '@/components/business/profile-nav-summary/index.vue'
 import ProfileVoteList from '@/components/business/profile-vote-list/index.vue'
-import ProfileStatStrip from '@/components/business/profile-stat-strip/index.vue'
 import {
   useVoteHistory,
   voteHistoryTabs,
@@ -121,7 +123,8 @@ const {
   isLoading,
   hasLoaded,
   errorMessage,
-  voteStats,
+  voteNavStats,
+  voteNavLabel,
   emptyTitle,
   emptyDescription,
   isDeleteModalVisible,

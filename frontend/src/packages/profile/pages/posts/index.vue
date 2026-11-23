@@ -1,7 +1,15 @@
 <template>
   <app-shell>
     <view class="profile-posts pm-page">
-      <pm-navbar title="我的帖子" />
+      <pm-navbar title="我的帖子">
+        <template #right>
+          <profile-nav-summary
+            v-if="hasAccess"
+            :items="postNavStats"
+            :label="postNavLabel"
+          />
+        </template>
+      </pm-navbar>
 
       <scroll-view
         class="profile-posts__scroll"
@@ -19,12 +27,6 @@
           <text class="profile-posts__subtitle">
             照片留得住，日子就不会悄悄溜走。
           </text>
-
-          <profile-stat-strip
-            v-if="hasAccess"
-            :items="postStats"
-            label="帖子统计"
-          />
 
           <view v-if="!hasAccess" class="profile-posts__state">
             <pm-empty
@@ -96,8 +98,8 @@ import { computed, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { onShow } from '@dcloudio/uni-app'
 import AppShell from '@/components/business/app-shell/index.vue'
+import ProfileNavSummary from '@/components/business/profile-nav-summary/index.vue'
 import ProfilePostGrid from '@/components/business/profile-post-grid/index.vue'
-import ProfileStatStrip from '@/components/business/profile-stat-strip/index.vue'
 import { useContentDeletion } from '@/composables/useContentDeletion'
 import { useNavbar } from '@/composables/useNavbar'
 import { requireAuthentication } from '@/composables/useAuthGuard'
@@ -117,16 +119,19 @@ const errorMessage = ref('')
 const contentHeight = computed(
   () => `calc(100vh - ${totalHeight}rpx)`,
 )
-const postStats = computed(() => [
-  {
-    label: '发布帖子',
-    value: formatCompactNumber(profile.value?.stats?.postCount || 0),
-  },
-  {
-    label: '累计获赞',
-    value: formatCompactNumber(profile.value?.stats?.likeCount || 0),
-  },
+const postCount = computed(
+  () => Number(profile.value?.stats?.postCount) || 0,
+)
+const postLikeCount = computed(
+  () => Number(profile.value?.stats?.likeCount) || 0,
+)
+const postNavStats = computed(() => [
+  { label: '发布', value: formatCompactNumber(postCount.value) },
+  { label: '获赞', value: formatCompactNumber(postLikeCount.value) },
 ])
+const postNavLabel = computed(
+  () => `发布帖子 ${postCount.value}，累计获赞 ${postLikeCount.value}`,
+)
 
 const {
   isDeleteModalVisible,

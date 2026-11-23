@@ -106,10 +106,10 @@
     align-items: center;
     justify-content: center;
     flex: 0 0 auto;
-    color: #fff;
-    background: var(--pm-color-primary);
+    color: var(--pm-color-surface);
+    background: var(--pm-color-text-muted);
     border-radius: var(--pm-radius-pill);
-    box-shadow: var(--pm-shadow-button);
+    box-shadow: 0 8rpx 24rpx rgba(48, 46, 40, 0.12);
 
     &--pressed {
       opacity: 0.55;

@@ -62,7 +62,8 @@ Review 范围：
 结果：
 
 - “我的”页四项统计已完成，登录态读取 `/users/me.stats`，顶部“发布内容”为图片帖子数与发起投票数之和。
-- 我的帖子展示“发布帖子 / 累计获赞”，我的投票展示“发起投票 / 参与投票”，两页复用 `profile-stat-strip`。
+- 我的帖子导航展示“发布数 / 获赞数”，我的投票导航展示“发布数 / 参与数”，两页复用 `profile-nav-summary` 并自动避让微信胶囊。
+- 独立发布页 Footer 与首页创作蒙层的关闭圆钮统一改为中性灰色，投票主按钮统一使用纸飞机 `publish` 图标。
 - `UserStats` 新增 `participatedVoteCount`、`petLikeCount`；`postCount` 改为仅统计图片帖子。
 - 帖子点赞与取消点赞同步维护作者 `pm_user_profile.like_count`，个宠喜爱总数由服务端一次聚合。
 - 新增 `backend/sql/pets-me-user-content-stats-2026-11-23.sql`，用于修正存量帖子、投票与获赞计数。

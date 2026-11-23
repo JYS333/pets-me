@@ -55,18 +55,25 @@ export function useVoteHistory() {
   const isLoading = computed(() => activeState.value.isLoading)
   const hasLoaded = computed(() => activeState.value.hasLoaded)
   const errorMessage = computed(() => activeState.value.errorMessage)
-  const voteStats = computed(() => [
+  const createdVoteCount = computed(
+    () => Number(profile.value?.stats?.createdVoteCount) || 0,
+  )
+  const participatedVoteCount = computed(
+    () => Number(profile.value?.stats?.participatedVoteCount) || 0,
+  )
+  const voteNavStats = computed(() => [
     {
-      label: '发起投票',
-      value: formatCompactNumber(profile.value?.stats?.createdVoteCount || 0),
+      label: '发布',
+      value: formatCompactNumber(createdVoteCount.value),
     },
     {
-      label: '参与投票',
-      value: formatCompactNumber(
-        profile.value?.stats?.participatedVoteCount || 0,
-      ),
+      label: '参与',
+      value: formatCompactNumber(participatedVoteCount.value),
     },
   ])
+  const voteNavLabel = computed(
+    () => `发起投票 ${createdVoteCount.value}，参与投票 ${participatedVoteCount.value}`,
+  )
   const emptyTitle = computed(() =>
     activeTab.value === 'published' ? '还没有发起投票' : '还没有参与记录',
   )
@@ -214,7 +221,8 @@ export function useVoteHistory() {
     isLoading,
     hasLoaded,
     errorMessage,
-    voteStats,
+    voteNavStats,
+    voteNavLabel,
     emptyTitle,
     emptyDescription,
     isDeleteModalVisible,

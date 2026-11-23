@@ -31,11 +31,8 @@ function buildIndicatorStyle(index) {
   return `transform: translateX(${index * 100}%);`
 }
 
-function buildComposeActionIcon(mode) {
-  const iconPath = mode === 'vote'
-    ? '/static/icons/vote.svg'
-    : '/static/icons/publish.svg'
-  return tabIcon.loadIconDataUrl(iconPath, '#ffffff')
+function buildComposeActionIcon() {
+  return tabIcon.loadIconDataUrl('/static/icons/publish.svg', '#ffffff')
 }
 
 Component({
@@ -47,7 +44,7 @@ Component({
     indicatorBouncing: false,
     isComposeOpen: false,
     composeActionText: '发布',
-    composeActionIcon: buildComposeActionIcon('post'),
+    composeActionIcon: buildComposeActionIcon(),
     composeSubmitting: false,
     contentMode: 'post',
     composeMode: 'post',
@@ -63,7 +60,7 @@ Component({
       this.setData({
         isComposeOpen: Boolean(payload.open),
         composeActionText: payload.actionText || '发布',
-        composeActionIcon: buildComposeActionIcon(payload.mode),
+        composeActionIcon: buildComposeActionIcon(),
         composeSubmitting: Boolean(payload.isSubmitting),
         composeMode: payload.mode === 'vote' ? 'vote' : 'post',
       })
@@ -205,7 +202,7 @@ Component({
       this.setData({
         isComposeOpen: true,
         composeActionText: '发布',
-        composeActionIcon: buildComposeActionIcon(this.data.contentMode),
+        composeActionIcon: buildComposeActionIcon(),
         composeSubmitting: false,
       })
       const listenerCount = emitComposePanelEvent(COMPOSE_PANEL_OPEN, {

@@ -30,6 +30,7 @@ import com.ruoyi.pets.domain.entity.PetTimelineEvent;
 import com.ruoyi.pets.domain.entity.PetTimelinePhoto;
 import com.ruoyi.pets.domain.entity.PetWeeklyStats;
 import com.ruoyi.pets.domain.entity.VoteImage;
+import com.ruoyi.pets.domain.entity.PageAsset;
 import com.ruoyi.pets.domain.entity.PmShareConfig;
 import com.ruoyi.pets.domain.entity.PmUserProfile;
 import com.ruoyi.pets.domain.entity.PmUserStatusLog;
@@ -63,6 +64,7 @@ import com.ruoyi.pets.mapper.PetTimelineEventMapper;
 import com.ruoyi.pets.mapper.PetTimelinePhotoMapper;
 import com.ruoyi.pets.mapper.PetWeeklyStatsMapper;
 import com.ruoyi.pets.mapper.VoteImageMapper;
+import com.ruoyi.pets.mapper.PageAssetMapper;
 import com.ruoyi.pets.mapper.PmShareConfigMapper;
 import com.ruoyi.pets.mapper.PmUserProfileMapper;
 import com.ruoyi.pets.mapper.PmUserStatusLogMapper;
@@ -127,13 +129,15 @@ public class PetCommunityAdminController extends BaseController
             ReportMapper reportMapper,
             PetAvatarConfigMapper avatarMapper,
             PmShareConfigMapper shareConfigMapper,
-            PmUserStatusLogMapper userStatusLogMapper)
+            PmUserStatusLogMapper userStatusLogMapper,
+            PageAssetMapper pageAssetMapper)
     {
         this.objectMapper = objectMapper;
         this.resources = Arrays.asList(
                 new Resource("profiles", PmUserProfile.class, profileMapper, true),
                 new Resource("share-configs", PmShareConfig.class, shareConfigMapper, true),
                 new Resource("user-status-logs", PmUserStatusLog.class, userStatusLogMapper, true),
+                new Resource("page-assets", PageAsset.class, pageAssetMapper, true),
                 new Resource("pets", Pet.class, petMapper, true),
                 new Resource("categories", PetCategory.class, categoryMapper, true),
                 new Resource("care-records", PetCareRecord.class, careMapper, true),

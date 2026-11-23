@@ -29,6 +29,9 @@
     "name" : "省市区与归属地",
     "description" : "省市区结构树、IP 归属地解析"
   }, {
+    "name" : "页面图片配置",
+    "description" : "按 key 读取运营配置的页面图片（匿名可读）"
+  }, {
     "name" : "社区帖子",
     "description" : "Feed、帖子、点赞与举报"
   }, {
@@ -1867,11 +1870,49 @@
         "security" : [ ]
       }
     },
+    "/api/v1/page-assets" : {
+      "get" : {
+        "tags" : [ "页面图片配置" ],
+        "summary" : "按 key 读取页面图片（匿名可读）",
+        "description" : "支持单 key（`key=share-mine`）或多 key（`keys=home-banner,share-mine`）。每个 key 都以数组返回，没有配置或全部停用时为空数组；图片按 sortOrder、id 升序，只包含已启用的配置。",
+        "operationId" : "list",
+        "parameters" : [ {
+          "name" : "key",
+          "in" : "query",
+          "description" : "单个页面配置 key，例如 share-mine",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "keys",
+          "in" : "query",
+          "description" : "多个页面配置 key，逗号分隔，最多 20 个",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MiniApiResponseListPageAssetGroup"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ ]
+      }
+    },
     "/api/v1/messages" : {
       "get" : {
         "tags" : [ "消息" ],
         "summary" : "消息列表",
-        "operationId" : "list",
+        "operationId" : "list_1",
         "parameters" : [ {
           "name" : "type",
           "in" : "query",
@@ -5018,6 +5059,67 @@
             "items" : {
               "$ref" : "#/components/schemas/CategoryFirstLevel"
             }
+          }
+        }
+      },
+      "MiniApiResponseListPageAssetGroup" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "msg" : {
+            "type" : "string"
+          },
+          "data" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PageAssetGroup"
+            }
+          }
+        }
+      },
+      "PageAssetGroup" : {
+        "type" : "object",
+        "properties" : {
+          "key" : {
+            "type" : "string"
+          },
+          "images" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PageAssetImage"
+            }
+          }
+        }
+      },
+      "PageAssetImage" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "fileId" : {
+            "type" : "string"
+          },
+          "url" : {
+            "type" : "string"
+          },
+          "width" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "height" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "sortOrder" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },

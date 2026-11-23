@@ -39,8 +39,8 @@
 | 文档 | 职责 | 当前状态 |
 | --- | --- | --- |
 | `PRD.md` | 产品范围、角色、权限和业务规则 | `in_review + partial + pending` |
-| `BACKEND_API_CONTRACT_DRAFT.md` | 当前小程序接口目标和差异基准 | `in_review + partial + pending` |
-| `BACKEND_API_CONTRACT_DEVELOPMENT.md` | 前后端接口收敛方案、改造顺序和验收标准 | `in_review + partial + pending` |
+| `BACKEND_API_CONTRACT_DRAFT.md` | 当前小程序接口目标和差异基准 | `in_review + implemented + pending` |
+| `BACKEND_API_CONTRACT_DEVELOPMENT.md` | 前后端接口收敛方案、改造顺序和验收标准 | `in_review + implemented + pending` |
 | `README.md` | 仓库入口和当前共享文档状态摘要 | `in_review + partial + active` |
 
 规则：

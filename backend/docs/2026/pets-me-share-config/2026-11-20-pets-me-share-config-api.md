@@ -79,7 +79,7 @@
 | `PUT` | `/{id}` | `pets:shareConfig:edit` | 编辑配置 |
 | `DELETE` | `/{ids}` | `pets:shareConfig:remove` | 物理删除 |
 
-管理页面：`ruoyi-ui/src/views/pets/share-configs/index.vue`。菜单为 21038，按钮菜单为 21039–21041。
+管理页面：`ruoyi-ui/src/views/pets/share-configs/index.vue`。菜单为 21043，按钮菜单为 21044–21046。
 
 ## 五、部署
 

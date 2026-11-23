@@ -260,6 +260,86 @@ docker exec petsme-nginx nginx -s reload
 - 踩坑：`selectStats` 里 `AS system`/`AS service` 在 MySQL 8 触发语法错误（`system` 为保留字），已改为
   `AS interactionCount/serviceCount/systemCount` 后正常。
 
+## 三·十、2026-11-20 页面图片配置与健康记录 8 类
+
+| 项 | 内容 |
+| --- | --- |
+| 数据变更 | `sql/pets-me-page-assets-2026-11-20.sql` 建 `pm_page_assets`（按 key 配置一张或多张图片，唯一键 `(asset_key, media_file_id)`）；健康记录 8 类沿用 `sql/pets-me-care-types-2026-11-20.sql`（扩展两个 CHECK + `pets_care_type` 字典） |
+| 新增接口 | 小程序匿名 `GET /api/v1/page-assets?key=&keys=`；管理端 `/pet-admin/page-assets`（list/keys/{id}/add/edit/remove/upload） |
+| 前端 | 管理端新增「页面配置」页面（菜单 21038-21042），支持多图上传、排序、启停、删除与缩略图预览 |
+| 修复 | 健康记录到期提醒的类型展示名改为 `PetCareTypes.labelOf`（原来非驱虫类型会写成「疫苗」） |
+| 图片上传 | 走 `MediaStorageService`（类型/像素校验 + 服务端重编码 + `media_files` 落库），上传后返回 `fileId`，建配置时服务端再 `publish` |
+| 管理端媒体配置 | `admin` 服务必须与 `front` 共用媒体目录与公开地址：compose 增加 `PET_MEDIA_LOCAL_ROOT=/data/media`、`PET_MEDIA_PUBLIC_BASE_URL`（取 `.env`）与卷 `media-data:/data/media`；`ruoyi-admin` 的 `application.yml` 补 `pets.media.*`。否则管理端上传的图片会落在容器内临时目录、URL 变成 `127.0.0.1:8081`，重启即丢 |
+
+执行步骤（已执行）：
+
+```bash
+# 1) 页面图片配置表（可重复执行）
+docker cp sql/pets-me-page-assets-2026-11-20.sql petsme-mysql:/tmp/
+docker exec petsme-mysql sh -c "mysql --default-character-set=utf8mb4 -uroot -p'$PW' pets_me < /tmp/pets-me-page-assets-2026-11-20.sql"
+# 2) 健康记录 8 类（他人提交，本次一并上线；两个 CHECK + 字典，可重复执行）
+docker cp sql/pets-me-care-types-2026-11-20.sql petsme-mysql:/tmp/
+docker exec petsme-mysql sh -c "mysql --default-character-set=utf8mb4 -uroot -p'$PW' pets_me < /tmp/pets-me-care-types-2026-11-20.sql"
+# 3) 菜单（幂等）
+docker cp sql/pets-me-community-menus.sql petsme-mysql:/tmp/
+docker exec petsme-mysql sh -c "mysql --default-character-set=utf8mb4 -uroot -p'$PW' pets_me < /tmp/pets-me-community-menus.sql"
+# 4) 换 jar（旧件 .bak5）
+cd jars && cp ruoyi-admin.jar ruoyi-admin.jar.bak5 && cp ruoyi-front.jar ruoyi-front.jar.bak5
+mv ruoyi-admin.jar.new ruoyi-admin.jar && mv ruoyi-front.jar.new ruoyi-front.jar
+# 5) 静态产物拷进原目录（bind mount，不能 mv）
+tar xzf /tmp/pets-web6.tgz -C /tmp/web.build && find web -mindepth 1 -delete && cp -a /tmp/web.build/. web/
+# 6) 重启 + reload
+docker compose restart admin front && sleep 65
+docker exec petsme-nginx nginx -s reload
+```
+
+> **踩坑**：管理端此前从不上传媒体，`pets.media.*` 只在 `ruoyi-front` 的配置里；页面配置接上传后，
+> 管理端按 `PetsProperties.Media` 默认值写文件到容器内 `./data/media`，并把 URL 拼成 `http://127.0.0.1:8081`。
+> 修法三件套：admin `application.yml` 补 `pets.media` 段、compose 给 admin 注入 `PET_MEDIA_*` 与共享卷、`.env` 的
+> `PET_MEDIA_PUBLIC_BASE_URL` 保持公网地址（当前 `http://60.205.106.113:8080`）。
+
+验证要点：
+
+- `GET /api/v1/page-assets?key=share-home` 匿名可读，未配置时 `images=[]`；配置后立即返回；停用后立即消失。
+- 管理端上传 → 返回 `fileId/url/width/height`；同 key 重复配置同一张图被拒绝（唯一键）。
+- 删除配置后图片按引用计数回收（`media_files` 未被其他业务引用时物理删除）。
+- 健康记录 8 类可写入并同步 `careType` 时间线投影；到期提醒文案按类型展示（洗护不会再写成疫苗）。
+
+## 三·十一、媒体文件实际存放位置与备份
+
+页面配置、帖子图片、宠物照片、头像都走同一条媒体管线，落盘位置是**宿主机本地磁盘上的 Docker 命名卷**，
+不在容器可写层，容器重建/重新拉镜像都不会丢图：
+
+| 项 | 值 |
+| --- | --- |
+| 卷名 | `pets-me_media-data`（`docker volume inspect pets-me_media-data` 可查） |
+| 宿主机路径 | `/var/lib/docker/volumes/pets-me_media-data/_data`（即 `/dev/vda1` 40G 系统盘） |
+| 容器内路径 | `/data/media`，`front` 与 `admin` 挂载同一个卷 |
+| 谁读谁写 | `front` 对外提供 `/media/**`（nginx `location /media/` 反代到 front）；`admin` 只写（页面配置上传） |
+| 数据库 | 只存 `media_files.object_key` 与 URL 快照，文件本体在卷里 |
+
+核对命令：
+
+```bash
+docker volume inspect pets-me_media-data --format '{{.Mountpoint}}'
+docker inspect petsme-front  --format '{{json .Mounts}}' | python3 -m json.tool   # front/admin 都应看到 media-data
+ls -la /var/lib/docker/volumes/pets-me_media-data/_data/2026/11 | tail
+docker diff petsme-front | head        # 不应出现 /data/media/**.png，说明文件不在容器层
+```
+
+备份与恢复：
+
+```bash
+# 备份（可与每日数据库备份放一起）
+tar czf /data/backup/media-$(date +%F).tgz -C /var/lib/docker/volumes/pets-me_media-data/_data .
+# 恢复
+tar xzf /data/backup/media-YYYY-MM-DD.tgz -C /var/lib/docker/volumes/pets-me_media-data/_data
+```
+
+> **注意**：`docker compose down -v`、`docker volume rm pets-me_media-data` 会直接删掉全部媒体文件；
+> 如需改成普通目录（例如 `/opt/pets-me/media` 便于 rsync），把 compose 的 `media-data:/data/media` 换成
+> `./media:/data/media`，先停 `front`/`admin`、把卷数据拷进 `./media`，再 `docker compose up -d`。
+
 ## 四、本地构建环境
 
 | 工具 | 版本/路径 |
@@ -410,7 +490,7 @@ FROM messages GROUP BY message_type, target_type ORDER BY cnt DESC;"
 
 ### 7.6 固定页面分享配置
 
-「宠物社区 → 分享配置」（菜单 21038，权限 `pets:shareConfig:*`）只维护首页和我的页等固定页面：
+「宠物社区 → 分享配置」（菜单 21043，权限 `pets:shareConfig:*`）只维护首页和我的页等固定页面：
 
 - `community_home`：社区首页，默认链接 `/pages/community/index`
 - `mine_home`：我的页，默认链接 `/pages/mine/index`
@@ -457,4 +537,6 @@ FROM pm_share_config ORDER BY config_key;"
 | 2026-11-20 | 上线白名单手机号手工认证：新增 `pm_phone_auth_logs`（审计）、`pm_phone_whitelist`（管理端可维护白名单）两张表；`pm_user_phone.phone_hash` 由普通索引改为唯一索引 `uk_pm_user_phone_hash`（一个手机号只能绑一个账号）；菜单 21026-21029「宠物社区 → 手机号白名单」；admin 新增 `RUOYI_PHONE_AES_KEY` / `RUOYI_PHONE_HMAC_KEY`；`ruoyi-ui` 与两个 jar 重新构建上传（旧件在 `jars/*.bak`、`web.bak.*`）。已在生产验证：非白名单 403/1203、手机号被占用 409/1205、格式错误 400/1001、管理端新增号码即时生效、停用后立即拒绝、删除后清空 |
 | 2026-11-20 | 用户管理上线：`pm_user_status_logs` 建表、菜单 21030 改名「用户管理」+ 新增按钮 21035（`pets:user:edit`）、两个 jar 与 `ruoyi-ui` 产物更新；`ruoyi-front` 校验 Token 时回库复核账号状态，封禁/解封即时踢下线。生产已验证：封禁后旧 Token 立即 401/`1002` 且 Redis 登录态被删、审计留痕与用户内容接口正常、解封后旧 Token 仍失效而新登录可用（详见三·八） |
 | 2026-11-20 | 审核重提 / 档案隐私 / 站内信上线：执行 `pets-me-content-review-2026-11-20.sql`（`messages.target_type` 增加 `post_review`/`vote_review`、`audit_tasks.parent_audit_id`+索引）与 `pets-me-pet-profile-2026-11-20.sql`（`pets.neutered_visible`/`wall_public`）；`PUT /community/posts|votes/{id}/resubmit` 上线并修复 `CONTENT_REVIEW_STATE_INVALID` 返回 500；新增管理端「站内信」页（21036/21037）与 `/pet-admin/messages/{list,stats,send}`；前端 29 个 Mock 全部关闭；生产实测驳回重提、访客隐私过滤、1-a 单张墙、喜爱统计时间与站内信查询发送 |
-| 2026-11-20 | 固定页面分享配置：新增 `pm_share_config`、匿名接口 `GET /api/v1/share-configs/{configKey}`、管理端「分享配置」页与菜单 21038–21041；小程序新增全局分享钩子并接入首页 `community_home`、我的页 `mine_home`，动态内容页继续按页面字段生成。部署时执行 `pets-me-share-config-2026-11-20.sql`、`pets-me-community-menus.sql`，并更新 front/admin/ui 产物 |
+| 2026-11-20 | 固定页面分享配置：新增 `pm_share_config`、匿名接口 `GET /api/v1/share-configs/{configKey}`、管理端「分享配置」页与菜单 21043–21046；小程序新增全局分享钩子并接入首页 `community_home`、我的页 `mine_home`，动态内容页继续按页面字段生成。部署时执行 `pets-me-share-config-2026-11-20.sql`、`pets-me-community-menus.sql`，并更新 front/admin/ui 产物 |
+| 2026-11-20 | 页面图片配置上线：`pm_page_assets` 建表 + 菜单 21038-21042 + 管理端「页面配置」页（多图上传/排序/启停/删除）+ 小程序匿名 `GET /api/v1/page-assets`；同批上线健康记录 8 类（`pets-me-care-types-2026-11-20.sql`，两个 CHECK 与 `pets_care_type` 字典）并修复到期提醒类型文案 |
+| 2026-11-20 | 确认媒体落盘：图片存放在宿主机 Docker 命名卷 `pets-me_media-data`（`/var/lib/docker/volumes/pets-me_media-data/_data`），`front` 与 `admin` 共用同一卷，容器层不含图片；补充卷路径、核对命令与备份/恢复步骤 |

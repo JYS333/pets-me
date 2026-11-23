@@ -201,9 +201,9 @@
 ## 宠物社区
 
 - Controller：
-  - `ruoyi-front`：`UserController`、`MediaController`、`CommunityController`、`VoteController`、`PetController`、`PetCategoryController`、`RegionController`、`RankingController`、`MbtiController`、`AvatarController`、`MessageController`、`ShareConfigController`，统一位于 `/api/v1`。
-  - `ruoyi-admin`：`PetCommunityAdminController` `/pet-admin/{resource}`、`PetCommunityModerationController` `/pet-admin/moderation`、`RegionAdminController` `/pet-admin/region`、`ShareConfigAdminController` `/pet-admin/share-configs`。
-- Service：`ruoyi-pets` 提供 `ProfileService`、`FollowService`、`PetService`、`PetAccess`、`PetCoCareService`、`PetTimelineService`、`PetCategoryService`、`RankingService`、`MbtiService`、`MediaStorageService`、`CommunityService`、`VoteService`、`MessageService`、`AuditService`、`ModerationService`、`AvatarService`、`PetsTaskService`、`ViewAssembler`。
+  - `ruoyi-front`：`UserController`、`MediaController`、`CommunityController`、`VoteController`、`PetController`、`PetCategoryController`、`RegionController`、`RankingController`、`MbtiController`、`AvatarController`、`MessageController`、`PageAssetController`、`ShareConfigController`，统一位于 `/api/v1`。
+  - `ruoyi-admin`：`PetCommunityAdminController` `/pet-admin/{resource}`、`PetCommunityModerationController` `/pet-admin/moderation`、`RegionAdminController` `/pet-admin/region`、`PageAssetAdminController` `/pet-admin/page-assets`、`ShareConfigAdminController` `/pet-admin/share-configs`。
+- Service：`ruoyi-pets` 提供 `ProfileService`、`FollowService`、`PetService`、`PetAccess`、`PetCoCareService`、`PetTimelineService`、`PetCategoryService`、`RankingService`、`MbtiService`、`MediaStorageService`、`CommunityService`、`VoteService`、`MessageService`、`AuditService`、`ModerationService`、`AvatarService`、`PetsTaskService`、`ViewAssembler`、`PageAssetService`、`ShareConfigService`。
 - 健康记录枚举：`PetCareTypes` 统一维护 8 个合法值与请求正则，`CareRecord.type` 和来源时间线 `careType` 共用。
 - 个宠档案隐私（契约 v0.15）：`pets.neutered_visible`/`wall_public` 控制访客可见性，`PetService` 在装配
   `PetSummary`/`PetDetail` 时按 `PetAccess.Role` 过滤（访客未公开时 `neutered=null`、`photos=[]`、`wall=null`，
@@ -213,11 +213,17 @@
   `MessageAdminService` 只允许人工补发 `type=system`、`targetType=none` 的系统通知（标题 1-64 字、正文 1-500 字、
   单次最多 500 人），查询走 `MessageAdminQueryMapper`（左连 `pm_user_profile` 取昵称与用户号）；
   页面 `ruoyi-ui/src/views/pets/messages/index.vue`（菜单 21036/21037）。互动、服务与审核结果消息仍只由业务事件写入。
+- 页面图片配置（契约 v0.17）：`pm_page_assets` + `PageAssetService`，一个 `asset_key` 下可配一张或多张图片；
+  小程序 `GET /api/v1/page-assets`（匿名，单次最多 20 个 key，未配置返回空数组）由 `PageAssetController` 提供；
+  管理端 `PageAssetAdminController` `/pet-admin/page-assets`（`pets:pageAsset:*`）含 `POST /upload`，
+  复用 `MediaStorageService` 做类型/像素校验与重编码后 `publish`，地址与尺寸不接受客户端传值；
+  页面 `ruoyi-ui/src/views/pets/page-assets/index.vue`（菜单 21038-21042）。
 - 固定页面分享配置：`ShareConfigService` 读取 `pm_share_config`，匿名接口 `GET /api/v1/share-configs/{configKey}`
   返回 `ShareConfigView`；当前种子为首页 `community_home`、我的页 `mine_home`。管理端
   `ShareConfigAdminController` `/pet-admin/share-configs`（`pets:shareConfig:*`）维护配置，
-  页面 `ruoyi-ui/src/views/pets/share-configs/index.vue`（菜单 21038–21041）。动态内容页不读取本表。
-- 持久化：schema v3.0 全量 34 张社区表均有实体与 Mapper，固定页面分享配置另增 `pm_share_config`；聚合查询集中在 `CommunityQueryMapper.xml`，
+  页面 `ruoyi-ui/src/views/pets/share-configs/index.vue`（菜单 21043-21046）。动态内容页不读取本表。
+- 持久化：schema v3.0 全量 34 张社区表均有实体与 Mapper；固定页面分享配置另增 `pm_share_config`，
+  页面图片配置另增 `pm_page_assets`；聚合查询集中在 `CommunityQueryMapper.xml`，
   互动写入集中在 `CommunityMutationMapper`。DDL 位于 `sql/pets-me-community.sql` 与 `sql/pets-me-community-mbti.sql`，
   分类/MBTI 内容种子在 `sql/pets-me-community-pet-categories.sql`、`sql/pets-me-community-mbti-data.sql`。
 - 核心流程：

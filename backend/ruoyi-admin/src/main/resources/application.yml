@@ -112,13 +112,21 @@ mybatis-plus:
     default-executor-type: simple
 #    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
 
-# 宠物业务配置（管理端只用到手机号加密，密钥必须与 ruoyi-front 完全一致，
-# 否则管理端写入的白名单手机号 HMAC 索引与小程序侧对不上）
+# 宠物业务配置（管理端用到手机号加密与媒体上传，密钥与媒体目录必须与 ruoyi-front 一致，
+# 否则管理端写入的白名单 HMAC 索引与小程序侧对不上，页面配置上传的图片也无法被前台访问）
 pets:
   phone:
     crypto:
       aes-key: ${RUOYI_PHONE_AES_KEY}
       hmac-key: ${RUOYI_PHONE_HMAC_KEY}
+  media:
+    # 与 ruoyi-front 共用同一个媒体目录/卷，管理端上传的图片由 front 对外提供
+    local-root: ${PET_MEDIA_LOCAL_ROOT:./data/media}
+    public-base-url: ${PET_MEDIA_PUBLIC_BASE_URL:http://127.0.0.1:8081}
+    max-file-size: 8388608
+    max-pixels: 20000000
+    temporary-hours: 24
+    cleanup-max-retry: 3
 
 # PageHelper分页插件
 pagehelper:

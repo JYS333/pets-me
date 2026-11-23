@@ -8,6 +8,8 @@
         u.id                AS userId,
         u.status            AS userStatus,
         u.app_id            AS appId,
+        u.openid            AS openid,
+        u.unionid           AS unionid,
         u.created_at        AS userCreatedAt,
         u.last_login_at     AS lastLoginAt,
         p.public_user_no    AS publicUserNo,

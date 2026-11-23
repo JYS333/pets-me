@@ -2,7 +2,7 @@
 
 > 文档类型：shared-contract
 >
-> 版本：v0.19
+> 版本：v0.20
 >
 > 契约状态：in_review
 >
@@ -119,6 +119,7 @@
 | `FORBIDDEN` | 403 | 无权操作该用户或宠物 |
 | `REGISTRATION_PHONE_NOT_ALLOWED` | 403 | 注册手机号不在白名单或注册入口已关闭，业务码使用 `1203` |
 | `PHONE_ALREADY_BOUND` | 409 | 手机号已绑定其他账号，业务码使用 `1205` |
+| `DEV_LOGIN_DISABLED` | 403 | 联调专用登录入口未开启、未配置密钥或密钥不正确，业务码使用 `1206`（仅联调环境开放） |
 | `ACCOUNT_DISABLED` | 403 | 账号已被禁用，业务码使用 `1003` |
 | `VALIDATION_ERROR` | 400 | 通用字段校验失败 |
 | `PROFILE_NOT_FOUND` | 404 | 用户主页不存在 |
@@ -147,6 +148,7 @@
 | 模块 | 方法 | 路径 | 鉴权 | 用途 | 前端联调状态 |
 | --- | --- | --- | --- | --- | --- |
 | 认证 | `POST` | `/auth/token` | 否 | 微信 `code` 获取带有效期的 Token | 已有前后端实现 |
+| 认证 | `POST` | `/auth/dev/login` | 否 | **仅联调使用**：跳过微信 `code`，按 `openid/unionid` 签发 Token（默认关闭） | 已有后端实现 |
 | 认证 | `POST` | `/auth/register` | 是 | 未注册用户提交资料完成注册 | 已有前后端实现 |
 | 用户 | `GET` | `/users/me` | 是 | 获取当前用户全量基本信息 | 已有前后端实现 |
 | 用户 | `PATCH` | `/users/me` | 是 | 更新当前用户资料 | 已有前后端实现 |
@@ -680,6 +682,57 @@
 - 同一微信身份重复调用时复用已有账号，不重复创建用户。
 - Token 过期后不能续用；前端重新调用该接口获取新 Token。
 
+### 5.1.1 联调专用登录：`POST /auth/dev/login`
+
+> 该接口只用于接口联调和自动化验证，不是小程序正式登录入口，**生产环境必须保持关闭**。
+> 它跳过微信 `jscode2session` 身份校验，因此默认 `front.dev-login.enabled=false`，
+> 并且必须同时配置 `front.dev-login.secret` 才受理请求。
+
+请求头：
+
+| Header | 必填 | 说明 |
+| --- | --- | --- |
+| `X-Dev-Login-Secret` | 是 | 必须与服务端 `front.dev-login.secret` 完全一致 |
+
+请求体：
+
+| 字段 | 类型 | 必填 | 约束 | 说明 |
+| --- | --- | --- | --- | --- |
+| `openid` | string | 是 | 4–64 位，仅字母、数字、`_`、`-` | 小程序 `openid`，实测值形如 `oxpjnxcqGMapJg-qbgxU-0r0dSDI` |
+| `unionid` | string | 否 | 空串或 4–64 位同上规则 | 微信开放平台 `unionid`；写入 `pm_user.unionid` |
+| `appId` | string | 否 | ≤64 位 | 留空使用服务端配置的小程序 AppID |
+
+响应 `data`：
+
+| 字段 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `token` | string | 是 | Bearer Token，与 `/auth/token` 同源同有效期 |
+| `tokenType` | string | 是 | 固定为 `Bearer` |
+| `expiresIn` | integer | 是 | 有效期，单位秒 |
+| `expiresAt` | string | 是 | 绝对到期时间，ISO 8601 |
+| `userId` | string | 是 | 小程序用户 ID |
+| `appId` | string | 是 | 账号归属 AppID |
+| `openid` | string | 是 | 本次使用的 `openid` |
+| `unionid` | string | 是 | 账号当前 `unionid`，未提供时为空串 |
+| `created` | boolean | 是 | 本次调用是否新建账号 |
+
+规则：
+
+- 账号主键仍是 `(appId, openid)`：同一 `openid` 重复调用复用账号，`created=false`。
+- `openid` 与 `unionid` 保存位置与微信登录完全一致（`pm_user.app_id/openid/unionid`）；本地已有 `unionid` 时不被覆盖，仅记录告警。
+- `front.dev-login.allow-create=false` 时只允许登录已存在账号，未知 `openid` 返回 `404` + `1001`。
+- 入口关闭、未配置密钥或密钥不匹配统一返回 HTTP `403` + 业务码 `1206`，不泄露账号是否存在。
+- 与被禁用账号相关的登录仍返回 HTTP `403` + `1003`，与正式登录一致。
+
+联调示例：
+
+```bash
+curl -X POST 'http://60.205.106.113:8081/api/v1/auth/dev/login' \
+  -H 'Content-Type: application/json' \
+  -H 'X-Dev-Login-Secret: <联调密钥>' \
+  -d '{"openid":"devlogin-openid-0001","unionid":"devlogin-unionid-0001"}'
+```
+
 ### 5.2 获取当前用户信息：`GET /users/me`
 
 鉴权：必须携带有效 Token。
@@ -1042,7 +1095,7 @@ Query：
 
 鉴权：匿名。
 
-响应 `data`：`ShareConfig`；配置不存在时为 `null`。
+响应 `data`：`ShareConfig`；配置不存在时该字段缺省（统一信封 `@JsonInclude(NON_NULL)`，等价于 `data=null`）。
 
 说明：
 
@@ -1050,6 +1103,7 @@ Query：
 - 帖子详情、投票详情、个宠主页和个人主页由前端按当前内容生成标题、首图和带 ID 的链接，不走该固定配置接口。
 - 分享字段优先级统一为：页面动态字段 > 接口配置 > 本地默认值；空值继续向下回退。
 - `enabled=false` 时接口仍返回完整配置，客户端据此关闭当前页分享菜单；配置不存在时客户端继续使用本地默认值。
+- 缺少 `key` 参数或 `key` 不符合「小写字母、数字、连字符」规则时返回 HTTP `400` + 业务码 `1001`。
 - 配置由管理端 `GET/POST/PUT/DELETE /pet-admin/share-configs` 维护，配置键创建后不可修改。
 
 ### 5.8 社区信息流与搜索：`GET /community/feed`
@@ -1817,6 +1871,7 @@ Query：
 
 | 日期 | 版本 | 内容 |
 | --- | --- | --- |
+| 2026-11-23 | v0.20 | 新增联调专用登录 `POST /auth/dev/login`（跳过微信 code，按 `openid/unionid` 签发 Token，默认关闭 + 密钥校验，错误码 `1206`）；明确 `openid/unionid` 落库位置与管理端「用户管理」可见；`UserStats` 四项统计口径以 `pm_user_profile` 计数列为唯一来源（`GET /share-configs?key=` 维持 v0.19） |
 | 2026-11-23 | v0.19 | 固定页面分享配置改为单一接口 `GET /share-configs?key=`；配置键统一为 `share-home`、`share-mine`，与页面图片配置 key 命名保持一致 |
 | 2026-11-23 | v0.18 | `UserStats` 新增 `participatedVoteCount`、`petLikeCount`；明确 `postCount` 仅统计图片帖子，`likeCount` 为帖子历史累计获赞；修复点赞同步、内容计数口径和存量回填 |
 | 2026-11-20 | v0.17.1 | 文档状态同步：实现状态由 `partial` 调整为 `implemented`；明确「下表接口全部已由后端实现并在生产验证」、视频上传按 PRD 不做、剩余三项属前端（分页 UI、`service` 过滤、举报入口）；删除帖子/取消投票/删除投票三处「暂定」标记转正 |

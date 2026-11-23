@@ -77,6 +77,10 @@
 | 2026-11-20 | 验证 | `PetCareTypesTest` 2 例通过；`ApiDocsSnapshotTest` 通过并刷新健康记录类型正则；`CommunityFlowIntegrationTest` 已编译，因本地无 MySQL/Redis 未执行；JDK 17 兼容编译通过，待 JDK 21 CI 复验 | `ruoyi-pets/src/test/`、`ruoyi-front/src/test/`、OpenAPI 快照 |
 | 2026-11-20 | 实现 | 固定页面分享配置：新增 `pm_share_config`、`PmShareConfig`、`ShareConfigService`、匿名接口 `GET /api/v1/share-configs/{configKey}`（契约 v0.17）及管理端 `/pet-admin/share-configs` 与“分享配置”页面；首页 `community_home`、我的页 `mine_home` 由后台维护，动态内容页继续按页面字段生成 | `ruoyi-pets/`、`ruoyi-front/`、`ruoyi-admin/`、`ruoyi-ui/`、`sql/`、`docs/2026/pets-me-share-config/` |
 | 2026-11-23 | 接口 | 分享配置收敛为单一匿名接口 `GET /api/v1/share-configs?key=`，key 改为 `share-home`、`share-mine`；配置键允许连字符，SQL 幂等迁移旧 key 并保留已有标题、图片和链接 | `frontend/`、`ruoyi-front/`、`ruoyi-pets/`、`ruoyi-ui/`、`sql/`、根目录契约 |
+| 2026-11-23 | 接口 | 新增联调专用登录 `POST /api/v1/auth/dev/login`（跳过微信 code，按 `openid/unionid` 查建 `pm_user` 并签发 Token）：`FrontDevLoginProperties`（`front.dev-login.*`，默认关闭）+ `X-Dev-Login-Secret` 密钥闸门 + 独立限流动作 `dev-login`，错误码 `1206`；`openid/unionid` 落库与微信登录一致，已有 `unionid` 不覆盖 | `ruoyi-front/`、根目录契约、`docs/2026/wechat-mini-program-auth/` |
+| 2026-11-23 | 实现 | 管理端「用户管理」视图补充小程序身份：`RegisteredUserView`/`RegisteredUserRow`/`RegisteredUserMapper.xml` 增加 `appId`/`openid`/`unionid`，页面列表与详情展示（不导出、不进小程序响应） | `ruoyi-pets/`、`ruoyi-ui/` |
+| 2026-11-23 | 修复 | 用户统计口径收口：删除 `CommunityQueryMapper` 中与契约冲突的 `countPublishedPosts/countCreatedVotes/sumReceivedLikes` 现算查询（删除帖子不回退获赞，现算会与计数列漂移），`ProfileService.stats` 与 `toProfile` 统一走私有 `toStats(PmUserProfile)`，四项统计以 `pm_user_profile` 计数列为唯一来源 | `ruoyi-pets/` |
+| 2026-11-23 | 修复 | 管理端「页面配置」上传弹窗的配置 key 由 `el-select`（含 `allow-create`）改为文本框直填，查询区下拉仅保留库里已配置的 key 作为筛选选项；`ShareConfigIntegrationTest` 3 例、`DevLoginIntegrationTest` 3 例、`DevLoginDisabledIntegrationTest` 1 例通过 | `ruoyi-ui/`、`ruoyi-front/src/test/` |
 | 2026-11-20 | 验证 | 新增 `ShareConfigServiceTest` 5 例；Java 模块兼容编译通过，`ApiDocsSnapshotTest` 通过并快照分享配置接口；当前机器仅有 JDK 17，使用 `-Djava.version=17` 验证源码兼容，待 JDK 21 CI 按项目基线复验 | `ruoyi-pets/src/test/`、`docs/2026/pets-me-community/2026-11-17-pets-me-community-api-openapi.json` |
 
 ## AI 生成代码待整理清单

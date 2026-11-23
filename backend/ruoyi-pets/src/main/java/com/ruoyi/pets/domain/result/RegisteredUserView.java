@@ -25,6 +25,9 @@ package com.ruoyi.pets.domain.result;
  * @param petCount 宠物数
  * @param followerCount 粉丝数
  * @param followingCount 关注数
+ * @param appId 小程序 AppID
+ * @param openid 小程序 openid（仅管理端定位联调账号使用，不导出）
+ * @param unionid 微信开放平台 unionid，可为空串
  */
 public record RegisteredUserView(
         String userId,
@@ -48,6 +51,9 @@ public record RegisteredUserView(
         long createdVoteCount,
         long petCount,
         long followerCount,
-        long followingCount)
+        long followingCount,
+        String appId,
+        String openid,
+        String unionid)
 {
 }

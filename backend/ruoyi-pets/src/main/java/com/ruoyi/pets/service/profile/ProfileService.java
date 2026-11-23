@@ -312,13 +312,28 @@ public class ProfileService
 
     // ------------------------------------------------------------------ 统计
 
+    /**
+     * 用户内容统计：帖子数、累计获赞、发起投票数取 {@code pm_user_profile} 计数列，
+     * 参与投票数与小宠累计喜爱数实时聚合。
+     *
+     * <p>计数列是唯一口径：帖子被删除时帖子数与投票数回退，累计获赞不回退（契约 v0.18），
+     * 因此不能再从 {@code posts} 现算一遍，否则「我」与公开主页两处口径会不一致。</p>
+     *
+     * @param userId 用户 ID
+     * @return 四项展示口径 + 关注关系统计
+     */
     public UserStats stats(long userId)
     {
-        PmUserProfile profile = ensureProfile(userId);
+        return toStats(ensureProfile(userId));
+    }
+
+    private UserStats toStats(PmUserProfile profile)
+    {
+        long userId = profile.getUserId();
         return new UserStats(
-                queryMapper.countPublishedPosts(userId),
-                queryMapper.sumReceivedLikes(userId),
-                queryMapper.countCreatedVotes(userId),
+                profile.getPostCount() == null ? 0 : profile.getPostCount(),
+                profile.getLikeCount() == null ? 0 : profile.getLikeCount(),
+                profile.getCreatedVoteCount() == null ? 0 : profile.getCreatedVoteCount(),
                 queryMapper.countParticipatedVotes(userId),
                 petMapper.sumOwnedPetLikes(userId),
                 profile.getFollowerCount() == null ? 0 : profile.getFollowerCount(),
@@ -353,14 +368,7 @@ public class ProfileService
                 account.accountStatus(),
                 timestamp(profile.getCreatedAt()),
                 timestamp(profile.getUpdatedAt()),
-                new UserStats(
-                        profile.getPostCount() == null ? 0 : profile.getPostCount(),
-                        profile.getLikeCount() == null ? 0 : profile.getLikeCount(),
-                        profile.getCreatedVoteCount() == null ? 0 : profile.getCreatedVoteCount(),
-                        queryMapper.countParticipatedVotes(profile.getUserId()),
-                        petMapper.sumOwnedPetLikes(profile.getUserId()),
-                        profile.getFollowerCount() == null ? 0 : profile.getFollowerCount(),
-                        profile.getFollowingCount() == null ? 0 : profile.getFollowingCount()));
+                toStats(profile));
     }
 
     private UserAccountPort.AccountInfo accountInfo(long userId)

@@ -11,6 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -79,7 +80,8 @@ public class FrontGlobalExceptionHandler
     }
 
     @ExceptionHandler({ MethodArgumentNotValidException.class, ConstraintViolationException.class,
-            HttpMessageNotReadableException.class, IllegalArgumentException.class })
+            HttpMessageNotReadableException.class, MissingServletRequestParameterException.class,
+            IllegalArgumentException.class })
     public ResponseEntity<MiniApiResponse<Void>> handleBadRequest(Exception e)
     {
         return ResponseEntity.badRequest().body(MiniApiResponse.fail(1001, "请求参数错误"));

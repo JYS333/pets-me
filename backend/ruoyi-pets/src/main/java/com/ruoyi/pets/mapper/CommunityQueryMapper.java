@@ -91,32 +91,6 @@ public interface CommunityQueryMapper
     @Select("SELECT id FROM pm_user WHERE id = #{userId} AND status = 0")
     Long selectActiveUserId(@Param("userId") Long userId);
 
-    @Select("""
-            SELECT COUNT(*)
-              FROM posts
-             WHERE user_id = #{userId}
-               AND review_status = 'published'
-               AND card_type = 'image'
-            """)
-    long countPublishedPosts(@Param("userId") Long userId);
-
-    @Select("""
-            SELECT COUNT(*)
-              FROM votes v
-              JOIN posts p ON p.id = v.post_id
-             WHERE p.user_id = #{userId}
-               AND p.review_status = 'published'
-            """)
-    long countCreatedVotes(@Param("userId") Long userId);
-
-    @Select("""
-            SELECT COALESCE(SUM(p.like_count), 0)
-              FROM posts p
-             WHERE p.user_id = #{userId}
-               AND p.review_status = 'published'
-            """)
-    long sumReceivedLikes(@Param("userId") Long userId);
-
     // ---------------------------------------------------------------- 用户搜索与关注列表
 
     @Select("""

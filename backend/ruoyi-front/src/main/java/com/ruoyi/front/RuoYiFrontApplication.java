@@ -1,5 +1,6 @@
 package com.ruoyi.front;
 
+import com.ruoyi.front.config.FrontDevLoginProperties;
 import com.ruoyi.front.config.FrontManualPhoneAuthProperties;
 import com.ruoyi.front.config.FrontRateLimitProperties;
 import com.ruoyi.front.config.FrontSubscribeProperties;
@@ -24,7 +25,8 @@ import org.springframework.scheduling.annotation.EnableAsync;
         FrontSubscribeProperties.class,
         FrontRateLimitProperties.class,
         FrontManualPhoneAuthProperties.class,
-        FrontUserRegistrationProperties.class })
+        FrontUserRegistrationProperties.class,
+        FrontDevLoginProperties.class })
 @EnableAsync
 public class RuoYiFrontApplication
 {

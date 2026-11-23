@@ -80,6 +80,7 @@ front:
       media-upload: ${RUOYI_FRONT_RATE_LIMIT_UPLOAD:30}
       phone-manual: ${RUOYI_FRONT_RATE_LIMIT_PHONE_MANUAL:5}
       register: ${RUOYI_FRONT_RATE_LIMIT_REGISTER:5}
+      dev-login: ${RUOYI_FRONT_RATE_LIMIT_DEV_LOGIN:60}
   token:
     header: Authorization
     secret: ${RUOYI_FRONT_TOKEN_SECRET}
@@ -91,6 +92,13 @@ front:
     # 用户注册入口开关；关闭后所有注册请求按「不在白名单」拒绝
     register:
       enabled: ${RUOYI_FRONT_USER_REGISTER_ENABLED:true}
+  # 联调专用登录（跳过微信 code）：默认关闭，只允许联调环境临时开启。
+  # 开启时必须同时配置 secret，调用方要带 X-Dev-Login-Secret 请求头，否则一律 403/1206。
+  dev-login:
+    enabled: ${RUOYI_FRONT_DEV_LOGIN_ENABLED:false}
+    secret: ${RUOYI_FRONT_DEV_LOGIN_SECRET:}
+    app-id: ${WECHAT_MINI_APP_ID:}
+    allow-create: ${RUOYI_FRONT_DEV_LOGIN_ALLOW_CREATE:true}
   phone:
     # 白名单手机号注册/认证：小程序当前唯一的注册入口。
     # 常态白名单维护在数据库表 pm_phone_whitelist（管理端「手机号白名单」页面）；

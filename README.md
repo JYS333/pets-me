@@ -29,8 +29,8 @@
 | --- | --- | --- |
 | [AGENTS.md](AGENTS.md) | 共享文档位置、生命周期状态和冲突处理 | `active` |
 | [PRD.md](PRD.md) | 产品范围、角色、权限和业务规则 | `in_review + pending` |
-| [BACKEND_API_CONTRACT_DRAFT.md](BACKEND_API_CONTRACT_DRAFT.md) | 最新跨端接口目标 | `in_review + implemented + pending` |
-| [BACKEND_API_CONTRACT_DEVELOPMENT.md](BACKEND_API_CONTRACT_DEVELOPMENT.md) | 接口差异、改造顺序和验收标准 | `in_review + implemented + pending` |
+| [BACKEND_API_CONTRACT_DRAFT.md](BACKEND_API_CONTRACT_DRAFT.md) | 最新跨端接口目标 | `in_review + partial + pending` |
+| [BACKEND_API_CONTRACT_DEVELOPMENT.md](BACKEND_API_CONTRACT_DEVELOPMENT.md) | 接口差异、改造顺序和验收标准 | `in_review + partial + pending` |
 
 `frontend/docs/` 和 `backend/docs/` 中的同名完整副本已降为跳转占位，不得继续维护或作为开发依据。
 
@@ -41,7 +41,7 @@
 - 宠物分类（10 一级 / 110 二级）与 MBTI（题库 72 题 + 16 型文案）内容已生成种子脚本，前端常量与 Mock 已同源对齐。
 - 后端认证、社区、宠物、消息等核心能力已按 schema v3.0 全量同步，接口路径与字段对齐根目录契约；
   内容安全/订阅消息/限流/媒体回收/榜单结算已接线，管理端提供了分类、MBTI、审核举报、榜单与媒体清理页面。
-- 健康记录已扩展为疫苗、驱虫、绝育、体检、就诊、洗护、用药和其他治疗；固定页面分享配置与管理端维护已接入，契约升级至 v0.20；
+- 健康记录已扩展为疫苗、驱虫、绝育、体检、就诊、洗护、用药和其他治疗；固定页面分享配置与管理端维护已接入，契约升级至 v0.21；
   现有库部署需执行 `backend/sql/pets-me-care-types-2026-11-20.sql`、`backend/sql/pets-me-share-config-2026-11-20.sql`
   与 `backend/sql/pets-me-user-content-stats-2026-11-23.sql`（用户内容计数回填）。
 - 固定页面分享配置统一为匿名接口 `GET /api/v1/share-configs?key=share-home|share-mine`（契约 v0.19），

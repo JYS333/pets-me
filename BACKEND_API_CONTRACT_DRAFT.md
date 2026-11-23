@@ -2,11 +2,11 @@
 
 > 文档类型：shared-contract
 >
-> 版本：v0.20
+> 版本：v0.21
 >
 > 契约状态：in_review
 >
-> 实现状态：implemented
+> 实现状态：partial
 >
 > 生效状态：pending
 >
@@ -126,6 +126,7 @@
 | `USER_NOT_FOUND` | 404 | 搜索或绑定目标用户不存在，业务码使用 `1204` |
 | `POST_NOT_FOUND` | 404 | 帖子不存在 |
 | `VOTE_NOT_FOUND` | 404 | 投票不存在 |
+| `POLICY_NOT_FOUND` | 404 | 协议关键字不存在或协议未启用 |
 | `VOTE_ALREADY_SUBMITTED` | 409 | 已经参与过该投票 |
 | `VOTE_NOT_SELECTED` | 409 | 当前没有可取消的投票 |
 | `CONTENT_REVIEW_STATE_INVALID` | 409 | 只有已驳回的本人内容可以修改并重新提交 |
@@ -213,10 +214,13 @@
 | 消息 | `GET` | `/messages` | 是 | 获取互动和系统消息 | 已有前后端实现 |
 | 消息 | `POST` | `/messages/read` | 是 | 按分类标记已读 | 已有前后端实现 |
 | 页面配置 | `GET` | `/page-assets` | 否 | 按 key 读取运营配置的页面图片（分享图、Banner 等） | 已有前后端实现 |
+| 协议规范 | `GET` | `/policies` | 否 | 获取当前已启用的协议规范列表 | 前端已接，Mock 待后端替换 |
+| 协议规范 | `GET` | `/policies/{keyword}` | 否 | 按稳定关键字获取协议详情 | 前端已接，Mock 待后端替换 |
 
-后端实现状态（2026-11-20 复核，`implemented`）：
+后端实现状态（2026-11-23，`partial`）：
 
-- 下表列出的接口**全部已由后端实现**，并在生产环境完成端到端验证；表中不带后端缺口的条目不需要再排期。
+- v0.20 及之前列出的接口已由后端实现，并在生产环境完成端到端验证。
+- v0.21 新增的协议列表、详情及管理端协议配置接口仍待后端实现；前端当前使用显式 `policy.list/detail` Mock。
 - 唯一例外是媒体 `POST /media/videos`：PRD §2.2 已把视频列入「明确不做（一期）」，后端不实现，契约保留占位。
 - 2026-11-20 新增：页面图片配置 `GET /page-assets`（匿名）与管理端 `/pet-admin/page-assets/*`（含图片上传）、
   站内信 `/pet-admin/messages/*`、用户管理封禁/解封 `/pet-admin/users/{id}/status`、审核重提
@@ -1832,11 +1836,105 @@ Query：
 - 图片类型、大小与像素上限沿用媒体规则（jpg/png/webp/gif）。
 - 删除配置按引用计数回收媒体文件，不做物理删除以外的批量清理。
 
+### 5.41 协议规范列表与详情
+
+#### 小程序列表：`GET /policies`
+
+鉴权：否。
+
+响应 `data`：`PolicySummary[]`，只返回已启用协议，按 `sortOrder`、`keyword` 升序。
+
+| 字段 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `keyword` | string | 是 | 稳定协议关键字，全局唯一 |
+| `title` | string | 是 | 展示名称 |
+| `sortOrder` | integer | 是 | 列表排序，小的在前 |
+| `updatedAt` | string | 是 | 最近更新时间，ISO 8601 |
+
+设置页“协议与规范”只调用该接口生成入口，不读取本地协议清单。
+
+#### 小程序详情：`GET /policies/{keyword}`
+
+鉴权：否。
+
+`keyword` 使用 URL 编码；未找到或协议已停用时返回 HTTP `404`、`code=POLICY_NOT_FOUND`。
+
+响应 `data`：
+
+| 字段 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `keyword` | string | 是 | 稳定协议关键字 |
+| `title` | string | 是 | 协议标题 |
+| `content` | string | 是 | 可直接交给小程序 `rich-text` 的 HTML |
+| `updatedAt` | string | 是 | 最近更新时间，ISO 8601 |
+
+协议页通过路由参数 `keyword` 直接调用详情接口，不从列表接口反查。设置页入口、登录浮层和其他深链调用方都使用同一规范关键字。
+
+关键字约束：
+
+- `keyword` 使用小写字母、数字和短横线，格式为 `^[a-z0-9][a-z0-9-]{0,63}$`。
+- 创建后不可修改；修改关键字会破坏设置页入口、登录确认和外部深链。
+- 首期固定关键字：
+
+  | keyword | 默认标题 | 特殊约束 |
+  | --- | --- | --- |
+  | `privacy` | PetsMe用户隐私协议 | `privacy` 必须保持启用且不可删除 |
+  | `community-guidelines` | 社区内容规范 | 可修改标题、正文、排序和启用状态 |
+  | `disclaimer` | 免责声明 | 可修改标题、正文、排序和启用状态 |
+
+- 管理后台可新增其他关键字；前端未知关键字使用通用协议图标，不依赖固定枚举。
+- `content` 仅允许安全的富文本标签；服务端入库和下发前必须过滤脚本、事件属性和危险 URL。
+
+#### 管理后台协议配置
+
+权限：`pets:policy:list`、`pets:policy:add`、`pets:policy:edit`、`pets:policy:remove`。
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| `GET` | `/pet-admin/policies/list` | 分页列表，支持 `keyword`、`title`、`enabled`、`pageNum`、`pageSize` |
+| `GET` | `/pet-admin/policies/{keyword}` | 单条详情，包含全文和停用项 |
+| `POST` | `/pet-admin/policies` | 新增：`{ keyword, title, content, enabled?, sortOrder?, remark? }` |
+| `PUT` | `/pet-admin/policies/{keyword}` | 修改：`{ title?, content?, enabled?, sortOrder?, remark? }`，请求体不得修改 `keyword` |
+| `DELETE` | `/pet-admin/policies/{keyword}` | 删除普通协议；`privacy` 不允许删除 |
+
+管理端菜单：
+
+| menu_id | 菜单 | 父级 | 路径 / 组件 | 权限 | 图标 |
+| --- | --- | --- | --- | --- | --- |
+| `21047` | 协议配置 | `21000` 宠物社区，排序 `13` | `policies` / `pets/policies/index` | `pets:policy:list` | `documentation` |
+| `21048` | 协议新增 | `21047` | 按钮 | `pets:policy:add` | `#` |
+| `21049` | 协议修改 | `21047` | 按钮 | `pets:policy:edit` | `#` |
+| `21050` | 协议删除 | `21047` | 按钮 | `pets:policy:remove` | `#` |
+
+建议表结构：
+
+```sql
+CREATE TABLE `pm_policy` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  `keyword` VARCHAR(64) NOT NULL,
+  `title` VARCHAR(100) NOT NULL,
+  `content` MEDIUMTEXT NOT NULL,
+  `enabled` TINYINT(1) NOT NULL DEFAULT 1,
+  `sort_order` INT NOT NULL DEFAULT 0,
+  `remark` VARCHAR(255) NOT NULL DEFAULT '',
+  `created_by` BIGINT DEFAULT NULL,
+  `updated_by` BIGINT DEFAULT NULL,
+  `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  `updated_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3)
+    ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_pm_policy_keyword` (`keyword`),
+  KEY `idx_pm_policy_enabled_sort` (`enabled`, `sort_order`, `id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+```
+
+初始化至少写入 `privacy`、`community-guidelines`、`disclaimer` 三条记录。正式运营正文由产品提供，不把前端占位文案作为后端初始内容。
+
 ## 七、前端反向审计与剩余缺口
 
 2026-11-19 已从前端 service、页面动作和 Mock 开关完成反向审计。
 
-2026-11-20 审核重提闭环已完成前后端联调，前端 29 个 Mock 全部关闭（`frontend/src/mock/config.js` 均为 `false`）：
+2026-11-20 审核重提闭环已完成前后端联调，已有业务 Mock 均已关闭。2026-11-23 新增协议配置接口，后端落地前仅保留 `policy.list`、`policy.detail` 两个显式 Mock：
 
 | 能力 | 状态 |
 | --- | --- |
@@ -1846,6 +1944,8 @@ Query：
 | `community.resubmit-post` | 已接 `PUT /community/posts/{postId}/resubmit`，Mock 关闭 |
 | `vote.review-detail` | 复用 `GET /community/votes/{voteId}` 的审核结果字段，Mock 关闭 |
 | `vote.resubmit-vote` | 已接 `PUT /community/votes/{voteId}/resubmit`，Mock 关闭 |
+| `policy.list` | 已接 `GET /policies` 前端 service，后端待实现 |
+| `policy.detail` | 已接 `GET /policies/{keyword}` 前端 service，后端待实现 |
 
 前端待处理但不需要新增接口：
 
@@ -1871,6 +1971,7 @@ Query：
 
 | 日期 | 版本 | 内容 |
 | --- | --- | --- |
+| 2026-11-23 | v0.21 | 新增协议规范匿名列表/详情接口 `GET /policies`、`GET /policies/{keyword}`；定义稳定关键字、`pm_policy` 表、管理端 `/pet-admin/policies/*`、协议配置菜单与权限；前端接入前暂保留 `policy.list/detail` Mock |
 | 2026-11-23 | v0.20 | 新增联调专用登录 `POST /auth/dev/login`（跳过微信 code，按 `openid/unionid` 签发 Token，默认关闭 + 密钥校验，错误码 `1206`）；明确 `openid/unionid` 落库位置与管理端「用户管理」可见；`UserStats` 四项统计口径以 `pm_user_profile` 计数列为唯一来源（`GET /share-configs?key=` 维持 v0.19） |
 | 2026-11-23 | v0.19 | 固定页面分享配置改为单一接口 `GET /share-configs?key=`；配置键统一为 `share-home`、`share-mine`，与页面图片配置 key 命名保持一致 |
 | 2026-11-23 | v0.18 | `UserStats` 新增 `participatedVoteCount`、`petLikeCount`；明确 `postCount` 仅统计图片帖子，`likeCount` 为帖子历史累计获赞；修复点赞同步、内容计数口径和存量回填 |

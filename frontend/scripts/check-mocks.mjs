@@ -20,6 +20,7 @@ const petTimelineMock = await import('../src/mock/modules/petTimeline.js')
 const petMembersMock = await import('../src/mock/modules/petMembers.js')
 const petRankingMock = await import('../src/mock/modules/petRanking.js')
 const profileMock = await import('../src/mock/modules/profile.js')
+const policyMock = await import('../src/mock/modules/policy.js')
 const categoryMock = await import('../src/mock/modules/petCategories.js')
 const mbtiQuestionsMock = await import('../src/mock/modules/mbtiQuestions.js')
 const mbtiMock = await import('../src/mock/modules/mbti.js')
@@ -325,6 +326,16 @@ const publicProfile = await profileMock.mockFetchPublicProfile(
 assert.equal(publicProfile.nickname, '资料检查用户')
 assert.equal(publicProfile.stats.followerCount, 12)
 assert.equal(publicProfile.bio, '自动检查个性签名')
+
+const policies = await policyMock.mockFetchPolicies()
+assert.ok(policies.some(policy => policy.keyword === 'privacy'))
+const privacyPolicy = await policyMock.mockFetchPolicyDetail('privacy')
+assert.equal(privacyPolicy.keyword, 'privacy')
+assert.ok(privacyPolicy.content)
+await assert.rejects(
+  () => policyMock.mockFetchPolicyDetail('unknown-policy'),
+  error => error.code === 'POLICY_NOT_FOUND',
+)
 
 const userSearchByNickname = await profileMock.mockSearchUsers({
   query: '橘子',

@@ -105,8 +105,8 @@ frontend/
 | 个人 | `/packages/profile/pages/audit-result/index` | 帖子/投票审核状态、驳回原因、修改重提和已发布内容入口 |
 | 个人 | `/packages/profile/pages/user/index` | 个人公开主页 |
 | 个人 | `/packages/profile/pages/edit/index` | 用户资料编辑 |
-| 个人 | `/packages/profile/pages/settings/index` | 设置、清缓存与协议入口 |
-| 个人 | `/packages/profile/pages/policy/index` | 按类型或中文关键字渲染本地协议富文本 |
+| 个人 | `/packages/profile/pages/settings/index` | 设置、清缓存与后台协议列表入口 |
+| 个人 | `/packages/profile/pages/policy/index` | 按稳定关键字直接读取后台协议富文本 |
 | 消息 | `/packages/message/pages/index/index` | 互动和系统消息 |
 路由规则：
 
@@ -381,6 +381,7 @@ request({
 | `src/service/petCategory.js` | 动态宠物分类树、二级分类解析和猫狗测试能力判断 |
 | `src/service/petMbti.js` | MBTI 题库、结果上传和历史结果 |
 | `src/service/profile.js` | 用户搜索、个人公开主页、用户公开资料更新及公开内容 |
+| `src/service/policy.js` | 协议规范列表与按关键字读取详情 |
 | `src/service/media.js` | 图片上传 |
 | `src/service/share.js` | 按页面 key 获取首页、我的页等固定页面分享配置 |
 | `src/service/message.js` | 消息列表与已读；审核消息由页面按 `post_review/vote_review` 跳转审核结果 |

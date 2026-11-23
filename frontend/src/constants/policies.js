@@ -91,5 +91,5 @@ export function findPolicyByKeyword(keyword) {
 }
 
 export function createPolicyUrl(keyword = POLICY_TYPES.PRIVACY) {
-  return `${POLICY_PAGE_PATH}?type=${encodeURIComponent(keyword)}`
+  return `${POLICY_PAGE_PATH}?keyword=${encodeURIComponent(keyword)}`
 }

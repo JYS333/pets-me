@@ -85,16 +85,17 @@
               <text v-if="person.userNo" class="public-profile__user-no">
                 用户号 {{ person.userNo }}
               </text>
-              <view class="public-profile__stats" aria-label="个人主页统计">
-                <view class="public-profile__stat">
-                  <text class="public-profile__stat-value">{{ postCount }}</text>
-                  <text class="public-profile__stat-label">篇帖子</text>
-                </view>
-                <view class="public-profile__stat">
-                  <text class="public-profile__stat-value">{{ partnerCount }}</text>
-                  <text class="public-profile__stat-label">个伙伴</text>
-                </view>
-              </view>
+            </view>
+          </view>
+
+          <view class="public-profile__stats" aria-label="个人主页统计">
+            <view
+              v-for="stat in stats"
+              :key="stat.label"
+              class="public-profile__stat"
+            >
+              <text class="public-profile__stat-value">{{ stat.value }}</text>
+              <text class="public-profile__stat-label">{{ stat.label }}</text>
             </view>
           </view>
 
@@ -235,6 +236,7 @@
         content="这里仅展示审核通过并已发布的内容。待审核和已驳回的内容不会出现在个人主页，可在“我的帖子 / 我的投票”中查看原因、修改并重新提交。"
         confirm-text="知道了"
         :show-cancel="false"
+        @confirm="isContentInfoVisible = false"
       />
     </view>
   </app-shell>
@@ -264,8 +266,7 @@ const {
   isBinding,
   contentHeight,
   navbarTitle,
-  postCount,
-  partnerCount,
+  stats,
   genderIcon,
   genderColor,
   genderLabel,

@@ -16,7 +16,10 @@ import {
 } from '@/constants/share'
 import { useUserStore } from '@/store'
 import { fetchPets } from '@/service/pet'
-import { formatCompactNumber } from '@/utils/format'
+import {
+  buildEmptyProfileStats,
+  buildProfileStats,
+} from '@/utils/profileStats'
 
 const ACCOUNT_ENTRIES = [
   {
@@ -101,37 +104,10 @@ export function useMinePage() {
 
   const stats = computed(() => {
     if (!isLoggedIn.value) {
-      return [
-        { label: '发布内容', value: '—' },
-        { label: '累计获赞', value: '—' },
-        { label: '获得喜爱', value: '—' },
-        { label: '我的粉丝', value: '—' },
-      ]
+      return buildEmptyProfileStats()
     }
 
-    const profileStats = profile.value?.stats || {}
-    const contentCount =
-      (Number(profileStats.postCount) || 0)
-      + (Number(profileStats.createdVoteCount) || 0)
-
-    return [
-      {
-        label: '发布内容',
-        value: formatCompactNumber(contentCount),
-      },
-      {
-        label: '累计获赞',
-        value: formatCompactNumber(profileStats.likeCount || 0),
-      },
-      {
-        label: '获得喜爱',
-        value: formatCompactNumber(profileStats.petLikeCount || 0),
-      },
-      {
-        label: '我的粉丝',
-        value: formatCompactNumber(profileStats.followerCount || 0),
-      },
-    ]
+    return buildProfileStats(profile.value?.stats)
   })
 
   const canAddPet = computed(

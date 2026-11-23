@@ -186,7 +186,7 @@ watch(
     top: 0;
     left: 0;
     overflow: hidden;
-    background: var(--pm-color-surface-muted);
+    background: transparent;
     border-radius: 20rpx;
     transform-origin: center center;
     transition:

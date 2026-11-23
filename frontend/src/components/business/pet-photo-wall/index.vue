@@ -34,7 +34,7 @@
           :src="cellPhoto(cell).url || cellPhoto(cell).tempFilePath"
           width="100%"
           height="100%"
-          :radius="0"
+          radius="var(--pm-radius-sm)"
           mode="aspectFill"
           :image-label="`${imageLabel}第 ${cell.index + 1} 张照片`"
         />
@@ -124,7 +124,7 @@ function handleTileTap(cell) {
     min-width: 0;
     min-height: 0;
     overflow: hidden;
-    background: var(--pm-color-surface-muted);
+    background: transparent;
     border-radius: var(--pm-radius-sm);
 
     &--schematic {

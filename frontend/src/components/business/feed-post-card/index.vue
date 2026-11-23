@@ -11,7 +11,7 @@
         :src="item.coverUrl"
         width="100%"
         height="100%"
-        :radius="0"
+        :radius="28"
         mode="aspectFill"
         :image-label="item.content"
       />
@@ -85,7 +85,7 @@ function handleLike() {
     min-height: 0;
     overflow: hidden;
     flex: 1;
-    background: var(--pm-color-surface-muted);
+    background: transparent;
     border-radius: 28rpx;
   }
 

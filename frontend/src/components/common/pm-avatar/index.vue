@@ -13,7 +13,7 @@
       :src="resolvedSrc"
       width="100%"
       height="100%"
-      :radius="0"
+      :radius="imageRadius"
       mode="aspectFill"
       :show-skeleton="showSkeleton"
       :image-label="avatarLabel"
@@ -90,6 +90,9 @@ const avatarLabel = computed(
 const pawSize = computed(() =>
   Math.max(24, Math.round(props.size * 0.46)),
 )
+const imageRadius = computed(() =>
+  props.shape === 'circle' ? '50%' : 'var(--pm-radius-md)',
+)
 const avatarStyle = computed(() => ({
   width: `${props.size}rpx`,
   height: `${props.size}rpx`,
@@ -104,7 +107,7 @@ const avatarStyle = computed(() => ({
   justify-content: center;
   overflow: hidden;
   color: var(--pm-color-primary-strong);
-  background: var(--pm-color-primary-soft);
+  background: transparent;
 
   &--circle {
     border-radius: 50%;
@@ -125,6 +128,8 @@ const avatarStyle = computed(() => ({
     align-items: center;
     justify-content: center;
     color: inherit;
+    background: var(--pm-color-primary-soft);
+    border-radius: inherit;
   }
 
   &__image {

@@ -16,6 +16,7 @@
       class="pm-image__media"
       :src="src"
       :mode="mode"
+      :style="radiusStyle"
       :lazy-load="lazyLoad"
       :show-menu-by-longpress="showMenuByLongpress"
       :aria-label="imageLabel"
@@ -23,7 +24,7 @@
       @error="handleError"
     />
 
-    <view v-if="failed" class="pm-image__error">
+    <view v-if="failed" class="pm-image__error" :style="radiusStyle">
       <slot name="error">
         <pm-icon name="photo" :size="42" />
         <text class="pm-image__error-text">{{ errorText }}</text>
@@ -87,11 +88,15 @@ const loading = ref(true)
 const failed = ref(false)
 
 const toSize = value => (typeof value === 'number' ? `${value}rpx` : value)
+const radiusValue = computed(() => toSize(props.radius))
 
 const wrapperStyle = computed(() => ({
   width: toSize(props.width),
   height: toSize(props.height),
-  borderRadius: toSize(props.radius),
+  borderRadius: radiusValue.value,
+}))
+const radiusStyle = computed(() => ({
+  borderRadius: radiusValue.value,
 }))
 
 function handleLoad(event) {
@@ -119,14 +124,12 @@ watch(
 <style lang="scss" scoped>
 .pm-image {
   position: relative;
+  display: block;
   overflow: hidden;
-  background: var(--pm-color-surface-muted);
-
-  &--transparent {
-    background: transparent;
-  }
+  background: transparent;
 
   &__media {
+    display: block;
     width: 100%;
     height: 100%;
   }
@@ -141,6 +144,7 @@ watch(
     gap: 10rpx;
     color: var(--pm-color-text-muted);
     background: var(--pm-color-surface-muted);
+    border-radius: inherit;
   }
 
   &__error-text {

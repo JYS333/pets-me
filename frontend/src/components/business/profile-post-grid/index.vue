@@ -77,7 +77,7 @@ const emit = defineEmits(['open', 'longpress'])
     width: 100%;
     height: 360rpx;
     overflow: hidden;
-    background: var(--pm-color-surface-muted);
+    background: transparent;
   }
 
   &__status {

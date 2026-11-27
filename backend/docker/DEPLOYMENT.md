@@ -354,6 +354,8 @@ tar xzf /data/backup/media-YYYY-MM-DD.tgz -C /var/lib/docker/volumes/pets-me_med
 | 默认头像 | `/data/media/default-avatar.png`（240×240，主色浅底 `#f4e2d9` + 爪印 `#9f3e2d`，与 `pm-avatar` 的兜底样式一致）；仓库留档 `deploy/media/default-avatar.png`，服务器留档 `/opt/pets-me/default-avatar.png`，卷被重建后用 `docker compose cp default-avatar.png front:/data/media/` 放回 |
 
 compose 的 `front` 与 `admin` 两段都必须有这两个变量（admin 负责页面配置上传，落库的 URL 同样要域名）。
+仓库的 `backend/docker/docker-compose.yml` 与服务器 `/opt/pets-me/docker-compose.yml` 都已补齐；漏了任一段，
+从仓库重新部署时这个 bug 会原样重现。
 
 存量刷新（幂等，可重跑）：
 

@@ -55,6 +55,12 @@ services:
       WECHAT_CALLBACK_TOKEN: ${WECHAT_CALLBACK_TOKEN:-}
       WECHAT_SUBSCRIBE_ENABLED: ${WECHAT_SUBSCRIBE_ENABLED:-false}
       PET_MEDIA_LOCAL_ROOT: /data/media
+      # 图片 URL 是上传时按这里落库的快照：本机保留默认值即可，
+      # 预发/生产必须在 .env 写 HTTPS 域名（如 https://pets.zhbhm.cn），
+      # 写 IP 或 127.0.0.1 会让小程序加载不到图，且换域名后要刷存量 URL。
+      PET_MEDIA_PUBLIC_BASE_URL: ${PET_MEDIA_PUBLIC_BASE_URL:-}
+      # 无头像用户落库的默认头像，同样必须是客户端可达地址
+      PET_DEFAULT_AVATAR_URL: ${PET_DEFAULT_AVATAR_URL:-}
     ports:
       - "8081:8081"
     volumes:
@@ -83,6 +89,7 @@ services:
       # 管理端也要写媒体（页面配置上传图片）：本地目录与 front 共用同一个卷，公开地址同源
       PET_MEDIA_LOCAL_ROOT: /data/media
       PET_MEDIA_PUBLIC_BASE_URL: ${PET_MEDIA_PUBLIC_BASE_URL:-}
+      PET_DEFAULT_AVATAR_URL: ${PET_DEFAULT_AVATAR_URL:-}
     ports:
       - "8080:8080"
     volumes:

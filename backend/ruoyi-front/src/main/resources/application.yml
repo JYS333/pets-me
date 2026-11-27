@@ -144,9 +144,13 @@ pets:
       aes-key: ${RUOYI_FRONT_PHONE_AES_KEY}
       hmac-key: ${RUOYI_FRONT_PHONE_HMAC_KEY}
   profile:
+    # 无头像用户写入 pm_user_profile.avatar_url 的默认头像，同样是落库快照
     default-avatar-url: ${PET_DEFAULT_AVATAR_URL:http://127.0.0.1:8081/media/default-avatar.png}
   media:
     local-root: ${PET_MEDIA_LOCAL_ROOT:./data/media}
+    # 图片 URL 前缀：上传时拼成 {public-base-url}/media/{objectKey} 后落库（快照）。
+    # 默认值只适合本机开发；生产必须是 HTTPS 域名（如 https://pets.zhbhm.cn），
+    # 写 IP 或 127.0.0.1 会让小程序加载不到图，且换域名后需刷新存量 URL。
     public-base-url: ${PET_MEDIA_PUBLIC_BASE_URL:http://127.0.0.1:8081}
     max-file-size: 8388608
     max-pixels: 20000000

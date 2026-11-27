@@ -296,7 +296,7 @@ docker exec petsme-nginx nginx -s reload
 > **踩坑**：管理端此前从不上传媒体，`pets.media.*` 只在 `ruoyi-front` 的配置里；页面配置接上传后，
 > 管理端按 `PetsProperties.Media` 默认值写文件到容器内 `./data/media`，并把 URL 拼成 `http://127.0.0.1:8081`。
 > 修法三件套：admin `application.yml` 补 `pets.media` 段、compose 给 admin 注入 `PET_MEDIA_*` 与共享卷、`.env` 的
-> `PET_MEDIA_PUBLIC_BASE_URL` 保持公网地址（当前 `http://60.205.106.113:8080`）。
+> `PET_MEDIA_PUBLIC_BASE_URL` 指向对外可访问地址（2026-11-27 起为 `https://pets.zhbhm.cn`，见三·十一·一）。
 
 验证要点：
 
@@ -339,6 +339,62 @@ tar xzf /data/backup/media-YYYY-MM-DD.tgz -C /var/lib/docker/volumes/pets-me_med
 > **注意**：`docker compose down -v`、`docker volume rm pets-me_media-data` 会直接删掉全部媒体文件；
 > 如需改成普通目录（例如 `/opt/pets-me/media` 便于 rsync），把 compose 的 `media-data:/data/media` 换成
 > `./media:/data/media`，先停 `front`/`admin`、把卷数据拷进 `./media`，再 `docker compose up -d`。
+
+### 三·十一·一、图片地址一律存域名（2026-11-27）
+
+图片 URL 是**上传时按 `pets.media.public-base-url` 拼好、以快照形式落库**的（`media_files.url` 及
+`posts.cover_url`/`post_images.image_url`/`pet_photos.url`/`pets.avatar_url`/`pm_user_profile.avatar_url`/
+`pm_page_assets.url`/`vote_images.url` 等），所以换域名必须「改配置 + 刷存量」两步都做，只改配置只影响新图。
+
+| 项 | 值 |
+| --- | --- |
+| 旧值 | `http://60.205.106.113:8080`（公网 IP，小程序要求 HTTPS 合法域名，加载会失败） |
+| 新值 | `https://pets.zhbhm.cn`（小程序 API 域名，网关原样透传到 `petsme_front:8081`，`/media/**` 免鉴权） |
+| 环境变量 | `.env` 的 `PET_MEDIA_PUBLIC_BASE_URL`、`PET_DEFAULT_AVATAR_URL`（后者原来没注入 compose，用的是代码默认值 `http://127.0.0.1:8081/media/default-avatar.png`，客户端根本连不上） |
+| 默认头像 | `/data/media/default-avatar.png`（240×240，主色浅底 `#f4e2d9` + 爪印 `#9f3e2d`，与 `pm-avatar` 的兜底样式一致）；仓库留档 `deploy/media/default-avatar.png`，服务器留档 `/opt/pets-me/default-avatar.png`，卷被重建后用 `docker compose cp default-avatar.png front:/data/media/` 放回 |
+
+compose 的 `front` 与 `admin` 两段都必须有这两个变量（admin 负责页面配置上传，落库的 URL 同样要域名）。
+
+存量刷新（幂等，可重跑）：
+
+```bash
+docker compose exec -T mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" pets_me' <<'SQL'
+START TRANSACTION;
+UPDATE media_files       SET url       = REPLACE(REPLACE(url,'http://60.205.106.113:8080','https://pets.zhbhm.cn'),'http://60.205.106.113:8081','https://pets.zhbhm.cn') WHERE url LIKE '%60.205.106.113%';
+UPDATE posts             SET cover_url = REPLACE(REPLACE(cover_url,'http://60.205.106.113:8080','https://pets.zhbhm.cn'),'http://60.205.106.113:8081','https://pets.zhbhm.cn') WHERE cover_url LIKE '%60.205.106.113%';
+UPDATE post_images       SET image_url = REPLACE(REPLACE(image_url,'http://60.205.106.113:8080','https://pets.zhbhm.cn'),'http://60.205.106.113:8081','https://pets.zhbhm.cn') WHERE image_url LIKE '%60.205.106.113%';
+UPDATE pet_photos        SET url       = REPLACE(url,'http://60.205.106.113:8080','https://pets.zhbhm.cn') WHERE url LIKE '%60.205.106.113%';
+UPDATE pets              SET avatar_url= REPLACE(avatar_url,'http://60.205.106.113:8080','https://pets.zhbhm.cn') WHERE avatar_url LIKE '%60.205.106.113%';
+UPDATE pm_page_assets    SET url       = REPLACE(url,'http://60.205.106.113:8080','https://pets.zhbhm.cn') WHERE url LIKE '%60.205.106.113%';
+UPDATE vote_images       SET url       = REPLACE(url,'http://60.205.106.113:8080','https://pets.zhbhm.cn') WHERE url LIKE '%60.205.106.113%';
+UPDATE pm_user_profile   SET avatar_url= REPLACE(REPLACE(avatar_url,'http://127.0.0.1:8081','https://pets.zhbhm.cn'),'http://60.205.106.113:8080','https://pets.zhbhm.cn') WHERE avatar_url LIKE '%127.0.0.1:8081%' OR avatar_url LIKE '%60.205.106.113%';
+COMMIT;
+SQL
+# 生效：改 .env 后必须重建容器（restart 不会重新读 .env）
+docker compose up -d front admin
+```
+
+查找「还有哪些列存了旧地址」的通用办法（遍历全库文本列；`sys_oper_log.json_result` 是历史审计，不要改）：
+
+```bash
+docker compose exec -T mysql sh -c 'mysql -N -B -uroot -p"$MYSQL_ROOT_PASSWORD" -e "SELECT table_name, column_name FROM information_schema.columns WHERE table_schema=\"pets_me\" AND data_type IN (\"char\",\"varchar\",\"text\",\"mediumtext\",\"longtext\",\"json\")"' 2>/dev/null \
+| python3 -c '
+import sys
+parts=[]
+for line in sys.stdin:
+    t,c=line.rstrip("\n").split("\t")
+    parts.append(f"SELECT \x27{t}.{c}\x27 AS col, COUNT(*) AS n FROM `{t}` WHERE `{c}` LIKE \x27%60.205.106.113%\x27 OR `{c}` LIKE \x27%127.0.0.1:8081%\x27 HAVING n > 0")
+print(" UNION ALL ".join(parts)+";")' > /tmp/q.sql
+docker compose exec -T mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" pets_me -t' < /tmp/q.sql 2>/dev/null
+```
+
+本次实跑命中 8 张业务表（另有 `sys_oper_log` 未动），刷新后再查一次应全为 0。
+
+验证要点：
+
+- `POST /api/v1/media/images` 返回 `url` 形如 `https://pets.zhbhm.cn/media/2026/11/<uuid>.png`，且该 URL 直接 `curl` 得 200。
+- `GET /api/v1/users/me` 的 `avatarUrl`、`GET /api/v1/community/feed` 的 `coverUrl` 均为域名。
+- `https://pets.zhbhm.cn/media/default-avatar.png` 返回 200。
 
 ## 三·十二、2026-11-23 分享配置契约收口、用户统计四口径与联调登录
 
@@ -638,3 +694,4 @@ FROM pm_share_config ORDER BY config_key;"
 | 2026-11-20 | 页面图片配置上线：`pm_page_assets` 建表 + 菜单 21038-21042 + 管理端「页面配置」页（多图上传/排序/启停/删除）+ 小程序匿名 `GET /api/v1/page-assets`；同批上线健康记录 8 类（`pets-me-care-types-2026-11-20.sql`，两个 CHECK 与 `pets_care_type` 字典）并修复到期提醒类型文案 |
 | 2026-11-23 | 三·十三上线：页面配置新增点击跳转（`jumpType`/`jumpPath`，取值 `none/page/tab/webview/copy`）、协议配置（`pm_policy` + 菜单 21047-21050 + jsoup 白名单过滤）、用户可扩展设置（`pm_user_setting`，`theme-01/02/03/09`）；执行三个 SQL、更新两个 jar 与 `ruoyi-ui` 产物（web 备份 `web.bak.1795431725`）。验证：跳转读写/非法值拒绝/`none` 清空、banner 增删与媒体引用计数、协议增删改与脚本剥离、设置清空真的落库（修正 `updateById` 忽略 null 的坑）、管理端 4 个新接口与新页面 chunk 均正常 |
 | 2026-11-20 | 确认媒体落盘：图片存放在宿主机 Docker 命名卷 `pets-me_media-data`（`/var/lib/docker/volumes/pets-me_media-data/_data`），`front` 与 `admin` 共用同一卷，容器层不含图片；补充卷路径、核对命令与备份/恢复步骤 |
+| 2026-11-27 | 三·十一·一：图片地址改为域名。`.env` 的 `PET_MEDIA_PUBLIC_BASE_URL` 由 `http://60.205.106.113:8080` 改为 `https://pets.zhbhm.cn`；新增 `PET_DEFAULT_AVATAR_URL` 并注入 compose 的 `front`/`admin` 两段（此前未注入，无头像用户存的是 `http://127.0.0.1:8081/media/default-avatar.png`，客户端不可达）；补默认头像文件 `/data/media/default-avatar.png`；存量 8 张业务表共 25 处旧 URL 用 `REPLACE` 刷成域名（`sys_oper_log` 审计不动）；`docker compose up -d front admin` 重建生效。验证：新上传返回域名且 200、`/users/me` 与 feed 返回域名、默认头像 200 |

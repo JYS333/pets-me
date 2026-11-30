@@ -65,6 +65,7 @@ public class FrontSecurityConfig
                                 "/api/v1/pets/{petId}",
                                 "/api/v1/pets/{petId}/timeline",
                                 "/api/v1/pets/{petId}/timeline/nodes/{nodeId}",
+                                "/api/v1/pets/{petId}/timeline/spacetime-groups/{groupId}",
                                 "/api/v1/pets/{petId}/popularity",
                                 "/api/v1/rankings/pets",
                                 "/api/v1/users/search",

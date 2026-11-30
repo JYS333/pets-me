@@ -28,6 +28,8 @@ public class PetTimelineEvent implements Serializable
     private String origin;
     private String careType;
     private Long sourceCareRecordId;
+    /** 错位时空组 ID：同一宠物下的手写记录共享同一值，未分组为 null；origin=care 不得有值。 */
+    private String spacetimeGroupId;
     /** 原作者，后续编辑不得覆盖 */
     private Long createdBy;
     private Long updatedBy;

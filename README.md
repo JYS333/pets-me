@@ -46,7 +46,11 @@
   与 `backend/sql/pets-me-user-content-stats-2026-11-23.sql`（用户内容计数回填）；
   2026-11-23 还需执行 `pets-me-page-assets-jump-2026-11-23.sql`（页面配置跳转字段）、
   `pets-me-policy-2026-11-23.sql`（协议表 + 种子 + 菜单 21047-21050）、
-  `pets-me-user-setting-2026-11-23.sql`（用户设置表）。
+  `pets-me-user-setting-2026-11-23.sql`（用户设置表）；
+  2026-11-30 需执行 `pets-me-timeline-spacetime-2026-11-30.sql`（时间线错位时空分组列、CHECK 约束与排序索引）。
+- 错位时空时间线（契约 v0.26）：`pet_timeline_events.spacetime_group_id` 扁平分组，新增节点可传
+  `spacetimeSourceId` 原子建组/入组，`GET /api/v1/pets/{petId}/timeline/spacetime-groups/{groupId}`
+  按查看者可见范围整组倒序读取，组内有效记录不足 2 条自动解散；后端已实现，前端入口与整组弹窗待接入。
 - 固定页面分享配置统一为匿名接口 `GET /api/v1/share-configs?key=share-home|share-mine`（契约 v0.19），
   管理端「宠物社区 → 分享配置」维护；页面配置的图片 key 由运营在文本框直填，没有单独的 key 字典。
 - **页面配置与分享配置是两个功能，定位不同**（契约 v0.23）：页面配置（`pm_page_assets`，

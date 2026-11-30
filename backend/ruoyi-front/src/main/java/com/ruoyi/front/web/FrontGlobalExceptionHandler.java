@@ -56,13 +56,15 @@ public class FrontGlobalExceptionHandler
                     PetsErrorCode.PET_NOT_FOUND,
                     PetsErrorCode.USER_NOT_FOUND,
                     PetsErrorCode.POLICY_NOT_FOUND,
-                    PetsErrorCode.TIMELINE_EVENT_NOT_FOUND -> HttpStatus.NOT_FOUND;
+                    PetsErrorCode.TIMELINE_EVENT_NOT_FOUND,
+                    PetsErrorCode.TIMELINE_SPACETIME_GROUP_NOT_FOUND -> HttpStatus.NOT_FOUND;
             case PetsErrorCode.CONTENT_STATE_CONFLICT,
                     PetsErrorCode.CONTENT_REVIEW_STATE_INVALID,
                     PetsErrorCode.VOTE_CLOSED,
                     PetsErrorCode.VOTE_ALREADY_SUBMITTED,
                     PetsErrorCode.PET_LIMIT_REACHED,
-                    PetsErrorCode.PET_MEMBER_LIMIT_REACHED -> HttpStatus.CONFLICT;
+                    PetsErrorCode.PET_MEMBER_LIMIT_REACHED,
+                    PetsErrorCode.TIMELINE_SPACETIME_SOURCE_INVALID -> HttpStatus.CONFLICT;
             case PetsErrorCode.AVATAR_RENDER_UNAVAILABLE,
                     PetsErrorCode.MBTI_CONTENT_UNAVAILABLE -> HttpStatus.SERVICE_UNAVAILABLE;
             case PetsErrorCode.INVALID_ARGUMENT,

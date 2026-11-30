@@ -334,6 +334,10 @@ public final class CommunityResponses
             String origin,
             String careType,
             String sourceId,
+            /** 错位时空组 ID：当前查看者可见的同组记录达到 2 条时才有值，否则为 null。 */
+            String spacetimeGroupId,
+            /** 当前查看者可见的同组有效记录数；未分组或不足 2 条时固定为 0。 */
+            int spacetimeVisibleCount,
             TimelineEventPermissions permissions)
     {
     }
@@ -342,6 +346,17 @@ public final class CommunityResponses
             String petId,
             String viewerRole,
             boolean timelinePublic,
+            List<TimelineEventView> events)
+    {
+    }
+
+    /**
+     * 错位时空整组：同一宠物下共享同一 `spacetimeGroupId` 的手写记录，
+     * 只包含当前查看者可见的部分，按发生时间倒序（契约 §5.30.6）。
+     */
+    public record TimelineSpacetimeGroup(
+            String id,
+            String petId,
             List<TimelineEventView> events)
     {
     }

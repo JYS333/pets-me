@@ -205,8 +205,8 @@
 | 宠物健康 | `DELETE` | `/pets/{petId}/care-records/{recordId}` | 是 | 删除照顾记录并移除时间线投影 | 已有前后端实现 |
 | 宠物成长 | `GET` | `/pets/{petId}/timeline` | 可选 | 获取按权限过滤的时间线 | 已有前后端实现 |
 | 宠物成长 | `GET` | `/pets/{petId}/timeline/nodes/{nodeId}` | 可选 | 获取单个节点 | 已有前后端实现 |
-| 宠物成长 | `GET` | `/pets/{petId}/timeline/spacetime-groups/{groupId}` | 可选 | 获取当前查看者可见的错位时空整组记录 | 契约新增，待后端实现 |
-| 宠物成长 | `POST` | `/pets/{petId}/timeline/nodes` | 是 | 新增手写节点，可原子加入错位时空组 | 已有接口；错位时空关联待后端实现 |
+| 宠物成长 | `GET` | `/pets/{petId}/timeline/spacetime-groups/{groupId}` | 可选 | 获取当前查看者可见的错位时空整组记录 | 后端已实现，前端待接入 |
+| 宠物成长 | `POST` | `/pets/{petId}/timeline/nodes` | 是 | 新增手写节点，可原子加入错位时空组 | 后端已实现（含错位时空关联），前端待接入 |
 | 宠物成长 | `PATCH` | `/pets/{petId}/timeline/nodes/{nodeId}` | 是 | 部分修改节点 | 前端待解决已有照片 fileId 映射 |
 | 宠物成长 | `PATCH` | `/pets/{petId}/timeline/nodes/{nodeId}/visibility` | 是 | 修改单条可见性 | 已有前后端实现 |
 | 宠物成长 | `DELETE` | `/pets/{petId}/timeline/nodes/{nodeId}` | 是 | 删除节点 | 已有前后端实现 |

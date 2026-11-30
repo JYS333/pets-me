@@ -278,16 +278,20 @@ CREATE TABLE IF NOT EXISTS `pet_timeline_events` (
   `origin` VARCHAR(16) NOT NULL DEFAULT 'manual' COMMENT '来源：manual|care',
   `care_type` VARCHAR(16) DEFAULT NULL COMMENT '照顾记录自动生成时的健康记录类型',
   `source_care_record_id` BIGINT DEFAULT NULL COMMENT '来源 pet_care_records.id',
+  `spacetime_group_id` VARCHAR(64) DEFAULT NULL COMMENT '错位时空组ID：同一宠物下的手写记录共享同一值，未分组为 NULL',
   `created_by` BIGINT NOT NULL COMMENT '原作者用户ID',
   `updated_by` BIGINT NOT NULL COMMENT '最后修改人用户ID',
   `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
   `updated_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_pet_timeline_care_source` (`source_care_record_id`),
-  KEY `idx_pet_timeline_order` (`pet_id`, `occurred_at` DESC, `created_at` DESC, `id` DESC),
+  KEY `idx_pet_timeline_order` (`pet_id`, `occurred_at` DESC, `id` DESC),
   KEY `idx_pet_timeline_visible` (`pet_id`, `visibility`, `occurred_at` DESC),
+  KEY `idx_pet_timeline_spacetime` (`pet_id`, `spacetime_group_id`),
   CONSTRAINT `ck_pet_timeline_visibility` CHECK (`visibility` IN ('public', 'private')),
   CONSTRAINT `ck_pet_timeline_origin` CHECK (`origin` IN ('manual', 'care')),
+  CONSTRAINT `ck_pet_timeline_spacetime_manual`
+    CHECK (`spacetime_group_id` IS NULL OR `origin` = 'manual'),
   CONSTRAINT `ck_pet_timeline_source` CHECK (
     (`origin` = 'manual' AND `care_type` IS NULL AND `source_care_record_id` IS NULL)
     OR

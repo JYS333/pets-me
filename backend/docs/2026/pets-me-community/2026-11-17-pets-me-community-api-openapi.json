@@ -29,8 +29,8 @@
     "name" : "省市区与归属地",
     "description" : "省市区结构树、IP 归属地解析"
   }, {
-    "name" : "页面图片配置",
-    "description" : "按 key 读取运营配置的页面图片（匿名可读）"
+    "name" : "协议规范",
+    "description" : "隐私协议、社区内容规范、免责声明等（匿名可读）"
   }, {
     "name" : "社区帖子",
     "description" : "Feed、帖子、点赞与举报"
@@ -50,6 +50,9 @@
     "name" : "宠物榜单",
     "description" : "已结算榜单、人气与点赞"
   }, {
+    "name" : "页面配置",
+    "description" : "按 key 读取运营配置的页面图片位与点击跳转（匿名可读）"
+  }, {
     "name" : "投票",
     "description" : "投票发布、参与、理由与不感兴趣"
   }, {
@@ -58,6 +61,9 @@
   }, {
     "name" : "用户与关注",
     "description" : "资料、公开主页、用户搜索与关注关系"
+  }, {
+    "name" : "用户设置",
+    "description" : "当前用户的主题等可扩展偏好"
   }, {
     "name" : "分享配置",
     "description" : "固定页面分享标题、图片与站内链接"
@@ -1228,6 +1234,54 @@
         }
       }
     },
+    "/api/v1/users/me/settings" : {
+      "get" : {
+        "tags" : [ "用户设置" ],
+        "summary" : "获取当前用户设置",
+        "description" : "返回主题稳定键；`themeKey=null` 表示用户尚未在服务端选择，客户端保留本地主题。",
+        "operationId" : "get",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MiniApiResponseUserSettingView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch" : {
+        "tags" : [ "用户设置" ],
+        "summary" : "部分更新当前用户设置",
+        "description" : "`themeKey` 缺省表示不改主题；传空字符串表示清空服务端选择。当前可写入主题键：theme-01、theme-02、theme-03、theme-09；未登记或未开放的键返回 HTTP 400、`code=1005`。",
+        "operationId" : "update",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateSettingCommand"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MiniApiResponseUserSettingView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/pets/{petId}" : {
       "get" : {
         "tags" : [ "宠物档案与成长" ],
@@ -1803,6 +1857,57 @@
         "security" : [ ]
       }
     },
+    "/api/v1/policies" : {
+      "get" : {
+        "tags" : [ "协议规范" ],
+        "summary" : "协议列表（匿名可读）",
+        "description" : "只返回已启用协议，按 `sortOrder`、`keyword` 升序；没有配置时返回空数组。",
+        "operationId" : "list",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MiniApiResponseListPolicySummary"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ ]
+      }
+    },
+    "/api/v1/policies/{keyword}" : {
+      "get" : {
+        "tags" : [ "协议规范" ],
+        "summary" : "协议详情（匿名可读）",
+        "description" : "`keyword` 使用 URL 编码；`content` 为已按白名单过滤的 HTML，可直接交给 rich-text。未找到或已停用返回 HTTP 404、`code=2008`。",
+        "operationId" : "detail_1",
+        "parameters" : [ {
+          "name" : "keyword",
+          "in" : "path",
+          "description" : "稳定协议关键字，例如 privacy",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MiniApiResponsePolicyDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ ]
+      }
+    },
     "/api/v1/pets/{petId}/timeline" : {
       "get" : {
         "tags" : [ "宠物档案与成长" ],
@@ -1824,6 +1929,43 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/MiniApiResponsePetTimeline"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ ]
+      }
+    },
+    "/api/v1/pets/{petId}/timeline/spacetime-groups/{groupId}" : {
+      "get" : {
+        "tags" : [ "宠物档案与成长" ],
+        "summary" : "错位时空整组读取",
+        "description" : "返回当前查看者可见的同组手写记录，按发生时间倒序；可见记录不足 2 条或组不属于该宠物时返回 TIMELINE_SPACETIME_GROUP_NOT_FOUND。",
+        "operationId" : "timelineSpacetimeGroup",
+        "parameters" : [ {
+          "name" : "petId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "groupId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MiniApiResponseTimelineSpacetimeGroup"
                 }
               }
             }
@@ -1911,14 +2053,14 @@
     },
     "/api/v1/page-assets" : {
       "get" : {
-        "tags" : [ "页面图片配置" ],
-        "summary" : "按 key 读取页面图片（匿名可读）",
-        "description" : "支持单 key（`key=share-mine`）或多 key（`keys=home-banner,share-mine`）。每个 key 都以数组返回，没有配置或全部停用时为空数组；图片按 sortOrder、id 升序，只包含已启用的配置。",
-        "operationId" : "list",
+        "tags" : [ "页面配置" ],
+        "summary" : "按 key 读取页面图片位（匿名可读）",
+        "description" : "支持单 key（`key=home-banner`）或多 key（`keys=home-banner,activity-spring`）。每个 key 都以数组返回，没有配置或全部停用时为空数组；图片按 sortOrder、id 升序，只包含已启用的配置；`jumpType=none` 表示该图片不可点击，其余取值见字段说明。",
+        "operationId" : "list_1",
         "parameters" : [ {
           "name" : "key",
           "in" : "query",
-          "description" : "单个页面配置 key，例如 share-mine",
+          "description" : "单个页面配置 key，例如 home-banner",
           "required" : false,
           "schema" : {
             "type" : "string"
@@ -1951,7 +2093,7 @@
       "get" : {
         "tags" : [ "消息" ],
         "summary" : "消息列表",
-        "operationId" : "list_1",
+        "operationId" : "list_2",
         "parameters" : [ {
           "name" : "type",
           "in" : "query",
@@ -2005,7 +2147,7 @@
       "get" : {
         "tags" : [ "投票" ],
         "summary" : "投票详情（匿名可读）",
-        "operationId" : "detail_1",
+        "operationId" : "detail_2",
         "parameters" : [ {
           "name" : "voteId",
           "in" : "path",
@@ -2180,7 +2322,7 @@
         "tags" : [ "社区帖子" ],
         "summary" : "帖子详情（匿名可读）",
         "description" : "`data` 为多态对象：晒图帖返回 `PostView`，投票返回 `VotePostView`，按 `cardType` 区分。",
-        "operationId" : "detail_2",
+        "operationId" : "detail_3",
         "parameters" : [ {
           "name" : "postId",
           "in" : "path",
@@ -3353,6 +3495,9 @@
           "visibility" : {
             "pattern" : "public|private",
             "type" : "string"
+          },
+          "spacetimeSourceId" : {
+            "type" : "string"
           }
         }
       },
@@ -3444,6 +3589,13 @@
           },
           "sourceId" : {
             "type" : "string"
+          },
+          "spacetimeGroupId" : {
+            "type" : "string"
+          },
+          "spacetimeVisibleCount" : {
+            "type" : "integer",
+            "format" : "int32"
           },
           "permissions" : {
             "$ref" : "#/components/schemas/TimelineEventPermissions"
@@ -4341,6 +4493,37 @@
           }
         }
       },
+      "UpdateSettingCommand" : {
+        "type" : "object",
+        "properties" : {
+          "themeKey" : {
+            "type" : "string"
+          }
+        }
+      },
+      "MiniApiResponseUserSettingView" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "msg" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/UserSettingView"
+          }
+        }
+      },
+      "UserSettingView" : {
+        "type" : "object",
+        "properties" : {
+          "themeKey" : {
+            "type" : "string"
+          }
+        }
+      },
       "PatchPetCommand" : {
         "type" : "object",
         "properties" : {
@@ -4881,6 +5064,76 @@
           }
         }
       },
+      "MiniApiResponseListPolicySummary" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "msg" : {
+            "type" : "string"
+          },
+          "data" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PolicySummary"
+            }
+          }
+        }
+      },
+      "PolicySummary" : {
+        "type" : "object",
+        "properties" : {
+          "keyword" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "sortOrder" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "MiniApiResponsePolicyDetail" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "msg" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/PolicyDetail"
+          }
+        }
+      },
+      "PolicyDetail" : {
+        "type" : "object",
+        "properties" : {
+          "keyword" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "content" : {
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
       "MiniApiResponseListPetSummary" : {
         "type" : "object",
         "properties" : {
@@ -4925,6 +5178,38 @@
           },
           "timelinePublic" : {
             "type" : "boolean"
+          },
+          "events" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TimelineEventView"
+            }
+          }
+        }
+      },
+      "MiniApiResponseTimelineSpacetimeGroup" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "msg" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/TimelineSpacetimeGroup"
+          }
+        }
+      },
+      "TimelineSpacetimeGroup" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "petId" : {
+            "type" : "string"
           },
           "events" : {
             "type" : "array",
@@ -5238,6 +5523,12 @@
           "sortOrder" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "jumpType" : {
+            "type" : "string"
+          },
+          "jumpPath" : {
+            "type" : "string"
           }
         }
       },

@@ -30,6 +30,10 @@ public final class PetsErrorCode
     public static final int PET_MEMBER_LIMIT_REACHED = 4007;
     public static final int ADMIN_CANNOT_LEAVE = 4008;
     public static final int TIMELINE_EVENT_NOT_FOUND = 4009;
+    /** 错位时空关联源不是当前宠物下的手写记录，或当前用户无权编辑该记录（契约 TIMELINE_SPACETIME_SOURCE_INVALID）。 */
+    public static final int TIMELINE_SPACETIME_SOURCE_INVALID = 4010;
+    /** 错位时空组不存在、不属于路径宠物，或当前查看者可见记录不足 2 条（契约 TIMELINE_SPACETIME_GROUP_NOT_FOUND）。 */
+    public static final int TIMELINE_SPACETIME_GROUP_NOT_FOUND = 4011;
     /** 目标用户不存在。1203 已被契约保留给「手机号不在白名单」，这里改用 1204。 */
     public static final int USER_NOT_FOUND = 1204;
     public static final int INVALID_AVATAR_CONFIG = 5001;

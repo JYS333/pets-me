@@ -115,6 +115,7 @@
 - `origin=manual|care`
 - `care_type`
 - `source_care_record_id`
+- `spacetime_group_id`（错位时空组 ID，同一宠物下的手写记录共享同一值，未分组为 `NULL`）
 - `created_by`
 - `updated_by`
 - `created_at`
@@ -130,6 +131,12 @@
 - 单条节点 `visibility` 默认 `private`；关闭总开关不批量修改节点设置。
 - 主管理员和当前有效成员可读取全部节点；外部访客仅在总开关开启时读取公开节点。
 - `created_by` 是原作者，普通编辑不得修改；`updated_by` 是最后成功修改人。
+- 错位时空分组（契约 v0.26）：同一宠物下的 `origin=manual` 记录用同一 `spacetime_group_id` 扁平分组，
+  每条记录最多属于一个组，`origin=care` 不得入组（`ck_pet_timeline_spacetime_manual` 兜底）。
+- 组内实际有效记录不足 2 条时由服务端自动解散（剩余记录 `spacetime_group_id` 置回 `NULL`），
+  单条 `visibility` 调整不解散组；组内与主时间线统一按 `occurred_at DESC, id DESC` 排序，
+  `created_at` 不参与排序（`idx_pet_timeline_order` 同步调整）。
+- 删除组内记录、建组/入组必须与节点写在同一事务，禁止「节点已建、关联未成」的半成功状态。
 
 ### 3.4 社区与投票
 

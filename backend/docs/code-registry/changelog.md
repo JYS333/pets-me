@@ -101,6 +101,7 @@
 | 2026-11-12 | 小程序与管理端需要独立认证域，但同进程应避免两套 token 算法重复维护 | 认证设计、现有 `TokenService` | 先隔离认证策略，后续按需抽取通用 token 编解码原语 | 待人工确认 |
 | 2026-11-12 | 调度任务数据库更新与 Quartz 更新缺少跨资源补偿 | `SysJobServiceImpl` | 明确失败回滚、对账任务或重建策略 | 待人工确认 |
 | 2026-11-20 | 管理端业务异常丢失业务码：`RegisteredUserService` 抛 `PetsBusinessException`（`1001` 参数错误 / `1204` 用户不存在），但管理端走 RuoYi 全局异常处理，实际返回 HTTP 200 + `{"code":500,"msg":"…"}`，小程序侧的细分业务码在管理端不可见 | `ruoyi-admin` 全局异常处理、`RegisteredUserAdminController` | 为 `/pet-admin/**` 增加 `@RestControllerAdvice` 映射 `PetsBusinessException` → 对应 HTTP 状态 + `code`，或明确管理端只保证 `msg` 可展示（当前契约按后者描述） | 待人工确认 |
+| 2026-11-30 | 实现 | 时间线错位时空分组（契约 v0.26）：`pet_timeline_events` 新增 `spacetime_group_id` （CHECK 限定 `origin=manual`）+ `idx_pet_timeline_spacetime`，`idx_pet_timeline_order` 改为 `(pet_id, occurred_at DESC, id DESC)`；`PetTimelineService` 新增 `spacetimeGroup` 整组读取、`resolveSpacetimeGroup` 原子建组/入组、`dissolveSpacetimeGroup` 不足 2 条自动解散、`groupVisibleCounts` 按查看者算可见数量；新增 `TimelineSpacetimeGroup` 响应、`PetsErrorCode.TIMELINE_SPACETIME_SOURCE_INVALID(4010)`/`TIMELINE_SPACETIME_GROUP_NOT_FOUND(4011)`、匿名白名单与 HTTP 状态映射 | `ruoyi-pets/service/pet/PetTimelineService.java`、`ruoyi-front/`、`sql/pets-me-timeline-spacetime-2026-11-30.sql` |
 
 ## 冲突与人工确认
 

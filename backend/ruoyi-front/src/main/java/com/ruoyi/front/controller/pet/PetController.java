@@ -23,6 +23,7 @@ import com.ruoyi.pets.domain.result.CommunityResponses.PetSummary;
 import com.ruoyi.pets.domain.result.CommunityResponses.PetTimeline;
 import com.ruoyi.pets.domain.result.CommunityResponses.PetWallView;
 import com.ruoyi.pets.domain.result.CommunityResponses.TimelineEventView;
+import com.ruoyi.pets.domain.result.CommunityResponses.TimelineSpacetimeGroup;
 import com.ruoyi.pets.service.pet.PetCoCareService;
 import com.ruoyi.pets.service.pet.PetService;
 import com.ruoyi.pets.service.pet.PetTimelineService;
@@ -225,6 +226,19 @@ public class PetController
     {
         return MiniApiResponse.success(
                 timelineService.node(petId, nodeId, FrontSecurityUtils.getUserIdOrNull()));
+    }
+
+    @Operation(summary = "错位时空整组读取",
+            description = "返回当前查看者可见的同组手写记录，按发生时间倒序；可见记录不足 2 条或组不属于该宠物时返回"
+                    + " TIMELINE_SPACETIME_GROUP_NOT_FOUND。")
+    @SecurityRequirements
+    @GetMapping("/{petId}/timeline/spacetime-groups/{groupId}")
+    public MiniApiResponse<TimelineSpacetimeGroup> timelineSpacetimeGroup(
+            @PathVariable long petId,
+            @PathVariable String groupId)
+    {
+        return MiniApiResponse.success(
+                timelineService.spacetimeGroup(petId, groupId, FrontSecurityUtils.getUserIdOrNull()));
     }
 
     @Operation(summary = "新增时间线节点")

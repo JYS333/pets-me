@@ -179,7 +179,9 @@ public final class CommunityCommands
             @Size(max = 1000) String body,
             @Size(max = 3) List<@Valid PostImageCommand> photos,
             @NotBlank String occurredAt,
-            @Pattern(regexp = "public|private") String visibility)
+            @Pattern(regexp = "public|private") String visibility,
+            /** 错位时空关联源：必须是当前宠物下当前用户可编辑的手写记录，不传则创建普通手写记录（契约 §5.30.0）。 */
+            String spacetimeSourceId)
     {
     }
 

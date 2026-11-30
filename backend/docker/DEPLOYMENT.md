@@ -2,7 +2,7 @@
 
 > 文档范围：backend 部署记录（非共享契约，不参与根目录契约状态流转）
 >
-> 更新日期：2026-11-20
+> 更新日期：2026-11-30
 >
 > 负责人：后端
 >
@@ -494,6 +494,38 @@ docker compose stop admin front && docker compose start admin front && sleep 75
 - 已知遗留：`pm_page_assets` 里仍有历史 `share-home`/`share-mine` 两行（图片+尺寸），按新定位已属分享配置职责范畴，
   前端未消费该 key，保留未删；确认无用后可在「页面配置」页删除（图片仍被 `pm_share_config` 静态图引用时不会误删）。
 
+## 三·十四、2026-11-30 时间线「错位时空」分组（契约 v0.26）
+
+| 项 | 内容 |
+| --- | --- |
+| 数据变更 | `sql/pets-me-timeline-spacetime-2026-11-30.sql`（一次性）：`pet_timeline_events` 加 `spacetime_group_id VARCHAR(64) NULL` + `ck_pet_timeline_spacetime_manual`（只允许 `origin=manual` 带值）+ 索引 `idx_pet_timeline_spacetime(pet_id, spacetime_group_id)`；`idx_pet_timeline_order` 重建为 `(pet_id, occurred_at DESC, id DESC)`，`created_at` 不再参与排序 |
+| 接口变更 | 新增匿名 `GET /api/v1/pets/{petId}/timeline/spacetime-groups/{groupId}`（`TimelineSpacetimeGroup`，可见记录不足 2 条或组不属于该宠物返回 404 + `4011`）；`POST /api/v1/pets/{petId}/timeline/nodes` 新增可选 `spacetimeSourceId`（同事务建组/入组，非法来源 409 + `4010`）；`TimelineEventView` 增加 `spacetimeGroupId`、`spacetimeVisibleCount` |
+| 排序 | 主时间线与整组读取统一 `occurred_at DESC, id DESC`，同一发生时间不再按 `created_at` 排序 |
+| 产物 | `jars/ruoyi-front.jar`（旧件 `ruoyi-front.jar.bak7`）、`jars/ruoyi-admin.jar`（旧件 `ruoyi-admin.jar.bak6`），`ruoyi-ui` 未变 |
+
+执行步骤（已执行）：
+
+```bash
+cd /opt/pets-me
+PW=$(grep '^MYSQL_ROOT_PASSWORD' .env | cut -d= -f2)
+docker exec -i petsme-mysql mysql -uroot -p"$PW" --default-character-set=utf8mb4 pets_me < sql/pets-me-timeline-spacetime-2026-11-30.sql
+docker compose restart front admin && sleep 70
+```
+
+验证记录（2026-11-30，生产环境实测，联调登录建临时账号后已清理）：
+
+- 结构：`pet_timeline_events` 出现 `spacetime_group_id`，索引为 `idx_pet_timeline_order`（`pet_id,occurred_at,id`）、
+  `idx_pet_timeline_spacetime`（`pet_id,spacetime_group_id`）；存量 1 条孤儿事件未受影响。
+- 建组：先建普通节点 A（`spacetimeGroupId=null`、`spacetimeVisibleCount=0`），再带 `spacetimeSourceId=A` 建节点 B
+  → 返回 `spacetimeGroupId=5eaf2b12-…`、`spacetimeVisibleCount=2`，A 也被回填同一组 ID。
+- 整组读取：打开时间线总开关后匿名 `GET .../spacetime-groups/{id}` → `code=0`，`events=[5,4]`（同一发生时间按 ID 倒序）、
+  `spacetimeVisibleCount=[2,2]`；总开关关闭时同一请求返回 404 + `4011`（访客看不到任何节点）。
+- 非法关联源：`spacetimeSourceId=99999999` → HTTP 409 + `4010`。
+- 自动解散：删除组内一条后，剩余节点 `spacetimeGroupId=null`、`spacetimeVisibleCount=0`，整组读取 404 + `4011`。
+- 回归：`mvn -pl ruoyi-pets,ruoyi-front test` 全绿（70 例，含新增 `TimelineSpacetimeIntegrationTest`），OpenAPI 快照已重新生成。
+- 清理：冒烟用的 `pm_user`/`pm_user_profile`/`pet_timeline_events`/`media_files` 及媒体文件已删除，
+  用户数与媒体数回到部署前（4 / 13）。
+
 ## 四、本地构建环境
 
 | 工具 | 版本/路径 |
@@ -697,3 +729,4 @@ FROM pm_share_config ORDER BY config_key;"
 | 2026-11-23 | 三·十三上线：页面配置新增点击跳转（`jumpType`/`jumpPath`，取值 `none/page/tab/webview/copy`）、协议配置（`pm_policy` + 菜单 21047-21050 + jsoup 白名单过滤）、用户可扩展设置（`pm_user_setting`，`theme-01/02/03/09`）；执行三个 SQL、更新两个 jar 与 `ruoyi-ui` 产物（web 备份 `web.bak.1795431725`）。验证：跳转读写/非法值拒绝/`none` 清空、banner 增删与媒体引用计数、协议增删改与脚本剥离、设置清空真的落库（修正 `updateById` 忽略 null 的坑）、管理端 4 个新接口与新页面 chunk 均正常 |
 | 2026-11-20 | 确认媒体落盘：图片存放在宿主机 Docker 命名卷 `pets-me_media-data`（`/var/lib/docker/volumes/pets-me_media-data/_data`），`front` 与 `admin` 共用同一卷，容器层不含图片；补充卷路径、核对命令与备份/恢复步骤 |
 | 2026-11-27 | 三·十一·一：图片地址改为域名。`.env` 的 `PET_MEDIA_PUBLIC_BASE_URL` 由 `http://60.205.106.113:8080` 改为 `https://pets.zhbhm.cn`；新增 `PET_DEFAULT_AVATAR_URL` 并注入 compose 的 `front`/`admin` 两段（此前未注入，无头像用户存的是 `http://127.0.0.1:8081/media/default-avatar.png`，客户端不可达）；补默认头像文件 `/data/media/default-avatar.png`；存量 8 张业务表共 25 处旧 URL 用 `REPLACE` 刷成域名（`sys_oper_log` 审计不动）；`docker compose up -d front admin` 重建生效。验证：新上传返回域名且 200、`/users/me` 与 feed 返回域名、默认头像 200 |
+| 2026-11-30 | 三·十四：时间线「错位时空」分组上线（契约 v0.26）。执行 `pets-me-timeline-spacetime-2026-11-30.sql`（新增 `spacetime_group_id` + CHECK + 两个索引，重建排序索引），新增匿名整组读取接口、节点新增支持 `spacetimeSourceId` 原子建组/入组、删除后不足 2 条自动解散，主时间线排序改为 `occurred_at DESC, id DESC`；两个 jar 重新上传并重启（旧件 `ruoyi-front.jar.bak7`、`ruoyi-admin.jar.bak6`）。生产已验证建组/整组读取/越权 409·4010/不存在 404·4011/自动解散，冒烟数据已清理 |

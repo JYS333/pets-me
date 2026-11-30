@@ -1,6 +1,7 @@
 package com.ruoyi.pets.service.pet;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.ruoyi.pets.domain.PetsErrorCode;
 import com.ruoyi.pets.domain.command.CommunityCommands.CreateTimelineEventCommand;
 import com.ruoyi.pets.domain.command.CommunityCommands.PatchTimelineEventCommand;
@@ -11,6 +12,7 @@ import com.ruoyi.pets.domain.entity.PetTimelinePhoto;
 import com.ruoyi.pets.domain.result.CommunityResponses.PetTimeline;
 import com.ruoyi.pets.domain.result.CommunityResponses.TimelineEventPermissions;
 import com.ruoyi.pets.domain.result.CommunityResponses.TimelineEventView;
+import com.ruoyi.pets.domain.result.CommunityResponses.TimelineSpacetimeGroup;
 import com.ruoyi.pets.exception.PetsBusinessException;
 import com.ruoyi.pets.mapper.CommunityMutationMapper;
 import com.ruoyi.pets.mapper.MediaFileMapper;
@@ -22,12 +24,15 @@ import com.ruoyi.pets.service.support.ViewAssembler;
 import com.ruoyi.pets.support.TimeSupport;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Objects;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,12 +45,21 @@ import org.springframework.transaction.annotation.Transactional;
  *   <li>成员只能编辑/删除/改可见性自己创建的节点；</li>
  *   <li>访客只能看到 timelinePublic=true 且节点 visibility=public 的节点。</li>
  * </ul>
+ *
+ * <p>错位时空（共享契约 §5.30.0/§5.30.2/§5.30.4/§5.30.6）：同一宠物下的手写记录用
+ * {@code spacetime_group_id} 扁平分组，每条记录最多属于一个组；新增节点可传
+ * {@code spacetimeSourceId} 在同一事务内建组或入组；组内实际有效记录不足 2 条时自动解散；
+ * 主时间线与整组读取统一按 {@code occurred_at DESC, id DESC} 排序，创建时间不参与排序。</p>
  */
 @Service
 public class PetTimelineService
 {
     private static final Set<String> VISIBILITIES = Set.of("public", "private");
     private static final int MAX_PHOTOS = 3;
+    /** 错位时空组的最小有效记录数，低于该值时组不成立。 */
+    private static final int SPACETIME_MIN_SIZE = 2;
+    private static final String ORIGIN_MANUAL = "manual";
+    private static final String ORIGIN_CARE = "care";
 
     private final PetMapper petMapper;
     private final PetTimelineEventMapper eventMapper;
@@ -84,22 +98,32 @@ public class PetTimelineService
         PetAccess.Role role = petAccess.role(pet, viewerId);
         boolean timelinePublic = Boolean.TRUE.equals(pet.getTimelinePublic());
 
+        // 排序口径：occurred_at DESC, id DESC；created_at 不参与排序（契约 §5.30.0）
         List<PetTimelineEvent> events = eventMapper.selectList(new LambdaQueryWrapper<PetTimelineEvent>()
                 .eq(PetTimelineEvent::getPetId, petId)
                 .orderByDesc(PetTimelineEvent::getOccurredAt)
-                .orderByDesc(PetTimelineEvent::getCreatedAt)
                 .orderByDesc(PetTimelineEvent::getId));
 
-        List<TimelineEventView> views = new ArrayList<>();
+        // 先按当前查看者过滤一遍，再统计各错位时空组可见的记录数，避免逐条回查
+        List<PetTimelineEvent> visibleEvents = new ArrayList<>(events.size());
+        Map<String, Integer> groupCounts = new HashMap<>();
         for (PetTimelineEvent event : events)
         {
-            boolean effectivePublic = timelinePublic && "public".equals(event.getVisibility());
-            boolean visible = role != PetAccess.Role.VISITOR || effectivePublic;
-            if (!visible)
+            if (!visibleTo(role, timelinePublic, event))
             {
                 continue;
             }
-            views.add(toView(event, role, viewerId, timelinePublic));
+            visibleEvents.add(event);
+            if (event.getSpacetimeGroupId() != null)
+            {
+                groupCounts.merge(event.getSpacetimeGroupId(), 1, Integer::sum);
+            }
+        }
+
+        List<TimelineEventView> views = new ArrayList<>(visibleEvents.size());
+        for (PetTimelineEvent event : visibleEvents)
+        {
+            views.add(toView(event, role, viewerId, timelinePublic, groupCounts));
         }
         return new PetTimeline(Long.toString(petId), role.wire(), timelinePublic, views);
     }
@@ -110,12 +134,52 @@ public class PetTimelineService
         PetAccess.Role role = petAccess.role(pet, viewerId);
         PetTimelineEvent event = requireEvent(petId, nodeId);
         boolean timelinePublic = Boolean.TRUE.equals(pet.getTimelinePublic());
-        boolean effectivePublic = timelinePublic && "public".equals(event.getVisibility());
-        if (role == PetAccess.Role.VISITOR && !effectivePublic)
+        if (!visibleTo(role, timelinePublic, event))
         {
             throw new PetsBusinessException(PetsErrorCode.CONTENT_UNAVAILABLE, "该记录不可见");
         }
-        return toView(event, role, viewerId, timelinePublic);
+        return toView(event, role, viewerId, timelinePublic,
+                groupVisibleCounts(petId, event.getSpacetimeGroupId(), role, timelinePublic));
+    }
+
+    /**
+     * 错位时空整组读取（契约 §5.30.6）。
+     *
+     * <p>权限与隐私过滤与主时间线一致：组内可见记录不足 2 条、或组不属于路径宠物时，
+     * 统一返回 TIMELINE_SPACETIME_GROUP_NOT_FOUND，不暴露组是否存在。</p>
+     */
+    public TimelineSpacetimeGroup spacetimeGroup(long petId, String groupId, Long viewerId)
+    {
+        Pet pet = requirePet(petId);
+        PetAccess.Role role = petAccess.role(pet, viewerId);
+        boolean timelinePublic = Boolean.TRUE.equals(pet.getTimelinePublic());
+        String normalized = groupId == null ? "" : groupId.trim();
+        if (normalized.isEmpty())
+        {
+            throw spacetimeGroupNotFound();
+        }
+
+        List<PetTimelineEvent> members = groupEvents(petId, normalized);
+        List<PetTimelineEvent> visibleMembers = new ArrayList<>(members.size());
+        for (PetTimelineEvent member : members)
+        {
+            if (visibleTo(role, timelinePublic, member))
+            {
+                visibleMembers.add(member);
+            }
+        }
+        if (visibleMembers.size() < SPACETIME_MIN_SIZE)
+        {
+            throw spacetimeGroupNotFound();
+        }
+
+        Map<String, Integer> groupCounts = Map.of(normalized, visibleMembers.size());
+        List<TimelineEventView> views = new ArrayList<>(visibleMembers.size());
+        for (PetTimelineEvent member : visibleMembers)
+        {
+            views.add(toView(member, role, viewerId, timelinePublic, groupCounts));
+        }
+        return new TimelineSpacetimeGroup(normalized, Long.toString(petId), views);
     }
 
     // ------------------------------------------------------------------ 写入
@@ -134,13 +198,17 @@ public class PetTimelineService
         }
 
         LocalDateTime now = LocalDateTime.now();
+        // 关联源校验、建组或入组与新节点落库必须同一事务（契约 §5.30.0）
+        String spacetimeGroupId = resolveSpacetimeGroup(role, userId, petId, command.spacetimeSourceId(), now);
+
         PetTimelineEvent event = new PetTimelineEvent();
         event.setPetId(petId);
         event.setTitle(requireText(command.title(), "标题不能为空", 100));
         event.setBody(command.body() == null ? "" : command.body().trim());
         event.setOccurredAt(occurredAt);
         event.setVisibility(visibility);
-        event.setOrigin("manual");
+        event.setOrigin(ORIGIN_MANUAL);
+        event.setSpacetimeGroupId(spacetimeGroupId);
         event.setCreatedBy(userId);
         event.setUpdatedBy(userId);
         event.setCreatedAt(now);
@@ -148,7 +216,9 @@ public class PetTimelineService
         eventMapper.insert(event);
 
         savePhotos(userId, event.getId(), command.photos());
-        return toView(event, role, userId, Boolean.TRUE.equals(pet.getTimelinePublic()));
+        boolean timelinePublic = Boolean.TRUE.equals(pet.getTimelinePublic());
+        return toView(event, role, userId, timelinePublic,
+                groupVisibleCounts(petId, spacetimeGroupId, role, timelinePublic));
     }
 
     @Transactional
@@ -193,7 +263,9 @@ public class PetTimelineService
                     .eq(PetTimelinePhoto::getTimelineEventId, nodeId));
             savePhotos(userId, nodeId, command.photos());
         }
-        return toView(event, role, userId, Boolean.TRUE.equals(pet.getTimelinePublic()));
+        boolean timelinePublic = Boolean.TRUE.equals(pet.getTimelinePublic());
+        return toView(event, role, userId, timelinePublic,
+                groupVisibleCounts(petId, event.getSpacetimeGroupId(), role, timelinePublic));
     }
 
     @Transactional
@@ -212,7 +284,10 @@ public class PetTimelineService
         event.setUpdatedBy(userId);
         event.setUpdatedAt(LocalDateTime.now());
         eventMapper.updateById(event);
-        return toView(event, role, userId, Boolean.TRUE.equals(pet.getTimelinePublic()));
+        // 单条可见性变化只影响当前查看者，不触发错位时空自动解散（契约 §5.30.4）
+        boolean timelinePublic = Boolean.TRUE.equals(pet.getTimelinePublic());
+        return toView(event, role, userId, timelinePublic,
+                groupVisibleCounts(petId, event.getSpacetimeGroupId(), role, timelinePublic));
     }
 
     @Transactional
@@ -225,6 +300,8 @@ public class PetTimelineService
         photoMapper.delete(new LambdaQueryWrapper<PetTimelinePhoto>()
                 .eq(PetTimelinePhoto::getTimelineEventId, nodeId));
         eventMapper.deleteById(nodeId);
+        // 删除组内手写记录后必须同一事务维护分组关联（契约 §5.30.4）
+        dissolveSpacetimeGroup(userId, petId, event.getSpacetimeGroupId(), nodeId);
     }
 
     @Transactional
@@ -266,7 +343,7 @@ public class PetTimelineService
             event.setBody("");
             event.setOccurredAt(occurredAt);
             event.setVisibility("private");
-            event.setOrigin("care");
+            event.setOrigin(ORIGIN_CARE);
             event.setCareType(careType);
             event.setSourceCareRecordId(careRecordId);
             event.setCreatedBy(userId);
@@ -336,16 +413,166 @@ public class PetTimelineService
 
     private void requireEventEdit(PetAccess.Role role, long userId, PetTimelineEvent event)
     {
-        if (role == PetAccess.Role.ADMIN)
-        {
-            return;
-        }
-        if (role == PetAccess.Role.MEMBER && event.getCreatedBy() != null
-                && Objects.equals(event.getCreatedBy(), userId))
+        if (canEditEvent(role, userId, event))
         {
             return;
         }
         throw new PetsBusinessException(PetsErrorCode.NOT_PET_OWNER, "只能修改自己创建的时间线记录");
+    }
+
+    /** 主管理员可编辑全部节点，成员只能编辑自己创建的节点。 */
+    private boolean canEditEvent(PetAccess.Role role, long userId, PetTimelineEvent event)
+    {
+        if (role == PetAccess.Role.ADMIN)
+        {
+            return true;
+        }
+        return role == PetAccess.Role.MEMBER && event.getCreatedBy() != null
+                && Objects.equals(event.getCreatedBy(), userId);
+    }
+
+    // ------------------------------------------------------------------ 错位时空
+
+    /**
+     * 解析错位时空关联源（契约 §5.30.0）。
+     *
+     * <p>来源必须是路径宠物下、当前用户有权编辑的手写记录；来源未分组时新建组并回填来源记录，
+     * 已分组时新节点直接加入原组。返回 null 表示创建普通手写记录。</p>
+     */
+    private String resolveSpacetimeGroup(
+            PetAccess.Role role,
+            long userId,
+            long petId,
+            String sourceId,
+            LocalDateTime now)
+    {
+        if (sourceId == null || sourceId.isBlank())
+        {
+            return null;
+        }
+        long sourceEventId;
+        try
+        {
+            sourceEventId = Long.parseLong(sourceId.trim());
+        }
+        catch (RuntimeException e)
+        {
+            throw spacetimeSourceInvalid();
+        }
+        PetTimelineEvent source = eventMapper.selectById(sourceEventId);
+        if (source == null || !source.getPetId().equals(petId) || !ORIGIN_MANUAL.equals(source.getOrigin())
+                || !canEditEvent(role, userId, source))
+        {
+            throw spacetimeSourceInvalid();
+        }
+        if (source.getSpacetimeGroupId() != null && !source.getSpacetimeGroupId().isBlank())
+        {
+            return source.getSpacetimeGroupId();
+        }
+        String groupId = UUID.randomUUID().toString();
+        source.setSpacetimeGroupId(groupId);
+        source.setUpdatedBy(userId);
+        source.setUpdatedAt(now);
+        eventMapper.updateById(source);
+        return groupId;
+    }
+
+    /**
+     * 删除组内手写记录后维护分组（契约 §5.30.4）：
+     * 剩余至少 2 条保留原组；仅剩 1 条时清空其分组并解散；无剩余则组随之消失。
+     */
+    private void dissolveSpacetimeGroup(long userId, long petId, String groupId, long deletedEventId)
+    {
+        if (groupId == null || groupId.isBlank())
+        {
+            return;
+        }
+        List<PetTimelineEvent> remaining = groupEvents(petId, groupId).stream()
+                .filter(member -> !member.getId().equals(deletedEventId))
+                .toList();
+        if (remaining.size() >= SPACETIME_MIN_SIZE)
+        {
+            return;
+        }
+        LocalDateTime now = LocalDateTime.now();
+        for (PetTimelineEvent member : remaining)
+        {
+            // updateById 默认忽略 null 字段，清空分组必须显式 set
+            eventMapper.update(null, new LambdaUpdateWrapper<PetTimelineEvent>()
+                    .set(PetTimelineEvent::getSpacetimeGroupId, null)
+                    .set(PetTimelineEvent::getUpdatedBy, userId)
+                    .set(PetTimelineEvent::getUpdatedAt, now)
+                    .eq(PetTimelineEvent::getId, member.getId()));
+        }
+    }
+
+    /** 组内有效手写记录，按发生时间倒序、ID 倒序；组 ID 为空时返回空列表。 */
+    private List<PetTimelineEvent> groupEvents(long petId, String groupId)
+    {
+        if (groupId == null || groupId.isBlank())
+        {
+            return List.of();
+        }
+        return eventMapper.selectList(new LambdaQueryWrapper<PetTimelineEvent>()
+                .eq(PetTimelineEvent::getPetId, petId)
+                .eq(PetTimelineEvent::getSpacetimeGroupId, groupId)
+                .eq(PetTimelineEvent::getOrigin, ORIGIN_MANUAL)
+                .orderByDesc(PetTimelineEvent::getOccurredAt)
+                .orderByDesc(PetTimelineEvent::getId));
+    }
+
+    /** 当前查看者可见的同组记录数；未分组时返回空 map。 */
+    private Map<String, Integer> groupVisibleCounts(
+            long petId,
+            String groupId,
+            PetAccess.Role role,
+            boolean timelinePublic)
+    {
+        Map<String, Integer> counts = new HashMap<>();
+        if (groupId == null || groupId.isBlank())
+        {
+            return counts;
+        }
+        int visible = 0;
+        for (PetTimelineEvent member : groupEvents(petId, groupId))
+        {
+            if (visibleTo(role, timelinePublic, member))
+            {
+                visible++;
+            }
+        }
+        counts.put(groupId, visible);
+        return counts;
+    }
+
+    /** 单条记录对当前查看者是否可见：访客还必须满足时间线总开关开启且单条公开。 */
+    private boolean visibleTo(PetAccess.Role role, boolean timelinePublic, PetTimelineEvent event)
+    {
+        return role != PetAccess.Role.VISITOR
+                || (timelinePublic && "public".equals(event.getVisibility()));
+    }
+
+    /** 同组可见记录数，未分组或不足 2 条时按契约固定为 0。 */
+    private int visibleSpacetimeCount(String groupId, Map<String, Integer> groupCounts)
+    {
+        if (groupId == null || groupCounts == null)
+        {
+            return 0;
+        }
+        Integer count = groupCounts.get(groupId);
+        return count == null || count < SPACETIME_MIN_SIZE ? 0 : count;
+    }
+
+    private PetsBusinessException spacetimeSourceInvalid()
+    {
+        return new PetsBusinessException(PetsErrorCode.TIMELINE_SPACETIME_SOURCE_INVALID,
+                "错位时空关联记录不在当前宠物下，或当前用户无权编辑");
+    }
+
+    private PetsBusinessException spacetimeGroupNotFound()
+    {
+        return new PetsBusinessException(PetsErrorCode.TIMELINE_SPACETIME_GROUP_NOT_FOUND,
+                "错位时空记录不存在或当前不可见");
     }
 
     private void savePhotos(long userId, long eventId, List<com.ruoyi.pets.domain.command.CommunityCommands.PostImageCommand> photos)
@@ -402,7 +629,8 @@ public class PetTimelineService
             PetTimelineEvent event,
             PetAccess.Role role,
             Long viewerId,
-            boolean timelinePublic)
+            boolean timelinePublic,
+            Map<String, Integer> groupCounts)
     {
         List<PetTimelinePhoto> photoRows = photoMapper.selectList(new LambdaQueryWrapper<PetTimelinePhoto>()
                 .eq(PetTimelinePhoto::getTimelineEventId, event.getId())
@@ -419,6 +647,7 @@ public class PetTimelineService
                                 row.getHeight() == null ? 0 : row.getHeight()))
                         .toList();
 
+        int spacetimeCount = visibleSpacetimeCount(event.getSpacetimeGroupId(), groupCounts);
         // 必须用 equals：createdBy 是 Long，id 超过 127 时 == 比较引用会恒为 false
         boolean own = viewerId != null && Objects.equals(event.getCreatedBy(), viewerId);
         boolean canEdit = role == PetAccess.Role.ADMIN || (role == PetAccess.Role.MEMBER && own);
@@ -450,6 +679,9 @@ public class PetTimelineService
                 event.getOrigin(),
                 event.getCareType() == null ? "" : event.getCareType(),
                 event.getSourceCareRecordId() == null ? "" : Long.toString(event.getSourceCareRecordId()),
+                // 可见记录不足 2 条时按契约不暴露组 ID，前端据此隐藏错位时空入口
+                spacetimeCount > 0 ? event.getSpacetimeGroupId() : null,
+                spacetimeCount,
                 new TimelineEventPermissions(canEdit, canEdit, canEdit));
     }
 

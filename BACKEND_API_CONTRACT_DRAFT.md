@@ -2,7 +2,7 @@
 
 > 文档类型：shared-contract
 >
-> 版本：v0.25
+> 版本：v0.26
 >
 > 契约状态：in_review
 >
@@ -16,7 +16,7 @@
 >
 > 替代关系：无；当前为最新跨端接口目标，待评审冻结
 >
-> 适用范围：Pets Me 微信小程序当前已实现页面的全部接口需求
+> 适用范围：Pets Me 微信小程序当前已实现及已确认待实现页面的全部接口需求
 >
 > 唯一正文：`pets-me/BACKEND_API_CONTRACT_DRAFT.md`；子目录同名文件仅允许作为跳转占位
 
@@ -143,6 +143,8 @@
 | `TIMELINE_NOT_PUBLIC` | 403 | 时间线总开关未开放 |
 | `TIMELINE_NODE_NOT_FOUND` | 404 | 节点不存在、归属错误或无权读取 |
 | `TIMELINE_NODE_MANAGE_DENIED` | 403 | 无权管理该时间线节点 |
+| `TIMELINE_SPACETIME_SOURCE_INVALID` | 409 | 错位时空关联源不是当前宠物下的手写记录，或当前用户无权编辑该记录 |
+| `TIMELINE_SPACETIME_GROUP_NOT_FOUND` | 404 | 错位时空组不存在、不属于路径宠物，或当前查看者可见记录不足 2 条 |
 | `INVALID_PERIOD` | 400 | 榜单周期无效 |
 
 ## 三、接口总览
@@ -203,7 +205,8 @@
 | 宠物健康 | `DELETE` | `/pets/{petId}/care-records/{recordId}` | 是 | 删除照顾记录并移除时间线投影 | 已有前后端实现 |
 | 宠物成长 | `GET` | `/pets/{petId}/timeline` | 可选 | 获取按权限过滤的时间线 | 已有前后端实现 |
 | 宠物成长 | `GET` | `/pets/{petId}/timeline/nodes/{nodeId}` | 可选 | 获取单个节点 | 已有前后端实现 |
-| 宠物成长 | `POST` | `/pets/{petId}/timeline/nodes` | 是 | 新增手写节点 | 已有前后端实现 |
+| 宠物成长 | `GET` | `/pets/{petId}/timeline/spacetime-groups/{groupId}` | 可选 | 获取当前查看者可见的错位时空整组记录 | 契约新增，待后端实现 |
+| 宠物成长 | `POST` | `/pets/{petId}/timeline/nodes` | 是 | 新增手写节点，可原子加入错位时空组 | 已有接口；错位时空关联待后端实现 |
 | 宠物成长 | `PATCH` | `/pets/{petId}/timeline/nodes/{nodeId}` | 是 | 部分修改节点 | 前端待解决已有照片 fileId 映射 |
 | 宠物成长 | `PATCH` | `/pets/{petId}/timeline/nodes/{nodeId}/visibility` | 是 | 修改单条可见性 | 已有前后端实现 |
 | 宠物成长 | `DELETE` | `/pets/{petId}/timeline/nodes/{nodeId}` | 是 | 删除节点 | 已有前后端实现 |
@@ -529,7 +532,7 @@
 | `petId` | string | 是 | 宠物 ID |
 | `title` | string | 是 | 记录标题 |
 | `body` | string | 是 | 记录正文，可为空字符串 |
-| `photos` | string[] | 是 | 图片地址，最多 3 张 |
+| `photos` | string[] | 是 | 图片地址，最多 3 张；数组顺序即用户排序，首图作为时间线主图 |
 | `occurredAt` | string | 是 | 发生时间，ISO 8601 |
 | `visibility` | string | 是 | `public/private` |
 | `effectivePublic` | boolean | 是 | `timelinePublic && visibility=public` 的计算结果 |
@@ -540,7 +543,17 @@
 | `origin` | string | 是 | `manual` 养护人手写、`care` 照顾事项自动同步 |
 | `careType` | string | 否 | 与 `CareRecord.type` 使用同一枚举；手动记录为空字符串 |
 | `sourceId` | string | 否 | 来源照顾记录 ID，手动记录为空字符串 |
+| `spacetimeGroupId` | string/null | 是 | 当前查看者可见同组记录达到 2 条时的组 ID；否则为 `null` |
+| `spacetimeVisibleCount` | integer | 是 | 当前查看者可见的同组有效记录数；未分组或不足 2 条时固定为 `0` |
 | `permissions` | object | 是 | `{ canEdit, canDelete, canUpdateVisibility }` |
+
+### 4.17.1 `TimelineSpacetimeGroup`
+
+| 字段 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `id` | string | 是 | 错位时空组 ID |
+| `petId` | string | 是 | 所属宠物 ID |
+| `events` | TimelineEvent[] | 是 | 当前查看者可见的有效手写记录，按发生时间倒序 |
 
 ### 4.18 `PetMbtiSummary`
 
@@ -1642,7 +1655,7 @@ Query：`order=desc|asc`、`year`、`month`、`page`、`pageSize`。
 - 总开关关闭时，外部列表和节点详情均不可读取。
 - 分页总数和游标必须基于当前访问者可见结果计算。
 
-响应 `data`：`PetTimeline`。`events` 按 `occurredAt`、`createdAt`、`id` 稳定排序。
+响应 `data`：`PetTimeline`。`events` 默认按 `occurredAt DESC, id DESC` 稳定排序；同一发生时间不得使用 `createdAt` 参与排序。请求 `order=asc` 时仅将发生时间方向反转为升序。
 
 ### 5.30.0 时间线节点详情：`GET /pets/{petId}/timeline/nodes/{nodeId}`
 
@@ -1652,10 +1665,15 @@ Query：`order=desc|asc`、`year`、`month`、`page`、`pageSize`。
 
 权限：主管理员或当前有效成员。
 
-请求字段：`title`、`body`、`photos`、`occurredAt`、`visibility`。
+请求字段：`title`、`body`、`photos`、`occurredAt`、`visibility`、`spacetimeSourceId`。
 
 - `occurredAt` 缺省为服务端当前时间。
 - `visibility` 缺省为 `private`。
+- `photos` 最多 3 张；数组顺序由用户排序决定，服务端必须原序保存，首图作为时间线主图。
+- `spacetimeSourceId` 可选。不传时创建普通手写记录；传入时必须指向路径宠物下、当前用户有权编辑的 `origin=manual` 记录。
+- 来源记录尚未分组时，服务端在同一事务内创建错位时空组并关联来源记录与新记录；来源记录已分组时，新记录直接加入原组。
+- 新记录、来源记录和新组必须处于同一宠物；一个时间线记录最多属于一个错位时空组。
+- 创建节点、建立分组和写入关联必须同一事务提交。任一步失败时，新节点和分组关联均不得落库。
 - `createdBy`、`updatedBy` 均由服务端取当前登录用户。
 - 响应 `data`：创建后的 `TimelineEvent`，HTTP `201`。
 
@@ -1678,6 +1696,7 @@ Query：`order=desc|asc`、`year`、`month`、`page`、`pageSize`。
 - `photoFiles` 元素为 `{ fileId, url, width, height }`；前端编辑已有事件时用 `photoFiles[].fileId` 回填，
   展示仍用 `photos[].url`。
 - 修改事件不传 `photos` 表示不动照片；传了就是整体替换，因此编辑时必须带上已有 `fileId`。
+- `photos` 与 `photoFiles` 必须同序同数量；用户调整图片顺序时，服务端按新数组顺序整体保存。
 
 ### 5.30.3 修改单条可见性：`PATCH /pets/{petId}/timeline/nodes/{nodeId}/visibility`
 
@@ -1689,11 +1708,31 @@ Query：`order=desc|asc`、`year`、`month`、`page`、`pageSize`。
 
 权限同节点编辑，成功返回 `204`。自动来源节点删除时必须同步处理来源关联，不能留下可再次同步的孤儿事实。
 
+删除错位时空组内手写记录时，必须在同一事务内移除其分组关联：
+
+- 删除后组内仍有至少 2 条有效记录时，保留原组及原组 ID。
+- 删除后仅剩 1 条有效记录时，将剩余记录的 `spacetimeGroupId` 清空并删除该组，不得保留单条记录的分组。
+- 删除后无剩余记录时，删除该组。
+- 单条 `visibility` 调整只影响当前查看者能否看到节点，不触发自动解散。
+
 ### 5.30.5 修改时间线总开关：`PATCH /pets/{petId}/timeline/settings`
 
 请求字段：`timelinePublic`。权限：仅宠物主管理员。
 
 只更新 `pets.timeline_public`，不得批量修改任何节点的 `visibility`、作者或更新时间。
+
+### 5.30.6 错位时空整组读取：`GET /pets/{petId}/timeline/spacetime-groups/{groupId}`
+
+鉴权：可选 Token。权限和隐私过滤与 `GET /pets/{petId}/timeline` 一致。
+
+- 主管理员和当前有效成员可读取组内全部有效手写记录；外部访客还必须满足时间线总开关开启且单条记录公开。
+- 仅允许读取当前路径宠物下、当前查看者可见的 `origin=manual` 记录。
+- 当前查看者可见记录不足 2 条，或组不属于路径宠物时，返回 `TIMELINE_SPACETIME_GROUP_NOT_FOUND`。
+- 响应 `events` 按 `occurredAt DESC, id DESC` 排列，最新记录位于首位；不得使用 `createdAt` 参与排序。
+- 从组内任意可见节点打开均请求同一组，返回内容一致；关闭弹窗由前端恢复原时间线滚动位置。
+- 外部访客不展示署名属于前端展示规则；响应不得包含当前查看者无权阅读的节点、照片或文字，其余作者字段沿用现有 `TimelineEvent` 权限口径。
+
+响应 `data`：`TimelineSpacetimeGroup`。
 
 ### 5.31 宠物榜单：`GET /rankings/pets`
 
@@ -2085,6 +2124,7 @@ CREATE TABLE `pm_policy` (
 
 | 日期 | 版本 | 内容 |
 | --- | --- | --- |
+| 2026-11-30 | v0.26 | 新增「错位时空」时间线分组契约：仅手写记录可参与，同一宠物使用 `spacetimeGroupId` 扁平分组；新增节点支持传 `spacetimeSourceId` 原子建组或入组，新增整组读取接口；组内与主时间线均按发生时间倒序、ID 倒序，创建时间不参与排序；手写记录降至不足 2 条时自动解散；图片最多 3 张且数组顺序即用户排序 |
 | 2026-11-30 | v0.25 | 发帖正文调整为必填，请求与响应模型统一约束为去首尾空格后 `1-1000` 字符 |
 | 2026-11-30 | v0.24 | 明确关注成功生成互动消息、取关不通知、同一对用户 24 小时内最多通知一次；关注响应字段固定为 `isFollowing`；同步修正文档头部版本 |
 | 2026-11-23 | v0.23 | 页面配置新增点击跳转：`PageAssetImage` 增加 `jumpType`（取值 `none`/`page`/`tab`/`webview`/`copy`）与 `jumpPath`，管理端 `POST/PUT /pet-admin/page-assets` 同步支持；明确页面配置（图片位 + 跳转）与分享配置（分享卡片）的分工；后端落地 `GET/PATCH /users/me/settings`、`GET /policies`、`GET /policies/{keyword}` 与 `/pet-admin/policies/*`，四个前端 Mock 可关闭 |

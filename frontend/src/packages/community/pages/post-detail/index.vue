@@ -5,20 +5,34 @@
         <template #title>
           <view
             v-if="post"
-            class="post-detail__nav-author"
-            aria-role="button"
-            :aria-label="`查看${post.author?.nickname}的个人主页`"
-            @tap.stop="openAuthorProfile"
+            class="post-detail__nav"
           >
-            <pm-avatar
-              :src="post.author?.avatarUrl"
-              :name="post.author?.nickname"
-              :size="52"
-              :show-skeleton="false"
-            />
-            <text class="post-detail__nav-author-name pm-fs-26 pm-lh-36">
-              {{ post.author?.nickname }}
-            </text>
+            <view
+              class="post-detail__nav-author"
+              aria-role="button"
+              :aria-label="`查看${post.author?.nickname}的个人主页`"
+              @tap.stop="openAuthorProfile"
+            >
+              <pm-avatar
+                :src="post.author?.avatarUrl"
+                :name="post.author?.nickname"
+                :size="52"
+                :show-skeleton="false"
+              />
+              <text class="post-detail__nav-author-name pm-fs-26 pm-lh-36">
+                {{ post.author?.nickname }}
+              </text>
+            </view>
+            <view
+              v-if="authorFollowReady"
+              class="post-detail__nav-follow"
+              @tap.stop
+            >
+              <user-follow-action
+                :person="post.author"
+                :is-self="isAuthorSelf"
+              />
+            </view>
           </view>
         </template>
       </pm-navbar>
@@ -146,6 +160,7 @@
 import { computed, ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import AppShell from '@/components/business/app-shell/index.vue'
+import UserFollowAction from '@/components/business/user-follow-action/index.vue'
 import { requireAuthentication } from '@/composables/useAuthGuard'
 import { useNavbar } from '@/composables/useNavbar'
 import { usePageShare } from '@/composables/usePageShare'
@@ -158,6 +173,7 @@ import {
 import { createSharePath } from '@/utils/share'
 import LinkedPetCard from './components/LinkedPetCard.vue'
 import { usePostImageGallery } from './usePostImageGallery'
+import { usePostAuthorFollow } from './usePostAuthorFollow'
 
 const post = ref(null)
 const postId = ref('')
@@ -188,6 +204,11 @@ const linkedPets = computed(() => {
   if (post.value?.linkedPets?.length) return post.value.linkedPets
   return post.value?.linkedPet ? [post.value.linkedPet] : []
 })
+const {
+  authorFollowReady,
+  isAuthorSelf,
+  loadAuthorFollowState,
+} = usePostAuthorFollow(post)
 
 usePageShare({
   isEnabled: () => Boolean(post.value?.id && postId.value),
@@ -208,6 +229,7 @@ async function loadPost() {
   try {
     post.value = await fetchPostDetail(postId.value)
     resetImageIndex()
+    await loadAuthorFollowState(post.value.author)
   } catch (error) {
     errorMessage.value = error?.message || '请稍后重试'
   } finally {

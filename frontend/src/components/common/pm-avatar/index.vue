@@ -80,7 +80,10 @@ const props = defineProps({
 
 const resolvedSrc = computed(() => {
   const src = props.src || props.fallbackSrc
-  return src === LEGACY_DEFAULT_AVATAR_URL ? '' : src
+  const isLegacyDefault =
+    src === LEGACY_DEFAULT_AVATAR_URL
+    || /\/default-avatar\.(?:png|jpe?g|webp)(?:[?#].*)?$/i.test(src)
+  return isLegacyDefault ? '' : src
 })
 const avatarLabel = computed(
   () =>

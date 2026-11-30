@@ -37,13 +37,16 @@
         >
           <view
             class="profile-edit__avatar-entry"
-            :class="{ 'profile-edit__avatar-entry--uploading': isAvatarUploading }"
-            aria-role="button"
-            aria-label="更换头像"
-            :aria-disabled="isAvatarUploading || isSubmitting"
-            hover-class="profile-edit__avatar-entry--pressed"
-            @tap="chooseAvatar"
           >
+            <button
+              class="profile-edit__avatar-trigger"
+              open-type="chooseAvatar"
+              :disabled="isAvatarUploading || isSubmitting"
+              :aria-disabled="isAvatarUploading || isSubmitting"
+              aria-label="更换头像"
+              hover-class="profile-edit__avatar-trigger--pressed"
+              @chooseavatar="handleAvatarChoose"
+            />
             <pm-avatar
               :src="form.avatarPreviewUrl || profile?.avatarUrl"
               :name="form.nickname || profile?.nickname"
@@ -212,7 +215,7 @@ const {
   genderVisibilityHint,
   birthdayMinDate,
   birthdayMaxDate,
-  chooseAvatar,
+  handleAvatarChoose,
   loadProfile,
   validateNickname,
   handleBirthdayChange,

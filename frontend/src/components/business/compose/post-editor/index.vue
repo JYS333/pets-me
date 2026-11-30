@@ -11,12 +11,16 @@
         <pm-input
           :model-value="content"
           class="compose-editor__editor"
+          label="正文"
           variant="plain"
           placeholder="今天，它又带来了什么小小的快乐？"
+          required
           textarea
           :maxlength="1000"
+          :error="contentError"
           :hint="`${content.length}/1000`"
           @update:model-value="emit('update:content', $event)"
+          @blur="validateContent"
         />
 
         <view class="compose-editor__section">
@@ -72,7 +76,7 @@
               pill
               size="compact"
               :loading="isSubmitting"
-              @click="emit('submit')"
+              @click="requestSubmit"
             >
               {{ publishButtonText }}
             </pm-button>
@@ -97,10 +101,15 @@
 </template>
 
 <script setup>
+import { ref, watch } from 'vue'
 import ImagePicker from '@/components/business/image-picker/index.vue'
 import ComposePetLink from '../pet-link/index.vue'
+import {
+  getFirstPostValidationMessage,
+  getPostContentError,
+} from '@/composables/compose/postValidation'
 
-defineProps({
+const props = defineProps({
   content: {
     type: String,
     default: '',
@@ -150,6 +159,34 @@ const emit = defineEmits([
   'submit',
   'close',
 ])
+
+const contentError = ref('')
+
+function validateContent() {
+  contentError.value = getPostContentError(props.content)
+}
+
+function requestSubmit() {
+  const validationMessage = getFirstPostValidationMessage(
+    props.content,
+    props.images,
+  )
+  validateContent()
+  if (validationMessage) {
+    uni.$showToast(validationMessage)
+    return
+  }
+  emit('submit')
+}
+
+watch(
+  () => props.content,
+  value => {
+    if (contentError.value && !getPostContentError(value)) {
+      contentError.value = ''
+    }
+  },
+)
 </script>
 
 <style lang="scss" scoped>

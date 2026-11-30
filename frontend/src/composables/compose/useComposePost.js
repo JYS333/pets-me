@@ -17,6 +17,7 @@ import { fetchPets } from '@/service/pet'
 import { useUserStore } from '@/store'
 import storage from '@/utils/storage'
 import { leaveComposePage } from './leaveComposePage'
+import { getFirstPostValidationMessage } from './postValidation'
 import { publishPendingPostFeedItem } from './publishedFeedItem'
 import {
   buildPostSubmissionPayload,
@@ -152,14 +153,12 @@ export function useComposePost(config = {}) {
     isLeaveModalVisible.value = false
     leavePage()
   }
+
   async function submit() {
     if (isSubmitting.value) return
-    if (!images.value.length) {
-      uni.$showToast('请至少添加一张照片')
-      return
-    }
-    if (content.value.length > 1000) {
-      uni.$showToast('正文不能超过 1000 字')
+    const validationMessage = getFirstPostValidationMessage(content.value, images.value)
+    if (validationMessage) {
+      uni.$showToast(validationMessage)
       return
     }
     if (!(await requireAuthentication())) return

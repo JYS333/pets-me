@@ -86,6 +86,10 @@
                 用户号 {{ person.userNo }}
               </text>
             </view>
+            <user-follow-action
+              :person="person"
+              :is-self="isSelf"
+            />
           </view>
 
           <view class="public-profile__stats" aria-label="个人主页统计">
@@ -147,7 +151,7 @@
           </view>
 
           <view class="public-profile__content-section">
-            <view class="public-profile__content-heading">
+            <view v-if="isSelf" class="public-profile__content-heading">
               <text class="pm-type-title-relaxed">公开内容</text>
               <pm-button
                 icon-only
@@ -231,6 +235,7 @@
         @cancel="resetDeleteState"
       />
       <pm-modal
+        v-if="isSelf"
         v-model="isContentInfoVisible"
         title="公开内容说明"
         content="这里仅展示审核通过并已发布的内容。待审核和已驳回的内容不会出现在个人主页，可在“我的帖子 / 我的投票”中查看原因、修改并重新提交。"
@@ -247,6 +252,7 @@ import { ref } from 'vue'
 import AppShell from '@/components/business/app-shell/index.vue'
 import ProfilePostGrid from '@/components/business/profile-post-grid/index.vue'
 import ProfileVoteList from '@/components/business/profile-vote-list/index.vue'
+import UserFollowAction from '@/components/business/user-follow-action/index.vue'
 import { usePublicProfilePage } from './usePublicProfilePage'
 
 const isContentInfoVisible = ref(false)
@@ -288,7 +294,6 @@ const {
   resetDeleteState,
 } = usePublicProfilePage()
 </script>
-
 <style lang="scss" scoped>
 @import './index.scss';
 </style>

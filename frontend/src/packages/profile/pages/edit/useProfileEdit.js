@@ -10,7 +10,7 @@ import { fetchCurrentUser } from '@/service/auth'
 import { uploadImage } from '@/service/media'
 import { updateCurrentProfile } from '@/service/profile'
 import { useUserStore } from '@/store'
-import { chooseImages, prepareImages } from '@/utils/media'
+import { prepareImages } from '@/utils/media'
 
 function formatDateValue(date) {
   const year = date.getFullYear()
@@ -41,7 +41,6 @@ export function useProfileEdit() {
     avatarFileId: '',
     avatarPreviewUrl: '',
   })
-
   const contentHeight = computed(
     () => `calc(100vh - ${totalHeight}rpx)`,
   )
@@ -59,7 +58,6 @@ export function useProfileEdit() {
   const yesterday = new Date()
   yesterday.setDate(yesterday.getDate() - 1)
   const birthdayMinDate = formatDateValue(yesterday)
-
   watch(
     () => form.gender,
     gender => {
@@ -86,7 +84,6 @@ export function useProfileEdit() {
       errorMessage.value = '登录后才能编辑个人资料。'
       return
     }
-
     isLoading.value = true
     errorMessage.value = ''
     saveError.value = ''
@@ -136,16 +133,13 @@ export function useProfileEdit() {
     form.birthday = ''
   }
 
-  async function chooseAvatar() {
+  async function uploadAvatar(file) {
     if (isSubmitting.value || isAvatarUploading.value) return
     if (!(await userStore.waitForAuthentication())) return
 
     isAvatarUploading.value = true
     try {
-      const selected = await chooseImages({ count: 1 })
-      if (!selected.length) return
-
-      const [prepared] = await prepareImages(selected, { count: 1 })
+      const [prepared] = await prepareImages([file], { count: 1 })
       const uploaded = await uploadImage(prepared)
       if (!uploaded?.fileId) {
         throw new Error('头像上传没有返回文件 ID')
@@ -161,6 +155,11 @@ export function useProfileEdit() {
     } finally {
       isAvatarUploading.value = false
     }
+  }
+
+  async function handleAvatarChoose({ detail }) {
+    if (!detail?.avatarUrl) return
+    await uploadAvatar({ tempFilePath: detail.avatarUrl })
   }
 
   function leavePage() {
@@ -240,7 +239,7 @@ export function useProfileEdit() {
     genderVisibilityHint,
     birthdayMinDate,
     birthdayMaxDate,
-    chooseAvatar,
+    handleAvatarChoose,
     loadProfile,
     validateNickname,
     handleBirthdayChange,

@@ -87,6 +87,7 @@ export function fetchMyPosts() {
 }
 
 export function createPost(payload) {
+  assertPostContent(payload)
   if (isMockEnabled('community.create-post')) return mockCreatePost(payload)
 
   return request({
@@ -97,6 +98,7 @@ export function createPost(payload) {
 }
 
 export function resubmitPost(postId, payload) {
+  assertPostContent(payload)
   if (isMockEnabled('community.resubmit-post')) {
     return mockResubmitPost(postId, payload)
   }
@@ -106,6 +108,12 @@ export function resubmitPost(postId, payload) {
     method: 'PUT',
     data: buildPostPayload(payload),
   }).then(unwrapApiResponse)
+}
+
+function assertPostContent(payload) {
+  if (!String(payload?.content ?? '').trim()) {
+    throw new Error('帖子正文不能为空')
+  }
 }
 
 function buildPostPayload(payload) {

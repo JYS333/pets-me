@@ -44,7 +44,7 @@
                   :size="34"
                   text=""
                 />
-                <pm-icon v-else name="profile" :size="52" />
+                <pm-avatar v-else :size="96" />
               </view>
 
               <view class="mine__identity">

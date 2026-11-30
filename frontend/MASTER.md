@@ -87,7 +87,7 @@ frontend/
 | --- | --- | --- |
 | 社区 | `/packages/community/pages/search/index` | 搜索日常、投票或用户 |
 | 社区 | `/packages/community/pages/ranking/index` | 已结算宠物人气周榜/月榜、一级分类筛选和本人上榜轮播 |
-| 社区 | `/packages/community/pages/post-detail/index` | 晒图帖详情与点赞 |
+| 社区 | `/packages/community/pages/post-detail/index` | 晒图帖详情、导航作者关注与点赞 |
 | 社区 | `/packages/community/pages/vote-detail/index` | 投票、结果和理由 |
 | 发布 | `/packages/compose/pages/post/index` | 发布晒图帖 |
 | 发布 | `/packages/compose/pages/vote/index` | 发起投票 |
@@ -102,6 +102,7 @@ frontend/
 | 宠物 | `/packages/pet/pages/mbti-result/index` | 性格画像、四维百分比与历史结果 |
 | 个人 | `/packages/profile/pages/posts/index` | 我的帖子、双列瀑布流与长按删除 |
 | 个人 | `/packages/profile/pages/votes/index` | 我的投票、发布/参与双 Tab、右侧“去发布”入口、纵向列表与发布记录长按删除 |
+| 个人 | `/packages/profile/pages/following/index` | 我的关注、分页人员列表和公开主页入口 |
 | 个人 | `/packages/profile/pages/audit-result/index` | 帖子/投票审核状态、驳回原因、修改重提和已发布内容入口 |
 | 个人 | `/packages/profile/pages/user/index` | 个人公开主页 |
 | 个人 | `/packages/profile/pages/edit/index` | 用户资料编辑 |
@@ -207,6 +208,7 @@ frontend/
 | 个人主页帖子流 | `src/components/business/profile-post-grid/index.vue` | 公开主页与我的帖子共用的双列瀑布流 | 传 `items`、`showReviewStatus`，监听 `open`、`longpress` |
 | 个人主页投票流 | `src/components/business/profile-vote-list/index.vue` | 公开主页与我的投票共用的纵向列表 | 传 `items`、`showReviewStatus`，监听 `open`、`longpress`；右侧展示首图，非已发布状态叠图或独立展示 |
 | 导航统计摘要 | `src/components/business/profile-nav-summary/index.vue` | 我的帖子与我的投票导航栏右侧的紧凑统计 | 传 `items`（`label/value`）和完整可访问 `label`；不发起请求 |
+| 用户关注操作 | `src/components/business/user-follow-action/index.vue` | 公开主页和帖子导航共用的关注/取关按钮 | 传 `person`、`isSelf`；关注直接提交，取关使用确认弹窗；按钮高度固定 `72rpx` |
 | 宠物性格卡 | `src/packages/pet/pages/detail/components/PetMbtiCard.vue` | 个宠页展示最新性格画像或测试入口 | 传 `petName`、`profile`、`canTest`；监听 `test`、`result` |
 | 帖子关联宠物卡 | `src/packages/community/pages/post-detail/components/LinkedPetCard.vue` | 帖子详情反显关联宠物、MBTI 插画或进入箭头 | 传 `pet`；监听 `open`；有 `pet.mbti.typeCode` 时展示插画和 `CODE型` |
 | 宠物分类选择 | `src/packages/pet/pages/edit/components/PetCategoryPicker.vue` | 一级分类 Tab、二级分类选择和别名搜索 | 传 `tree`、`selectedId`；监听 `select`；弹层固定 `60vh`，选项区独立滚动 |
@@ -383,7 +385,7 @@ request({
 | `src/service/pet.js` | 宠物、档案隐私、共同养护关系、喜爱统计、已结算排行、照片墙、健康记录和时间线读写 |
 | `src/service/petCategory.js` | 动态宠物分类树、二级分类解析和猫狗测试能力判断 |
 | `src/service/petMbti.js` | MBTI 题库、结果上传和历史结果 |
-| `src/service/profile.js` | 用户搜索、个人公开主页、用户公开资料更新及公开内容 |
+| `src/service/profile.js` | 用户搜索、个人公开主页、用户公开资料更新、关注/取关、关注列表及公开内容 |
 | `src/service/policy.js` | 协议规范列表与按关键字读取详情 |
 | `src/service/media.js` | 图片上传 |
 | `src/service/share.js` | 按页面 key 获取首页、我的页等固定页面分享配置 |

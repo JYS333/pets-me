@@ -2,7 +2,7 @@
 
 > 文档类型：shared-contract
 >
-> 版本：v0.22
+> 版本：v0.25
 >
 > 契约状态：in_review
 >
@@ -10,7 +10,7 @@
 >
 > 生效状态：pending
 >
-> 更新日期：2026-11-23
+> 更新日期：2026-11-30
 >
 > 负责人：前端、后端
 >
@@ -158,7 +158,7 @@
 | 用户设置 | `PATCH` | `/users/me/settings` | 是 | 部分更新当前用户设置 | 已有后端实现，前端可关 Mock |
 | 用户 | `GET` | `/users/search` | 可选 | 按昵称/公开用户号搜索用户 | 已有前后端实现 |
 | 用户 | `GET` | `/users/{userId}/profile` | 否 | 获取公开主页 | 已有前后端实现 |
-| 关注 | `POST` | `/users/{userId}/follow` | 是 | 关注用户，幂等 | 已有前后端实现 |
+| 关注 | `POST` | `/users/{userId}/follow` | 是 | 关注用户，幂等；新关系写互动消息 | 已有关注实现，消息通知待后端补齐 |
 | 关注 | `DELETE` | `/users/{userId}/follow` | 是 | 取消关注，幂等 | 已有前后端实现 |
 | 关注 | `GET` | `/users/{userId}/followers` | 否 | 分页获取粉丝列表 | 已有前后端实现 |
 | 关注 | `GET` | `/users/{userId}/following` | 否 | 分页获取关注列表 | 已有前后端实现 |
@@ -421,7 +421,7 @@
 | `id` | string | 是 | 帖子 ID |
 | `cardType` | string | 是 | 固定为 `image` |
 | `span` | integer | 否 | 信息流跨度，当前帖子为 `1` |
-| `content` | string | 是 | 标题式正文摘要，最多 1000 字符 |
+| `content` | string | 是 | 标题式正文摘要，1-1000 字符 |
 | `coverUrl` | string | 是 | 首图地址 |
 | `imageWidth` | integer | 是 | 首图宽度 |
 | `imageHeight` | integer | 是 | 首图高度 |
@@ -1040,12 +1040,22 @@ Query：
 
 接口幂等：重复关注返回成功，不重复写入关系，不重复增加计数。
 
+关注消息通知：
+
+- 每次实际新建关注关系时，服务端向被关注者写入一条 `type=interaction` 的未读站内消息。
+- 已关注状态下重复调用关注接口，不得重复写消息。
+- 取消关注不写消息。
+- 取消后再次关注属于新的关注事件；同一关注者对被关注者，以服务端时间为准，距上一条同关系关注通知未满 `24` 小时时不重复写消息，满 `24` 小时后可再写一条。
+- 消息标题为“有人关注了你”，正文包含关注者昵称，`targetType=user`，`targetId` 为关注者用户 ID；点击后进入关注者公开主页。
+
 响应 `data`：
 
 | 字段 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
 | `isFollowing` | boolean | 是 | 固定为 `true` |
 | `followerCount` | integer | 是 | 被关注用户更新后的粉丝数 |
+
+响应字段固定使用 `isFollowing`，不得返回 `following`。关注消息为服务端副作用，成功或限频跳过均不改变本接口响应结构。
 
 ### 5.5.2 取消关注：`DELETE /users/{userId}/follow`
 
@@ -1233,7 +1243,7 @@ Query：`page`、`pageSize`，规则同 §2.4。
 
 | 字段 | 类型 | 必填 | 约束 | 说明 |
 | --- | --- | --- | --- | --- |
-| `content` | string | 是 | 去首尾空格后最多 `1000` 字符 | 帖子正文 |
+| `content` | string | 是 | 去首尾空格后 `1-1000` 字符 | 帖子正文 |
 | `images` | MediaFile[] | 是 | `1` 至 `9` 项 | 第一项为封面 |
 | `petId` | string | 是 | 可为空字符串 | 关联宠物 |
 | `petCategoryL1Id` | string | 是 | 可为空字符串；关联宠物时建议必填 | 一级分类冗余字段 |
@@ -2075,6 +2085,8 @@ CREATE TABLE `pm_policy` (
 
 | 日期 | 版本 | 内容 |
 | --- | --- | --- |
+| 2026-11-30 | v0.25 | 发帖正文调整为必填，请求与响应模型统一约束为去首尾空格后 `1-1000` 字符 |
+| 2026-11-30 | v0.24 | 明确关注成功生成互动消息、取关不通知、同一对用户 24 小时内最多通知一次；关注响应字段固定为 `isFollowing`；同步修正文档头部版本 |
 | 2026-11-23 | v0.23 | 页面配置新增点击跳转：`PageAssetImage` 增加 `jumpType`（取值 `none`/`page`/`tab`/`webview`/`copy`）与 `jumpPath`，管理端 `POST/PUT /pet-admin/page-assets` 同步支持；明确页面配置（图片位 + 跳转）与分享配置（分享卡片）的分工；后端落地 `GET/PATCH /users/me/settings`、`GET /policies`、`GET /policies/{keyword}` 与 `/pet-admin/policies/*`，四个前端 Mock 可关闭 |
 | 2026-11-23 | v0.22 | 新增可扩展用户设置资源 `GET/PATCH /users/me/settings`、`UserSettings`、10 个登记主题键、`INVALID_THEME_PRESET` 与 `pm_user_setting` 方案；首轮开放 `theme-01/02/03/09`，其余键预留 |
 | 2026-11-23 | v0.21 | 新增协议规范匿名列表/详情接口 `GET /policies`、`GET /policies/{keyword}`；定义稳定关键字、`pm_policy` 表、管理端 `/pet-admin/policies/*`、协议配置菜单与权限；前端接入前暂保留 `policy.list/detail` Mock |

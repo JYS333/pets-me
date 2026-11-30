@@ -23,6 +23,13 @@ import {
 
 const ACCOUNT_ENTRIES = [
   {
+    label: '健康管理',
+    description: '疫苗、驱虫与洗护等记录',
+    icon: 'vaccine',
+    path: '/packages/pet/pages/care/index',
+    requiresPet: true,
+  },
+  {
     label: '我的帖子',
     description: '日常照片与记录',
     icon: 'card-record',
@@ -35,11 +42,10 @@ const ACCOUNT_ENTRIES = [
     path: '/packages/profile/pages/votes/index',
   },
   {
-    label: '健康管理',
-    description: '疫苗、驱虫与洗护等记录',
-    icon: 'vaccine',
-    path: '/packages/pet/pages/care/index',
-    requiresPet: true,
+    label: '我的关注',
+    description: '你关注的人',
+    icon: 'member',
+    path: '/packages/profile/pages/following/index',
   },
   {
     label: '消息',

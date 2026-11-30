@@ -110,7 +110,6 @@ export function useComposePanel({
     submitPost,
     submitVote,
   })
-
   const orbStyle = computed(() => {
     const windowInfo = getWindowInfo()
     const windowWidth = 750

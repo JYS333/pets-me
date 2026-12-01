@@ -2,7 +2,7 @@
 
 > 文档范围：backend 部署记录（非共享契约，不参与根目录契约状态流转）
 >
-> 更新日期：2026-11-30
+> 更新日期：2026-12-01
 >
 > 负责人：后端
 >
@@ -526,6 +526,34 @@ docker compose restart front admin && sleep 70
 - 清理：冒烟用的 `pm_user`/`pm_user_profile`/`pet_timeline_events`/`media_files` 及媒体文件已删除，
   用户数与媒体数回到部署前（4 / 13）。
 
+## 三·十五、2026-12-01 修复照片墙保存 400（`PUT /pets/{petId}/wall`）
+
+| 项 | 内容 |
+| --- | --- |
+| 现象 | 小程序「照片墙」页保存时报错，网关访问日志 `PUT /api/v1/pets/1/wall` 连续 3 次 400（响应 73 字节），前端只提示「保存没有完成」 |
+| 根因 | 保存照片墙是两步写入：先 `PATCH /pets/{petId}` 整体替换照片，再 `PUT /pets/{petId}/wall`。旧实现 `PATCH` 里把 `pet_photos` **整表删除再插入**，同一批照片也换了主键，于是第二步携带的（先前读到的）`pet_photos.id` 全部失效 → `1001 单图模板照片必须来自该宠物已有照片`；同时 `PATCH` 无条件删除照片墙，重复保存会把已存好的墙清空 |
+| 修复 | `PetService#syncPhotos`：整体替换时按 `media_file_id` 复用原 `pet_photos.id`（顺序与内容仍按请求整体覆盖，只有新增照片分配新 ID）；`PetService#pruneWall`：仅当墙体引用的照片确实被删除才重置照片墙 |
+| 数据变更 | 无（纯服务层逻辑，无 DDL） |
+| 接口变更 | 无路径/字段变化；`PATCH /pets/{petId}` 返回的 `photos[].id` 保持稳定（契约 v0.27 §5.26.1 明确该约定） |
+| 产物 | `jars/ruoyi-front.jar`（旧件 `ruoyi-front.jar.bak8`）、`jars/ruoyi-admin.jar`（旧件 `ruoyi-admin.jar.bak7`），`ruoyi-ui` 未变 |
+
+执行步骤（已执行）：
+
+```bash
+cd /opt/pets-me
+docker compose restart front admin && sleep 70
+docker exec petsme-front md5sum /app/app.jar   # 必须与本地构建一致
+```
+
+验证记录（2026-12-01，生产环境实测，临时账号数据已清理）：
+
+- 照片 ID 稳定：新建宠物（2 张照片，`pet_photos.id=16,17`）后整体替换同一批照片，ID 仍为 `16,17`（修复前会变成新 ID）。
+- 第二步成功：用替换前读到的 `16,17` 调 `PUT /api/v1/pets/6/wall` → `200 {"code":0}`，返回 `layoutId=3-a`、`photoIds=["16","17","16"]`（修复前为 `400 {"code":1001}`）。
+- 重复保存照片不再清空照片墙：再 PATCH 一次同一批照片后，`GET /pets/6` 仍返回 `layoutId=3-a` 的墙。
+- 悬挂引用仍会清理：删掉被墙体引用的照片后，该宠物的墙行被删除，单图时按契约回落到默认 `1-a`。
+- 回归：`mvn -pl ruoyi-pets,ruoyi-front test` 全绿（71 例，含新增 `PetWallIntegrationTest`）。
+- 麦麦（`pet=1`）：日志里 3 次 400 均发生在 `PATCH` 之后；其照片仍为 2 张、无照片墙行，修复后可直接保存。
+
 ## 四、本地构建环境
 
 | 工具 | 版本/路径 |
@@ -730,3 +758,4 @@ FROM pm_share_config ORDER BY config_key;"
 | 2026-11-20 | 确认媒体落盘：图片存放在宿主机 Docker 命名卷 `pets-me_media-data`（`/var/lib/docker/volumes/pets-me_media-data/_data`），`front` 与 `admin` 共用同一卷，容器层不含图片；补充卷路径、核对命令与备份/恢复步骤 |
 | 2026-11-27 | 三·十一·一：图片地址改为域名。`.env` 的 `PET_MEDIA_PUBLIC_BASE_URL` 由 `http://60.205.106.113:8080` 改为 `https://pets.zhbhm.cn`；新增 `PET_DEFAULT_AVATAR_URL` 并注入 compose 的 `front`/`admin` 两段（此前未注入，无头像用户存的是 `http://127.0.0.1:8081/media/default-avatar.png`，客户端不可达）；补默认头像文件 `/data/media/default-avatar.png`；存量 8 张业务表共 25 处旧 URL 用 `REPLACE` 刷成域名（`sys_oper_log` 审计不动）；`docker compose up -d front admin` 重建生效。验证：新上传返回域名且 200、`/users/me` 与 feed 返回域名、默认头像 200 |
 | 2026-11-30 | 三·十四：时间线「错位时空」分组上线（契约 v0.26）。执行 `pets-me-timeline-spacetime-2026-11-30.sql`（新增 `spacetime_group_id` + CHECK + 两个索引，重建排序索引），新增匿名整组读取接口、节点新增支持 `spacetimeSourceId` 原子建组/入组、删除后不足 2 条自动解散，主时间线排序改为 `occurred_at DESC, id DESC`；两个 jar 重新上传并重启（旧件 `ruoyi-front.jar.bak7`、`ruoyi-admin.jar.bak6`）。生产已验证建组/整组读取/越权 409·4010/不存在 404·4011/自动解散，冒烟数据已清理 |
+| 2026-12-01 | 三·十五：修复 `PUT /pets/{petId}/wall` 400。`PATCH /pets/{petId}` 整体替换照片改为复用同一 `media_file_id` 的 `pet_photos.id`（原先整表重插导致 ID 抖动，两步写入的第二步必然 400），照片墙只在被引用照片删除时重置；两个 jar 重新上线（旧件 `ruoyi-front.jar.bak8`、`ruoyi-admin.jar.bak7`）。生产已验证 ID 稳定、墙保存 200、重复保存不清墙、悬挂引用仍清理 |

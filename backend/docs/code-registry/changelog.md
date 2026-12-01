@@ -102,6 +102,7 @@
 | 2026-11-12 | 调度任务数据库更新与 Quartz 更新缺少跨资源补偿 | `SysJobServiceImpl` | 明确失败回滚、对账任务或重建策略 | 待人工确认 |
 | 2026-11-20 | 管理端业务异常丢失业务码：`RegisteredUserService` 抛 `PetsBusinessException`（`1001` 参数错误 / `1204` 用户不存在），但管理端走 RuoYi 全局异常处理，实际返回 HTTP 200 + `{"code":500,"msg":"…"}`，小程序侧的细分业务码在管理端不可见 | `ruoyi-admin` 全局异常处理、`RegisteredUserAdminController` | 为 `/pet-admin/**` 增加 `@RestControllerAdvice` 映射 `PetsBusinessException` → 对应 HTTP 状态 + `code`，或明确管理端只保证 `msg` 可展示（当前契约按后者描述） | 待人工确认 |
 | 2026-11-30 | 实现 | 时间线错位时空分组（契约 v0.26）：`pet_timeline_events` 新增 `spacetime_group_id` （CHECK 限定 `origin=manual`）+ `idx_pet_timeline_spacetime`，`idx_pet_timeline_order` 改为 `(pet_id, occurred_at DESC, id DESC)`；`PetTimelineService` 新增 `spacetimeGroup` 整组读取、`resolveSpacetimeGroup` 原子建组/入组、`dissolveSpacetimeGroup` 不足 2 条自动解散、`groupVisibleCounts` 按查看者算可见数量；新增 `TimelineSpacetimeGroup` 响应、`PetsErrorCode.TIMELINE_SPACETIME_SOURCE_INVALID(4010)`/`TIMELINE_SPACETIME_GROUP_NOT_FOUND(4011)`、匿名白名单与 HTTP 状态映射 | `ruoyi-pets/service/pet/PetTimelineService.java`、`ruoyi-front/`、`sql/pets-me-timeline-spacetime-2026-11-30.sql` |
+| 2026-12-01 | 修复 | `PUT /pets/{petId}/wall` 400：`PetService#syncPhotos` 整体替换照片时按 `media_file_id` 复用原 `pet_photos.id`（原实现整表删除再插入导致 ID 抖动，客户端两步写入的第二步必然失效），`PetService#pruneWall` 仅在被引用照片被删除时重置照片墙；新增 `PetWallIntegrationTest` | `ruoyi-pets/service/pet/PetService.java`、`ruoyi-front/src/test/` |
 
 ## 冲突与人工确认
 

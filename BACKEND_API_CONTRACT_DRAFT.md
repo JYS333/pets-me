@@ -2,7 +2,7 @@
 
 > 文档类型：shared-contract
 >
-> 版本：v0.26
+> 版本：v0.27
 >
 > 契约状态：in_review
 >
@@ -1549,9 +1549,16 @@ Query：
 
 权限：仅宠物主管理员。
 
-请求体：`PetWall`。`photoIds` 和 `singlePhotoId` 只能引用该宠物已有的 `pet_photos.id`。
+请求体：`PetWall`。`photoIds` 和 `singlePhotoId` 只能引用该宠物已有的 `pet_photos.id`（也接受对应的 `media_file_id`）。
 
 响应 `data`：更新后的 `PetWall`。
+
+两步写入约定：客户端保存照片墙的顺序固定为「先 `PATCH /pets/{petId}` 整体替换照片，再 `PUT /pets/{petId}/wall` 保存墙体」，
+第二步携带的是第一步之前读到的 `pet_photos.id`。因此 `PATCH /pets/{petId}` 的 `photos` 整体替换**必须复用同一
+`media_file_id` 的照片 ID**，只有新增照片才分配新 ID；否则第二步的 `photoIds` 会全部失效并被判成 400
+（历史缺陷：整体删除再插入导致 `pet_photos.id` 抖动）。
+
+照片整体替换后，仅当墙体引用的照片确实被删除时才重置该宠物的照片墙；重复保存同一批照片不得清空照片墙。
 
 ### 5.27 删除宠物：`DELETE /pets/{petId}`
 
@@ -2124,6 +2131,7 @@ CREATE TABLE `pm_policy` (
 
 | 日期 | 版本 | 内容 |
 | --- | --- | --- |
+| 2026-12-01 | v0.27 | 明确照片墙两步写入约定：`PATCH /pets/{petId}` 整体替换照片时必须复用同一 `media_file_id` 的 `pet_photos.id`，否则随后的 `PUT /pets/{petId}/wall` 必然 400；仅当被引用照片被删除时才重置照片墙。实现口径变更，不影响字段与路径 |
 | 2026-11-30 | v0.26 | 新增「错位时空」时间线分组契约：仅手写记录可参与，同一宠物使用 `spacetimeGroupId` 扁平分组；新增节点支持传 `spacetimeSourceId` 原子建组或入组，新增整组读取接口；组内与主时间线均按发生时间倒序、ID 倒序，创建时间不参与排序；手写记录降至不足 2 条时自动解散；图片最多 3 张且数组顺序即用户排序 |
 | 2026-11-30 | v0.25 | 发帖正文调整为必填，请求与响应模型统一约束为去首尾空格后 `1-1000` 字符 |
 | 2026-11-30 | v0.24 | 明确关注成功生成互动消息、取关不通知、同一对用户 24 小时内最多通知一次；关注响应字段固定为 `isFollowing`；同步修正文档头部版本 |

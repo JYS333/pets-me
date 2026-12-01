@@ -1,4 +1,4 @@
-# Pets Me 小程序接口契约落地方案（v3.6）
+# Pets Me 小程序接口契约落地方案（v3.7）
 
 > 文档类型：shared-plan
 >
@@ -14,7 +14,7 @@
 >
 > 替代关系：替代 2026-11-16 的差异收敛方案
 >
-> 目标基线：[BACKEND_API_CONTRACT_DRAFT.md](BACKEND_API_CONTRACT_DRAFT.md) v0.26
+> 目标基线：[BACKEND_API_CONTRACT_DRAFT.md](BACKEND_API_CONTRACT_DRAFT.md) v0.27
 >
 > 数据基线：[数据库结构设计 v3.0](backend/docs/2026/pets-me-community/2026-11-17-pets-me-schema-v3-design.md)
 
@@ -54,7 +54,7 @@ schema v3.0 已直接按目标契约设计：
 
 1. 用户当前确认的需求。
 2. 根目录 `PRD.md`。
-3. 根目录 `BACKEND_API_CONTRACT_DRAFT.md` v0.26。
+3. 根目录 `BACKEND_API_CONTRACT_DRAFT.md` v0.27。
 4. 根目录本方案。
 5. 数据库结构设计 v3.0。
 6. 现有 Java、前端和旧后端文档。
@@ -334,6 +334,7 @@ schema v3.0 已直接按目标契约设计：
 
 | 日期 | 版本 | 内容 |
 | --- | --- | --- |
+| 2026-12-01 | v3.7 | 修复照片墙保存 400：`PATCH /pets/{petId}` 整体替换照片改为复用同一 `media_file_id` 的 `pet_photos.id`，并只在被引用照片确实删除时重置照片墙；目标基线升至 v0.27 |
 | 2026-11-30 | v3.7 | 错位时空后端落地：`pet_timeline_events.spacetime_group_id` 扁平分组、新增节点 `spacetimeSourceId` 原子建组/入组、`GET /pets/{petId}/timeline/spacetime-groups/{groupId}` 整组倒序读取、删除后不足 2 条自动解散、主时间线改为 `occurred_at DESC, id DESC`；前端入口与整组弹窗仍未接入 |
 | 2026-11-30 | v3.6 | 错位时空契约提升目标基线至 v0.26：仅手写记录参与、同宠物扁平分组、原子建组/入组、整组倒序读取、不足 2 条自动解散、按查看者可见数量隐藏入口，并明确图片排序与创建时间不参与排序 |
 | 2026-11-30 | v3.5 | 发帖正文调整为必填，目标契约升级至 v0.25；前端在独立发帖、全屏创作层和审核重提共用 `1-1000` 字校验 |

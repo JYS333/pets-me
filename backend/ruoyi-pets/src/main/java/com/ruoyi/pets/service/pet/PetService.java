@@ -215,7 +215,8 @@ public class PetService
         pet.setUpdatedAt(now);
         petMapper.insert(pet);
 
-        savePhotos(userId, pet.getId(), photos);
+        // 新建时库中没有历史照片，syncPhotos 等价于整批插入
+        syncPhotos(userId, pet.getId(), photos);
         if (command.wall() != null)
         {
             applyWall(userId, pet, command.wall(), true);
@@ -308,12 +309,11 @@ public class PetService
         if (command.photos() != null)
         {
             List<MediaFile> photos = requireMedia(userId, command.photos());
-            photoMapper.delete(new LambdaQueryWrapper<PetPhoto>().eq(PetPhoto::getPetId, petId));
-            savePhotos(userId, petId, photos);
+            Set<Long> removedPhotoIds = syncPhotos(userId, petId, photos);
             pet.setAvatarFileId(photos.get(0).getId());
             pet.setAvatarUrl(photos.get(0).getUrl());
-            // 照片整体替换后旧照片 ID 失效，照片墙一并重置，避免悬挂引用。
-            wallMapper.deleteById(petId);
+            // 只有被照片墙引用的照片确实被删除时才重置整墙，重复保存同一批照片不再清空照片墙。
+            pruneWall(petId, removedPhotoIds);
         }
         if (command.avatarFileId() != null)
         {
@@ -622,12 +622,38 @@ public class PetService
 
     // ------------------------------------------------------------------ 内部：写入校验
 
-    private void savePhotos(long userId, long petId, List<MediaFile> mediaFiles)
+    /**
+     * 照片整体替换：顺序与内容仍按请求整体覆盖，但已存在的同一 media_file 复用原 {@code pet_photos.id}。
+     *
+     * <p>客户端保存照片墙是两步写入（先 {@code PATCH /pets/{petId}} 存照片，再
+     * {@code PUT /pets/{petId}/wall} 存墙体），第二步携带的是先前读到的 {@code pet_photos.id}。
+     * 历史实现整体删除再插入会让这些 ID 全部失效，第二步必被判成「照片不属于该宠物」并返回 400。</p>
+     *
+     * @return 本次不再存在的 {@code pet_photos.id}，供照片墙清理悬挂引用
+     */
+    private Set<Long> syncPhotos(long userId, long petId, List<MediaFile> mediaFiles)
     {
+        List<PetPhoto> existing = photoMapper.selectList(new LambdaQueryWrapper<PetPhoto>()
+                .eq(PetPhoto::getPetId, petId));
+        Map<Long, Long> reusableIdByMedia = new java.util.HashMap<>();
+        for (PetPhoto photo : existing)
+        {
+            if (photo.getMediaFileId() != null)
+            {
+                reusableIdByMedia.put(photo.getMediaFileId(), photo.getId());
+            }
+        }
+        if (!existing.isEmpty())
+        {
+            photoMapper.delete(new LambdaQueryWrapper<PetPhoto>().eq(PetPhoto::getPetId, petId));
+        }
+
         int sort = 0;
         for (MediaFile file : mediaFiles)
         {
             PetPhoto photo = new PetPhoto();
+            // 复用的照片沿用原 ID，新照片交给自增主键
+            photo.setId(reusableIdByMedia.remove(file.getId()));
             photo.setPetId(petId);
             photo.setMediaFileId(file.getId());
             photo.setUrl(file.getUrl());
@@ -637,6 +663,48 @@ public class PetService
             photo.setCreatedBy(userId);
             photo.setUpdatedBy(userId);
             photoMapper.insert(photo);
+        }
+        return new HashSet<>(reusableIdByMedia.values());
+    }
+
+    /**
+     * 照片替换后清理照片墙悬挂引用：只有被墙体引用的照片确实被删除时才重置整墙。
+     */
+    private void pruneWall(long petId, Set<Long> removedPhotoIds)
+    {
+        if (removedPhotoIds == null || removedPhotoIds.isEmpty())
+        {
+            return;
+        }
+        PetPhotoWall wall = wallMapper.selectById(petId);
+        if (wall == null)
+        {
+            return;
+        }
+        boolean dangling = wall.getSinglePhotoId() != null && removedPhotoIds.contains(wall.getSinglePhotoId());
+        if (!dangling)
+        {
+            for (String photoId : assembler.readStringList(wall.getPhotoIds()))
+            {
+                try
+                {
+                    if (removedPhotoIds.contains(Long.parseLong(photoId.trim())))
+                    {
+                        dangling = true;
+                        break;
+                    }
+                }
+                catch (RuntimeException ignored)
+                {
+                    // 历史脏数据：解析不了就不能证明引用有效，按悬挂处理
+                    dangling = true;
+                    break;
+                }
+            }
+        }
+        if (dangling)
+        {
+            wallMapper.deleteById(petId);
         }
     }
 

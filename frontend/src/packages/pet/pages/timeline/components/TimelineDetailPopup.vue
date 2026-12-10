@@ -14,7 +14,20 @@
         />
         <text>{{ sourceLabel }}</text>
       </view>
-      <text class="timeline-detail__title pm-type-title">{{ event.title }}</text>
+      <view class="timeline-detail__title-row">
+        <text class="timeline-detail__title pm-type-title">{{ displayTitle }}</text>
+        <view
+          v-if="canAddSpacetime"
+          class="timeline-detail__spacetime-action"
+          aria-role="button"
+          aria-label="新增错位时空图"
+          hover-class="timeline-detail__spacetime-action--pressed"
+          @tap="emit('add-spacetime', event)"
+        >
+          <pm-icon name="edit" :size="22" />
+          <text class="timeline-detail__spacetime-label">新增错位时空图</text>
+        </view>
+      </view>
       <text class="timeline-detail__time">
         {{ formattedTime }} · {{ petName }}
       </text>
@@ -34,7 +47,7 @@
           width="100%"
           height="320rpx"
           :radius="24"
-          :image-label="`${event.title}的第 ${index + 1} 张照片`"
+          :image-label="`${displayTitle}的第 ${index + 1} 张照片`"
           @tap="previewPhoto(index)"
         />
       </view>
@@ -64,24 +77,26 @@
 
     <template v-if="canManage && event" #footer>
       <view class="timeline-detail__actions">
-        <view class="timeline-detail__action">
-          <pm-button
-            block
-            variant="ghost"
-            :icon="event.origin === 'care' ? sourceIcon : 'delete'"
-            :style="{
-              '--pm-button-color': 'var(--pm-color-danger)',
-              '--pm-button-background': 'var(--pm-color-danger-soft)',
-            }"
-            @click="removeOrManage"
-          >
-            <text>{{ removeLabel }}</text>
-          </pm-button>
-        </view>
-        <view class="timeline-detail__action">
-          <pm-button block icon="edit" @click="emit('edit', event)">
-            <text>重新编辑</text>
-          </pm-button>
+        <view class="timeline-detail__actions-row">
+          <view class="timeline-detail__action">
+            <pm-button
+              block
+              variant="ghost"
+              :icon="event.origin === 'care' ? sourceIcon : 'delete'"
+              :style="{
+                '--pm-button-color': 'var(--pm-color-danger)',
+                '--pm-button-background': 'var(--pm-color-danger-soft)',
+              }"
+              @click="removeOrManage"
+            >
+              <text>{{ removeLabel }}</text>
+            </pm-button>
+          </view>
+          <view class="timeline-detail__action">
+            <pm-button block icon="edit" @click="emit('edit', event)">
+              <text>重新编辑</text>
+            </pm-button>
+          </view>
         </view>
       </view>
     </template>
@@ -95,6 +110,7 @@ import {
   getCareManageLabel,
   getTimelineSourceIcon,
   getTimelineSourceLabel,
+  timelineTitle,
 } from '../timelineModel'
 
 const props = defineProps({
@@ -111,8 +127,15 @@ const props = defineProps({
   showAttribution: Boolean,
 })
 
-const emit = defineEmits(['update:modelValue', 'edit', 'remove', 'manage'])
+const emit = defineEmits([
+  'update:modelValue',
+  'add-spacetime',
+  'edit',
+  'remove',
+  'manage',
+])
 
+const displayTitle = computed(() => timelineTitle(props.event))
 const sourceLabel = computed(() => getTimelineSourceLabel(props.event))
 const sourceIcon = computed(() => getTimelineSourceIcon(props.event))
 const formattedTime = computed(() =>
@@ -125,6 +148,9 @@ const removeLabel = computed(() =>
   props.event?.origin === 'care'
     ? getCareManageLabel(props.event)
     : '删除',
+)
+const canAddSpacetime = computed(
+  () => props.canManage && props.event?.origin === 'manual',
 )
 
 function removeOrManage() {
@@ -158,11 +184,41 @@ function previewPhoto(index) {
     font-weight: 650;
   }
 
+  &__title-row {
+    display: flex;
+    align-items: center;
+    gap: var(--pm-space-3);
+    margin-top: var(--pm-space-3);
+  }
+
   &__title {
     display: block;
-    margin-top: var(--pm-space-3);
+    min-width: 0;
+    flex: 1;
     color: var(--pm-color-text);
     font-weight: 700;
+  }
+
+  &__spacetime-action {
+    display: inline-flex;
+    min-height: 88rpx;
+    align-items: center;
+    flex: 0 0 auto;
+    gap: 6rpx;
+    color: var(--pm-color-primary-strong);
+    font-size: 22rpx;
+    font-weight: 650;
+    line-height: 1.4;
+    transition: opacity var(--pm-duration-fast) ease;
+
+    &--pressed {
+      opacity: 0.65;
+    }
+  }
+
+  &__spacetime-label {
+    padding-bottom: 2rpx;
+    border-bottom: 1rpx solid currentColor;
   }
 
   &__time {
@@ -217,6 +273,12 @@ function previewPhoto(index) {
   }
 
   &__actions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pm-space-3);
+  }
+
+  &__actions-row {
     display: flex;
     gap: var(--pm-space-3);
   }

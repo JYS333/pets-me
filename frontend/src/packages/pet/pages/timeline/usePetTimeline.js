@@ -5,19 +5,17 @@ import { useNavbar } from '@/composables/useNavbar'
 import { usePetAccess } from '@/composables/usePetAccess'
 import { APP_EVENTS } from '@/constants'
 import {
-  createTimelineEvent,
   deleteTimelineEvent,
   fetchPetDetail,
   fetchTimeline,
-  updateTimelineEvent,
   updateTimelineVisibility,
 } from '@/service/pet'
 import {
-  createOccurredAt,
   groupTimelineEvents,
   sortTimelineEvents,
 } from './timelineModel'
-import { uploadTimelinePhotos } from './timelineMedia'
+import { useTimelineEditor } from './useTimelineEditor'
+import { useTimelineSpacetime } from './useTimelineSpacetime'
 
 const CARE_RECORD_PAGE = '/packages/pet/pages/care/index'
 
@@ -32,16 +30,21 @@ export function usePetTimeline() {
   const isVisibilitySaving = ref(false)
   const detailEvent = ref(null)
   const isDetailVisible = ref(false)
-  const editorEvent = ref(null)
-  const isEditorVisible = ref(false)
-  const isSaving = ref(false)
-  const saveError = ref('')
   const deleteTarget = ref(null)
   const isDeleteModalVisible = ref(false)
   const isDeleting = ref(false)
   const deleteError = ref('')
   const focusedEventId = ref('')
   const hasLoaded = ref(false)
+  const {
+    isVisible: isSpacetimeVisible,
+    group: spacetimeGroup,
+    isLoading: isSpacetimeLoading,
+    errorMessage: spacetimeError,
+    open: openSpacetimeGroup,
+    load: loadSpacetimeGroup,
+    setVisible: setSpacetimeVisible,
+  } = useTimelineSpacetime(petId)
 
   const contentHeight = computed(
     () => `calc(100vh - ${totalHeight}rpx)`,
@@ -82,6 +85,38 @@ export function usePetTimeline() {
     })
   }
 
+  const {
+    editorEvent,
+    spacetimeSourceEvent,
+    isEditorVisible,
+    isSaving,
+    saveError,
+    openEditor,
+    openSpacetimeEditor,
+    setEditorVisible,
+    saveEvent,
+  } = useTimelineEditor({
+    petId,
+    events,
+    isCarer,
+    canManageTimelineEvent,
+    loadData,
+    focusEvent,
+    beforeOpenSpacetimeEditor() {
+      isDetailVisible.value = false
+    },
+    onSaved({ isUpdating, isAddingSpacetime }) {
+      uni.$emit(APP_EVENTS.PET_CHANGED)
+      uni.$showToast(
+        isUpdating
+          ? '这段日常已更新'
+          : isAddingSpacetime
+            ? '已加入错位时空'
+            : '这段日常已经记下',
+      )
+    },
+  })
+
   async function loadData(options = {}) {
     if (!petId.value) return
     const { silent = false } = options
@@ -102,54 +137,6 @@ export function usePetTimeline() {
       errorMessage.value = '这条时间线暂时没有加载出来。'
     } finally {
       isLoading.value = false
-    }
-  }
-
-  async function openEditor(event = null) {
-    if (event ? !canManageTimelineEvent(event) : !isCarer.value) return
-    if (!(await requireAuthentication())) return
-    editorEvent.value = event
-    saveError.value = ''
-    isEditorVisible.value = true
-  }
-
-  async function saveEvent(payload) {
-    if (isSaving.value) return
-    isSaving.value = true
-    saveError.value = ''
-
-    try {
-      const photos = await uploadTimelinePhotos(payload.photos)
-      const isUpdating = Boolean(editorEvent.value?.id)
-      const data = {
-        title: payload.title.trim(),
-        body: payload.body.trim(),
-        occurredAt: createOccurredAt(payload.date, payload.time),
-        photos,
-        origin: editorEvent.value?.origin || 'manual',
-        careType: editorEvent.value?.careType || '',
-        sourceId: editorEvent.value?.sourceId || '',
-        visibility: payload.visibility || 'private',
-      }
-      const saved = isUpdating
-        ? await updateTimelineEvent(petId.value, editorEvent.value.id, data)
-        : await createTimelineEvent(petId.value, data)
-
-      events.value = isUpdating
-        ? events.value.map(item => (item.id === saved.id ? saved : item))
-        : [...events.value, saved]
-      isEditorVisible.value = false
-      editorEvent.value = null
-      focusEvent(saved.id)
-      uni.$emit(APP_EVENTS.PET_CHANGED)
-      uni.$showToast(
-        isUpdating ? '这段日常已更新' : '这段日常已经记下',
-      )
-    } catch (error) {
-      saveError.value =
-        error?.message || '保存没有成功，填写内容仍然保留。'
-    } finally {
-      isSaving.value = false
     }
   }
 
@@ -195,6 +182,7 @@ export function usePetTimeline() {
       )
       isDeleteModalVisible.value = false
       deleteTarget.value = null
+      await loadData({ silent: true })
       uni.$emit(APP_EVENTS.PET_CHANGED)
       uni.$showToast('这段日常已删除')
     } catch (error) {
@@ -258,6 +246,7 @@ export function usePetTimeline() {
     canManageDetailEvent,
     isDetailVisible,
     editorEvent,
+    spacetimeSourceEvent,
     isEditorVisible,
     isSaving,
     saveError,
@@ -268,6 +257,8 @@ export function usePetTimeline() {
     focusedEventId,
     loadData,
     openEditor,
+    openSpacetimeEditor,
+    setEditorVisible,
     saveEvent,
     openDetail,
     editDetailEvent,
@@ -275,5 +266,12 @@ export function usePetTimeline() {
     manageSourceEvent,
     confirmDelete,
     toggleVisibility,
+    isSpacetimeVisible,
+    spacetimeGroup,
+    isSpacetimeLoading,
+    spacetimeError,
+    openSpacetimeGroup,
+    loadSpacetimeGroup,
+    setSpacetimeVisible,
   }
 }

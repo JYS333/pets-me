@@ -1,0 +1,127 @@
+.spacetime-popup {
+  min-height: 42vh;
+  padding-bottom: var(--pm-space-5);
+
+  &__loading,
+  &__list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pm-space-4);
+  }
+
+  &__loading {
+    padding-bottom: var(--pm-space-5);
+  }
+}
+
+.spacetime-event {
+  position: relative;
+  display: grid;
+  grid-template-columns: 104rpx minmax(0, 1fr);
+  gap: var(--pm-space-3);
+
+  &::before {
+    position: absolute;
+    top: 0;
+    bottom: calc(var(--pm-space-4) * -1);
+    left: 51rpx;
+    width: 2rpx;
+    background: var(--pm-color-border);
+    content: '';
+  }
+
+  &:last-child::before {
+    bottom: 50%;
+  }
+
+  &__date {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    height: 92rpx;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 2rpx;
+    color: var(--pm-color-text-muted);
+    background: var(--pm-color-surface);
+    border-radius: var(--pm-radius-pill);
+  }
+
+  &__date-value {
+    color: var(--pm-color-text);
+    font-family: Georgia, 'Songti SC', 'STSong', serif;
+    font-size: 21rpx;
+    font-weight: 650;
+    line-height: 1.2;
+    text-align: center;
+  }
+
+  &__time {
+    font-size: 19rpx;
+    line-height: 1.2;
+  }
+
+  &__card {
+    min-width: 0;
+    padding: var(--pm-space-4);
+    background: var(--pm-color-surface-muted);
+    border-radius: var(--pm-radius-md);
+  }
+
+  &__eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 6rpx;
+    color: var(--pm-color-primary-strong);
+    font-size: 20rpx;
+    font-weight: 650;
+    line-height: 1.4;
+  }
+
+  &__title {
+    display: block;
+    margin-top: var(--pm-space-2);
+    color: var(--pm-color-text);
+    font-size: 26rpx;
+    font-weight: 680;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+
+  &__body {
+    display: block;
+    margin-top: var(--pm-space-1);
+    color: var(--pm-color-text-secondary);
+    font-size: 22rpx;
+    line-height: 1.65;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+
+  &__photos {
+    display: grid;
+    margin-top: var(--pm-space-3);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--pm-space-2);
+
+    &--single {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  &__photo {
+    width: 100%;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: 16rpx;
+  }
+
+  &__author {
+    display: block;
+    margin-top: var(--pm-space-3);
+    color: var(--pm-color-text-muted);
+    font-size: 20rpx;
+    line-height: 1.4;
+  }
+}

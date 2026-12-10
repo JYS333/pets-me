@@ -114,6 +114,14 @@ export function fetchTimeline(petId) {
   }).then(payload => normalizeTimelinePayload(payload, petId))
 }
 
+export function fetchTimelineSpacetimeGroup(petId, groupId) {
+  return request({
+    url: `/pets/${petId}/timeline/spacetime-groups/${groupId}`,
+    method: 'GET',
+    auth: 'optional',
+  }).then(unwrapApiResponse)
+}
+
 export function createTimelineEvent(petId, payload) {
   if (isMockEnabled('pet.timeline-save')) {
     return mockCreateTimelineEvent(petId, payload)

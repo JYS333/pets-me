@@ -10,16 +10,29 @@
       <view class="timeline-editor">
         <view class="timeline-editor__intro">
           <text class="timeline-editor__eyebrow">
-            {{ isEditingCare ? 'CARE, WELL RECORDED' : 'KEEP A LITTLE MOMENT' }}
+            {{ isEditingCare
+              ? 'CARE, WELL RECORDED'
+              : isAddingSpacetime
+                ? 'SAME SCENE, ANOTHER MOMENT'
+                : 'KEEP A LITTLE MOMENT' }}
           </text>
-        <text class="timeline-editor__lead">
-          属于{{ petName || '它' }}的一段日常。
-        </text>
+          <text class="timeline-editor__lead">
+            {{ isAddingSpacetime
+              ? `从《${spacetimeSourceTitle}》继续，记下这次的相似场景。`
+              : `属于${petName || '它'}的一段日常。` }}
+          </text>
         </view>
 
         <view v-if="isEditingCare" class="timeline-editor__source-note">
           <pm-icon :name="sourceIcon" :size="24" />
           <text>这条记录来自已完成的照顾事项，修改后会保留来源关联。</text>
+        </view>
+        <view
+          v-else-if="isAddingSpacetime"
+          class="timeline-editor__source-note"
+        >
+          <pm-icon name="flower" :size="24" />
+          <text>保存后会与来源记录连成同一组「错位时空」。</text>
         </view>
 
         <view class="timeline-editor__fields">
@@ -77,13 +90,14 @@
             <view class="timeline-editor__label-row">
               <text class="timeline-editor__label">留几张照片</text>
               <text class="timeline-editor__required">
-                最多 3 张 · 可与文字二选一
+                最多 3 张 · 可调整顺序
               </text>
             </view>
             <image-picker
               v-model="form.photos"
               :max="3"
               :disabled="isSaving"
+              sortable
             />
           </view>
 
@@ -157,18 +171,16 @@
 </template>
 
 <script setup>
-import { computed, reactive, ref, watch } from 'vue'
-import dayjs from 'dayjs'
 import ImagePicker from '@/components/business/image-picker/index.vue'
-import {
-  createTimelineForm,
-  getTimelineSourceIcon,
-  splitTimelineContent,
-} from '../timelineModel'
+import { useTimelineEditorForm } from '../useTimelineEditorForm'
 
 const props = defineProps({
   modelValue: Boolean,
   event: {
+    type: Object,
+    default: null,
+  },
+  spacetimeSource: {
     type: Object,
     default: null,
   },
@@ -184,99 +196,25 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['update:modelValue', 'submit'])
-const form = reactive(createTimelineForm())
-const contentError = ref('')
-const isLeaveModalVisible = ref(false)
-const initialSnapshot = ref('')
-const visibilityLabels = [
-  '私密·仅共同养护人可见',
-  '公开·全部可见',
-]
-
-const isEditing = computed(() => Boolean(props.event?.id))
-const isEditingCare = computed(() => props.event?.origin === 'care')
-const sourceIcon = computed(() => getTimelineSourceIcon(props.event))
-const popupTitle = computed(() => {
-  if (isEditingCare.value) return '修改照顾日常'
-  return isEditing.value ? '修改这段日常' : '写一笔'
-})
-const submitLabel = computed(() => {
-  if (isEditing.value) return '保存修改'
-  return '记进时间线'
-})
-const visibilityIndex = computed(() =>
-  form.visibility === 'public' ? 1 : 0,
-)
-
-function selectVisibility(event) {
-  form.visibility = Number(event.detail.value) === 1 ? 'public' : 'private'
-}
-
-function resetForm() {
-  Object.assign(form, createTimelineForm(props.event))
-  contentError.value = ''
-  initialSnapshot.value = JSON.stringify(form)
-}
-
-function validateContent() {
-  contentError.value =
-    form.content.trim() || form.photos.length
-      ? ''
-      : '写点什么，或者至少留一张照片。'
-  return !contentError.value
-}
-
-function useCurrentTime() {
-  const now = dayjs()
-  form.date = now.format('YYYY-MM-DD')
-  form.time = now.format('HH:mm')
-}
-
-function submit() {
-  if (props.isSaving || !validateContent()) return
-  const content = splitTimelineContent(form.content)
-  emit('submit', {
-    title: content.title,
-    body: content.body,
-    date: form.date,
-    time: form.time,
-    photos: form.photos.map(photo => ({ ...photo })),
-    visibility: form.visibility,
-  })
-}
-
-function requestClose(visible) {
-  if (props.isSaving) return
-  const hasChanged =
-    JSON.stringify(form) !== initialSnapshot.value
-  if (visible || !initialSnapshot.value || !hasChanged) {
-    emit('update:modelValue', visible)
-    return
-  }
-  isLeaveModalVisible.value = true
-}
-
-function discardChanges() {
-  isLeaveModalVisible.value = false
-  emit('update:modelValue', false)
-}
-
-watch(
-  () => [props.modelValue, props.event],
-  ([visible, event], previous) => {
-    const previousVisible = previous?.[0]
-    const previousEvent = previous?.[1]
-    if (visible && (!previousVisible || event !== previousEvent)) resetForm()
-    if (!visible) isLeaveModalVisible.value = false
-  },
-)
-
-watch(
-  () => [form.content, form.photos.length],
-  () => {
-    if (form.content.trim() || form.photos.length) contentError.value = ''
-  },
-)
+const {
+  form,
+  contentError,
+  isLeaveModalVisible,
+  visibilityLabels,
+  isEditingCare,
+  isAddingSpacetime,
+  spacetimeSourceTitle,
+  sourceIcon,
+  popupTitle,
+  submitLabel,
+  visibilityIndex,
+  selectVisibility,
+  validateContent,
+  useCurrentTime,
+  submit,
+  requestClose,
+  discardChanges,
+} = useTimelineEditorForm(props, emit)
 </script>
 
 <style lang="scss" scoped>

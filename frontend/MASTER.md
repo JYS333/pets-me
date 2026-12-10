@@ -201,7 +201,7 @@ frontend/
 | 手机号验证 | `src/components/business/auth-phone-sheet/index.vue` | Token 后未注册用户的资料注册；微信快速认证暂停使用 | `v-model` 控制，传 `loading`；监听 `register-submit`，提交 `{ phone, nickname, gender, city }`；Footer 为取消/确认注册，手机号使用数字键盘和 `11` 位上限，错误只使用 Toast |
 | 晒图卡 | `src/components/business/feed-post-card/index.vue` | Feed 双列晒图卡与点赞 | 传 `item`，监听 `open`、`like` |
 | 投票卡 | `src/components/business/feed-vote-card/index.vue` | Feed 通栏投票概览 | 传 `item`，监听 `open` |
-| 图片选择 | `src/components/business/image-picker/index.vue` | 选图、压缩、预览和删除 | `v-model` 控制，传 `max`、`disabled` |
+| 图片选择 | `src/components/business/image-picker/index.vue` | 选图、压缩、预览、删除和可选排序 | `v-model` 控制，传 `max`、`disabled`、`sortable`；排序开启时仍按数组顺序回写 |
 | 宠物照片墙 | `src/components/business/pet-photo-wall/index.vue` | 按 1/3/4/6/8/9 图模板显示的宠物照片墙 | 传 `photos`、`wall`、`schematic`；监听 `preview`；`1-a` 为单张 1:1，`schematic` 只画宫格结构 |
 | 个人主页帖子流 | `src/components/business/profile-post-grid/index.vue` | 公开主页与我的帖子共用的双列瀑布流 | 传 `items`，监听 `open`、`longpress` |
 | 审核状态标签 | `src/components/business/content-review-status/index.vue` | 待审核、已发布、已驳回的状态语义和可访问文本 | 传 `status`；状态不得只靠颜色表达 |
@@ -210,6 +210,7 @@ frontend/
 | 导航统计摘要 | `src/components/business/profile-nav-summary/index.vue` | 我的帖子与我的投票导航栏右侧的紧凑统计 | 传 `items`（`label/value`）和完整可访问 `label`；不发起请求 |
 | 用户关注操作 | `src/components/business/user-follow-action/index.vue` | 公开主页和帖子导航共用的关注/取关按钮 | 传 `person`、`isSelf`；关注直接提交，取关使用确认弹窗；按钮高度固定 `72rpx` |
 | 宠物性格卡 | `src/packages/pet/pages/detail/components/PetMbtiCard.vue` | 个宠页展示最新性格画像或测试入口 | 传 `petName`、`profile`、`canTest`；监听 `test`、`result` |
+| 错位时空整组 | `src/packages/pet/pages/timeline/components/TimelineSpacetimePopup.vue` | 时间线整组记录弹窗 | 传 `modelValue`、`events`、`isLoading`、`error`、`showAttribution`；监听 `retry`；直接使用接口倒序结果 |
 | 帖子关联宠物卡 | `src/packages/community/pages/post-detail/components/LinkedPetCard.vue` | 帖子详情反显关联宠物、MBTI 插画或进入箭头 | 传 `pet`；监听 `open`；有 `pet.mbti.typeCode` 时展示插画和 `CODE型` |
 | 宠物分类选择 | `src/packages/pet/pages/edit/components/PetCategoryPicker.vue` | 一级分类 Tab、二级分类选择和别名搜索 | 传 `tree`、`selectedId`；监听 `select`；弹层固定 `60vh`，选项区独立滚动 |
 | 照片墙模板 | `src/components/business/pet-photo-wall/layouts.js` | 17 套模板、数量、比例、窗口合并和默认布局 | 页面通过 `getPetWallLayout`、`getLayoutsByCount`、`buildLayoutCells` 复用 |
@@ -336,6 +337,9 @@ frontend/
 | `src/composables/useTabPageLoading.js` | Tab 首屏最短展示时长与完成控制 |
 | `src/composables/usePageShare.js` | 页面分享开关、微信菜单同步及“页面字段 > 接口配置 > 本地默认值”解析 |
 | `src/composables/usePetAccess.js` | 统一解析个宠主养护人、副养护人、访客角色及时间线管理能力 |
+| `src/packages/pet/pages/timeline/useTimelineEditor.js` | 时间线新增、编辑与错位时空补录提交 |
+| `src/packages/pet/pages/timeline/useTimelineEditorForm.js` | 时间线编辑字段、校验和未保存保护 |
+| `src/packages/pet/pages/timeline/useTimelineSpacetime.js` | 错位时空整组读取、加载失败与请求竞态 |
 
 ## 九、请求与接口层
 
@@ -382,7 +386,7 @@ request({
 | `src/service/auth.js` | Token 获取、当前用户全量信息、用户注册和后续可选手机号快速授权 |
 | `src/service/community.js` | Feed、帖子详情、点赞、删除、发布、审核结果读取和帖子重提 |
 | `src/service/vote.js` | 投票详情、提交、理由、发布/参与记录、删除、审核结果读取和投票重提 |
-| `src/service/pet.js` | 宠物、档案隐私、共同养护关系、喜爱统计、已结算排行、照片墙、健康记录和时间线读写 |
+| `src/service/pet.js` | 宠物、档案隐私、共同养护关系、喜爱统计、已结算排行、照片墙、健康记录、时间线读写和错位时空整组读取 |
 | `src/service/petCategory.js` | 动态宠物分类树、二级分类解析和猫狗测试能力判断 |
 | `src/service/petMbti.js` | MBTI 题库、结果上传和历史结果 |
 | `src/service/profile.js` | 用户搜索、个人公开主页、用户公开资料更新、关注/取关、关注列表及公开内容 |
@@ -432,12 +436,17 @@ request({
 
 - `GET /pets/:petId/timeline` 返回 `{ petId, visibility, events }`；`visibility` 是整条时间线总开关，主养护人和副养护人始终查看全部节点，访客仅查看总开关开启且单条公开的节点。
 - 手动记录支持 `createTimelineEvent`、`updateTimelineEvent` 和 `deleteTimelineEvent`；自动照顾记录只能编辑，删除入口进入 `/packages/pet/pages/care/index?petId=:petId`。
+- 错位时空通过 `fetchTimelineSpacetimeGroup(petId, groupId)` 读取当前查看者可见记录；新增手动节点时可传 `spacetimeSourceId`，由后端在同一事务内建组或入组。
+- 只有可编辑的手写记录显示“新增错位时空图”；照顾记录不得入组。组内实际有效记录不足 2 条时由后端自动解散。
 - `updateTimelineVisibility(petId, visibility)` 仅允许主养护人调用；`deleteCareRecord` 删除来源事项时同步移除对应时间线投影。
 - 照顾记录支持 `updateCareRecord(petId, recordId, payload)`；修改类型、名称、产品和日期后同步更新对应时间线投影。
-- 事件包含 `title`、`body`、`photos`、`occurredAt`、`createdAt`、`updatedAt`、`createdById`、`updatedById`、`visibility`、`origin`、`careType` 和 `sourceId`；同一发生时间再按创建时间和 ID 稳定排序。
+- 事件包含 `title`、`body`、`photos`、`photoFiles`、`occurredAt`、`createdAt`、`updatedAt`、`createdBy`、`updatedBy`、`visibility`、`origin`、`careType`、`sourceId`、`spacetimeGroupId` 和 `spacetimeVisibleCount`。
+- 主时间线和错位时空整组均按发生时间倒序；同一发生时间只按 ID 倒序，`createdAt` 不参与排序。
+- 错位时空图标使用 `flower.svg` 和“错位时空”文本；仅 `spacetimeVisibleCount >= 2` 时显示。
+- `photos` 与 `photoFiles` 同序同数量，数组顺序即用户排序，首图作为主图。
 - 主养护人可管理全部节点；副养护人只能管理自己撰写的节点和单条公开／私密设置。修改后更新人成为最后修改者，原作者不变。
 - 手动时间线记录要求文字和照片至少存在一项；纯图片记录允许空标题、空正文，展示层使用“一张照片”兜底。
-- 正式新增、修改、删除和可见性接口尚未冻结；`pet.timeline-*`、`pet.care-update` 与 `pet.care-delete` 当前使用 Mock。
+- 契约 v0.26 仍为 `in_review + pending`；时间线读取、写入、删除、可见性和错位时空整组读取已接真实接口，Mock 关闭。
 
 共同养护前端契约：
 

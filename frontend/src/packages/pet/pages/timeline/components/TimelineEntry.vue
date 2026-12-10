@@ -12,10 +12,20 @@
     <view
       class="timeline-entry__card"
       aria-role="button"
-      :aria-label="`查看记录：${event.title}`"
+      :aria-label="`查看记录：${displayTitle}`"
       hover-class="timeline-entry__card--pressed"
       @tap="emit('open', event)"
     >
+      <view
+        v-if="spacetimeAvailable"
+        class="timeline-entry__spacetime"
+        aria-role="button"
+        :aria-label="`查看这条记录所在的错位时空，共 ${event.spacetimeVisibleCount} 条`"
+        @tap.stop="emit('open-spacetime', event)"
+      >
+        <pm-icon name="flower" :size="18" />
+        <text>错位时空</text>
+      </view>
       <view
         v-if="event.origin === 'care'"
         class="timeline-entry__source"
@@ -25,9 +35,12 @@
       </view>
       <text
         class="timeline-entry__title"
-        :class="{ 'timeline-entry__title--with-source': event.origin === 'care' }"
+        :class="{
+          'timeline-entry__title--with-source':
+            event.origin === 'care' || spacetimeAvailable,
+        }"
       >
-        {{ event.title }}
+        {{ displayTitle }}
       </text>
       <text v-if="event.body" class="timeline-entry__body">
         {{ event.body }}
@@ -38,7 +51,7 @@
           width="100%"
           height="100%"
           :radius="16"
-          :image-label="event.title"
+          :image-label="displayTitle"
         />
       </view>
       <view v-if="showAttribution" class="timeline-entry__footer">
@@ -67,6 +80,8 @@ import {
   getTimelineCareTypeClass,
   getTimelineSourceIcon,
   getTimelineSourceLabel,
+  hasTimelineSpacetime,
+  timelineTitle,
   timelineDateText,
 } from '../timelineModel'
 
@@ -82,8 +97,12 @@ const props = defineProps({
   showAttribution: Boolean,
 })
 
-const emit = defineEmits(['open'])
+const emit = defineEmits(['open', 'open-spacetime'])
 
+const displayTitle = computed(() => timelineTitle(props.event))
+const spacetimeAvailable = computed(() =>
+  hasTimelineSpacetime(props.event),
+)
 const sourceLabel = computed(() => getTimelineSourceLabel(props.event))
 const sourceIcon = computed(() => getTimelineSourceIcon(props.event))
 const careTypeClass = computed(() => getTimelineCareTypeClass(props.event))

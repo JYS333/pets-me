@@ -14,6 +14,44 @@
           :image-label="`已选图片 ${index + 1}`"
         />
       </view>
+      <view v-if="sortable" class="image-picker__order">
+        {{ index + 1 }}
+      </view>
+      <view
+        v-if="sortable && modelValue.length > 1"
+        class="image-picker__move"
+      >
+        <view
+          class="image-picker__move-button"
+          :class="{ 'image-picker__move-button--disabled': index === 0 }"
+          aria-role="button"
+          :aria-label="`将第 ${index + 1} 张图片前移`"
+          @tap.stop="move(index, -1)"
+        >
+          <pm-icon
+            name="arrow-left"
+            :size="22"
+            :rotate="90"
+            color="var(--pm-color-surface-raised)"
+          />
+        </view>
+        <view
+          class="image-picker__move-button"
+          :class="{
+            'image-picker__move-button--disabled': index === modelValue.length - 1,
+          }"
+          aria-role="button"
+          :aria-label="`将第 ${index + 1} 张图片后移`"
+          @tap.stop="move(index, 1)"
+        >
+          <pm-icon
+            name="arrow-left"
+            :size="22"
+            :rotate="-90"
+            color="var(--pm-color-surface-raised)"
+          />
+        </view>
+      </view>
       <view
         class="image-picker__remove"
         aria-role="button"
@@ -71,6 +109,10 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  sortable: {
+    type: Boolean,
+    default: false,
+  },
 })
 
 const emit = defineEmits(['update:modelValue'])
@@ -104,6 +146,15 @@ function remove(index) {
   )
 }
 
+function move(index, direction) {
+  const targetIndex = index + direction
+  if (targetIndex < 0 || targetIndex >= props.modelValue.length) return
+  const photos = [...props.modelValue]
+  const [photo] = photos.splice(index, 1)
+  photos.splice(targetIndex, 0, photo)
+  emit('update:modelValue', photos)
+}
+
 function preview(index) {
   const urls = props.modelValue.map(image => image.tempFilePath || image.url)
   uni.previewImage({
@@ -131,6 +182,45 @@ function preview(index) {
   &__preview {
     width: 100%;
     height: 100%;
+  }
+
+  &__order {
+    position: absolute;
+    top: 8rpx;
+    left: 8rpx;
+    display: flex;
+    width: 38rpx;
+    height: 38rpx;
+    align-items: center;
+    justify-content: center;
+    color: var(--pm-color-surface-raised);
+    font-size: 20rpx;
+    font-weight: 700;
+    background: var(--pm-mask);
+    border-radius: 50%;
+  }
+
+  &__move {
+    position: absolute;
+    right: 50%;
+    bottom: 8rpx;
+    display: flex;
+    overflow: hidden;
+    background: var(--pm-mask);
+    border-radius: var(--pm-radius-pill);
+    transform: translateX(50%);
+  }
+
+  &__move-button {
+    display: flex;
+    width: 48rpx;
+    height: 44rpx;
+    align-items: center;
+    justify-content: center;
+
+    &--disabled {
+      opacity: 0.35;
+    }
   }
 
   &__remove {

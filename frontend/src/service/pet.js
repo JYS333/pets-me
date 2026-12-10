@@ -165,6 +165,7 @@ export {
   fetchCareRecords,
   fetchPetMembers,
   fetchTimeline,
+  fetchTimelineSpacetimeGroup,
   leavePetCoCare,
   removePetMember,
   updateCareRecord,

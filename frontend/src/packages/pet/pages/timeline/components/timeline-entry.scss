@@ -72,6 +72,16 @@
     line-height: 1.4;
   }
 
+  &__spacetime {
+    display: inline-flex;
+    align-items: center;
+    gap: 6rpx;
+    color: var(--pm-color-primary-strong);
+    font-size: 20rpx;
+    font-weight: 650;
+    line-height: 1.4;
+  }
+
   &__footer {
     display: flex;
     align-items: center;

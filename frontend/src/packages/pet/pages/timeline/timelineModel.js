@@ -110,13 +110,19 @@ export function sortTimelineEvents(events) {
       new Date(left.occurredAt).getTime()
     if (occurredDiff) return occurredDiff
 
-    const createdDiff =
-      new Date(right.createdAt).getTime() -
-      new Date(left.createdAt).getTime()
-    if (createdDiff) return createdDiff
-
     return String(right.id).localeCompare(String(left.id))
   })
+}
+
+export function hasTimelineSpacetime(event) {
+  return Boolean(
+    event?.spacetimeGroupId &&
+      Number(event?.spacetimeVisibleCount) >= 2,
+  )
+}
+
+export function timelineTitle(event) {
+  return String(event?.title || '').trim() || '一张照片'
 }
 
 export function groupTimelineEvents(events) {

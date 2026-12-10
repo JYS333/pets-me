@@ -104,6 +104,7 @@
                     :index="index"
                     :show-attribution="isCarer"
                     @open="openDetail"
+                    @open-spacetime="openSpacetimeGroup"
                   />
                 </view>
               </view>
@@ -122,18 +123,31 @@
         :pet-name="pet?.name"
         :can-manage="canManageDetailEvent"
         :show-attribution="isCarer"
+        @add-spacetime="openSpacetimeEditor"
         @edit="editDetailEvent"
         @remove="removeDetailEvent"
         @manage="manageSourceEvent"
       />
 
       <timeline-editor-popup
-        v-model="isEditorVisible"
+        :model-value="isEditorVisible"
         :event="editorEvent"
+        :spacetime-source="spacetimeSourceEvent"
         :pet-name="pet?.name"
         :is-saving="isSaving"
         :error="saveError"
+        @update:model-value="setEditorVisible"
         @submit="saveEvent"
+      />
+
+      <timeline-spacetime-popup
+        :model-value="isSpacetimeVisible"
+        :events="spacetimeGroup?.events || []"
+        :is-loading="isSpacetimeLoading"
+        :error="spacetimeError"
+        :show-attribution="isCarer"
+        @update:model-value="setSpacetimeVisible"
+        @retry="loadSpacetimeGroup"
       />
 
       <pm-modal
@@ -156,6 +170,7 @@ import TimelineHeader from './components/TimelineHeader.vue'
 import TimelineEntry from './components/TimelineEntry.vue'
 import TimelineDetailPopup from './components/TimelineDetailPopup.vue'
 import TimelineEditorPopup from './components/TimelineEditorPopup.vue'
+import TimelineSpacetimePopup from './components/TimelineSpacetimePopup.vue'
 import { usePetTimeline } from './usePetTimeline'
 
 const {
@@ -174,6 +189,7 @@ const {
   canManageDetailEvent,
   isDetailVisible,
   editorEvent,
+  spacetimeSourceEvent,
   isEditorVisible,
   isSaving,
   saveError,
@@ -184,6 +200,8 @@ const {
   focusedEventId,
   loadData,
   openEditor,
+  openSpacetimeEditor,
+  setEditorVisible,
   saveEvent,
   openDetail,
   editDetailEvent,
@@ -191,6 +209,13 @@ const {
   manageSourceEvent,
   confirmDelete,
   toggleVisibility,
+  isSpacetimeVisible,
+  spacetimeGroup,
+  isSpacetimeLoading,
+  spacetimeError,
+  openSpacetimeGroup,
+  loadSpacetimeGroup,
+  setSpacetimeVisible,
 } = usePetTimeline()
 </script>
 
